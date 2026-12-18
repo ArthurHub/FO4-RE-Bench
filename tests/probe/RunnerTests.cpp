@@ -1,0 +1,206 @@
+#include <catch2/catch_test_macros.hpp>
+
+#include <stdexcept>
+
+#include "core/probe/Registry.h"
+#include "core/probe/Runner.h"
+
+using namespace re_bench::probe;
+
+namespace
+{
+    Probe makeProbe(std::string slice, std::string name, Safety safety, StepFunction run, Options options = {})
+    {
+        return { std::move(slice), std::move(name), safety, std::move(options), std::move(run) };
+    }
+
+    /**
+     * A runner whose needs hold unless named in `unmet`, recording the trail and the finished runs.
+     */
+    struct Harness
+    {
+        std::vector<std::string> unmet;
+        std::vector<std::string> trail;
+        std::vector<Run> finished;
+        Runner runner{ {
+            .unmetNeed = [this](std::string_view need) -> std::optional<std::string> {
+                return std::ranges::find(unmet, need) != unmet.end() ? std::optional<std::string>("not here") : std::nullopt;
+            },
+            .trail =
+                [this](const std::string& line) {
+                    trail.push_back(line);
+                },
+            .finished =
+                [this](const Run& run) {
+                    finished.push_back(run);
+                },
+        } };
+    };
+}
+
+TEST_CASE("Runner: a probe steps one a frame and passes")
+{
+    Harness h;
+    const auto probe = makeProbe("s", "two-steps", Safety::Safe, [](Context& ctx) {
+        ctx.note("step", std::to_string(ctx.step()));
+        return ctx.step() == 0 ? Step::next() : Step::pass("done");
+    });
+
+    const auto id = h.runner.start({ &probe });
+    REQUIRE(id.has_value());
+    CHECK(h.runner.find(*id)->probes[0].status == Status::Pending);
+
+    h.runner.update();
+    CHECK(h.runner.find(*id)->probes[0].status == Status::Running);
+    CHECK(h.finished.empty());
+
+    h.runner.update();
+    const auto& result = h.runner.find(*id)->probes[0];
+    CHECK(result.status == Status::Passed);
+    CHECK(result.message == "done");
+    CHECK(result.steps == 2);
+    CHECK(result.frames == 2);
+    CHECK(result.notes == std::vector<std::pair<std::string, std::string>>{ { "step", "1" } });
+    CHECK(h.trail == std::vector<std::string>{ "probe s/two-steps step 0", "probe s/two-steps step 1" });
+    REQUIRE(h.finished.size() == 1);
+    CHECK(h.finished[0].done);
+    CHECK_FALSE(h.finished[0].setUpAgain);
+    CHECK_FALSE(h.runner.running());
+}
+
+TEST_CASE("Runner: a probe whose need doesn't hold is skipped without a step")
+{
+    Harness h;
+    h.unmet = { "world" };
+    bool ran = false;
+    const auto skipped = makeProbe("s",
+        "needs-world",
+        Safety::Safe,
+        [&](Context&) {
+            ran = true;
+            return Step::pass();
+        },
+        { .needs = { "world" } });
+    const auto other = makeProbe("s", "no-needs", Safety::Safe, [](Context&) {
+        return Step::pass();
+    });
+
+    const auto id = h.runner.start({ &skipped, &other });
+    h.runner.update();
+
+    const auto* run = h.runner.find(*id);
+    CHECK_FALSE(ran);
+    CHECK(run->probes[0].status == Status::Skipped);
+    CHECK(run->probes[0].message == "skipped: world: not here");
+    // the skip took no frame: the next probe ran its step in the same update
+    CHECK(run->probes[1].status == Status::Passed);
+    CHECK(run->done);
+}
+
+TEST_CASE("Runner: a probe past its frame budget times out, and a throw fails it")
+{
+    Harness h;
+    const auto forever = makeProbe("s",
+        "forever",
+        Safety::Safe,
+        [](Context&) {
+            return Step::next();
+        },
+        { .frameBudget = 3 });
+    const auto throws = makeProbe("s", "throws", Safety::Safe, [](Context&) -> Step {
+        throw std::runtime_error("boom");
+    });
+
+    const auto id = h.runner.start({ &forever, &throws });
+    for (int i = 0; i < 4; ++i) {
+        h.runner.update();
+    }
+    const auto* run = h.runner.find(*id);
+    CHECK(run->probes[0].status == Status::Timeout);
+    CHECK(run->probes[0].frames == 3);
+    CHECK(run->probes[1].status == Status::Failed);
+    CHECK(run->probes[1].message == "threw: boom");
+    CHECK(run->done);
+}
+
+TEST_CASE("Runner: one run at a time, and a mutating probe asks for the scene again")
+{
+    Harness h;
+    const auto mutating = makeProbe("s", "mutates", Safety::Mutating, [](Context&) {
+        return Step::pass();
+    });
+
+    REQUIRE(h.runner.start({ &mutating }).has_value());
+    CHECK_FALSE(h.runner.start({ &mutating }).has_value());
+    h.runner.update();
+    REQUIRE(h.finished.size() == 1);
+    CHECK(h.finished[0].setUpAgain);
+    CHECK(h.runner.start({ &mutating }).has_value());
+}
+
+TEST_CASE("select: by slice and name, up to a safety, safe ones first; crashy only alone")
+{
+    const auto step = [](Context&) {
+        return Step::pass();
+    };
+    const std::vector probes{
+        makeProbe("a", "mutates", Safety::Mutating, step),
+        makeProbe("a", "reads", Safety::Safe, step),
+        makeProbe("a", "crashes", Safety::Crashy, step),
+        makeProbe("b", "reads", Safety::Safe, step),
+    };
+
+    const auto safe = select(probes, "", "", Safety::Safe);
+    REQUIRE(safe.has_value());
+    CHECK(safe->size() == 2);
+
+    const auto sliceA = select(probes, "a", "", Safety::Mutating);
+    REQUIRE(sliceA.has_value());
+    REQUIRE(sliceA->size() == 2);
+    CHECK((*sliceA)[0]->name == "reads");
+    CHECK((*sliceA)[1]->name == "mutates");
+
+    CHECK_FALSE(select(probes, "a", "", Safety::Crashy).has_value());
+    const auto crashy = select(probes, "a", "crashes", Safety::Crashy);
+    REQUIRE(crashy.has_value());
+    CHECK(crashy->size() == 1);
+
+    CHECK_FALSE(select(probes, "c", "", Safety::Safe).has_value());
+    CHECK_FALSE(select(probes, "a", "crashes", Safety::Mutating).has_value());
+}
+
+TEST_CASE("Context: a probe destroys only what it made")
+{
+    Context ctx(7, "s", "p");
+    const auto save = ctx.makeSaveName();
+    CHECK(save == "REBench-7-s-p-1");
+    ctx.ownRef(0xFF000801);
+
+    int destroyed = 0;
+    ctx.destroySave(save, [&] {
+        ++destroyed;
+    });
+    ctx.destroyRef(0xFF000801, [&] {
+        ++destroyed;
+    });
+    CHECK(destroyed == 2);
+
+    CHECK_THROWS_AS(ctx.destroySave("Autosave1",
+                        [&] {
+                            ++destroyed;
+                        }),
+        std::logic_error);
+    CHECK_THROWS_AS(ctx.destroyRef(0x00000014,
+                        [&] {
+                            ++destroyed;
+                        }),
+        std::logic_error);
+    CHECK(destroyed == 2);
+}
+
+TEST_CASE("Context: state lives across steps")
+{
+    Context ctx(1, "s", "p");
+    ctx.state<int>() = 42;
+    CHECK(ctx.state<int>() == 42);
+}

@@ -119,6 +119,20 @@ add_library(${PROJECT_NAME} SHARED
   "${ROOT_DIR}/.editorconfig"
 )
 
+# >>> BenchBuild.h: the FO4-CommonLib commit a probe result records, and the repo's results/ folder the DLL writes them to.
+# Written on every build (only when it changes), as the commit moves without a reconfigure; see cmake/bench-build.cmake
+add_custom_target(bench_build
+  COMMAND ${CMAKE_COMMAND}
+          "-DCOMMONLIB_DIR=${F4VR_COMMON_FRAMEWORK_PATH_SELECTED}/external/FO4-CommonLib"
+          "-DRESULTS_DIR=${ROOT_DIR}/results"
+          "-DOUTPUT=${BUILD_DIR}/include/BenchBuild.h"
+          -P "${ROOT_DIR}/cmake/bench-build.cmake"
+  BYPRODUCTS "${BUILD_DIR}/include/BenchBuild.h"
+  COMMENT "Recording the FO4-CommonLib commit in BenchBuild.h"
+  VERBATIM
+)
+add_dependencies(${PROJECT_NAME} bench_build)
+
 # >>> C++ standard & defs
 target_compile_features(${PROJECT_NAME} PRIVATE cxx_std_23)
 target_compile_definitions(${PROJECT_NAME} PRIVATE _UNICODE)

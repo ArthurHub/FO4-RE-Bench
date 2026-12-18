@@ -12,8 +12,13 @@ if(NOT TARGET F4CF::test_main)
 endif()
 
 add_executable(${PROJECT_NAME}_tests
-  ExampleTests.cpp
-  # the plain-std sources under test, as ${SOURCE_DIR}/<area>/<file>.cpp
+  probe/RunnerTests.cpp
+  re/RttiNameTests.cpp
+  # the plain-std sources under test
+  ${SOURCE_DIR}/core/probe/Probe.cpp
+  ${SOURCE_DIR}/core/probe/Registry.cpp
+  ${SOURCE_DIR}/core/probe/Runner.cpp
+  ${SOURCE_DIR}/core/re/RttiName.cpp
 )
 
 # No link-time optimization, which the framework's test pieces are not compiled for

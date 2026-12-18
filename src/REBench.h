@@ -2,6 +2,7 @@
 
 #include "Config.h"
 #include "core/ModBase.h"
+#include "core/probe/ProbeTool.h"
 
 namespace re_bench
 {
@@ -26,6 +27,10 @@ namespace re_bench
         {}
 
         virtual void onFrameUpdate() override;
+
+    private:
+        // the probe actions, the runner, and the results file
+        probe::ProbeTool _probeTool;
     };
 
     // The mod's one instance: constructing it makes it ModBase::get(), which the F4SE exports call

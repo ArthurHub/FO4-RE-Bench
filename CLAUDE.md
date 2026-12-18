@@ -37,9 +37,32 @@ written in that FO4-CommonLib copy, so what is ported is what the bench builds a
 | --- | --- |
 | [src/REBench.h](src/REBench.h) / [.cpp](src/REBench.cpp) | The mod class (`g_reBench`), the F4SE entry points, the devbench tool's actions |
 | [src/Config.h](src/Config.h) / [.cpp](src/Config.cpp) | The config through `ConfigBase` (`g_config`); [data/config/REBenchFO4.toml](data/config/REBenchFO4.toml), one file for both games, main section `[Main]` |
-| `src/core/`, `src/vr/`, `src/flat/` | Probes for both games, VR-only and flat-only; `CMakeLists.txt` leaves the other game's folder out of a build |
+| `src/core/`, `src/vr/`, `src/flat/` | Code for both games, VR-only and flat-only; `CMakeLists.txt` leaves the other game's folder out of a build |
+| [src/core/probe/](src/core/probe/) | The probe model (plan §6.3). Plain std, unit tested: `Probe.h` (safety, kind, `Step`, `Context`, `REBENCH_PROBE`), `Registry` (and `select`), `Runner` (one step a frame, needs, frame budget, crash trail). Game side: `ProbeTool` (the devbench actions `list`, `run`, `results`; the needs; the trail in the log; the results file) |
+| `src/core/probes/`, `src/vr/probes/`, `src/flat/probes/` | The probes, one file per slice; `BenchProbes.cpp` holds the bench's own |
+| [src/core/re/](src/core/re/) | RE helpers: `rttiName` reads an object's class from its vtable's RTTI with guarded reads |
+| [results/](results/README.md) | The latest outcome of each probe per runtime (`vr-1.2.72.json`, `flat-<version>.json`), written by the DLL when a run finishes, committed with the probes |
 | [inputs/](inputs/README.md) | The decrypted exes (`exe/`), every flat Address Library `.bin` (`addresslib/`) and the VR CSVs (`vr-csv/<release>/`), all gitignored and listed with size and SHA-256 in [inputs/manifest.toml](inputs/manifest.toml); `sources.toml` (gitignored, from [sources.example.toml](inputs/sources.example.toml)) names the source trees by path |
 | [tools/setup_inputs.py](tools/setup_inputs.py) | Checks `inputs/` against the manifest and each source tree, says where to get what is missing; `--hash <file>` prints a manifest entry. A tool reads its inputs from `inputs/` and `sources.toml`, nowhere else |
+
+## Probes
+
+- **A probe** is `REBENCH_PROBE("<slice>", "<name>", Safety::..., { .kind, .needs, .frameBudget, .description }, step)`
+  in a `.cpp` under `probes/`. `step(ctx)` runs once a frame on the game thread and returns `Step::next()`,
+  `Step::pass(msg)` or `Step::fail(msg)`; `ctx.step()` says which step, `ctx.state<T>()` keeps state across steps,
+  `ctx.note(k, v)` adds a fact to the result.
+- **Independent observation** (§6.4): a probe checks a binding through something else (RTTI, devbench, an engine
+  invariant, a `tested` binding), never through the same code path.
+- **Safety:** `Safe` reads only. `Mutating` may destroy, but only what it made: `ctx.makeSaveName()` / `ctx.ownRef()`,
+  then `ctx.destroySave()` / `ctx.destroyRef()`, which refuse anything else. `Crashy` runs only alone, named by slice and
+  name with `safety=crashy`, after the slice's static gate passed.
+- **Needs** are checked before the first step; one that doesn't hold skips the probe. Known: `world`. A new need goes in
+  `unmetNeed` in `ProbeTool.cpp`.
+- **Running:** `run` (slice, name, safety) returns a `runId` at once; `results` (runId) reads it. A skipped probe keeps its
+  last outcome in `results/`. After a crash, the bench's log ends with `probe <slice>/<name> step <n>`: read it with
+  devbench `log` after the restart.
+- A devbench client caches a tool's schema from the game's first registration; when a new action is missing from it,
+  call it by name anyway, or restart the session.
 
 ## Code style
 

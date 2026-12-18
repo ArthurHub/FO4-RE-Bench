@@ -1,0 +1,20 @@
+{
+  "gameVersion": "1.11.240.0",
+  "probes": {
+    "bench/player-singleton-rtti": {
+      "at": "2026-12-18T18:29:23Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "e7f6d8ed46be",
+      "frames": 2,
+      "message": "PlayerCharacter, the same object a frame later",
+      "notes": {
+        "rtti": ".?AVPlayerCharacter@@"
+      },
+      "runId": 1,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 2
+    }
+  },
+  "runtime": "flat-1.11.240"
+}

@@ -1,0 +1,64 @@
+// Plain std: see Registry.h.
+
+#include "core/probe/Registry.h"
+
+#include <algorithm>
+#include <format>
+
+namespace re_bench::probe
+{
+    Registry& Registry::get()
+    {
+        static Registry registry;
+        return registry;
+    }
+
+    /**
+     * Adds a probe. One without a slice, name or step function, or a second with the same slice and name, is refused
+     * and recorded in errors(), as this runs at DLL load where nothing can catch a throw.
+     */
+    bool Registry::add(Probe probe)
+    {
+        if (probe.slice.empty() || probe.name.empty() || !probe.run) {
+            _errors.push_back(std::format("probe '{}' refused: a probe needs a slice, a name and a step function", probe.id()));
+            return false;
+        }
+        if (std::ranges::any_of(_probes, [&](const Probe& other) {
+                return other.id() == probe.id();
+            })) {
+            _errors.push_back(std::format("probe '{}' refused: registered twice", probe.id()));
+            return false;
+        }
+        _probes.push_back(std::move(probe));
+        return true;
+    }
+
+    Registrar::Registrar(std::string slice, std::string name, Safety safety, Options options, StepFunction run)
+    {
+        Registry::get().add({ std::move(slice), std::move(name), safety, std::move(options), std::move(run) });
+    }
+
+    /**
+     * The probes a run takes: those of the slice and name given (empty is any), up to the safety class given, Safe ones
+     * first. A Crashy probe runs alone, so upTo Crashy needs both the slice and the name, naming one probe.
+     */
+    std::expected<std::vector<const Probe*>, std::string> select(const std::vector<Probe>& probes, std::string_view slice, std::string_view name, const Safety upTo)
+    {
+        if (upTo == Safety::Crashy && (slice.empty() || name.empty())) {
+            return std::unexpected("a crashy probe runs alone: name its slice and its name");
+        }
+        std::vector<const Probe*> selected;
+        for (const auto& probe : probes) {
+            if ((slice.empty() || probe.slice == slice) && (name.empty() || probe.name == name) && probe.safety <= upTo) {
+                selected.push_back(&probe);
+            }
+        }
+        if (selected.empty()) {
+            return std::unexpected(std::format("no probe matches slice '{}', name '{}' up to {}", slice, name, toString(upTo)));
+        }
+        std::ranges::stable_sort(selected, {}, [](const Probe* probe) {
+            return probe->safety;
+        });
+        return selected;
+    }
+}
