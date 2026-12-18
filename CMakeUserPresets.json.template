@@ -1,0 +1,67 @@
+// Template for this machine's CMake user presets: copy it to 'CMakeUserPresets.json' (git-ignored) and delete this
+// comment block (JSON has no comments).
+// Set each "COPY_PLUGIN_BASE_PATH" to the MO2 mod folders (or game Data folders) each build copies the DLL and PDB to,
+// as <path>/F4SE/Plugins/; several paths are separated by semicolons. "custom" is the VR build (REBenchFO4VR), "custom-flat"
+// the flat build (REBenchFO4), which every flat test install takes: 1.10.163, 1.10.984 and 1.11.240.
+// Leave "F4VR_COMMON_FRAMEWORK_PATH" empty: the bench builds the framework submodule and the FO4-CommonLib inside it.
+// Run:
+// cmake --preset custom       && cmake --build --preset custom-debug        (or custom-release / custom-tracy)
+// cmake --preset custom-flat  && cmake --build --preset custom-flat-debug   (or custom-flat-release / custom-flat-tracy)
+
+{
+  "version": 3,
+  "configurePresets": [
+    {
+      "name": "custom",
+      "cacheVariables": {
+        "POST_BUILD_COPY_PLUGIN": true,
+        "COPY_PLUGIN_CONFIGURATIONS": "all",
+        "COPY_PLUGIN_BASE_PATH": "[MO2 VR instance]/mods/RE Bench FO4 VR - DEV",
+        "F4VR_COMMON_FRAMEWORK_PATH": ""
+      },
+      "inherits": "default"
+    },
+    {
+      "name": "custom-flat",
+      "cacheVariables": {
+        "POST_BUILD_COPY_PLUGIN": true,
+        "COPY_PLUGIN_CONFIGURATIONS": "all",
+        "COPY_PLUGIN_BASE_PATH": "[MO2 flat instance]/mods/RE Bench FO4 - DEV;[another flat instance]/mods/RE Bench FO4 - DEV",
+        "F4VR_COMMON_FRAMEWORK_PATH": ""
+      },
+      "inherits": "flat"
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "custom-debug",
+      "configurePreset": "custom",
+      "configuration": "Debug"
+    },
+    {
+      "name": "custom-release",
+      "configurePreset": "custom",
+      "configuration": "Release"
+    },
+    {
+      "name": "custom-tracy",
+      "configurePreset": "custom",
+      "configuration": "Tracy"
+    },
+    {
+      "name": "custom-flat-debug",
+      "configurePreset": "custom-flat",
+      "configuration": "Debug"
+    },
+    {
+      "name": "custom-flat-release",
+      "configurePreset": "custom-flat",
+      "configuration": "Release"
+    },
+    {
+      "name": "custom-flat-tracy",
+      "configurePreset": "custom-flat",
+      "configuration": "Tracy"
+    }
+  ]
+}

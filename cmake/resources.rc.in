@@ -1,0 +1,6 @@
+#include <windows.h>
+
+// Embed the default config file as RCDATA resource: one for both games' builds
+#define IDR_CONFIG 101
+
+IDR_CONFIG RCDATA "@ROOT_DIR@/data/config/REBenchFO4.toml"

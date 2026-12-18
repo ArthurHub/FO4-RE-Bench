@@ -1,0 +1,60 @@
+# CLAUDE.md
+
+FO4-RE-Bench is a C++23 F4SE plugin built on the [FO4 Common Framework](external/FO4-CommonFramework/README.md) that hosts
+reverse-engineering tools and runtime probes for FO4-CommonLib, on Fallout 4 VR and flat Fallout 4. It is never shipped.
+The plan it serves, and its spec, is `C:\Stuff\GitHub\Mine\Modding-Reference\F4VR\knowledge-base\fo4_commonlib_libxse_gap_closing.md`
+(§3 inputs and layout, §6 the bench and its probe model, §9 branches).
+
+## Build and test
+
+```bash
+cmake --preset custom                                     # VR (REBenchFO4VR) into build/, copies the DLL to the game
+cmake --build --preset custom-debug                       # or custom-release / custom-tracy
+cmake --preset custom-flat                                # flat (REBenchFO4: 1.10.163, 1.10.984, 1.11.240) into build-flat/
+cmake --build --preset custom-flat-debug
+ctest --test-dir build -C Debug --output-on-failure       # the unit tests
+```
+
+- **Names per runtime**, set in `CMakeLists.txt` from `F4CF_RUNTIME`: VR `REBenchFO4VR` / "RE Bench FO4 VR", devbench
+  tool `rebenchfo4vr`; flat `REBenchFO4` / "RE Bench FO4", tool `rebenchfo4`. Neither build defines `FALLOUT_CROSS_VR`.
+- **Copy to the game:** `CMakeUserPresets.json` (git-ignored, from `CMakeUserPresets.json.template`) defines `custom`
+  and `custom-flat`; each build copies the DLL and PDB to `<path>/F4SE/Plugins/` of every `COPY_PLUGIN_BASE_PATH`.
+  The bench has no game data and no release package.
+- **Unit tests:** Catch2, listed in [tests/CMakeLists.txt](tests/CMakeLists.txt) ([guide](external/FO4-CommonFramework/docs/mod-tests.md)).
+  `tests/<area>/` is plain std; `tests/linked/<area>/` links the framework but has no game.
+- After editing, `pre-commit run --files <changed files>` formats and runs the repo's checks.
+
+## Submodules and branches
+
+`external/FO4-CommonFramework` holds `external/FO4-CommonLib` as its own submodule. Both are on the local branch
+`Libxse-commonlib-sync` (§9): the framework's from `origin/dev`, FO4-CommonLib's at the commit `dev` pins. The port is
+written in that FO4-CommonLib copy, so what is ported is what the bench builds and tests. There is no
+`COMMON_LIB_F4VR_PATH` or `F4VR_COMMON_FRAMEWORK_PATH` override. Don't push either branch without asking.
+
+## Layout
+
+| Path | What |
+| --- | --- |
+| [src/REBench.h](src/REBench.h) / [.cpp](src/REBench.cpp) | The mod class (`g_reBench`), the F4SE entry points, the devbench tool's actions |
+| [src/Config.h](src/Config.h) / [.cpp](src/Config.cpp) | The config through `ConfigBase` (`g_config`); [data/config/REBenchFO4.toml](data/config/REBenchFO4.toml), one file for both games, main section `[Main]` |
+| `src/core/`, `src/vr/`, `src/flat/` | Probes for both games, VR-only and flat-only; `CMakeLists.txt` leaves the other game's folder out of a build |
+
+## Code style
+
+- camelCase variables and functions, PascalCase types; all project code in `namespace re_bench`.
+- VR-only lines in `src/core/` are guarded with `#ifdef ENABLE_FALLOUT_VR`.
+- Log with the framework's `logger::trace/debug/info/warn/error`.
+
+## Game and devbench
+
+- MO2 launches the games, but no tool or script looks a file up in an MO2 or game folder.
+- Drive the game through the devbench MCP servers `devbench-fo4vr` (port 8931) and `devbench-fo4` (port 8930), one
+  call at a time. Never send the console `help` command to Fallout 4 VR. After a load, wait until `inspect kind=ui`
+  shows no `LoadingMenu`. A timed-out call may still run: check before retrying.
+- Test installs: VR `C:\Stuff\Fallout4VR\MO2 - Testing - VR`; flat 1.11.240 `C:\Stuff\Fallout4\MO2 - TMR`; flat 1.10.163
+  and 1.10.984 `MO2 - OG` and `MO2 - NG`.
+
+## Framework
+
+Before using a framework subsystem, read the framework's [CLAUDE.md](external/FO4-CommonFramework/CLAUDE.md), then that
+subsystem's README. `vcpkg.json`'s `builtin-baseline` is the framework's: keep it.
