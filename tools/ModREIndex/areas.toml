@@ -1,0 +1,80 @@
+# Which slice of the plan (§8.3 to §8.7) takes an index entry. The rules under [[first]] are tried first, then
+# LibxseSync's slices.toml on the engine's own name for it, then [[rule]] on the mod's names for it and, last, on the
+# file it is in. Patterns are Python regexes, found anywhere, whatever the case. The first that matches wins.
+
+# what no rule matches: the plan's Phase 5, the entries that fit no area
+default = "Phase 5"
+
+[[first]]
+slice = "Ragdoll"
+what = "the fourth Havok slice (§8.4): the ragdoll driver and Havok's animation and behavior"
+match = ["\\bhkb", "\\bhka", "ragdoll", "BShkb"]
+
+[[rule]]
+slice = "S3"
+what = "audio"
+match = ["sound", "audio"]
+
+[[rule]]
+slice = "S6"
+what = "Havok B: shapes"
+match = ["(?<!tri)(?<!tri_)shape(?!_?cast)", "polytope", "convex", "compound"]
+
+[[rule]]
+slice = "S7"
+what = "Havok C: physics systems, keyframing, signals, constraints"
+match = ["physics_?system", "keyframe", "constraint", "signal", "contact_?event", "sysdata", "motor\\b"]
+
+[[rule]]
+slice = "S5"
+what = "Havok A: bodies, world, collision objects"
+match = ["hknp", "bhk", "havok", "collision(?!_?shader)", "broad_?phase", "rigid_?body", "\\bkFunc_World_", "body(?!part)", "motion", "ray_?cast", "shape_?cast", "physics", "mouse_?spring"]
+
+[[rule]]
+slice = "S14"
+what = "rendering, scopes, effects and the scene graph"
+match = [
+    "render", "shader", "scope", "reticle", "lens", "camera", "decal", "shadow", "cascade", "stereo", "d3d", "draw(?!_?weapon|sheathe|er\\b)",
+    "accum", "culling", "cull", "light(?!weight)", "texture", "material", "imod", "fov", "depth", "tri_?shape", "geometry", "vertex", "bone_?tree",
+    "ninode", "nipoint", "niavobject", "node", "blood", "paint", "surface", "effect", "nif\\b", "loadnif", "graphics", "resolve", "frame", "present_?",
+]
+
+[[rule]]
+slice = "S15"
+what = "HUD, menus, Pip-Boy, Scaleform"
+match = ["pip_?boy", "menu", "\\bhud", "scaleform", "movie", "gfx", "quick_?container", "quick_?loot", "prompt", "\\bui\\b", "cursor", "view_?caster", "wand_?activate", "favorites"]
+
+[[rule]]
+slice = "S11"
+what = "input"
+match = ["input", "handler", "button", "key(board|_?code)", "controller_?state", "openvr", "wand", "haptic", "thumbstick", "grip"]
+
+[[rule]]
+slice = "S4"
+what = "inventory and equipping"
+match = ["equip", "inventory", "\\bitem|item\\b|additem", "weapon", "ammo", "extra_?data", "object_?mod|\\bomod|mod_?instance", "object_?instance", "reload", "magazine", "workbench", "keyword", "container"]
+
+[[rule]]
+slice = "S8"
+what = "detection, AI, movement, combat"
+match = ["detect", "combat", "hit_?data|\\bhit", "melee", "projectile", "grenade", "thrown|throw", "explosion", "movement", "path", "impact", "attack", "ai_?process", "stagger", "dismember", "bullet", "recoil", "package"]
+
+[[rule]]
+slice = "S9"
+what = "Papyrus"
+match = ["papyrus", "script", "gamevm", "\\bvm\\b"]
+
+[[rule]]
+slice = "S18"
+what = "quests, dialogue, saves, files and everything else libxse parity covers last"
+match = ["quest", "dialogue", "topic", "save", "file", "archive", "compile_?index", "esl", "chargen", "face", "magic", "spell", "perk", "weather", "setting", "\\bini"]
+
+[[rule]]
+slice = "S12"
+what = "actor and form helpers"
+match = ["actor", "player", "npc", "power_?armor", "animation|\\banim|idle", "form\\b|lookupform", "biped", "companion", "sneak", "graph", "skeleton", "limb"]
+
+[[rule]]
+slice = "S13"
+what = "world, references, activation"
+match = ["refr|\\bref\\b|reference", "cell", "world_?space", "activat", "workshop|place_?in_?red|patch_?red", "\\block", "elevator", "terminal", "door"]

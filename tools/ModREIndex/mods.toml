@@ -1,0 +1,205 @@
+# The VR mods ModREIndex reads, strongest evidence first. Each is one table:
+# - name:     the mod, as it is in the index.
+# - path:     its source folder, under the Modding-Reference library's F4VR/. Empty for a mod with only a doc.
+# - doc:      its RE reference, under F4VR/Analysis/. Left out when it lists another game's addresses.
+# - author:   mods of one author share their findings, so two of them agreeing is one source, not two. Default: the name.
+# - mixed:    true when it also holds flat addresses: one counts only under a VR label.
+# - skip:     a regex of the files that hold offsets into another DLL, such as f4sevr_1_2_72.dll.
+# - layouts:  false when the struct offsets in it are the flat game's, or none are offsets.
+# - comments: false when its comments give another game's addresses.
+#
+# A mod that only goes through FO4-CommonLib or the Address Library hard-codes nothing and isn't listed. ROCK_private
+# and ROCK-legacy are older trees of ROCK. f4sevr is no mod: fo4_commonlib_f4sevr_gap_analysis.md covers it.
+
+[[mod]]
+name = "ROCK"
+path = "github-repos/gold/ROCK/src"
+doc = "gold/ROCK_RE_REFERENCE.md"
+author = "brunocatani"
+
+[[mod]]
+name = "SCISSORS"
+path = "github-repos/gold/SCISSORS/src"
+doc = "gold/SCISSORS_RE_REFERENCE.md"
+author = "brunocatani"
+
+[[mod]]
+name = "RPS UI Framework"
+path = "github-repos/gold/RPS_UI_Framework"
+doc = "gold/RPS_UI_Framework_RE_REFERENCE.md"
+author = "brunocatani"
+
+[[mod]]
+name = "RobCo PALM"
+path = "github-repos/gold/RobCo_PALM/src"
+doc = "gold/RobCo_PALM_RE_REFERENCE.md"
+author = "brunocatani"
+
+[[mod]]
+name = "CollisionVisualizer"
+path = "github-repos/gold/CollisionVisualizerF4VR/src"
+doc = "gold/CollisionVisualizerF4VR_RE_REFERENCE.md"
+
+[[mod]]
+name = "True Scopes"
+path = "github-repos/gold/Fo4VR-True-Scopes/src"
+doc = "gold/Fo4VR-True-Scopes_RE_REFERENCE.md"
+author = "rollingrock"
+
+[[mod]]
+name = "Heisenberg"
+path = "github-repos/silver/Heisenberg-Physical-Interactions/src"
+doc = "silver/Heisenberg-Physical-Interactions_RE_REFERENCE.md"
+
+[[mod]]
+name = "devbench"
+path = "github-repos/gold/devbench/src"
+doc = "gold/devbench_RE_REFERENCE.md"
+skip = "(?i)skyrim"
+author = "ArthurHub"
+mixed = true
+
+[[mod]]
+name = "FO4-Cheats-Tools"
+path = "github-repos/gold/FO4-Cheats-Tools/src"
+doc = "gold/FO4-Cheats-Tools_RE_REFERENCE.md"
+layouts = false
+author = "ArthurHub"
+mixed = true
+
+[[mod]]
+name = "FO4-CommonFramework"
+path = "github-repos/gold/FO4-CommonFramework/src"
+doc = "gold/FO4-CommonFramework_RE_REFERENCE.md"
+author = "ArthurHub"
+mixed = true
+
+[[mod]]
+name = "Immersive Flashlight"
+path = "github-repos/gold/F4VR-ImmersiveFlashlight/src"
+doc = "gold/F4VR-ImmersiveFlashlight_RE_REFERENCE.md"
+author = "ArthurHub"
+
+[[mod]]
+name = "FRIK"
+path = "github-repos/gold/Fallout-4-VR-Body/src"
+doc = "gold/FRIK_RE_REFERENCE.md"
+author = "rollingrock"
+
+[[mod]]
+name = "Better Scopes"
+path = "github-repos/silver/Fo4VR-Better-Scopes"
+doc = "silver/Fo4VR-Better-Scopes_RE_REFERENCE.md"
+author = "rollingrock"
+
+[[mod]]
+name = "Print Scene Graph"
+path = "github-repos/bronze/F4SEVR_PrintSceneGraph"
+doc = "bronze/F4SEVR_PrintSceneGraph_RE_REFERENCE.md"
+author = "rollingrock"
+
+[[mod]]
+name = "Virtual Holsters"
+path = "github-repos/gold/VirtualHolsters"
+doc = "gold/VirtualHolsters_RE_REFERENCE.md"
+
+[[mod]]
+name = "Virtual Reloads"
+path = "github-repos/gold/Virtual-Reloads"
+doc = "gold/Virtual-Reloads_RE_REFERENCE.md"
+
+[[mod]]
+name = "RobCo Patcher VR"
+path = "github-repos/gold/Robco-Patcher-VR"
+doc = "gold/Robco-Patcher-VR_RE_REFERENCE.md"
+
+[[mod]]
+name = "Daytripper"
+path = "manual-repos/gold/mith077-Daytripper4/src"
+doc = "gold/mith077-Daytripper4_RE_REFERENCE.md"
+author = "mith077"
+
+[[mod]]
+name = "VRCP FovUtil"
+path = "manual-repos/silver/mith077-VRCP_FovUtil"
+doc = "silver/mith077-VRCP_FovUtil_RE_REFERENCE.md"
+author = "mith077"
+
+[[mod]]
+name = "FalloutVRESL"
+path = "github-repos/bronze/FalloutVRESL/src"
+doc = "bronze/FalloutVRESL_RE_REFERENCE.md"
+skip = "f4sevrhooks"
+comments = false
+
+[[mod]]
+name = "VR Shadow Boost"
+path = "github-repos/bronze/VR-Shadow-Boost"
+doc = "bronze/VR-Shadow-Boost_RE_REFERENCE.md"
+
+[[mod]]
+name = "Tiled Lighting"
+path = "github-repos/bronze/F4VR-Tiled-Lighting"
+doc = "bronze/F4VR-Tiled-Lighting_RE_REFERENCE.md"
+
+[[mod]]
+name = "Inventory 3D Fix"
+path = "github-repos/silver/Inventory-3D-fix"
+doc = "silver/Inventory-3D-fix_RE_REFERENCE.md"
+
+[[mod]]
+name = "VR Controls Config"
+path = "github-repos/silver/F4VRControlsConfig/src"
+doc = "silver/F4VRControlsConfig_RE_REFERENCE.md"
+
+[[mod]]
+name = "Place in Red"
+path = "github-repos/gold/fallout-place-in-red-vr/src"
+doc = "gold/fallout-place-in-red-vr_RE_REFERENCE.md"
+
+[[mod]]
+name = "Disk Cache Enable"
+path = "github-repos/bronze/Disk-Cache-Enable-F4VR/src"
+doc = "bronze/Disk-Cache-Enable-F4VR_RE_REFERENCE.md"
+
+[[mod]]
+name = "No Menu Fade Out"
+path = "manual-repos/silver/No Menu Fade Out Fallout VR"
+doc = "silver/No-Menu-Fade-Out-Fallout-VR_RE_REFERENCE.md"
+
+[[mod]]
+name = "Buffout 4"
+path = "github-repos/gold/Buffout4/src"
+doc = "gold/Buffout4_RE_REFERENCE.md"
+skip = "Compatibility/F4EE"
+
+[[mod]]
+name = "Companions Voice Commands"
+path = "github-repos/silver/Companions-Voice-Commands"
+doc = "silver/Companions-Voice-Commands_RE_REFERENCE.md"
+mixed = true
+
+[[mod]]
+name = "Cell Offset Generator"
+path = "github-repos/silver/Cell-Offset-Generator/Fallout 4"
+doc = "silver/Cell-Offset-Generator_RE_REFERENCE.md"
+mixed = true
+
+[[mod]]
+name = "Faster Loadscreens"
+path = "github-repos/bronze/Faster-Loadscreens/fallout"
+doc = "bronze/Faster-Loadscreens_RE_REFERENCE.md"
+layouts = false
+mixed = true
+
+[[mod]]
+name = "Neanka's mods"
+path = "github-repos/gold/Neanka-mods-repo"
+doc = "gold/Neanka-mods-repo_RE_REFERENCE.md"
+layouts = false
+mixed = true
+
+[[mod]]
+name = "VR FPS Stabilizer"
+path = "github-repos/silver/VRFPSStabilizerFallout/src"
+comments = false
