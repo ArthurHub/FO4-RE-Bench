@@ -1,5 +1,8 @@
 {
   "git.allowNoVerifyCommit": false,
   "cmake.ctest.testSuiteDelimiter": ": ",
-  "cmake.ctest.testSuiteDelimiterMaxOccurrence": 4
+  "cmake.ctest.testSuiteDelimiterMaxOccurrence": 4,
+  "python.testing.unittestEnabled": true,
+  "python.testing.pytestEnabled": false,
+  "python.testing.unittestArgs": ["-v", "-s", "tools", "-p", "test_*.py"]
 }

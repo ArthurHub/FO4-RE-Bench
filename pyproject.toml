@@ -1,0 +1,3 @@
+# The tools' Python tests, for pytest; the tools need no packages and the bench itself is built with CMake.
+[tool.pytest.ini_options]
+testpaths = ["tools"]

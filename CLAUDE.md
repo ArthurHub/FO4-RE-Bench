@@ -22,6 +22,10 @@ ctest --test-dir build -C Debug --output-on-failure       # the unit tests
   The bench has no game data and no release package.
 - **Unit tests:** Catch2, listed in [tests/CMakeLists.txt](tests/CMakeLists.txt) ([guide](external/FO4-CommonFramework/docs/mod-tests.md)).
   `tests/<area>/` is plain std; `tests/linked/<area>/` links the framework but has no game.
+- **Tool tests:** `python -m unittest` from the repo's root (or `pytest`, or VS Code's Testing view) runs every tool's.
+  `tools/`, each tool in it and each `tools/<Tool>/tests/` are packages (an `__init__.py` in each): modules are imported
+  as `tools.<Tool>.<module>`, because VS Code always discovers from the repo's root. LibxseSync's `test_baseline.py`
+  reproduces the gap analysis's counts at its two commits.
 - After editing, `pre-commit run --files <changed files>` formats and runs the repo's checks.
 
 ## Submodules and branches
@@ -44,6 +48,7 @@ written in that FO4-CommonLib copy, so what is ported is what the bench builds a
 | [results/](results/README.md) | The latest outcome of each probe per runtime (`vr-1.2.72.json`, `flat-<version>.json`), written by the DLL when a run finishes, committed with the probes |
 | [inputs/](inputs/README.md) | The decrypted exes (`exe/`), every flat Address Library `.bin` (`addresslib/`) and the VR CSVs (`vr-csv/<release>/`), all gitignored and listed with size and SHA-256 in [inputs/manifest.toml](inputs/manifest.toml); `sources.toml` (gitignored, from [sources.example.toml](inputs/sources.example.toml)) names the source trees by path |
 | [tools/setup_inputs.py](tools/setup_inputs.py) | Checks `inputs/` against the manifest and each source tree, says where to get what is missing; `--hash <file>` prints a manifest entry. A tool reads its inputs from `inputs/` and `sources.toml`, nowhere else |
+| [tools/LibxseSync/](tools/LibxseSync/README.md) | What libxse has that FO4-CommonLib lacks or declares differently (plan §7, §8.2 T1, §10): `report` compares the two libraries, each from its working tree or at a commit |
 
 ## Probes
 
