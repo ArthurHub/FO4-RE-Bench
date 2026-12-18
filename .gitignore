@@ -20,6 +20,7 @@ ipch/
 # Python tools
 __pycache__/
 *.pyc
+/tools/IDMatch/cache/
 
 # Release archives
 *.7z

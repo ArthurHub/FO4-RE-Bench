@@ -71,7 +71,7 @@ A Python package, so its modules are imported as `tools.LibxseSync.<module>`.
 | `trees.py` | Reads a library's files, from the working tree or a commit |
 | `cpp.py` | The scope scanner: types, members, virtuals, functions, enumerators. Not a C++ parser: it relies on both libraries being clang-formatted, and reads both branches of an `#if` |
 | `compare.py` | The comparisons |
-| `history.py` | libxse's fix-like commits since the fork point |
+| `history.py` | libxse's fix-like commits since the fork point, and the ID pairs its history gives (plan §5.2a), which IDMatch is measured with |
 | `ledger.py`, `slices.toml` | The rows, their schema and checks, and the rules that place a new row in a slice |
 | `pdb.py` | Bethesda's names by Address Library ID |
 | `report.py` | The Markdown report |

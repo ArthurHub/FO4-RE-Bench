@@ -52,3 +52,36 @@ def fix_commits(repo: Path, commonlib: Tree, since: str = FORK_POINT, until: str
         present = sum(code in ours for code in lines) + len(ids & numbers)
         commits.append(Commit(commit, date, subject, present / looked_up if looked_up else None))
     return commits
+
+
+ID_LINE = re.compile(r"REL::ID(?:\s+\w+)?\s*[({]\s*(\d+)\s*[)}]")
+TABLE_FILES = re.compile(r"(?:RTTI|VTABLE)")
+
+
+def id_pairs(repo: Path, until: str = "HEAD") -> dict[tuple[int, int], str]:
+    """
+    Every change of one ID to another in libxse's history, with the commit: a removed and an added line of one hunk
+    that are the same apart from the number in `REL::ID(...)`. libxse moved by hand from OG IDs to NG's and then to
+    1.11.x's, so each is a pair somebody checked. The generated tables are left out.
+    """
+    log = git(repo, "log", "-p", "-U0", "--no-merges", "--format=commit %h", until, "--", "*.h", "*.cpp").decode("utf-8", "replace")
+    found: dict[tuple[int, int], str] = {}
+    commit, table = "", False
+    removed: dict[str, list[int]] = {}
+    for line in log.splitlines():
+        if line.startswith("commit "):
+            commit = line[7:]
+        elif line.startswith("+++ ") or line.startswith("--- "):
+            table = bool(TABLE_FILES.search(line))
+        elif line.startswith("@@"):
+            removed = {}
+        elif not table and line[:1] in "+-" and len(numbers := ID_LINE.findall(line)) == 1:
+            rest = "".join(ID_LINE.sub("ID", line[1:]).split())
+            if int(numbers[0]) == 0:
+                # a placeholder for an ID nobody had
+                continue
+            if line[0] == "-":
+                removed.setdefault(rest, []).append(int(numbers[0]))
+            elif removed.get(rest) and (old := removed[rest].pop(0)) != int(numbers[0]):
+                found.setdefault((old, int(numbers[0])), commit)
+    return found
