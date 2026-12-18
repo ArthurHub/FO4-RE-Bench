@@ -1,0 +1,141 @@
+# The files that belong in inputs/exe/, inputs/addresslib/ and inputs/vr-csv/: name, size and SHA-256 of each, and
+# where it comes from. The files themselves are other people's to distribute and are gitignored; tools/setup_inputs.py
+# checks the folders against this list. A new file is added here by hand: `py -3 tools/setup_inputs.py --hash <file>`
+# prints its entry.
+
+[sources.steamless]
+what = "a game exe, decrypted"
+how = """The Steam exe's .text is SteamStub-encrypted, so only a decrypted copy disassembles. Decrypt the game's own exe
+(from its Steam install, at the version the name gives) with Steamless, https://github.com/atom0s/Steamless, and save
+the unpacked file under the name listed. Steamless writes '<exe>.unpacked.exe' beside the original."""
+
+[sources.addresslib]
+what = "a flat Fallout 4 Address Library database"
+how = """Address Library for F4SE Plugins, https://www.nexusmods.com/fallout4/mods/47327, the 'All in One' file: its
+F4SE/Plugins/ folder holds every version-1-*.bin, 1.10.130 to 1.11.240. Copy them into inputs/addresslib/."""
+
+[sources.vr-addresslib]
+what = "a VR Address Library CSV"
+how = """VR Address Library for F4SEVR Plugins, https://www.nexusmods.com/fallout4/mods/64879, the release named by
+the folder (Files tab, old versions for an older one): its F4SE/Plugins/version-1-2-72-0.csv goes into
+inputs/vr-csv/<release>/. The CSV's second line holds its entry count and its release."""
+
+# --- inputs/exe/: the four decrypted game exes ---
+
+[[files]]
+path = "exe/Fallout4VR-1.2.72.exe"
+size = 65794048
+sha256 = "95abb321dd5f8e9536665d8ea0a8dc550b8a5c7878516f3a1727569844b0bbf6"
+source = "steamless"
+note = "Fallout 4 VR 1.2.72: Fallout4VR.exe"
+
+[[files]]
+path = "exe/Fallout4-1.10.163.exe"
+size = 65319936
+sha256 = "9a147a35686691ac6c52c2b3bc24027fc26119c2eb77716e10900af29a61609e"
+source = "steamless"
+note = "Fallout 4 1.10.163 (OG): Fallout4.exe"
+
+[[files]]
+path = "exe/Fallout4-1.10.984.exe"
+size = 65297000
+sha256 = "77e02e106a2f43efca935ade433a82afabcf8aa1e26c6e980316de516502299b"
+source = "steamless"
+note = "Fallout 4 1.10.984 (NG): Fallout4.exe"
+
+[[files]]
+path = "exe/Fallout4-1.11.240.exe"
+size = 55108960
+sha256 = "c7742a2e3c98d5d489666f0bf1888455177afc0bbd3973671d265ab2c424f2b5"
+source = "steamless"
+note = "Fallout 4 1.11.240 (AE): Fallout4.exe"
+
+# --- inputs/addresslib/: every flat Address Library .bin, 1.10.130 to 1.11.240 ---
+
+[[files]]
+path = "addresslib/version-1-10-130-0.bin"
+size = 25328328
+sha256 = "231df4aa2ae5540256df5a29e3de9d9200d6cbf54b81bf5dc2a39b801a4b635a"
+source = "addresslib"
+
+[[files]]
+path = "addresslib/version-1-10-138-0.bin"
+size = 25328520
+sha256 = "09783a297634381113fcecadbcae2d34d940ab4d06cba7cd812be27d79d13502"
+source = "addresslib"
+
+[[files]]
+path = "addresslib/version-1-10-162-0.bin"
+size = 25330776
+sha256 = "97050823d21afc75dc25b11e2a7a9544591d7380184cb85f8ea3e9ec7026005d"
+source = "addresslib"
+
+[[files]]
+path = "addresslib/version-1-10-163-0.bin"
+size = 25327608
+sha256 = "d849ae8989c54a2ceebbc587c2a77f62a44f74d0c42a42e0bed30d65118d3395"
+source = "addresslib"
+
+[[files]]
+path = "addresslib/version-1-10-980-0.bin"
+size = 9508520
+sha256 = "afd7f26dae4b682121bd9564296d10d15070f1ea7f81c6e6161ad29377ee9152"
+source = "addresslib"
+
+[[files]]
+path = "addresslib/version-1-10-984-0.bin"
+size = 9509272
+sha256 = "c13545f2dab806b7d19c5aa83a0d7524337b5afc89af79460f9915020e049d75"
+source = "addresslib"
+
+[[files]]
+path = "addresslib/version-1-11-137-0.bin"
+size = 10409432
+sha256 = "7b6f1387ea916c8017257a14dd02965c31a562bfc6481e8ee17ab5b2d1df1f4b"
+source = "addresslib"
+
+[[files]]
+path = "addresslib/version-1-11-159-0.bin"
+size = 10410712
+sha256 = "04f3b00bb3f3bcbb31dac3b893fe4575e7d74727f855f31a0c8c3efab2b3d16b"
+source = "addresslib"
+
+[[files]]
+path = "addresslib/version-1-11-169-0.bin"
+size = 10412808
+sha256 = "6e139724ab74191d0514cb01923a7de24c109bb4fe29b5571278ec08e81214c3"
+source = "addresslib"
+
+[[files]]
+path = "addresslib/version-1-11-191-0.bin"
+size = 10425144
+sha256 = "3ae85753d5c42886ff34492dda4ea218726cfa2870c49f028d5c5727c9681f52"
+source = "addresslib"
+
+[[files]]
+path = "addresslib/version-1-11-221-0.bin"
+size = 10425304
+sha256 = "2fdcc2a0926659c37255d2eaf335775240ec7fefdf6cb3b35b063faca25a448f"
+source = "addresslib"
+
+[[files]]
+path = "addresslib/version-1-11-240-0.bin"
+size = 10436904
+sha256 = "65985cc2259384a13cffb538d74776e422e62b0cd3766485a000620242b72b06"
+source = "addresslib"
+
+# --- inputs/vr-csv/<release>/: the VR Address Library CSV of each release in use ---
+
+[[files]]
+path = "vr-csv/1.14.0/version-1-2-72-0.csv"
+size = 1536057
+sha256 = "f429a82a6bbeae2827f20b847cd910ca35b9b41cfc3d506f5a8648fb3b53bfd8"
+source = "vr-addresslib"
+note = "1.14.0, 94,248 IDs: the minimum FO4-CommonLib 2.1 requires"
+
+[[files]]
+path = "vr-csv/1.13.1/version-1-2-72-0.csv"
+size = 1529691
+sha256 = "a66a4010a6bd47a0b4b57ef3f76f5c310a969b2530e08b7c6e62962c625f6cfd"
+source = "vr-addresslib"
+note = "1.13.1, 93,858 IDs: an older release, kept only to test the minimum-version startup message"

@@ -24,3 +24,9 @@ __pycache__/
 # Release archives
 *.7z
 *.zip
+
+# The RE inputs: other people's files, listed in inputs/manifest.toml, and this machine's paths
+/inputs/exe/
+/inputs/addresslib/
+/inputs/vr-csv/
+/inputs/sources.toml

@@ -38,6 +38,8 @@ written in that FO4-CommonLib copy, so what is ported is what the bench builds a
 | [src/REBench.h](src/REBench.h) / [.cpp](src/REBench.cpp) | The mod class (`g_reBench`), the F4SE entry points, the devbench tool's actions |
 | [src/Config.h](src/Config.h) / [.cpp](src/Config.cpp) | The config through `ConfigBase` (`g_config`); [data/config/REBenchFO4.toml](data/config/REBenchFO4.toml), one file for both games, main section `[Main]` |
 | `src/core/`, `src/vr/`, `src/flat/` | Probes for both games, VR-only and flat-only; `CMakeLists.txt` leaves the other game's folder out of a build |
+| [inputs/](inputs/README.md) | The decrypted exes (`exe/`), every flat Address Library `.bin` (`addresslib/`) and the VR CSVs (`vr-csv/<release>/`), all gitignored and listed with size and SHA-256 in [inputs/manifest.toml](inputs/manifest.toml); `sources.toml` (gitignored, from [sources.example.toml](inputs/sources.example.toml)) names the source trees by path |
+| [tools/setup_inputs.py](tools/setup_inputs.py) | Checks `inputs/` against the manifest and each source tree, says where to get what is missing; `--hash <file>` prints a manifest entry. A tool reads its inputs from `inputs/` and `sources.toml`, nowhere else |
 
 ## Code style
 
