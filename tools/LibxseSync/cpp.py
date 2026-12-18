@@ -309,7 +309,7 @@ class Scanner:
             start += label.end()
         text = self.code[start:end]
         start += len(text) - len(text.lstrip())
-        text = text.strip()
+        text = re.sub(r"^(?:\[\[(?:[^\[\]]|\[[^\[\]]*\])*\]\]\s*)+", lambda match: blank(match.group(0)), text).strip()
         template = False
         while TEMPLATE.match(text):
             template = True
@@ -435,6 +435,12 @@ class Scanner:
             if depth == 0:
                 break
         name = re.sub(r"\s+", " ", name_match.group(1)).strip()
+        if re.fullmatch(r"[A-Z][A-Z0-9]*_[A-Z0-9_]+", name) and not text[: name_match.start()].strip():
+            # a macro's use, such as F4_HEAP_REDEFINE_NEW
+            return
+        if body is None and text[closing + 1 :].lstrip().startswith("->") and not text[: name_match.start()].strip():
+            # a deduction guide
+            return
         returns = " ".join(re.sub(r"\[\[[^\]]*\]\]", "", text[: name_match.start()]).split())
         params = [" ".join(param.split()) for param in split_top(text[opening + 1 : closing]) if param != "void"]
         owner = self.names("namespace", "type") if any(scope.kind == "type" for scope in self.scopes) else ""

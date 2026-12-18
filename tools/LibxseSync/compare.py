@@ -246,6 +246,26 @@ def id_conflicts(entries: list[IdEntry], users: dict[str, list[cpp.Function]], f
     return conflicts
 
 
+def swapped_ids(entries: list[IdEntry], users: dict[str, list[cpp.Function]], found: list[Relocation]) -> list[tuple]:
+    """
+    The IDs FO4-CommonLib binds to another function than libxse does, although it has libxse's function too. One of
+    the two is wrong, and looking only for missing IDs doesn't show it.
+    """
+    by_id, names = defaultdict(list), set()
+    for relocation in found:
+        if relocation.function:
+            names.add(relocation.function.qualified().lower())
+            for value in relocation.ids():
+                by_id[value].append(relocation)
+    swapped = []
+    for entry in entries:
+        theirs = {name.lower() for name in (entry.name, *(user.qualified() for user in users.get(entry.name, [])))}
+        hits = by_id.get(entry.id, [])
+        if hits and theirs & names and not theirs & {hit.function.qualified().lower() for hit in hits}:
+            swapped.append((entry, hits))
+    return swapped
+
+
 def sizes(side: Side) -> dict[str, set[int]]:
     """
     The sizes asserted for each type's bare name: several when they differ by runtime or the name is used twice.

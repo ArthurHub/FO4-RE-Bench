@@ -1,17 +1,21 @@
 # LibxseSync
 
 Finds what [libxse/commonlibf4](https://github.com/libxse/commonlibf4) has that FO4-CommonLib lacks or declares
-differently. It reads both libraries' source, never a binary, so it says what differs, not who is right.
+differently, and keeps the ledger: one row per item, with its slice, status and evidence. It reads both libraries'
+source, never a binary, so it says what differs, not who is right.
 
 ```bash
 python tools/LibxseSync/libxse_sync.py report                                             # the working trees
 python tools/LibxseSync/libxse_sync.py report --out report.md                             # the whole report to a file, its summary here
 python tools/LibxseSync/libxse_sync.py report --libxse 5bf0ee91 --commonlib ed2c2f6       # each at a commit
+python tools/LibxseSync/libxse_sync.py update                                             # add a ledger row for each new item
+python tools/LibxseSync/libxse_sync.py check                                              # check the ledger; exit 1 on a problem
 python -m unittest                                                                        # every tool's tests
 ```
 
 The libraries are the `libxse_commonlibf4` and `fo4_commonlib` paths in `inputs/sources.toml`. A commit is read from
-the repo's objects, so nothing is checked out. Python 3.11+ and git; no packages.
+the repo's objects, so nothing is checked out. `update` also reads the 1.11.221 Address Library file and the PDB names
+of `bethesda_ghidra_scripts`. Python 3.11+ and git; no packages.
 
 ## What it compares
 
@@ -20,6 +24,7 @@ the repo's objects, so nothing is checked out. Python 3.11+ and git; no packages
 | Types | By qualified name. A type FO4-CommonLib has in another scope is *moved* when the two are the only unmatched ones of that name |
 | Function IDs | An `IDs.h` entry is missing when its number is nowhere in FO4-CommonLib's sources |
 | IDs in conflict | A function of one name in both, bound to IDs with none in common |
+| Swapped IDs | One ID bound to different functions, although FO4-CommonLib has libxse's function too |
 | Signatures | Functions behind one NG or 1.11.x ID: parameter count, and pointer / reference / value per parameter |
 | Sizes | `static_assert(sizeof(T) == N)` per type; FO4-CommonLib may assert one per runtime |
 | Offsets, slots, unnamed fields | The comments behind members and virtuals (`// 1C`), for classes in both |
@@ -32,6 +37,30 @@ the repo's objects, so nothing is checked out. Python 3.11+ and git; no packages
 patterns, at its two commits. The tool counts more there, 749 and 384: those patterns matched bare names, which hid a
 type like `ActorKill::Event` behind any other `Event`, and skipped two `IDs.h` entries.
 
+## The ledger
+
+`ledger.jsonl` has one JSON object per line, sorted by source, kind, ID and name, with the fields in one order, so a
+decision changes one line. The plan's §7 is its spec. `sync.json` is the libxse commit it was last updated to.
+
+| Field | Content |
+| --- | --- |
+| `source` | `libxse`, or `mod:<name>` for an item from a mod |
+| `kind` | `type`, `fn` (has an ID), `helper` (a function without one), `enum` (an enum both have, with differences), `fix` (a correction to what FO4-CommonLib has), `commit` (a libxse commit to look at), `rtti` / `vtable` (a table entry). From a mod also `global`, `hook-site`, `layout` |
+| `name`, `libxse_id`, `header` | The item in libxse. A function is keyed by ID and name, since libxse has IDs with two names |
+| `slice` | `S1` to `S18` without `S16`, or a named slice. `slices.toml` places a new row by its name; an existing row is moved by editing it |
+| `status` | Open: `pending`, `in-progress`. Decided: `ported`, `exists` (FO4-CommonLib has it, or there is nothing to do), `cl-correct` (libxse is wrong), `wont-port`, `ae-only`, `vr-missing`, `libxse-placeholder` |
+| `cl_name`, `ids`, `marker` | Where it is in FO4-CommonLib, its `og` / `ng` / `ae` / `vr` IDs (`vr` is `"id"` or a `"0x…"` offset), and its `// VR:` marker |
+| `evidence` | A list of `{ by, result }`; a probe's also has `runtime`, `date` and `commit`. A new row starts with Bethesda's own name for its ID, where the 1.11.221 PDB has one |
+| `src_hash` | libxse's declaration when the row was ported; `update` fills it in |
+| `note` | Why, and what the comparison saw |
+
+- **`update`** never changes a decision: it adds rows for items that have none, as `pending`, and moves `sync.json`.
+- **`check`** fails on a malformed or repeated row, an item without a row, an open row whose item FO4-CommonLib now has,
+  a ported function whose header doesn't hold the row's IDs and marker, and a ported item libxse has changed since. It
+  also lists libxse's commits since `sync.json`. Only commits that read like a fix get a row; other changes show up as
+  new items.
+- `fix` and `commit` rows are closed by hand: no comparison can tell that they are done.
+
 ## Files
 
 A Python package, so its modules are imported as `tools.LibxseSync.<module>`.
@@ -43,4 +72,6 @@ A Python package, so its modules are imported as `tools.LibxseSync.<module>`.
 | `cpp.py` | The scope scanner: types, members, virtuals, functions, enumerators. Not a C++ parser: it relies on both libraries being clang-formatted, and reads both branches of an `#if` |
 | `compare.py` | The comparisons |
 | `history.py` | libxse's fix-like commits since the fork point |
+| `ledger.py`, `slices.toml` | The rows, their schema and checks, and the rules that place a new row in a slice |
+| `pdb.py` | Bethesda's names by Address Library ID |
 | `report.py` | The Markdown report |

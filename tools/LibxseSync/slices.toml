@@ -1,0 +1,139 @@
+# Which slice of the plan (§8.3 to §8.6) a new ledger row goes to. The first rule that matches the item's qualified name
+# wins, so a narrow rule stands above a wide one. Patterns are Python regexes, matched from the start of the name.
+# It only places new rows: to move a row that exists, edit its `slice` in ledger.jsonl.
+
+# what no rule matches
+default = "S18"
+
+[[rule]]
+slice = "S1"
+what = "enums FO4-CommonLib declares and never defines, and those with wrong or missing values"
+match = ["(SOUND_LEVEL|STAGGER_MAGNITUDE|WEAPONHITBEHAVIOR|BIPED_OBJECT)$", "CHANGE_TYPES\\b"]
+
+[[rule]]
+slice = "S2"
+what = "header-only helpers and constants"
+match = ["NiTransform\\b", "hkRefPtr\\b", "BSPointerHandle\\b", "CFilter\\b", "COL_LAYER$", "HK_TO_NI$", "NI_TO_HK$", "BIPED_PART$"]
+
+[[rule]]
+slice = "S3"
+what = "audio"
+match = [
+    "(BSSoundHandle|BSI?Audio|BGSAudio|BSXAudio2|TESAudio|MonitorAPO|CXAPOBase|ReverbSendData|BSExternalAudioIO|BSIMusicTrack|BGSAwakeSoundData|LipSynchAnim)",
+    "Actor::(PlaySoundByEditorName|UpdateVoiceTimer|UpdateSoundCallBack)$",
+]
+
+[[rule]]
+slice = "S6"
+what = "Havok B: shapes and compounds"
+match = ["hknp(\\w*Shape|Shape\\w*)\\b", "hkRelArray\\b", "hkStridedVertices\\b", "hkcd\\w*Vertex\\b", "SHAPE_TYPES$"]
+
+[[rule]]
+slice = "S7"
+what = "Havok C: physics systems, keyframing, signals, constraints, and Havok's own debugger and streams"
+match = [
+    "(hknp|bhk)PhysicsSystem\\b",
+    "bhkWorld::(Add|Remove)PhysicsSystem$",
+    "\\w+::SetBodyKeyframed$",
+    "hknpMotionCinfo\\b",
+    "hknpWorldSignals\\b",
+    "hk(Signal|Slot)",
+    "hknpConstraint",
+    "hk(VisualDebugger|Process|DisplaySerialize|MonitorStream|VtableClassRegistry|IArchive|OArchive|StreamReader|StreamWriter|SeekableStreamReader|Stopwatch|HardwareInfo)",
+    "hknp(Viewer|DefaultViewer|ProcessContext)",
+    "hcl",
+]
+
+[[rule]]
+slice = "S5"
+what = "Havok A: bodies, world, collision objects, and the containers and math they are made of"
+match = ["hk", "bhk", "BSVisit::TraverseScenegraphCollision$"]
+
+[[rule]]
+slice = "S9"
+what = "Papyrus registries and the F4SE interfaces"
+match = ["F4SE::", "BSScript"]
+
+[[rule]]
+slice = "S10"
+what = "game events"
+match = [
+    "[\\w:]+::Event$",
+    "[\\w:]+::GetEventSource$",
+    "(TES|Player|BGS|Level|HUD|Texture|Location|Workshop::)\\w*(Event|EventTypes?)\\b(?!::Type)",
+    "(PlayerActiveEffectChanged|PlayerCharacterQuestEvent|TESQuestEvent|PerkValueEvents|VATSEvents|FavoriteMgr_Events|PositionPlayerEvent|BSResource::Archive2::StreamOpenedEvent)\\b",
+    "Workshop::Placement",
+    "TextureUpdate",
+]
+
+[[rule]]
+slice = "S11"
+what = "input handlers"
+match = ["\\w+Handler\\b", "(BSIdleInputWatcher|IdleInputEvent|BS_BUTTON_CODE|INPUT_DEVICE_LIGHT_STATE|PLAYER_ACTION|PlayerControls|Rumble)\\b", "MenuControls::\\w*Handler$"]
+
+[[rule]]
+slice = "S15"
+what = "HUD, menus, Pip-Boy, Scaleform"
+match = [
+    "(Pipboy|IPipboy|HUD|nsHUD|Interface3D|Inventory3DManager|GameUIModel|GameColorData|SendHUDMessage|Scaleform::|BSScaleform)",
+    "(MenuCursor|MenuControls|MessageMenuManager|MainMenu|PauseMenu|StartMenuBase|ExamineMenu|ExamineConfirmMenu|LoadingMenu\\w*|LockpickingMenu|PowerArmorModMenu|WorkbenchMenuBase|WorkshopMenu|UIUtils|InventoryUserUIUtils)\\b",
+    "(ModConfirmCallback|RepairFailureCallback|BaseBotConfirmCallback|FavoritesManager|MarkerIconTypes|MARKER_TYPE|MapMarker|RelativeMarkerHeight|POWER_ARMOR_HUD|QUEST_TAB)",
+    "(TESLoadScreen|DifficultyLevel|ImageSpaceEffectHDR::UsePipboyScreenMask)\\b",
+]
+
+[[rule]]
+slice = "S18"
+what = "quests, dialogue, scenes, magic, character creation"
+match = [
+    "(BGSScene|SCENE_|TESQuest|BGSQuest|QUEST_|QuestFlag|BGSLocAlias|BGSRefCollectionAlias|BGSBaseAlias|BGSRefAlias|BGSStoryEvent|TESTopic|TESResponse|TOPIC_|SayOnce|Dialogue|MenuTopicManager|BGSDialogueBranch|IsPlayerInDialogue)",
+    "(\\w*MagicCaster|MagicSystem|TESShout)\\b",
+    "(LooksMenu|BGSChargenUtils|BGSCharacterMorph|BSFaceGenUtils|BGSHeadPart|TESEyes|BGSColorForm|NonMorphFaceManagement|TESNPC::SetHairColor)",
+    "(Subtitle|SUBTITLE_|Radio|RADIO_|Extra(Radio)|TESObjectACTIDefs|ACTOR_BASE)",
+]
+
+[[rule]]
+slice = "S4"
+what = "inventory and equipping"
+match = [
+    "(BGSInventory|BGSObjectInstanceExtra|BGSMod\\b|ActorEquipManager|ObjectEquipParams|UnequipObjectFunctor|EQUIP_TYPE|ITEM_CHANGE_FILTER|ComparisonQualifiers|BGSConstructibleObject|BGSCreatedObjectManager|PowerArmor::|ExtraDataList|EXTRA_DATA_TYPE)",
+    "Extra(Ammo|Poison|LeveledItem|OutfitItem)\\b",
+    "Actor::(GetEquippedItem|GetEquippedItemHealth|UnequipObject|OnMagazineEmpty|RedressIfNeeded)$",
+    "(TESObjectWEAP|TESObjectARMO|TESLeveledList|BGSComponent)\\b",
+]
+
+[[rule]]
+slice = "S8"
+what = "detection, AI, movement, combat"
+match = [
+    "(Detection|DETECTION_|HighProcessData|AIProcess|AITimer|Combat|COMBAT|BSPathing|BSActorPathing|BSNavmesh|BSVirtualPathing|PATHING_|Pathing|IPathFollower|Movement|IMovementState|IdleMovementData|DesiredMovementData|Meander|MoveData|AvoidAreaStruct|ParentSpaceNode|Teleport|EDGE_EXTRA|COVER_TYPE|BGSLOSData|SpectatorThreat|PACK|Package|Explosion|BGSExplosion|HitData|ImpactResult|BGSImpactData|Projectile|BGSProjectile|TESCombatStyle|ACTOR_LOS|AnimationSpeed|TrapData|WORLD_LOCATION)",
+    "Actor::(ForceDetect|GetDesirability|IsAngryWithPlayer|IsPathing|CalculateDetectionFormula|DoHitMe)$",
+    "PlayerCharacter::HasLOSToTarget$",
+    "(COMMAND_REFUSAL|INTERACTION_EXIT|RECOIL|LANDING)",
+]
+
+[[rule]]
+slice = "S14"
+what = "rendering and culling"
+match = [
+    "(BSShader|BSGraphics|BSGaphics|IRendererResourceManager|BSCulling|NiCulling|NiAccumulator|NiAlpha|NiBackToFront|NiVisibleArray|NiFrustum|NiPlane|BSMultiBound|BSPortal|BSOcclusion|BSCompoundFrustum|BSCubeMap|CubeMapSide|NiCamera|NiLight|NiBillboard|BSSceneGraph|SceneGraph|BSNiNode|NiNode|BSGeometry|BSXFlags|NiParticleInfo|NiControllerSequence|BSFlattenedBoneTree|BoneData|REFR_LIGHT|ExtraLight)",
+    "(ImageSpace|TESImageSpace|ScreenSplatter|ShaderReferenceEffect|BSLensFlare|BSTempEffect|BGSDecal|DECAL_|BGSDirectionalAmbient|BGSZoomData|_D3D|BSUtilityShader|BSUtilities)",
+    "(Sun|SunOcclusionTest|Moon|Sky|SkyObject|TESWater|BSWater|WadingWater\\w*|CreateGrassParams|GrassParam|TESGrass\\w*|BGSTerrainManager|TESWeather|TESClimate|BGSCameraShot|BaseTreeData|RenderTargetManager)\\b",
+    "(TESWater|BSWater)",
+    "Ni(\\w*ExtraData\\w*|ObjectNET|AVObject|CollisionObject|TPointerList)\\b",
+    "Main::(SetCameraFOV|WorldRootNode|LandLODRoot|ObjectLODRoot)$",
+    "PlayerCamera\\b",
+]
+
+[[rule]]
+slice = "S13"
+what = "world, references, activation"
+match = [
+    "(TESObjectREFR|TESObjectCELL|TESWorldSpace|GridCell\\w*|GridArray|ExteriorCell\\w*|EXTERIOR_DATA|TES|CELLJobs|SetCullMarkers\\w*|TESObjectLAND|TESObjectTREE|BGSOpenCloseForm|REFR_LOCK|TESFurniture|BGSTerminal|TESObjectDOOR|DoorTeleportData|TESObjectCONT|TESObjectACTI|BGSPrimitive|PowerUtils|Workshop|MapMarkerData|TESRegion\\w*|REGION_DATA\\w*|FastTravelCommand|ExtraCellSkyRegion|ExtraLinkedRef|ExtraLinkedRefChildren|ExtraRadius|GameScript)\\b",
+]
+
+[[rule]]
+slice = "S12"
+what = "actor and form helpers"
+match = [
+    "(Actor|ACTOR_|ATTACK_STATE|KNOCK_STATE|CHARACTER_FLAGS|CHAR_NORM|SIT_SLEEP|PlayerCharacter|PlayerCoverData|BipedAnim|TESNPC|TESForm|TESIdleForm|BGSNumericIDIndex|RagDoll|ExtraRagDoll|GunStateData|WeaponAnimationGraph|WEAPON_RUMBLE|DeferredHideLimb|BGSBodyPart|ActiveEffect|ReanimateData|TESActorBaseData|BGSRelationship|BGSAssociationType|ExtraFactionChanges|IDLE_REPLAY|AIFormulas|PERK_ENTRY|BGSEntryPoint|PTYPE|CountdownTimer)",
+]

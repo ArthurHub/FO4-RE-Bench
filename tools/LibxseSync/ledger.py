@@ -1,0 +1,328 @@
+"""The ledger: one JSON line per item to port, with its slice, status and evidence. README.md describes the fields."""
+
+import hashlib
+import json
+import re
+import tomllib
+from collections import Counter, defaultdict
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from tools.LibxseSync import compare, cpp
+from tools.LibxseSync.compare import Side
+from tools.LibxseSync.history import Commit
+
+HERE = Path(__file__).resolve().parent
+LEDGER = HERE / "ledger.jsonl"
+SYNC = HERE / "sync.json"
+SLICES = HERE / "slices.toml"
+
+FIELDS = ("source", "kind", "name", "libxse_id", "header", "slice", "status", "cl_name", "ids", "marker", "evidence", "src_hash", "note")
+REQUIRED = ("source", "kind", "name", "slice", "status")
+KINDS = ("type", "fn", "helper", "enum", "fix", "commit", "rtti", "vtable")
+MOD_KINDS = ("global", "hook-site", "layout")
+STATUSES = ("pending", "in-progress", "ported", "exists", "cl-correct", "wont-port", "ae-only", "vr-missing", "libxse-placeholder")
+OPEN = ("pending", "in-progress")
+# a decision that says nothing was ported, or not fully, has to say why
+NEEDS_NOTE = ("cl-correct", "wont-port", "ae-only", "vr-missing")
+MARKERS = ("tested", "checked", "broken")
+ID_FIELDS = ("og", "ng", "ae", "vr")
+# the kinds whose row closes by itself when the item is in FO4-CommonLib; a fix or a commit is closed by a person
+DETECTED = ("type", "fn", "helper", "enum", "rtti", "vtable")
+
+Row = dict[str, object]
+
+
+def key(row: Row) -> tuple:
+    """
+    What identifies a row and sorts the file: an ID can have two names and a name two IDs, so a function has both.
+    """
+    return (row["source"], row["kind"], row.get("libxse_id", 0), row["name"])
+
+
+def load(path: Path = LEDGER) -> list[Row]:
+    """
+    The ledger's rows, or none when there is no file yet.
+    """
+    if not path.is_file():
+        return []
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+def save(rows: list[Row], path: Path = LEDGER) -> None:
+    """
+    Writes the rows sorted by key with their fields in one order, so a change to one row changes one line.
+    """
+    lines = []
+    for row in sorted(rows, key=key):
+        ordered = {name: row[name] for name in FIELDS if name in row}
+        ordered |= {name: value for name, value in row.items() if name not in FIELDS}
+        lines.append(json.dumps(ordered, ensure_ascii=False, separators=(",", ":")))
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+
+
+def is_slice(name: object) -> bool:
+    """
+    Whether a slice is one of the plan's numbers, or a named one such as the ragdoll slice. There is no S16.
+    """
+    if not isinstance(name, str) or not name:
+        return False
+    return name in {f"S{n}" for n in range(1, 19) if n != 16} or not re.fullmatch(r"S\d*", name)
+
+
+def problems(row: Row) -> list[str]:
+    """
+    What is wrong with one row's fields.
+    """
+    found = [f"no {name}" for name in REQUIRED if not row.get(name)]
+    found += [f"unknown field {name}" for name in row if name not in FIELDS]
+    if found:
+        return found
+    source, kind, status = row["source"], row["kind"], row["status"]
+    mod = str(source).startswith("mod:")
+    if source != "libxse" and not mod:
+        found.append(f"source {source}")
+    if kind not in KINDS and not (mod and kind in MOD_KINDS):
+        found.append(f"kind {kind}")
+    if status not in STATUSES:
+        found.append(f"status {status}")
+    if not is_slice(row["slice"]):
+        found.append(f"slice {row['slice']}")
+    if row.get("marker", "checked") not in MARKERS:
+        found.append(f"marker {row['marker']}")
+    if kind in ("fn", "rtti", "vtable") and not mod and not isinstance(row.get("libxse_id"), int):
+        found.append("no libxse_id")
+    if set(row.get("ids", {})) - set(ID_FIELDS):
+        found.append(f"ids {sorted(set(row['ids']) - set(ID_FIELDS))}")
+    if status == "ported":
+        wanted = ("cl_name", "evidence", "ids", "marker") if kind == "fn" else ("cl_name", "evidence")
+        found += [f"ported without {name}" for name in wanted if not row.get(name)]
+    if status in NEEDS_NOTE and not row.get("note"):
+        found.append(f"{status} without a note")
+    for proof in row.get("evidence", []):
+        wanted = ["by", "result"] + (["runtime", "date", "commit"] if str(proof.get("by", "")).startswith("probe ") else [])
+        found += [f"evidence without {name}" for name in wanted if not proof.get(name)]
+    return found
+
+
+class SliceRules:
+    """
+    Places an item in a slice by its qualified name, from slices.toml.
+    """
+
+    def __init__(self, path: Path = SLICES):
+        config = tomllib.loads(path.read_text(encoding="utf-8"))
+        self.default = config["default"]
+        self.rules = [(rule["slice"], [re.compile(pattern) for pattern in rule["match"]]) for rule in config["rule"]]
+
+    def place(self, name: str) -> str:
+        """
+        The slice of the first rule that matches the name, or the default.
+        """
+        return next((slice_ for slice_, patterns in self.rules if any(pattern.match(name) for pattern in patterns)), self.default)
+
+
+@dataclass
+class Findings:
+    """
+    The items a comparison finds, as ledger rows, and what is needed to check the rows already ported.
+    """
+
+    rows: dict[tuple, Row] = field(default_factory=dict)
+    hashes: dict[tuple, str] = field(default_factory=dict)
+    relocations: dict[str, list[compare.Relocation]] = field(default_factory=dict)
+
+
+def digest(text: str) -> str:
+    """
+    A short hash of a declaration that formatting and comments don't change.
+    """
+    return hashlib.sha256(cpp.normalize(text).encode()).hexdigest()[:16]
+
+
+def spelling_only(enum: dict) -> bool:
+    """
+    Whether an enum has nothing to port: every value libxse names has a FO4-CommonLib name, and no shared name moved.
+    """
+    ours = {value for value in enum["cl_only"].values() if isinstance(value, int)}
+    return not enum["values"] and all(value in ours for value in enum["libxse_only"].values())
+
+
+def collect(libxse: Side, commonlib: Side, commits: list[Commit], names: dict[int, str]) -> Findings:
+    """
+    Runs the comparisons and makes a row of every item: pending in the slice its name belongs to, except where the
+    source itself already decides (a placeholder, a type in another scope, an enum spelled differently).
+    """
+    found = Findings()
+    place = SliceRules().place
+
+    def add(kind: str, name: str, header: str = "", slice_: str = "", status: str = "pending", **more: object) -> None:
+        row: Row = {"source": "libxse", "kind": kind, "name": name, "slice": slice_ or place(name), "status": status}
+        row |= {"header": header.removeprefix("include/")} if header else {}
+        row |= {name: value for name, value in more.items() if value not in ("", None)}
+        if named := names.get(row.get("libxse_id", 0)):
+            row["evidence"] = [{"by": "PDB 1.11.221", "result": named}]
+        found.rows[key(row)] = row
+
+    entries = compare.read_ids(libxse.tree)
+    bound = compare.numbers(commonlib.tree)
+    users = compare.id_users(libxse, entries)
+    relocations = compare.relocations(commonlib)
+    same, moved, missing = compare.match_types(libxse, commonlib)
+    pairs = {**same, **moved}
+
+    for name in missing:
+        add("type", name, libxse.types[name].file)
+    for name, other in moved.items():
+        add("type", name, libxse.types[name].file, status="exists", cl_name=f"RE::{other}" if not other.startswith("F4SE::") else other, note="same type in another scope")
+    conflicts = {entry.line: hits for entry, hits in compare.id_conflicts(entries, users, relocations, bound)}
+    for entry in entries:
+        if entry.id and entry.id in bound:
+            continue
+        header = users[entry.name][0].file if entry.name in users else "RE/IDs.h"
+        notes = [entry.comment] if entry.comment else []
+        notes += [] if entry.name in users else ["libxse has only the ID, no function"]
+        if hits := conflicts.get(entry.line):
+            notes.append("FO4-CommonLib binds " + ", ".join(dict.fromkeys(f"{hit.form}({', '.join(map(str, hit.values))})" for hit in hits)))
+        status = "pending" if entry.id else "libxse-placeholder"
+        add("fn", entry.name, header, "S17" if hits else "", status, libxse_id=entry.id, note="; ".join(notes))
+    for function in [*compare.helper_differences(libxse, commonlib, pairs, entries), *compare.free_function_differences(libxse, commonlib, entries)]:
+        add("helper", function.qualified(), function.file)
+
+    for enum in compare.enum_differences(libxse, commonlib, pairs)[1]:
+        notes = [f"libxse only: {', '.join(list(enum['libxse_only'])[:12])}"] if enum["libxse_only"] else []
+        notes += [f"FO4-CommonLib only: {', '.join(list(enum['cl_only'])[:12])}"] if enum["cl_only"] else []
+        notes += [f"values: {', '.join(f'{n} {left} / {right}' for n, (left, right) in list(enum['values'].items())[:6])}"] if enum["values"] else []
+        add("enum", enum["name"], libxse.types[enum["name"]].file, status="exists" if spelling_only(enum) else "pending", note="; ".join(notes))
+
+    fixes, places, fix_ids = defaultdict(list), {}, {}
+    for name, left, right in compare.size_differences(libxse, commonlib)[1]:
+        fixes[name].append(f"size {'/'.join(f'0x{n:X}' for n in left)}, FO4-CommonLib {'/'.join(f'0x{n:X}' for n in right)}")
+    offsets, slots, unnamed = compare.layout_differences(libxse, commonlib, pairs)
+    for name, moves in offsets:
+        # a size goes by the bare name, and one class is one row
+        target = fixes.pop(compare.bare(name), [])
+        shown = ", ".join(f"{member} 0x{left:X} / 0x{right:X}" for member, left, right in moves[:6]) + (f" and {len(moves) - 6} more" if len(moves) > 6 else "")
+        fixes[name] += [*target, f"offsets {shown}"]
+    for name, virtuals in slots:
+        fixes[name].append("slots " + ", ".join(f"{method} {left} / {right}" for method, left, right in virtuals))
+    for name in fixes:
+        places[name] = "S17"
+    for name, ours, offset, theirs, kind in unnamed:
+        fixes[name].append(f"0x{offset:X} {ours} is {kind} {theirs}")
+    for value, theirs, ours in compare.signature_differences(libxse, commonlib, entries, relocations)[1]:
+        fixes[theirs.qualified()].append(f"ID {value}: ({', '.join(theirs.params)}), FO4-CommonLib {ours.qualified()}({', '.join(ours.params)})")
+        places[theirs.qualified()], fix_ids[theirs.qualified()] = "S17", value
+    for entry, hits in compare.swapped_ids(entries, users, relocations):
+        fixes[entry.name].append(f"ID {entry.id} is FO4-CommonLib's {', '.join(hit.function.qualified() for hit in hits)}")
+        places[entry.name], fix_ids[entry.name] = "S17", entry.id
+    for name, notes in fixes.items():
+        known = libxse.types.get(name) or next((found_ for full, found_ in libxse.types.items() if compare.bare(full) == name), None)
+        add("fix", name, known.file if known else "", places.get(name, ""), libxse_id=fix_ids.get(name), note="; ".join(notes))
+
+    for kind, table in compare.table_differences(libxse.tree, commonlib.tree).items():
+        for name, ids in table["missing"].items():
+            extra = f"and {', '.join(map(str, ids[1:]))}" if len(ids) > 1 else ""
+            add(kind.lower(), name, slice_="S18", libxse_id=ids[0], note=extra)
+    for commit in commits:
+        score = "" if commit.score is None else f"; {commit.score:.0%} of its lines and IDs are in FO4-CommonLib"
+        add("commit", commit.hash, slice_="S17", note=f"{commit.date} {commit.subject}{score}")
+
+    for name, defined in libxse.types.items():
+        kind = "enum" if defined.kind.startswith("enum") else "type"
+        for row_kind in {kind, "type"}:
+            found.hashes[("libxse", row_kind, 0, name)] = digest(defined.text)
+    for entry in entries:
+        found.hashes[("libxse", "fn", entry.id, entry.name)] = digest(str(entry.id) + "".join(source_text(user) for user in users.get(entry.name, [])[:1]))
+    for function in libxse.library.functions:
+        found.hashes.setdefault(("libxse", "helper", 0, function.qualified()), digest(source_text(function)))
+    by_function = defaultdict(list)
+    for relocation in relocations:
+        if relocation.function:
+            by_function[relocation.function.qualified()].append(relocation)
+    found.relocations = dict(by_function)
+    return found
+
+
+def source_text(function: cpp.Function) -> str:
+    """
+    A function's declaration and body as one text.
+    """
+    return f"{function.returns} {function.name}({', '.join(function.params)}) {function.body or ''}"
+
+
+def merge(rows: list[Row], found: Findings) -> list[Row]:
+    """
+    Adds a row for each item that has none, and the source's hash to each ported row without one. A row that exists
+    is a decision: nothing else in it changes. Returns the added rows.
+    """
+    known = {key(row) for row in rows}
+    added = [row for row_key, row in found.rows.items() if row_key not in known]
+    rows += added
+    for row in rows:
+        if row["status"] == "ported" and "src_hash" not in row and key(row) in found.hashes:
+            row["src_hash"] = found.hashes[key(row)]
+    return added
+
+
+def check(rows: list[Row], found: Findings) -> list[str]:
+    """
+    Every problem in the ledger: a bad or repeated row, an item without a row, an open row whose item FO4-CommonLib
+    now has, and a ported row that no longer matches FO4-CommonLib's header or libxse's declaration.
+    """
+    wrong = []
+    for row in rows:
+        wrong += [f"{row.get('kind')} {row.get('name')}: {problem}" for problem in problems(row)]
+    if wrong:
+        return wrong
+    counted = Counter(key(row) for row in rows)
+    wrong += [f"{row_key[1]} {row_key[3]}: {count} rows" for row_key, count in counted.items() if count > 1]
+    wrong += [f"{row_key[1]} {row_key[3]}: no row, run update" for row_key in found.rows if row_key not in counted]
+    for row in rows:
+        label = f"{row['kind']} {row['name']}"
+        if row["source"] == "libxse" and row["kind"] in DETECTED and row["status"] in OPEN and key(row) not in found.rows:
+            wrong.append(f"{label}: {row['status']}, but FO4-CommonLib has it or libxse dropped it")
+        if row["status"] != "ported":
+            continue
+        if row.get("src_hash") and found.hashes.get(key(row), row["src_hash"]) != row["src_hash"]:
+            wrong.append(f"{label}: libxse changed it after it was ported")
+        if row["kind"] == "fn":
+            wrong += [f"{label}: {problem}" for problem in check_relocation(row, found)]
+    return wrong
+
+
+def check_relocation(row: Row, found: Findings) -> list[str]:
+    """
+    Whether the function a ported row names binds the row's IDs, with the row's marker.
+    """
+    name = str(row["cl_name"]).removeprefix("RE::")
+    here = found.relocations.get(name, [])
+    if not here:
+        return [f"no relocation in {name}"]
+    wanted = {value for which, value in row["ids"].items() if which != "vr" and isinstance(value, int)}
+    vr = row["ids"].get("vr")
+    if isinstance(vr, str) and vr.startswith("0x"):
+        wanted.add(int(vr, 16))
+    holding = [relocation for relocation in here if wanted <= set(relocation.values)]
+    if not holding:
+        return [f"{name} doesn't bind {sorted(wanted)}"]
+    if row["marker"] not in {relocation.marker for relocation in holding}:
+        return [f"the marker is {holding[0].marker or 'missing'}, the ledger says {row['marker']}"]
+    return []
+
+
+def coverage(rows: list[Row]) -> str:
+    """
+    A table of the rows per slice and status, in the plan's order.
+    """
+    statuses = [status for status in STATUSES if any(row["status"] == status for row in rows)]
+    counts = defaultdict(Counter)
+    for row in rows:
+        counts[row["slice"]][row["status"]] += 1
+    ordered = sorted(counts, key=lambda name: (0, int(name[1:])) if re.fullmatch(r"S\d+", name) else (1, 0))
+    lines = ["| Slice | " + " | ".join(statuses) + " | Total |", "|---|" + "---:|" * (len(statuses) + 1)]
+    for name in ordered:
+        lines.append(f"| {name} | " + " | ".join(str(counts[name][status] or "") for status in statuses) + f" | {sum(counts[name].values())} |")
+    totals = Counter(row["status"] for row in rows)
+    lines.append("| **All** | " + " | ".join(str(totals[status]) for status in statuses) + f" | {len(rows)} |")
+    return "\n".join(lines)

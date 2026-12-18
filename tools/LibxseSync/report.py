@@ -33,6 +33,7 @@ def build(libxse: Side, commonlib: Side, commits: list[Commit]) -> str:
     found = compare.relocations(commonlib)
     users = compare.id_users(libxse, entries)
     conflicts = compare.id_conflicts(entries, users, found, bound)
+    swapped = compare.swapped_ids(entries, users, found)
     signed, signatures = compare.signature_differences(libxse, commonlib, entries, found)
     sized, sizes = compare.size_differences(libxse, commonlib)
     enumerated, enums = compare.enum_differences(libxse, commonlib, pairs)
@@ -48,6 +49,7 @@ def build(libxse: Side, commonlib: Side, commits: list[Commit]) -> str:
         ("Types", len(missing_types), f"{len(libxse.types)}, {len(moved)} of them moved"),
         ("Function IDs", len(missing_ids), f"{len(entries)} entries, {len(placeholders)} placeholders"),
         ("One name bound to different IDs", len(conflicts), ""),
+        ("One ID bound to different functions", len(swapped), ""),
         ("Signatures behind one ID", len(signatures), signed),
         ("Struct sizes", len(sizes), sized),
         ("Member offsets (classes)", len(offsets), ""),
@@ -73,6 +75,8 @@ def build(libxse: Side, commonlib: Side, commits: list[Commit]) -> str:
     out += [f"- `{name}`: `{other}`" for name, other in moved.items()]
     out += ["", "## One name bound to different IDs", ""]
     out += [f"- `{entry.name}`: libxse {entry.id}, FO4-CommonLib {some([f'{r.form}({str(r.values)[1:-1]}) {r.file}:{r.line}' for r in hits])}" for entry, hits in conflicts]
+    out += ["", "## One ID bound to different functions", ""]
+    out += [f"- {entry.id}: libxse `{entry.name}`, FO4-CommonLib {some([f'`{r.function.qualified()}` {r.file}:{r.line}' for r in hits])}" for entry, hits in swapped]
     out += ["", "## Signatures", ""]
     for value, theirs, ours in signatures:
         out += [f"- {value} `{theirs.qualified()}({', '.join(theirs.params)})`", f"  - FO4-CommonLib: `{ours.qualified()}({', '.join(ours.params)})`, {ours.file}:{ours.line}"]
