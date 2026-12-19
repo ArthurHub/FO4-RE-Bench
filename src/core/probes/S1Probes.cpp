@@ -264,6 +264,139 @@ namespace re_bench::probe
             return Step::pass(std::format("{} event types", types));
         });
 
+    /**
+     * BSInputDeviceManager's devices are where the array says: each one's own type is the one its place stands for, and
+     * ControlMap has the main gameplay context's keys for each type, the wands' too
+     */
+    Step checkInputDevices(Context& ctx)
+    {
+        using Place = RE::BSInputDeviceManager::BS_DEVICES;
+        const auto* manager = RE::BSInputDeviceManager::GetSingleton();
+        const auto& gameplay = *RE::ControlMap::GetSingleton()->controlMaps[std::to_underlying(RE::UserEvents::INPUT_CONTEXT_ID::kMainGameplay)];
+        for (std::size_t place = 0; place < std::size(manager->devices); ++place) {
+            const auto* device = manager->devices[place];
+            const auto rtti = re::rttiName(device);
+            if (!device && static_cast<Place>(place) == Place::kDebugGamepad) {
+                // 1.10.984 and 1.11.x make the debug gamepad only with a debug flag on
+                ctx.note(std::format("device {}", place), "none");
+                continue;
+            }
+            if (!rtti) {
+                return Step::fail(std::format("device {} is no object", place));
+            }
+            const auto type = device->deviceType.get();
+            ctx.note(std::format("device {}", place), std::format("{}, type {}", rtti->name, std::to_underlying(type)));
+            bool right = false;
+            switch (static_cast<Place>(place)) {
+            case Place::kKeyboard:
+                right = type == RE::INPUT_DEVICE::kKeyboard;
+                break;
+            case Place::kMouse:
+                right = type == RE::INPUT_DEVICE::kMouse;
+                break;
+            case Place::kGamepad:
+            case Place::kDebugGamepad:
+                right = type == RE::INPUT_DEVICE::kGamepad;
+                break;
+            case Place::kVirtualKeyboard:
+                // it is made as type kVirtualKeyboard, and is a keyboard to whoever reads its events
+                right = type == RE::INPUT_DEVICE::kKeyboard && rtti->name.contains("VirtualKeyboard");
+                break;
+#ifdef ENABLE_FALLOUT_VR
+            case Place::kLeftWand:
+            case Place::kRightWand:
+                right = type >= RE::INPUT_DEVICE::kVive && type <= RE::INPUT_DEVICE::kWindowsMR;
+                break;
+#endif
+            default:
+                break;
+            }
+            if (!right) {
+                return Step::fail(std::format("device {} has the type {}", place, std::to_underlying(type)));
+            }
+            if (type < RE::INPUT_DEVICE::kSupported) {
+                const auto& mappings = gameplay.deviceMappings[std::to_underlying(type)];
+                ctx.note(std::format("keys of type {}", std::to_underlying(type)), std::to_string(mappings.size()));
+                if (mappings.empty() || mappings.size() > 256 || mappings[0].eventID.empty()) {
+                    return Step::fail(std::format("the control map has no keys for type {}", std::to_underlying(type)));
+                }
+            }
+        }
+        if (!manager->pollingEnabled) {
+            return Step::fail("polling is off");
+        }
+        return Step::pass(std::format("{} devices", std::size(manager->devices)));
+    }
+
+    REBENCH_PROBE("S1", "input-devices", Safety::Safe,
+        {
+            .kind = Kind::Read,
+            .frameBudget = 10,
+            .description = "each device of BSInputDeviceManager has the type its place stands for, polling is on, and ControlMap maps keys for it",
+        },
+        checkInputDevices);
+
+    /**
+     * PlayerControls' handlers are the ones their members are named for, by RTTI, and each points back at
+     * PlayerControls::data, so the members ahead of them and behind them are in place too
+     */
+    Step checkPlayerControls(Context& ctx)
+    {
+        const auto* controls = RE::PlayerControls::GetSingleton();
+        const std::pair<const void*, std::string_view> handlers[]{
+            { controls->movementHandler, "MovementHandler" },
+            { controls->lookHandler, "LookHandler" },
+            { controls->sprintHandler, "SprintHandler" },
+            { controls->readyWeaponHandler, "ReadyWeaponHandler" },
+            { controls->autoMoveHandler, "AutoMoveHandler" },
+            { controls->toggleRunHandler, "ToggleRunHandler" },
+            { controls->activateHandler, "ActivateHandler" },
+            { controls->jumpHandler, "JumpHandler" },
+            { controls->attackHandler, "AttackBlockHandler" },
+            { controls->runHandler, "RunHandler" },
+            { controls->sneakHandler, "SneakHandler" },
+            { controls->togglePOVHandler, "TogglePOVHandler" },
+            { controls->meleeThrowHandler, "MeleeThrowHandler" },
+            { controls->grabRotationHandler, "GrabRotationHandler" },
+#ifdef ENABLE_FALLOUT_VR
+            { controls->teleportHandler, "TeleportHandler" },
+            { controls->pipboyLightHandler, "PipboyLightHandler" },
+            { controls->vrSwimHandler, "VrSwimHandler" },
+#endif
+        };
+        for (const auto& [handler, name] : handlers) {
+            const auto rtti = re::rttiName(handler);
+            if (!rtti || rtti->name != name) {
+                return Step::fail(std::format("{} is {}", name, rtti ? rtti->name : "no object"));
+            }
+            if (&static_cast<const RE::PlayerInputHandler*>(handler)->data != &controls->data) {
+                return Step::fail(std::format("{} points at other data", name));
+            }
+        }
+        const auto registered = std::ranges::count_if(handlers, [&](const auto& entry) {
+            return std::ranges::any_of(controls->handlers, [&](const auto* handler) {
+                return handler == entry.first;
+            });
+        });
+        ctx.note("handlers", std::format("{}, {} of them members", controls->handlers.size(), registered));
+        ctx.note("held state handlers", std::to_string(controls->heldStateHandlers.size()));
+        if (registered == 0 || controls->heldStateHandlers.empty() || controls->heldStateHandlers.size() >= controls->handlers.size()) {
+            return Step::fail("the handlers are not registered");
+        }
+        if (controls->attackHandler->rightAttackLastHeldSeconds < -1.5f || !controls->attackHandler->inputEventHandlingEnabled) {
+            return Step::fail("AttackBlockHandler's members don't read right");
+        }
+        return Step::pass(std::format("{} handlers", std::size(handlers)));
+    }
+
+    REBENCH_PROBE("S1", "player-controls", Safety::Safe,
+        {
+            .kind = Kind::Read,
+            .frameBudget = 10,
+            .description = "each handler of PlayerControls is of the class its member names, by RTTI, and points back at PlayerControls::data",
+        },
+        checkPlayerControls);
+
     // MessageBoxMenu::GetCurrentMessage() gives the message box on the screen. The probe opens a box of its own, and the
     // pointer must be a MessageBoxData by its RTTI and carry the probe's text; then it closes the box.
     REBENCH_PROBE("S1", "message-box", Safety::Mutating,

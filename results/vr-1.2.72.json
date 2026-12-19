@@ -30,6 +30,30 @@
       "status": "passed",
       "steps": 11
     },
+    "S1/input-devices": {
+      "at": "2026-12-19T16:03:59Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "6e45fc74526d+dirty",
+      "frames": 1,
+      "message": "7 devices",
+      "notes": {
+        "device 0": "BSPCKeyboardDevice, type 0",
+        "device 1": "BSPCMouseDevice, type 1",
+        "device 2": "BSPCGamepadDeviceHandler, type 2",
+        "device 3": "BSPCGamepadDeviceHandler, type 2",
+        "device 4": "BSPCVirtualKeyboardDevice, type 0",
+        "device 5": "BSPCVIVEControllerDevice, type 4",
+        "device 6": "BSPCVIVEControllerDevice, type 4",
+        "keys of type 0": "43",
+        "keys of type 1": "27",
+        "keys of type 2": "18",
+        "keys of type 4": "6"
+      },
+      "runId": 1,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
     "S1/input-event-user": {
       "at": "2026-12-19T15:46:38Z",
       "benchVersion": "0.1.0",
@@ -95,6 +119,21 @@
       "safety": "mutating",
       "status": "passed",
       "steps": 3
+    },
+    "S1/player-controls": {
+      "at": "2026-12-19T16:04:01Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "6e45fc74526d+dirty",
+      "frames": 1,
+      "message": "17 handlers",
+      "notes": {
+        "handlers": "17, 17 of them members",
+        "held state handlers": "10"
+      },
+      "runId": 2,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
     },
     "S1/render-target-manager": {
       "at": "2026-12-19T02:47:39Z",
