@@ -1,6 +1,98 @@
 {
   "gameVersion": "1.10.984.0",
   "probes": {
+    "S1/crc32": {
+      "at": "2026-12-19T02:51:35Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "7af13d8f126f",
+      "frames": 1,
+      "message": "4 strings and a number",
+      "notes": {
+        "crc of a number": "21193D2E"
+      },
+      "runId": 1,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
+    "S1/graphics-state": {
+      "at": "2026-12-19T02:51:35Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "7af13d8f126f",
+      "frames": 11,
+      "message": "the frame counter goes up behind the kept pointer",
+      "notes": {
+        "backBuffer": "3440x1440",
+        "frameCount": "5654 to 5664"
+      },
+      "runId": 1,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 11
+    },
+    "S1/inventory-display-data": {
+      "at": "2026-12-19T02:51:35Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "7af13d8f126f",
+      "frames": 1,
+      "message": "5 items",
+      "notes": {
+        "00004822": "10mm Pistol x1",
+        "0001EED7": "Vault 111 Jumpsuit x1",
+        "0001F276": "10mm Round x9",
+        "0001F66B": ".308 Round x20",
+        "00023736": "Stimpak x5"
+      },
+      "runId": 1,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
+    "S1/inventory-stacks": {
+      "at": "2026-12-19T02:51:35Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "7af13d8f126f",
+      "frames": 1,
+      "message": "6 stacks of 6 items",
+      "notes": {
+        "items": "6",
+        "object mods": "8",
+        "stacks": "6"
+      },
+      "runId": 1,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
+    "S1/message-box": {
+      "at": "2026-12-19T02:51:35Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "7af13d8f126f",
+      "frames": 3,
+      "message": "the probe's own box",
+      "notes": {
+        "rtti": "MessageBoxData"
+      },
+      "runId": 1,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 3
+    },
+    "S1/render-target-manager": {
+      "at": "2026-12-19T02:51:35Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "7af13d8f126f",
+      "frames": 1,
+      "message": "",
+      "notes": {
+        "dynamic resolution": "3e-45 x 4e-45",
+        "target 0": "3440x1440, format 28"
+      },
+      "runId": 1,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
     "bench/player-singleton-rtti": {
       "at": "2026-12-18T18:45:14Z",
       "benchVersion": "0.1.0",

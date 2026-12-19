@@ -1,6 +1,104 @@
 {
   "gameVersion": "1.2.72.0",
   "probes": {
+    "S1/crc32": {
+      "at": "2026-12-19T02:47:39Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "3984d98d5031+dirty",
+      "frames": 1,
+      "message": "4 strings and a number",
+      "notes": {
+        "crc of a number": "21193D2E"
+      },
+      "runId": 1,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
+    "S1/graphics-state": {
+      "at": "2026-12-19T02:47:39Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "3984d98d5031+dirty",
+      "frames": 11,
+      "message": "the frame counter goes up behind the kept pointer",
+      "notes": {
+        "backBuffer": "1920x1080",
+        "frameCount": "2150 to 2160"
+      },
+      "runId": 1,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 11
+    },
+    "S1/inventory-display-data": {
+      "at": "2026-12-19T02:47:39Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "3984d98d5031+dirty",
+      "frames": 1,
+      "message": "11 items",
+      "notes": {
+        "00004822": "[10mm] 10mm Pistol  | Survivor  x1",
+        "0001EED7": "[VaultSuit] Vault 111 Jumpsuit x1",
+        "0001F276": "[AmmoCaliber] 10mm Round x9",
+        "0001F66B": "[AmmoCaliber] .308 Round x20",
+        "00023736": "[Stimpak] Stimpak x5",
+        "1F023B79": " NAC.X SETTINGS MENU x1",
+        "25005BD2": "Configuration: Virtual Chems x1",
+        "27000F99": "FRIK Configuration x2",
+        "28000F99": "[Settings] Place In Red VR Configuration x1",
+        "2D005BAC": "[Settings] JOURNEY x1",
+        "30013E7E": "PA Helmet Configuration x1"
+      },
+      "runId": 1,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
+    "S1/inventory-stacks": {
+      "at": "2026-12-19T02:47:39Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "3984d98d5031+dirty",
+      "frames": 1,
+      "message": "12 stacks of 12 items",
+      "notes": {
+        "items": "12",
+        "object mods": "7",
+        "stacks": "12"
+      },
+      "runId": 1,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
+    "S1/message-box": {
+      "at": "2026-12-19T02:47:39Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "3984d98d5031+dirty",
+      "frames": 3,
+      "message": "the probe's own box",
+      "notes": {
+        "rtti": "MessageBoxData"
+      },
+      "runId": 1,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 3
+    },
+    "S1/render-target-manager": {
+      "at": "2026-12-19T02:47:39Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "3984d98d5031+dirty",
+      "frames": 1,
+      "message": "",
+      "notes": {
+        "dynamic resolution": "3.9e-44 x 0",
+        "target 0": "1920x1080, format 28"
+      },
+      "runId": 1,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
     "bench/player-singleton-rtti": {
       "at": "2026-12-18T18:27:58Z",
       "benchVersion": "0.1.0",
