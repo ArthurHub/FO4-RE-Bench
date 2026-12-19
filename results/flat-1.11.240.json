@@ -30,6 +30,18 @@
       "status": "passed",
       "steps": 11
     },
+    "S1/input-event-user": {
+      "at": "2026-12-19T15:48:03Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "7af13d8f126f+dirty",
+      "frames": 1,
+      "message": "7 event types",
+      "notes": {},
+      "runId": 1,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
     "S1/inventory-display-data": {
       "at": "2026-12-19T15:22:51Z",
       "benchVersion": "0.1.0",

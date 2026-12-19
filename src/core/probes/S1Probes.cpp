@@ -171,6 +171,99 @@ namespace re_bench::probe
             return Step::pass(std::format("{} items", checked));
         });
 
+    /**
+     * Takes every input event type and keeps the type of the handler the game called last.
+     */
+    class EventRecorder final : public RE::BSInputEventUser
+    {
+    public:
+        bool ShouldHandleEvent(const RE::InputEvent*) override
+        {
+            return true;
+        }
+
+        void OnKinectEvent(const RE::KinectEvent*) override
+        {
+            called = RE::KinectEvent::TYPE;
+        }
+
+        void OnDeviceConnectEvent(const RE::DeviceConnectEvent*) override
+        {
+            called = RE::DeviceConnectEvent::TYPE;
+        }
+
+        void OnThumbstickEvent(const RE::ThumbstickEvent*) override
+        {
+            called = RE::ThumbstickEvent::TYPE;
+        }
+
+        void OnCursorMoveEvent(const RE::CursorMoveEvent*) override
+        {
+            called = RE::CursorMoveEvent::TYPE;
+        }
+
+        void OnMouseMoveEvent(const RE::MouseMoveEvent*) override
+        {
+            called = RE::MouseMoveEvent::TYPE;
+        }
+
+        void OnCharacterEvent(const RE::CharacterEvent*) override
+        {
+            called = RE::CharacterEvent::TYPE;
+        }
+
+        void OnButtonEvent(const RE::ButtonEvent*) override
+        {
+            called = RE::ButtonEvent::TYPE;
+        }
+#ifdef ENABLE_FALLOUT_VR
+        void OnVrWandTouchpadPositionEvent(const RE::VrWandTouchpadPositionEvent*) override
+        {
+            called = RE::VrWandTouchpadPositionEvent::TYPE;
+        }
+
+        void OnVrWandTouchpadSwipeEvent(const RE::VrWandTouchpadSwipeEvent*) override
+        {
+            called = RE::VrWandTouchpadSwipeEvent::TYPE;
+        }
+
+        void OnVrWandTriggerAnalogEvent(const RE::VrWandTriggerAnalogEvent*) override
+        {
+            called = RE::VrWandTriggerAnalogEvent::TYPE;
+        }
+#endif
+
+        RE::INPUT_EVENT_TYPE called = RE::INPUT_EVENT_TYPE::kNone;
+    };
+
+    // BSInputEventUser's handlers are in the game's slots: the engine's own dispatcher, given the probe's object and an
+    // event of each type, calls that type's handler, and none for INPUT_EVENT_TYPE::kNone
+    REBENCH_PROBE("S1", "input-event-user", Safety::Safe,
+        {
+            .kind = Kind::Call,
+            .frameBudget = 10,
+            .description = "the game's BSInputEventUser::HandleInputEvent calls the handler of each event type on the probe's own object",
+        },
+        [](Context&) -> Step {
+            using func_t = void (*)(RE::BSInputEventUser*, const RE::InputEvent*);
+            static REL::Relocation<func_t> handleInputEvent{ REL::RelocationID(273977, 2248445) };
+
+            EventRecorder recorder;
+            // the dispatcher reads only the type and whether the event is handled; an event's constructor is the game's
+            alignas(RE::InputEvent) std::array<std::byte, 0x60> bytes{};
+            auto* event = reinterpret_cast<RE::InputEvent*>(bytes.data());
+            constexpr auto types = std::to_underlying(RE::INPUT_EVENT_TYPE::kNone);
+            for (std::int32_t type = 0; type <= types; ++type) {
+                recorder.called = RE::INPUT_EVENT_TYPE::kNone;
+                event->eventType = static_cast<RE::INPUT_EVENT_TYPE>(type);
+                handleInputEvent(&recorder, event);
+                if (std::to_underlying(recorder.called) != type) {
+                    return Step::fail(std::format("an event of type {} went to the handler of type {}", type, std::to_underlying(recorder.called)));
+                }
+            }
+            return Step::pass(std::format("{} event types", types));
+        });
+
     // MessageBoxMenu::GetCurrentMessage() gives the message box on the screen. The probe opens a box of its own, and the
     // pointer must be a MessageBoxData by its RTTI and carry the probe's text; then it closes the box.
     REBENCH_PROBE("S1", "message-box", Safety::Mutating,
