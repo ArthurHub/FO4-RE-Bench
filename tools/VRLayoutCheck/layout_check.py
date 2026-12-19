@@ -1,0 +1,148 @@
+"""VRLayoutCheck: FO4-CommonLib's struct layouts, vtables and signatures against the game's exes.
+
+    py -3.13 tools/VRLayoutCheck/layout_check.py check [--since <commit>] [class or header ...]   exit 1 on a contradiction
+    py -3.13 tools/VRLayoutCheck/layout_check.py show PlayerCamera            one class, field by field and slot by slot
+    py -3.13 tools/VRLayoutCheck/layout_check.py signature [--since <commit>] [function or header ...]
+
+The headers are compiled with Visual Studio, in the configurations the bench builds; the exes come from inputs/. The
+first run follows every function of the exes, which needs capstone, and keeps the result in IDMatch's cache/. See
+README.md.
+"""
+
+import argparse
+import io
+import shutil
+import sys
+import tarfile
+from pathlib import Path
+
+# run as a script, only this folder is on the path; the package is found from the repo's root
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
+
+from tools.IDMatch.exes import load  # noqa: E402
+from tools.IDMatch.functions import CACHE  # noqa: E402
+from tools.LibxseSync import compare, trees  # noqa: E402
+from tools.ModREIndex.engine import read_vr_ids  # noqa: E402
+from tools.VRLayoutCheck import check, headers, signature  # noqa: E402
+from tools.VRLayoutCheck.binary import Binary  # noqa: E402
+from tools.VRLayoutCheck.flow import read_flows  # noqa: E402
+from tools.VRLayoutCheck.shift import Pairs  # noqa: E402
+
+
+def read_checker(runtimes: tuple[str, ...]) -> check.Checker:
+    """
+    The library's working tree and the given exes, ready to compare. VR and OG are always among them.
+    """
+    layouts = headers.read_layouts()
+    binaries = {}
+    for name in runtimes:
+        exe = load(name)
+        binaries[name] = Binary(exe, read_flows(exe))
+    return check.Checker(layouts, binaries, Pairs(binaries["og"], binaries["vr"]), compare.load(trees.read_commonlib()))
+
+
+def layouts_at(commit: str) -> dict[str, dict[str, headers.Declared]]:
+    """
+    The layouts of the library at a commit, compiled from a copy of its headers.
+    """
+    repo, folder = trees.source_path("fo4_commonlib"), CACHE / "since"
+    shutil.rmtree(folder, ignore_errors=True)
+    tarfile.open(fileobj=io.BytesIO(trees.git(repo, "archive", "--format=tar", commit, "CommonLibF4/include"))).extractall(folder, filter="data")
+    return headers.read_layouts(folder / "CommonLibF4" / "include", "since-layouts")
+
+
+def wanted(name: str, file: str, asked: list[str]) -> bool:
+    """
+    Whether a class or function, in its file, is among the names and headers asked for; everything is without any.
+    """
+    ends = [Path(item).as_posix().removeprefix("RE::") for item in asked]
+    return not ends or any(name == end or end.endswith(".h") and (file.endswith("/" + end) or file == end) for end in ends)
+
+
+def run_check(args: argparse.Namespace) -> int:
+    """
+    Checks the classes asked for, or all of them, and exits 1 when an exe contradicts one.
+    """
+    checker = read_checker(("vr", "og") if args.quick else ("vr", "og", "ng", "ae"))
+    if args.since:
+        names = check.changed(checker, layouts_at(args.since), compare.load(trees.read_commonlib(args.since)))
+    else:
+        names = sorted({name for configuration in ("vr", "flat") for name in checker.layouts[configuration] if "<" not in name})
+    files = {name: found.file for name, found in checker.side.types.items()}
+    names = [name for name in names if wanted(name, files.get(name, ""), args.what)]
+    if args.what and not names and not args.since:
+        raise trees.SourceError(f"no class is {', '.join(args.what)} or in such a header")
+    results = [checker.check(name) for name in names]
+    write(check.report(results, checker.side.tree.label(), bool(args.what or args.since)), args.out)
+    failed = any(result.contradicted for result in results)
+    print("FAILED" if failed else "PASSED")
+    return 1 if failed else 0
+
+
+def run_show(args: argparse.Namespace) -> int:
+    """
+    Prints everything known about one class.
+    """
+    checker, name = read_checker(("vr", "og", "ng", "ae")), args.name.removeprefix("RE::")
+    if not any(name in side for side in (*checker.layouts.values(), *(binary.classes for binary in checker.binaries.values()))):
+        raise trees.SourceError(f"neither the library nor an exe has a class {name}")
+    write(check.describe(checker, name), args.out)
+    return 0
+
+
+def run_signature(args: argparse.Namespace) -> int:
+    """
+    Prints what the VR code of the library's bound functions says of their signatures.
+    """
+    side, exe = compare.load(trees.read_commonlib()), load("vr")
+    found = signature.read_signatures(side, read_vr_ids(), read_flows(exe), headers.read_layouts()["vr"])
+    if args.since:
+        before = {name for name, _ in signature.declared_at(side) & signature.declared_at(compare.load(trees.read_commonlib(args.since)))}
+        found = [item for item in found if item.name not in before]
+    found = [item for item in found if wanted(item.name, item.where.rpartition(":")[0], args.what)]
+    write(signature.report(found, bool(args.what or args.since)), args.out)
+    return 0
+
+
+def write(text: str, out: Path | None) -> None:
+    """
+    Prints a report, or writes it to a file and says where.
+    """
+    if out:
+        out.write_text(text, encoding="utf-8", newline="\n")
+        print(out)
+    else:
+        sys.stdout.reconfigure(encoding="utf-8")
+        print(text)
+
+
+def main() -> int:
+    """
+    Parses the command line and runs the command. Exit 2 when an input can't be read.
+    """
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    commands = parser.add_subparsers(dest="command", required=True)
+    command = commands.add_parser("check", help="check the declared layouts and vtables; exit 1 on a contradiction")
+    command.add_argument("what", nargs="*", help="only these classes, or the classes in these headers")
+    command.add_argument("--since", metavar="COMMIT", help="only the classes FO4-CommonLib declared otherwise at this commit")
+    command.add_argument("--quick", action="store_true", help="check the flat layouts on 1.10.163 only")
+    command.set_defaults(run=run_check)
+    command = commands.add_parser("show", help="one class, field by field and slot by slot")
+    command.add_argument("name", help="the class, such as PlayerCamera")
+    command.set_defaults(run=run_show)
+    command = commands.add_parser("signature", help="what the VR code says of the bound functions' signatures")
+    command.add_argument("what", nargs="*", help="only these functions, or the functions in these headers")
+    command.add_argument("--since", metavar="COMMIT", help="only the functions whose code FO4-CommonLib didn't have at this commit")
+    command.set_defaults(run=run_signature)
+    for command in commands.choices.values():
+        command.add_argument("--out", type=Path, metavar="FILE", help="write the report here")
+    args = parser.parse_args()
+    try:
+        return args.run(args)
+    except trees.SourceError as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())
