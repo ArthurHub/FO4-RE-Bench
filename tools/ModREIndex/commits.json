@@ -9,11 +9,11 @@
   },
   "RPS UI Framework": {
     "path": "github-repos/gold/RPS_UI_Framework",
-    "commit": "078607d 2026-11-24"
+    "commit": "ac57c07 2026-11-30"
   },
   "RobCo PALM": {
     "path": "github-repos/gold/RobCo_PALM/src",
-    "commit": "48a547a 2026-11-25"
+    "commit": "1352517 2026-11-30"
   },
   "CollisionVisualizer": {
     "path": "github-repos/gold/CollisionVisualizerF4VR/src",
@@ -57,7 +57,7 @@
   },
   "Virtual Holsters": {
     "path": "github-repos/gold/VirtualHolsters",
-    "commit": "31f98f2 2026-01-22"
+    "commit": "ff9d233 2026-11-04"
   },
   "Virtual Reloads": {
     "path": "github-repos/gold/Virtual-Reloads",
@@ -133,6 +133,6 @@
   },
   "FO4-CommonLib": {
     "path": "",
-    "commit": "e7f6d8ed 2026-12-17"
+    "commit": "55ea47f3 2026-12-20"
   }
 }
