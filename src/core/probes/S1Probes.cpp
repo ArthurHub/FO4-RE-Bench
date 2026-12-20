@@ -41,25 +41,63 @@ namespace re_bench::probe
         });
 
     // BSGraphics::RenderTargetManager::GetSingleton(): the same object each time, whose first render targets have a size
-    // a screen can have
+    // a screen can have. Behind the targets: the dynamic resolution is a share of the screen, and each target in use has
+    // a size, which a wrong offset or length of the arrays wouldn't give.
     REBENCH_PROBE("S1", "render-target-manager", Safety::Safe,
         {
             .kind = Kind::Read,
             .frameBudget = 10,
-            .description = "BSGraphics::RenderTargetManager::GetSingleton() is the engine's object: its main render target has a size",
+            .description = "BSGraphics::RenderTargetManager::GetSingleton() is the engine's object: its main render target has a size, its dynamic resolution and its targets' "
+                           "arrays read right",
         },
         [](Context& ctx) -> Step {
             const auto* manager = RE::BSGraphics::RenderTargetManager::GetSingleton();
             const auto& main = manager->renderTargetData[0];
             ctx.note("target 0", std::format("{}x{}, format {}", main.width, main.height, std::to_underlying(main.format)));
-            ctx.note("dynamic resolution", std::format("{} x {}", manager->dynamicWidthRatio, manager->dynamicHeightRatio));
+            using Manager = RE::BSGraphics::RenderTargetManager;
+            const float widthRatio = manager->GetMember(&Manager::dynamicWidthRatio);
+            const float heightRatio = manager->GetMember(&Manager::dynamicHeightRatio);
+            ctx.note("dynamic resolution", std::format("{} x {}", widthRatio, heightRatio));
             if (manager != RE::BSGraphics::RenderTargetManager::GetSingleton()) {
                 return Step::fail("another object on the second call");
             }
             if (main.width < 320 || main.width > 16384 || main.height < 200 || main.height > 16384) {
                 return Step::fail("render target 0 has no size a screen can have");
             }
-            return Step::pass();
+            if (!(widthRatio >= 0.1f && widthRatio <= 1.0f && heightRatio >= 0.1f && heightRatio <= 1.0f)) {
+                return Step::fail("the dynamic resolution is no share of the screen");
+            }
+            const auto& renderTargets = manager->GetMember(&Manager::renderTargetID);
+            const auto& depthTargets = manager->GetMember(&Manager::depthStencilTargetID);
+            constexpr auto isUnused = static_cast<std::uint32_t>(-1);
+            const auto isSize = [](const std::uint32_t width, const std::uint32_t height) {
+                return width > 0 && width <= 16384 && height > 0 && height <= 16384;
+            };
+            int used = 0;
+            int usedDepth = 0;
+            for (std::uint32_t target = 0; target < std::size(renderTargets); ++target) {
+                if (renderTargets[target] == isUnused) {
+                    continue;
+                }
+                const auto& data = manager->renderTargetData[target];
+                if (renderTargets[target] >= 1024 || !isSize(data.width, data.height)) {
+                    return Step::fail(std::format("render target {}: ID {}, {}x{}", target, renderTargets[target], data.width, data.height));
+                }
+                ++used;
+            }
+            // target 0 is the frame buffer's: it has an ID without being made, so maybe no size
+            for (std::uint32_t target = 1; target < std::size(depthTargets); ++target) {
+                if (depthTargets[target] == isUnused) {
+                    continue;
+                }
+                const auto& data = manager->GetDepthStencilTargetData(target);
+                if (depthTargets[target] >= 1024 || !isSize(data.width, data.height)) {
+                    return Step::fail(std::format("depth stencil target {}: ID {}, {}x{}", target, depthTargets[target], data.width, data.height));
+                }
+                ++usedDepth;
+            }
+            ctx.note("targets in use", std::format("{} render, {} depth stencil", used, usedDepth));
+            return used > 1 && usedDepth > 0 ? Step::pass() : Step::fail("no targets are in use");
         });
 
     // BSCRC32 gives what the game's own BSCRC32::GenerateCRC(uint&, void*, uint, uint) gives for the same bytes

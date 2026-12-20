@@ -30,6 +30,7 @@ namespace
     /**
      * Whether a probe's need holds in the game now: nullopt when it does, else why not. Known needs:
      * - "world": a world is loaded (a save or coc), no load in progress, the player in a cell.
+     * - "menu:A|B": one of the named menus is open, for a menu the probe can't open itself.
      */
     std::optional<std::string> unmetNeed(const std::string_view need)
     {
@@ -45,6 +46,15 @@ namespace
                 return "the player is in no cell";
             }
             return std::nullopt;
+        }
+        if (constexpr std::string_view MENU = "menu:"; need.starts_with(MENU)) {
+            const auto* ui = RE::UI::GetSingleton();
+            for (const auto name : std::views::split(need.substr(MENU.size()), '|')) {
+                if (ui && ui->GetMenuOpen(RE::BSFixedString(std::string(name.begin(), name.end()).c_str()))) {
+                    return std::nullopt;
+                }
+            }
+            return std::format("open one of these first: {}", need.substr(MENU.size()));
         }
         return std::format("unknown need '{}'", need);
     }
