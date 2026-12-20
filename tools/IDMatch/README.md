@@ -68,7 +68,7 @@ agrees were right 59 times and wrong once; larger ones 191 times, never wrong.
 | `og` | `verdict`: `match`, `manual` (with the best `candidates`), `none`. Then the OG `id` and `rva`, the `similarity`, the `size` of both in instructions, and the `support` per kind as agreed/total |
 | `vr` | `in_library`: whether the VR CSV has the OG ID. If so, whether that address is the same function (`same`, `different`, `open`); if not, the VR `rva` the matcher finds, for a `VariantID`. `database` is the address-library database's name there: another function's name asks for a look |
 
-**`check`** exits 1 on an ID the Address Library lacks, a function's ID that is at no function's start, two IDs of
+**`check`** exits 1 on an ID the Address Library lacks (or the VR CSV, for a `RelocationID`'s third), a function's ID that is at no function's start, two IDs of
 different things, and a pair nothing proves. A pair of the last kind is settled by hand: an entry
 `{"by": "manual", "result": "<how>"}` in the `evidence` of a ledger row with the same `og` and `ng` IDs. It also lists the functions
 Bethesda's 1.11.221 PDB names otherwise. FO4-CommonLib itself doesn't pass yet, so a slice checks its own relocations

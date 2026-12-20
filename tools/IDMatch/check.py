@@ -10,6 +10,7 @@ from tools.IDMatch import runs
 from tools.IDMatch.exes import EXES, LIBRARIES
 from tools.LibxseSync import compare, ledger, pdb
 from tools.LibxseSync.trees import ROOT, Tree
+from tools.ModREIndex import engine
 from tools.ModREIndex.image import Image
 
 RUNTIMES = {"og": "1.10.163", "ng": "1.10.984", "ae": "1.11.240"}
@@ -33,6 +34,7 @@ class Binding:
     callable: bool
     ids: dict[str, int]
     table: bool = False
+    vr: int = 0
     problems: list[tuple[str, str]] = field(default_factory=list)
     remark: str = ""
 
@@ -49,6 +51,13 @@ def flat_ids(form: str, values: list[int]) -> dict[str, int]:
     return {name: value for name, value in zip(RUNTIMES, (values[0], values[1], ae)) if value}
 
 
+def vr_id(form: str, values: list[int]) -> int:
+    """
+    The ID a relocation names for VR alone, 0 for one that names none. A VariantID has an address there instead.
+    """
+    return values[2] if form == "RelocationID" and len(values) > 2 else 0
+
+
 def read_bindings(side: compare.Side, tables: bool) -> list[Binding]:
     """
     Every relocation in FO4-CommonLib with a flat ID, with or without the generated tables' entries.
@@ -58,7 +67,7 @@ def read_bindings(side: compare.Side, tables: bool) -> list[Binding]:
         line = side.tree.files[item.file].splitlines()[item.line - 1]
         named = re.search(r"Relocation<.*>\s*(\w+)\s*[{(]", line)
         name = item.function.qualified() if item.function else named.group(1) if named else "?"
-        found.append(Binding(item.file, item.line, name, bool(CALLABLE.search(line)), flat_ids(item.form, item.values)))
+        found.append(Binding(item.file, item.line, name, bool(CALLABLE.search(line)), flat_ids(item.form, item.values), vr=vr_id(item.form, item.values)))
     for path, text in side.tree.files.items() if tables else ():
         if path.endswith(tuple(ours for _, ours in compare.TABLES.values())):
             for number, line in enumerate(text.splitlines(), 1):
@@ -101,6 +110,7 @@ def check(bindings: list[Binding], rows: list[ledger.Row]) -> None:
     ids = {name: pdb.read_address_library(ROOT / "inputs" / "addresslib" / LIBRARIES[name]) for name in RUNTIMES}
     images = {name: Image(ROOT / "inputs" / "exe" / EXES[name]) for name in RUNTIMES}
     names = pdb.names_by_id()
+    on_vr = engine.read_vr_ids()
     pairs: dict[tuple[str, str], dict[tuple[int, int], list[Binding]]] = {("og", "ng"): {}, ("ng", "ae"): {}}
     for item in bindings:
         where, lacking = {}, defaultdict(list)
@@ -112,6 +122,8 @@ def check(bindings: list[Binding], rows: list[ledger.Row]) -> None:
             else:
                 where[name] = rva
         item.problems += [("missing", f"{' and '.join(versions)}: no ID {number}") for number, versions in lacking.items()]
+        if item.vr and item.vr not in on_vr:
+            item.problems.append(("missing", f"VR 1.2.72: no ID {item.vr} ({item.vr:#x}); an address goes in a VariantID"))
         for (first, second), asked in pairs.items():
             if first in where and second in where:
                 asked.setdefault((where[first], where[second]), []).append(item)

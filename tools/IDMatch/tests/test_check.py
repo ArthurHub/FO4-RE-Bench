@@ -43,6 +43,9 @@ class Reading(unittest.TestCase):
             },
         )
 
+    def test_the_id_for_vr_alone(self):
+        self.assertEqual({item.name: item.vr for item in self.bindings()}, {"Actor::A": 0, "Actor::GetSingleton": 12, "Actor::B": 0})
+
     def test_only_what_changed(self):
         before = self.bindings()
         now = self.bindings("// a line more\n" + HEADER.replace("11, 2000022", "11, 2000099"))
