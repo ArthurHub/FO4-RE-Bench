@@ -1,10 +1,43 @@
 {
   "gameVersion": "1.11.240.0",
   "probes": {
-    "S1/crc32": {
-      "at": "2026-12-19T15:22:51Z",
+    "S1/actor-value-infos": {
+      "at": "2026-12-20T15:39:06Z",
       "benchVersion": "0.1.0",
-      "commonlib": "7af13d8f126f",
+      "commonlib": "d00edd61b791",
+      "frames": 1,
+      "message": "1141 actor values",
+      "notes": {
+        "actor values": "1141, 204 made by the code",
+        "dependents": "11",
+        "with names": "5"
+      },
+      "runId": 1,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
+    "S1/container-menu": {
+      "at": "2026-12-20T15:41:07Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d00edd61b791",
+      "frames": 152,
+      "message": "ContainerMenu",
+      "notes": {
+        "activated": "001E7DCB All Consumables",
+        "container": "001E7DCB",
+        "entries": "3 and 182",
+        "menuMode": "0"
+      },
+      "runId": 2,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 152
+    },
+    "S1/crc32": {
+      "at": "2026-12-20T15:39:06Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d00edd61b791",
       "frames": 1,
       "message": "4 strings and a number",
       "notes": {
@@ -15,15 +48,62 @@
       "status": "passed",
       "steps": 1
     },
-    "S1/graphics-state": {
-      "at": "2026-12-19T15:22:51Z",
+    "S1/examine-menu": {
+      "at": "2026-12-20T15:39:06Z",
       "benchVersion": "0.1.0",
-      "commonlib": "7af13d8f126f",
+      "commonlib": "d00edd61b791",
+      "frames": 152,
+      "message": "ExamineMenu",
+      "notes": {
+        "item": "0001EED7",
+        "itemList": "type 8",
+        "itemSelectList": "type 8",
+        "menu": "ExamineMenu",
+        "modSlotList": "type 8",
+        "requirementsList": "type 8"
+      },
+      "runId": 1,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 152
+    },
+    "S1/extra-lights": {
+      "at": "2026-12-20T15:39:06Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d00edd61b791",
+      "frames": 1,
+      "message": "",
+      "notes": {
+        "lights": "8"
+      },
+      "runId": 1,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
+    "S1/game-vm": {
+      "at": "2026-12-20T15:39:06Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d00edd61b791",
+      "frames": 1,
+      "message": "",
+      "notes": {
+        "sinks": "1"
+      },
+      "runId": 1,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
+    "S1/graphics-state": {
+      "at": "2026-12-20T15:39:06Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d00edd61b791",
       "frames": 11,
       "message": "the frame counter goes up behind the kept pointer",
       "notes": {
         "backBuffer": "1920x1080",
-        "frameCount": "1303 to 1313"
+        "frameCount": "3762 to 3772"
       },
       "runId": 1,
       "safety": "safe",
@@ -31,9 +111,9 @@
       "steps": 11
     },
     "S1/input-devices": {
-      "at": "2026-12-19T16:08:09Z",
+      "at": "2026-12-20T15:39:06Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6e45fc74526d+dirty",
+      "commonlib": "d00edd61b791",
       "frames": 1,
       "message": "5 devices",
       "notes": {
@@ -52,9 +132,9 @@
       "steps": 1
     },
     "S1/input-event-user": {
-      "at": "2026-12-19T15:48:03Z",
+      "at": "2026-12-20T15:39:06Z",
       "benchVersion": "0.1.0",
-      "commonlib": "7af13d8f126f+dirty",
+      "commonlib": "d00edd61b791",
       "frames": 1,
       "message": "7 event types",
       "notes": {},
@@ -64,17 +144,15 @@
       "steps": 1
     },
     "S1/inventory-display-data": {
-      "at": "2026-12-19T15:22:51Z",
+      "at": "2026-12-20T15:39:06Z",
       "benchVersion": "0.1.0",
-      "commonlib": "7af13d8f126f",
+      "commonlib": "d00edd61b791",
       "frames": 1,
-      "message": "5 items",
+      "message": "3 items",
       "notes": {
-        "00004822": "10mm Pistol x1",
+        "00004822": "10mm Auto Pistol x1",
         "0001EED7": "Vault 111 Jumpsuit x1",
-        "0001F276": "10mm Round x3",
-        "0001F66B": ".308 Round x20",
-        "00023736": "Stimpak x5"
+        "0001F276": "10mm Round x3"
       },
       "runId": 1,
       "safety": "safe",
@@ -82,15 +160,58 @@
       "steps": 1
     },
     "S1/inventory-stacks": {
-      "at": "2026-12-19T15:22:51Z",
+      "at": "2026-12-20T15:39:06Z",
       "benchVersion": "0.1.0",
-      "commonlib": "7af13d8f126f",
+      "commonlib": "d00edd61b791",
       "frames": 1,
-      "message": "6 stacks of 6 items",
+      "message": "4 stacks of 4 items",
       "notes": {
-        "items": "6",
+        "items": "4",
         "object mods": "8",
-        "stacks": "6"
+        "stacks": "4"
+      },
+      "runId": 1,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
+    "S1/lighting-properties": {
+      "at": "2026-12-20T15:39:06Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d00edd61b791",
+      "frames": 1,
+      "message": "",
+      "notes": {
+        "properties": "42"
+      },
+      "runId": 1,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
+    "S1/lockpicking-menu": {
+      "at": "2026-12-20T15:39:06Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d00edd61b791",
+      "frames": 152,
+      "message": "",
+      "notes": {
+        "container": "FF00119D",
+        "sweet spot": "16 at -21.26741"
+      },
+      "runId": 1,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 152
+    },
+    "S1/menu-depths": {
+      "at": "2026-12-20T15:39:06Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d00edd61b791",
+      "frames": 1,
+      "message": "1 menus",
+      "notes": {
+        "HUDMenu": "depth 5, context 34"
       },
       "runId": 1,
       "safety": "safe",
@@ -98,53 +219,465 @@
       "steps": 1
     },
     "S1/message-box": {
-      "at": "2026-12-19T15:22:51Z",
+      "at": "2026-12-20T15:39:38Z",
       "benchVersion": "0.1.0",
-      "commonlib": "7af13d8f126f",
+      "commonlib": "d00edd61b791",
       "frames": 3,
       "message": "the probe's own box",
       "notes": {
         "rtti": "MessageBoxData"
       },
-      "runId": 1,
+      "runId": 2,
       "safety": "mutating",
       "status": "passed",
       "steps": 3
     },
-    "S1/player-controls": {
-      "at": "2026-12-19T16:08:09Z",
+    "S1/pipboy-data-group": {
+      "at": "2026-12-20T15:39:06Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6e45fc74526d+dirty",
+      "commonlib": "d00edd61b791",
+      "frames": 1,
+      "message": "",
+      "notes": {
+        "pure call": "22C46A2"
+      },
+      "runId": 1,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
+    "S1/pipboy-menu": {
+      "at": "2026-12-20T15:41:04Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d00edd61b791",
+      "frames": 152,
+      "message": "10 pages",
+      "notes": {
+        "disableInputCounter": "0"
+      },
+      "runId": 1,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 152
+    },
+    "S1/player-camera": {
+      "at": "2026-12-20T15:39:06Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d00edd61b791",
+      "frames": 1,
+      "message": "13 states",
+      "notes": {
+        "current state": "FirstPersonState",
+        "field of view": "80, first person 80"
+      },
+      "runId": 1,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
+    "S1/player-controls": {
+      "at": "2026-12-20T15:39:06Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d00edd61b791",
       "frames": 1,
       "message": "14 handlers",
       "notes": {
         "handlers": "16, 14 of them members",
         "held state handlers": "7"
       },
-      "runId": 2,
+      "runId": 1,
       "safety": "safe",
       "status": "passed",
       "steps": 1
     },
-    "S1/render-target-manager": {
-      "at": "2026-12-19T15:22:51Z",
+    "S1/power-armor-geometry": {
+      "at": "2026-12-20T15:39:06Z",
       "benchVersion": "0.1.0",
-      "commonlib": "7af13d8f126f",
+      "commonlib": "d00edd61b791",
       "frames": 1,
-      "message": "",
+      "message": "out of power armor: the nodes are not checked",
       "notes": {
-        "dynamic resolution": "3e-45 x 4e-45",
-        "target 0": "1920x1080, format 28"
+        "HUD modes": "9",
+        "paDashDials": "null"
       },
       "runId": 1,
       "safety": "safe",
       "status": "passed",
       "steps": 1
     },
-    "bench/player-singleton-rtti": {
-      "at": "2026-12-18T18:29:23Z",
+    "S1/projectiles": {
+      "at": "2026-12-20T15:39:06Z",
       "benchVersion": "0.1.0",
-      "commonlib": "e7f6d8ed46be",
+      "commonlib": "d00edd61b791",
+      "frames": 3,
+      "message": "6 kinds",
+      "notes": {
+        "ArrowProjectile": "0018506C",
+        "BeamProjectile": "001F1C41",
+        "ConeProjectile": "0024904E",
+        "FlameProjectile": "00204172",
+        "GrenadeProjectile": "00181B32",
+        "MissileProjectile": "0024629D",
+        "no base form": "BarrierProjectile"
+      },
+      "runId": 1,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 3
+    },
+    "S1/render-target-manager": {
+      "at": "2026-12-20T15:39:06Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d00edd61b791",
+      "frames": 1,
+      "message": "",
+      "notes": {
+        "dynamic resolution": "0.6666667 x 0.6666667",
+        "target 0": "1920x1080, format 28",
+        "targets in use": "71 render, 10 depth stencil"
+      },
+      "runId": 1,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
+    "S1/save-manager-and-stream": {
+      "at": "2026-12-20T15:39:06Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d00edd61b791",
+      "frames": 1,
+      "message": "",
+      "notes": {
+        "sizes": "0 compressed, 39836 uncompressed",
+        "source": "BSResource::MemoryFileStream",
+        "stream": "Interface\\CreditsMenu.swf: BSResource::Archive2::ReaderStream",
+        "total size": "39836, 1 references"
+      },
+      "runId": 1,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
+    "S1/shader": {
+      "at": "2026-12-20T15:39:06Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d00edd61b791",
+      "frames": 1,
+      "message": "",
+      "notes": {
+        "file": "Utility",
+        "shaders": "259 vertex, 177 pixel",
+        "type": "1"
+      },
+      "runId": 1,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
+    "S1/texture-sets": {
+      "at": "2026-12-20T15:39:06Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d00edd61b791",
+      "frames": 1,
+      "message": "516 texture sets",
+      "notes": {
+        "texture sets": "516"
+      },
+      "runId": 1,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
+    "S1/timer-and-ui": {
+      "at": "2026-12-20T15:39:06Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d00edd61b791",
+      "frames": 11,
+      "message": "",
+      "notes": {
+        "firstTime": "0",
+        "lastTime": "44163 to 44263",
+        "ui": "menuSystemVisible 1, closingAllMenus 0, freezeFrameScreenshotReady 0"
+      },
+      "runId": 1,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 11
+    },
+    "S1/ui-models": {
+      "at": "2026-12-20T15:39:06Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d00edd61b791",
+      "frames": 1,
+      "message": "5 members",
+      "notes": {
+        "quick container": "none",
+        "renderer": "FlatScreenModel"
+      },
+      "runId": 1,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
+    "S1/vats": {
+      "at": "2026-12-20T15:39:06Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d00edd61b791",
+      "frames": 1,
+      "message": "idle",
+      "notes": {
+        "attacker": "null",
+        "commands": "0",
+        "mode": "0",
+        "target": "null"
+      },
+      "runId": 1,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
+    "S1/vtable-ids": {
+      "at": "2026-12-20T15:39:06Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d00edd61b791",
+      "frames": 1,
+      "message": "113 vtables are their class's, 9 entries have no ID here",
+      "notes": {
+        "no ID on this runtime": "9: .?AV?$BSAsyncRequest@V?$function@[0], .?AVNiProperty@@[0], .?AVBSTextureSet@@[0], .?AVTESCameraState@@[0], .?AVPlayerInputHandler@@[0], .?AVHeldStateHandler@@[0], .?AVStream@BSResource@@[0], .?AVImageSpaceEffectOption@@[0], .?AVBridgeI@Property@BGSMod@@[0]",
+        "vtables": "113"
+      },
+      "runId": 1,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
+    "S1/workshop-menu": {
+      "at": "2026-12-20T15:40:03Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d00edd61b791",
+      "frames": 1,
+      "message": "39 flash objects",
+      "notes": {
+        "display items": "38"
+      },
+      "runId": 3,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
+    "S2/collision-names": {
+      "at": "2026-12-20T15:37:00Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d00edd61b791",
+      "frames": 1,
+      "message": "",
+      "notes": {
+        "layers": "47"
+      },
+      "runId": 1,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
+    "S2/havok-pointer": {
+      "at": "2026-12-20T15:37:00Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d00edd61b791",
+      "frames": 1,
+      "message": "",
+      "notes": {
+        "shape": "hknpDynamicCompoundShape, 1 references, size 65535"
+      },
+      "runId": 1,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
+    "S2/havok-position": {
+      "at": "2026-12-20T15:37:00Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d00edd61b791",
+      "frames": 1,
+      "message": "",
+      "notes": {
+        "controller": "(-1791.9999, -1344, 71.13151)",
+        "off by": "0.00 units, 0.28 by a factor of 70",
+        "player": "(-1791.9999, -1344, 0.13238801)"
+      },
+      "runId": 1,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
+    "S2/havok-scale": {
+      "at": "2026-12-20T15:37:00Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d00edd61b791",
+      "frames": 1,
+      "message": "",
+      "notes": {
+        "Havok to game": "69.99125",
+        "game to Havok": "0.0142875"
+      },
+      "runId": 1,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
+    "S2/player-layer": {
+      "at": "2026-12-20T15:37:00Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d00edd61b791",
+      "frames": 1,
+      "message": "",
+      "notes": {
+        "controller": "bhkCharProxyController",
+        "layer": "charController",
+        "linked group": "no",
+        "part, group": "0, 8",
+        "word": "0008001E"
+      },
+      "runId": 1,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
+    "S2/pointer-handle": {
+      "at": "2026-12-20T15:37:00Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d00edd61b791",
+      "frames": 1,
+      "message": "",
+      "notes": {
+        "handle": "00200000"
+      },
+      "runId": 1,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
+    "S2/transform-order": {
+      "at": "2026-12-20T15:37:00Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d00edd61b791",
+      "frames": 1,
+      "message": "61 of 61 nodes",
+      "notes": {
+        "node.world": "61 by the engine's order, 0 by the other",
+        "nodes": "120, 61 of them tell the two orders apart",
+        "root": "skeleton.nif"
+      },
+      "runId": 1,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
+    "S3/audio-objects": {
+      "at": "2026-12-20T15:37:00Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d00edd61b791",
+      "frames": 1,
+      "message": "",
+      "notes": {
+        "channels": "2",
+        "graph": ".?AVBSXAudio2Graph@?A0xfce99e75@@",
+        "listener": "-1792.0, -1344.0, 120.6",
+        "platform": "BSXAudio2Audio",
+        "state": "0x3",
+        "update thread": "BSAudioManagerThread",
+        "voice loader": "LipSynchAnimDB::LipAudioInterface"
+      },
+      "runId": 1,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
+    "S3/descriptors": {
+      "at": "2026-12-20T15:37:00Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d00edd61b791",
+      "frames": 1,
+      "message": "",
+      "notes": {
+        "UIMenuOK": "0003C751",
+        "UIPipBoyHumLP": "00021B17",
+        "items": "20"
+      },
+      "runId": 1,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
+    "S3/one-shots": {
+      "at": "2026-12-20T15:37:00Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d00edd61b791",
+      "frames": 11,
+      "message": "5 calls",
+      "notes": {
+        "PlaySoundAtReference": "sound 29",
+        "PlaySoundByEditorName": "sound 32, on the player's 3D",
+        "PlaySoundDescriptor": "sound 23, on the player's 3D",
+        "PlaySoundDescriptorWithHandle": "sound 35, on the player's 3D",
+        "PlaySoundOnReference": "sound 26, on the player's 3D"
+      },
+      "runId": 1,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 11
+    },
+    "S3/play-then-stop": {
+      "at": "2026-12-20T15:37:00Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d00edd61b791",
+      "frames": 6,
+      "message": "5 frames",
+      "notes": {
+        "duration": "3577",
+        "plays after": "1 frames",
+        "sound": "BSXAudio2GameSound",
+        "sound ID": "19"
+      },
+      "runId": 1,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 6
+    },
+    "S3/position-and-follow": {
+      "at": "2026-12-20T15:37:00Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d00edd61b791",
+      "frames": 6,
+      "message": "5 frames",
+      "notes": {
+        "file": "C3FF4397 in 5F292B5E",
+        "follows": "BSFadeNode",
+        "position": "-1669.0, -1389.0, 67.1"
+      },
+      "runId": 1,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 6
+    },
+    "S3/scripted-music": {
+      "at": "2026-12-20T15:37:00Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d00edd61b791",
+      "frames": 1,
+      "message": "",
+      "notes": {
+        "added": "0024A3E0",
+        "types": "0"
+      },
+      "runId": 1,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 1
+    },
+    "bench/player-singleton-rtti": {
+      "at": "2026-12-20T15:37:00Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d00edd61b791",
       "frames": 2,
       "message": "PlayerCharacter, the same object a frame later",
       "notes": {
