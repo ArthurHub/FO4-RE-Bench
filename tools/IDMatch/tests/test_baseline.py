@@ -30,8 +30,9 @@ class Baseline(unittest.TestCase):
                 against += [b] if twin != self.og.ids[a] else []
         self.assertGreater(found, 660)
         self.assertLess(len(against), 25)
-        # the NG IDs FO4-CommonLib or libxse bound to another function (plan §8.5)
-        self.assertLessEqual({2209001, 2227853, 2287475, 2277949, 2225484}, set(against))
+        # the NG IDs FO4-CommonLib or libxse still bind to another function (plan §8.5); 2209001 left the list when
+        # FO4-CommonLib's CalculateAimModelWobble took its own ID
+        self.assertLessEqual({2227853, 2287475, 2277949, 2225484}, set(against))
 
     def problems(self, og: int, ng: int, name: str) -> list[check.Binding]:
         """
