@@ -61,7 +61,7 @@ TEST_CASE("Runner: a probe steps one a frame and passes")
     CHECK(result.steps == 2);
     CHECK(result.frames == 2);
     CHECK(result.notes == std::vector<std::pair<std::string, std::string>>{ { "step", "1" } });
-    CHECK(h.trail == std::vector<std::string>{ "probe s/two-steps step 0", "probe s/two-steps step 1" });
+    CHECK(h.trail == std::vector<std::string>{ "probe s/two-steps step 0", "probe s/two-steps step 1", "probe s/two-steps passed: done" });
     REQUIRE(h.finished.size() == 1);
     CHECK(h.finished[0].done);
     CHECK_FALSE(h.finished[0].setUpAgain);
@@ -167,6 +167,27 @@ TEST_CASE("select: by slice and name, up to a safety, safe ones first; crashy on
 
     CHECK_FALSE(select(probes, "c", "", Safety::Safe).has_value());
     CHECK_FALSE(select(probes, "a", "crashes", Safety::Mutating).has_value());
+}
+
+TEST_CASE("select: a probe declared byName runs only when it is named")
+{
+    const auto step = [](Context&) {
+        return Step::pass();
+    };
+    std::vector probes{
+        makeProbe("a", "leaves", Safety::Mutating, step),
+        makeProbe("a", "stays", Safety::Mutating, step),
+    };
+    probes[0].options.byName = true;
+
+    const auto all = select(probes, "a", "", Safety::Mutating);
+    REQUIRE(all.has_value());
+    REQUIRE(all->size() == 1);
+    CHECK((*all)[0]->name == "stays");
+
+    const auto named = select(probes, "a", "leaves", Safety::Mutating);
+    REQUIRE(named.has_value());
+    CHECK((*named)[0]->name == "leaves");
 }
 
 TEST_CASE("Context: a probe destroys only what it made")

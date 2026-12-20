@@ -150,6 +150,8 @@ namespace re_bench::probe
         std::vector<std::string> needs;
         // the frames the probe may take, past which it fails with a timeout
         std::uint32_t frameBudget = 300;
+        // left out of a run that doesn't name it: for a probe that leaves the cell or loads a save
+        bool byName = false;
         // one line on what it proves, for the list action
         std::string description;
     };

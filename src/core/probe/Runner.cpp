@@ -110,12 +110,16 @@ namespace re_bench::probe
     }
 
     /**
-     * Ends the current probe with its outcome and moves to the next; after the last one, ends the run.
+     * Ends the current probe with its outcome and moves to the next; after the last one, ends the run. The outcome goes into
+     * the trail too: a later probe's crash loses the run's results.
      */
     void Runner::finishProbe(ProbeResult& result, const Status status, std::string message)
     {
         result.status = status;
         result.message = std::move(message);
+        if (_hooks.trail) {
+            _hooks.trail(std::format("probe {}/{} {}{}{}", result.slice, result.name, toString(status), result.message.empty() ? "" : ": ", result.message));
+        }
         if (status != Status::Skipped && result.safety != Safety::Safe) {
             _active->setUpAgain = true;
         }

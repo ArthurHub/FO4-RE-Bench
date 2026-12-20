@@ -40,7 +40,8 @@ namespace re_bench::probe
 
     /**
      * The probes a run takes: those of the slice and name given (empty is any), up to the safety class given, Safe ones
-     * first. A Crashy probe runs alone, so upTo Crashy needs both the slice and the name, naming one probe.
+     * first. A probe declared byName only when the name is given. A Crashy probe runs alone, so upTo Crashy needs both the
+     * slice and the name, naming one probe.
      */
     std::expected<std::vector<const Probe*>, std::string> select(const std::vector<Probe>& probes, std::string_view slice, std::string_view name, const Safety upTo)
     {
@@ -49,7 +50,7 @@ namespace re_bench::probe
         }
         std::vector<const Probe*> selected;
         for (const auto& probe : probes) {
-            if ((slice.empty() || probe.slice == slice) && (name.empty() || probe.name == name) && probe.safety <= upTo) {
+            if ((slice.empty() || probe.slice == slice) && (name.empty() ? !probe.options.byName : probe.name == name) && probe.safety <= upTo) {
                 selected.push_back(&probe);
             }
         }

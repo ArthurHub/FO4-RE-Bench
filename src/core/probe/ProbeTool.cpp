@@ -137,6 +137,7 @@ namespace re_bench::probe
                         { "safety", toString(probe.safety) },
                         { "kind", toString(probe.options.kind) },
                         { "needs", probe.options.needs },
+                        { "byName", probe.options.byName },
                         { "frameBudget", probe.options.frameBudget },
                         { "description", probe.options.description },
                     });

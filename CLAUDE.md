@@ -67,6 +67,7 @@ written in that FO4-CommonLib copy, so what is ported is what the bench builds a
   name with `safety=crashy`, after the slice's static gate passed.
 - **Needs** are checked before the first step; one that doesn't hold skips the probe. Known: `world`, and `menu:<A>|<B>`
   for a menu the probe can't open itself. A new need goes in `unmetNeed` in `ProbeTool.cpp`.
+- **byName:** a probe that leaves the cell or loads a save sets `.byName = true`, and runs only when `run` names it.
 - **Running:** `run` (slice, name, safety) returns a `runId` at once; `results` (runId) reads it. A skipped probe keeps its
   last outcome in `results/`. After a crash, the bench's log ends with `probe <slice>/<name> step <n>`: read it with
   devbench `log` after the restart.
