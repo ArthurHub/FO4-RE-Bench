@@ -10,8 +10,8 @@ py -3.13 tools/VRLayoutCheck/layout_check.py show PlayerCamera         # field b
 py -3.13 tools/VRLayoutCheck/layout_check.py signature Actor.h         # what the VR code reads and returns
 ```
 
-`check` exits 1 when an exe contradicts a class. FO4-CommonLib itself doesn't pass yet, so a slice checks its own
-classes with `--since`. `--quick` checks the flat layouts on 1.10.163 only, instead of on all three flat versions.
+`check` exits 1 when an exe contradicts a class and the finding isn't [accepted](#accepted-findings). A slice checks
+its own classes with `--since`. `--quick` checks the flat layouts on 1.10.163 only, instead of on all three flat versions.
 
 A run takes about 30 seconds. It needs Visual Studio's C++ tools, a configured bench build (for the libraries the
 headers include), and `capstone` for the first run, which follows every function of the four exes and keeps the result
@@ -38,12 +38,38 @@ in `tools/IDMatch/cache/`.
 | field declared at | The functions that use the field on flat use another offset on VR. Neighbours that moved as far are one finding |
 | slots | A virtual function is declared in another slot than VR has it, in the class or in a `RelocateVirtual` wrapper |
 
+A slot's new place comes from the functions IDMatch pairs, in the class and in every class derived from it, by majority.
+A slot without one is placed between its neighbours when both vtables have as many there. A vtable without a pair has
+no say.
+
 A field is *confirmed* when the VR offset the game uses is the declared one. Two thirds of the functions that use it
 must agree. A field no shared function uses stays unproven, and so does a class without RTTI.
 
 **Notes** don't fail the check. They are weaker: functions that differ between flat and VR are aligned block by block,
 which can be one field off in a long run of equal stores, so against a declaration they count only next to a field that
 is known to have moved as far. For a class others derive from, a larger size may be a derived class's.
+
+## Accepted findings
+
+[accepted.toml](accepted.toml) has the findings that were looked at and are right to leave, such as a size only 1.11.x
+has. `check` lists them with their reason and doesn't fail for them. An entry gives the `class`, the `runtimes`, the
+`kind`, the `reason` with its evidence, and the facts of the finding, all of them:
+
+| Kind | Facts |
+| --- | --- |
+| `allocation` | `declared`, `game`: the sizes allocated |
+| `end` | `declared`, `writes`: each `[offset, width]` past the end |
+| `base` | `base`, `declared`, `game` |
+| `vtable` | `part`, `declared`, `game`: the numbers of functions |
+| `padding` | `at`, `width` |
+| `field` | `fields`: all of them, then the first one's `declared`, `game` and `flat` |
+| `slots` | `part`, `slots`: the functions as the report has them |
+| `wrapper` | `function`, `flat`, `declared`, `game`: the slots |
+
+A finding that changes in any of them fails again. A check of all classes reports the entries that match nothing any
+more as stale.
+
+## Signatures
 
 **`signature`** lists the argument registers a VR function reads before it writes them, with the width; the ones it only
 hands on; the stack arguments; and what is in the result register. It compares them with the declaration, or with the
@@ -57,7 +83,7 @@ hands on; the stack arguments; and what is in the result register. It compares t
 | --- | --- |
 | `PlayerCharacter` | Allocated with `0xE10` bytes on flat and `0x12B0` on VR; `0x470` more in front of `firstPerson3D` |
 | `NiNode::children` | `0x120` on flat, `0x160` on VR |
-| `MessageBoxMenu::currentMessage` | VR's constructor writes at `0xE8`, `0xF0` and `0xF8`, past the declared end; flat's only at `0xE8` |
+| `MessageBoxMenu::currentMessage` | At `0xF8` on VR and at `0xE8` on flat |
 | Vtable shifts | `NiObject` +2, `NiAVObject` +3, `BSInputEventUser` +3 |
 | BethesdaGhidraScripts' claim of one more virtual in `PlayerCharacter` | There are three, at `0xD1`, `0x10F` and `0x123`, and they are `Actor`'s |
 
@@ -66,6 +92,7 @@ hands on; the stack arguments; and what is in the result register. It compares t
 | File | What |
 | --- | --- |
 | `layout_check.py` | The command line |
+| `accepted.py`, `accepted.toml` | The accepted findings, and matching them |
 | `headers.py` | Compiles the headers and reads the layout dump |
 | `flow.py` | Follows a function's arguments through its code |
 | `binary.py` | An exe's classes: RTTI, vtables, sizes, constructors, and the offsets their functions use |

@@ -50,10 +50,10 @@ class Baseline(unittest.TestCase):
         self.assertEqual(self.vr.classes["BSInputEventUser"].tables[0][1] - self.og.classes["BSInputEventUser"].tables[0][1], 3)
 
     def test_message_box_menu(self):
-        # the library declares currentMessage at 0xE8 everywhere and reads VR's through an accessor
+        # currentMessage: at 0xE8 on flat, at 0xF8 on VR
         self.assertIn(0xE8, self.og.stores("MessageBoxMenu"))
         self.assertEqual(self.vr.stores("MessageBoxMenu")[0xF8], 8)
-        self.assertTrue(any("0xf8 (8)" in text for text in self.checker.check("MessageBoxMenu").contradicted))
+        self.assertEqual(self.checker.check("MessageBoxMenu").contradicted, [])
 
     def test_a_wrong_wrapper_is_found(self):
         name, part, flat, vr, _ = self.checker.wrappers["NiAVObject"][0]

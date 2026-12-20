@@ -23,7 +23,7 @@ from tools.IDMatch.exes import load  # noqa: E402
 from tools.IDMatch.functions import CACHE  # noqa: E402
 from tools.LibxseSync import compare, trees  # noqa: E402
 from tools.ModREIndex.engine import read_vr_ids  # noqa: E402
-from tools.VRLayoutCheck import check, headers, signature  # noqa: E402
+from tools.VRLayoutCheck import accepted, check, headers, signature  # noqa: E402
 from tools.VRLayoutCheck.binary import Binary  # noqa: E402
 from tools.VRLayoutCheck.flow import read_flows  # noqa: E402
 from tools.VRLayoutCheck.shift import Pairs  # noqa: E402
@@ -61,8 +61,10 @@ def wanted(name: str, file: str, asked: list[str]) -> bool:
 
 def run_check(args: argparse.Namespace) -> int:
     """
-    Checks the classes asked for, or all of them, and exits 1 when an exe contradicts one.
+    Checks the classes asked for, or all of them, and exits 1 when an exe contradicts one and accepted.toml doesn't
+    have the finding. Only a check of all classes can tell that an entry there is stale.
     """
+    entries = accepted.read()
     checker = read_checker(("vr", "og") if args.quick else ("vr", "og", "ng", "ae"))
     if args.since:
         names = check.changed(checker, layouts_at(args.since), compare.load(trees.read_commonlib(args.since)))
@@ -73,7 +75,9 @@ def run_check(args: argparse.Namespace) -> int:
     if args.what and not names and not args.since:
         raise trees.SourceError(f"no class is {', '.join(args.what)} or in such a header")
     results = [checker.check(name) for name in names]
-    write(check.report(results, checker.side.tree.label(), bool(args.what or args.since)), args.out)
+    stale = accepted.apply(results, entries, {check.NAMES[name] for name in checker.binaries})
+    some = bool(args.what or args.since)
+    write(check.report(results, checker.side.tree.label(), some, [] if some else stale), args.out)
     failed = any(result.contradicted for result in results)
     print("FAILED" if failed else "PASSED")
     return 1 if failed else 0

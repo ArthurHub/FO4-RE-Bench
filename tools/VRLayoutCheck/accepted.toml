@@ -1,0 +1,125 @@
+# Findings of `check` that were looked at and are right to leave. Each entry is one finding on some runtimes; it has to
+# say what the finding says, so a finding that changes is reported again. The README has the facts of each kind.
+# The reason says why the declaration stays, and what in the exe shows it.
+
+[[accepted]]
+class = "ActorValueInfo"
+runtimes = ["1.10.163"]
+kind = "allocation"
+declared = 0x1D0
+game = [0x190]
+reason = "1.10.163 has VR's layout, which the one flat class, 1.10.984's and later, can't show; accessors read the right place there. Constructors 1469980 (1.10.163) and VR 0x68D410 are the same code and have a std::function of 0x20 bytes, 2209711 (1.10.984, 1.11.240) one of 0x40."
+
+[[accepted]]
+class = "ActorValueInfo"
+runtimes = ["VR 1.2.72"]
+kind = "field"
+fields = ["derivationFunction"]
+declared = 0xF0
+game = 0x110
+flat = 0x110
+reason = "A false move: 1.10.163's offsets are compared with the flat class's names, and 1.10.163 has VR's layout. VR's is proven by its constructor 0x68D410."
+
+[[accepted]]
+class = "ActorValueInfo"
+runtimes = ["VR 1.2.72"]
+kind = "field"
+fields = ["enumNames"]
+declared = 0x110
+game = 0x150
+flat = 0x150
+reason = "A false move: 1.10.163's offsets are compared with the flat class's names, and 1.10.163 has VR's layout. VR's is proven by its constructor 0x68D410."
+
+[[accepted]]
+class = "BGSSaveLoadManager"
+runtimes = ["1.11.240"]
+kind = "allocation"
+declared = 0x980
+game = [0xA00]
+reason = "One flat class serves 1.10.163 to 1.11.x, so it can't have the 0x80 bytes 1.11.x appends; nothing declared moves. Constructor 4483960."
+
+[[accepted]]
+class = "BGSSaveLoadManager"
+runtimes = ["1.11.240"]
+kind = "end"
+declared = 0x980
+writes = [[0x980, 4], [0x984, 2], [0x986, 1], [0x988, 8], [0x9C0, 1]]
+reason = "One flat class serves 1.10.163 to 1.11.x, so it can't have the 0x80 bytes 1.11.x appends; nothing declared moves. Constructor 4483960."
+
+[[accepted]]
+class = "BSUtilityShader"
+runtimes = ["1.10.984", "1.11.240"]
+kind = "allocation"
+declared = 0x120
+game = [0x198]
+reason = "The flat class has 1.10.163's size (545406 allocates 0x120). From 1.10.984 on BSShader has three locks more, and GetMember() reads the members 0x78 further: 2319074 writes them at 0x190 and 0x194."
+
+[[accepted]]
+class = "ContainerMenuBase"
+runtimes = ["VR 1.2.72"]
+kind = "field"
+fields = ["playerInventory_mc", "containerInventory_mc", "itemCard_mc"]
+declared = 0x180
+game = 0x188
+flat = 0x180
+reason = "A false move: the runs of equal pointer code in the constructors and destructors are paired one off. VR's constructor 0xB28090 gives the three objects to 0x180, 0x188 and 0x190 by their path strings, as flat's 1237102 does."
+
+[[accepted]]
+class = "MessageBoxMenu"
+runtimes = ["1.11.240"]
+kind = "end"
+declared = 0xF0
+writes = [[0xF0, 8], [0xF8, 4]]
+reason = "One flat class serves 1.10.163 to 1.11.x, so it can't have 1.11.x's 0x100 (2249487 allocates it, 0xF0 on 1.10.984); GetCurrentMessage() reads the right place on every runtime."
+
+[[accepted]]
+class = "WorkshopMenu"
+runtimes = ["VR 1.2.72"]
+kind = "field"
+fields = ["electricalDevice"]
+declared = 0x455
+game = 0x45D
+flat = 0x42F
+reason = "A false move: flat's sink function is paired with the one of VR's other sink. electricalDevice is at 0x455 in both: the sink at 0xF0 (0xC054C0) uses its own 0x365, the one at 0xF8 (0xC05600) its own 0x35D."
+
+[[accepted]]
+class = "BSResource::Archive2::ReaderStream"
+runtimes = ["1.11.240"]
+kind = "end"
+declared = 0x40
+writes = [[0x40, 4], [0x44, 4]]
+reason = "One flat class serves 1.10.163 to 1.11.x, and StreamBase is 8 larger on 1.11.x; GetMember() reads the members there. Constructor 2269276, deleted with 0x48 in 2269362."
+
+[[accepted]]
+class = "BSScaleformManager"
+runtimes = ["1.10.984", "1.11.240"]
+kind = "end"
+declared = 0x40
+writes = [[0x40, 8]]
+reason = "One flat class serves 1.10.163 to 1.11.x, so it can't have the pointer 1.10.984 and later append; nothing declared moves. Constructor 2287420, and 2287423 sets it."
+
+[[accepted]]
+class = "GameVM"
+runtimes = ["1.11.240"]
+kind = "end"
+declared = 0x87A8
+writes = [[0x87A8, 8], [0x87B0, 4]]
+reason = "One flat class serves 1.10.163 to 1.11.x, and 1.11.x has savePatcher and what is behind it 0x10 further; GetMember() reads them there. Constructor 2251292."
+
+[[accepted]]
+class = "UI"
+runtimes = ["1.11.240"]
+kind = "end"
+declared = 0x250
+writes = [[0x258, 2], [0x25A, 1]]
+reason = "One flat class serves 1.10.163 to 1.11.x, and uiTimer is 0x10 larger on 1.11.x; GetMember() reads the flags behind it there. Constructor 2284741."
+
+[[accepted]]
+class = "Sky"
+runtimes = ["VR 1.2.72"]
+kind = "field"
+fields = ["waterFogColor"]
+declared = 0x2F4
+game = 0x304
+flat = 0x304
+reason = "A false move: the one function is the constructor, whose run of equal stores is aligned one field off. Save 918320 (VR 0x640F80) and load 531797 (VR 0x641260) use it at 0x2F4 on VR and at 0x304 on 1.10.163."

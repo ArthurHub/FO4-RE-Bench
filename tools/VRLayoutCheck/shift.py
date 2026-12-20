@@ -57,6 +57,19 @@ class Shift:
         return found
 
 
+def fill(fixed: dict[int, int], lengths: tuple[int, int] | None) -> dict[int, int]:
+    """
+    The new slot of each slot of a vtable, from the ones that are known: what stands between two of them, or behind
+    the last one when the vtables' lengths are given, moves along when both sides have as many.
+    """
+    found = dict(fixed)
+    ends = [(-1, -1), *sorted(fixed.items()), *([lengths] if lengths else [])]
+    for (i, j), (k, l) in zip(ends, ends[1:]):
+        if k - i == l - j:
+            found.update((i + n, j + n) for n in range(1, k - i))
+    return found
+
+
 class Pairs:
     """
     The functions of two exes that IDMatch pairs, kept in the cache, and the shifts they show.
@@ -66,6 +79,7 @@ class Pairs:
         self.a, self.b = a, b
         self.pairs, self.back = self.read()
         self.sides: dict[tuple[int, int], dict[int, int] | None] = {}
+        self.known: dict[str, dict[int, dict[int, int]]] = {}
 
     def read(self) -> tuple[dict[int, int], dict[int, int]]:
         """
@@ -100,10 +114,27 @@ class Pairs:
             self.sides[x, y] = found
         return self.sides[x, y]
 
-    def slots(self, name: str, offset: int, other: int) -> dict[int, int]:
+    def paired_slots(self, name: str) -> dict[int, dict[int, int]]:
         """
-        The new slot of each slot of one vtable: the paired functions are fixed points, in order, and what stands
-        between two of them moves along when both sides have as many.
+        The slots of a class's vtables whose functions are paired, with their new slots, by the offset of the part.
+        None for a class one exe lacks.
+        """
+        if name not in self.known:
+            both = name in self.a.classes and name in self.b.classes
+            self.known[name] = {offset: self.fixed(name, offset, other) for offset, other in (self.parts(name) if both else ())}
+        return self.known[name]
+
+    def lengths(self, name: str) -> dict[int, tuple[int, int]]:
+        """
+        How many slots each vtable of a class has in either exe, by the offset of the part.
+        """
+        if name not in self.a.classes or name not in self.b.classes:
+            return {}
+        return {offset: (self.a.classes[name].tables[offset][1], self.b.classes[name].tables[other][1]) for offset, other in self.parts(name)}
+
+    def fixed(self, name: str, offset: int, other: int) -> dict[int, int]:
+        """
+        The slots of one vtable whose functions are paired, in order.
         """
         first = [self.a.slot(name, offset, slot) for slot in range(self.a.classes[name].tables[offset][1])]
         second = [self.b.slot(name, other, slot) for slot in range(self.b.classes[name].tables[other][1])]
@@ -114,10 +145,6 @@ class Pairs:
             # a stub, or a function that fills several slots, says nothing about which is which
             if twin is not None and len(self.a.exe.functions[function].code) >= STUB and counts[0][function] == counts[1][twin] == 1 and (there := second.index(twin)) > last:
                 fixed[slot] = last = there
-        ends = [(-1, -1), *sorted(fixed.items()), (len(first), len(second))]
-        for (i, j), (k, l) in zip(ends, ends[1:]):
-            if k - i == l - j:
-                fixed.update((i + n, j + n) for n in range(1, k - i))
         return fixed
 
     def shift(self, name: str, more: dict[int, int] | None = None) -> Shift:
@@ -131,9 +158,9 @@ class Pairs:
         one, two = self.a.classes.get(name), self.b.classes.get(name)
         roots = []
         if one and two:
-            parts, twins = dict(self.parts(name)), {}
+            parts, twins, lengths = dict(self.parts(name)), {}, self.lengths(name)
             for offset, other in parts.items():
-                found.slots[offset] = self.slots(name, offset, other)
+                found.slots[offset] = fill(self.paired_slots(name)[offset], lengths[offset])
                 for slot, there in found.slots[offset].items():
                     # one slot of one class is one function, however little the two look alike
                     twins[self.a.slot(name, offset, slot), offset] = self.b.slot(name, other, there)

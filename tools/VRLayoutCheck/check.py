@@ -9,11 +9,12 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 
 from tools.LibxseSync.compare import Side
+from tools.VRLayoutCheck.accepted import Finding
 from tools.VRLayoutCheck.binary import Binary, Class
 from tools.VRLayoutCheck.headers import Declared
-from tools.VRLayoutCheck.shift import Pairs, Shift
+from tools.VRLayoutCheck.shift import Pairs, Shift, fill
 
-# a base class is seen through this many of the classes derived from it
+# a base class's fields are seen through this many of the classes derived from it
 DERIVED = 40
 WRAPPER = re.compile(r"RelocateVirtual<decltype\(\s*&\s*([\w:]+)::(~?\w+)\s*\)>\(\s*((?:(?:0x[0-9A-Fa-f]+|\d+)\s*,\s*){2,4})")
 NAMES = {"vr": "VR 1.2.72", "og": "1.10.163", "ng": "1.10.984", "ae": "1.11.240"}
@@ -22,13 +23,14 @@ NAMES = {"vr": "VR 1.2.72", "og": "1.10.163", "ng": "1.10.984", "ae": "1.11.240"
 @dataclass
 class Result:
     """
-    One class: what the exes contradict, what is only worth a look, and how many of its own fields are confirmed on
-    VR, of how many.
+    One class: what the exes contradict, what of that is accepted with its reason, what is only worth a look, and how
+    many of its own fields are confirmed on VR, of how many.
     """
 
     name: str
     file: str = ""
-    contradicted: list[str] = field(default_factory=list)
+    contradicted: list[Finding] = field(default_factory=list)
+    accepted: list[tuple[Finding, str]] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
     confirmed: int = 0
     fields: int = 0
@@ -43,6 +45,30 @@ def majority(votes: Counter) -> tuple[int, int] | None:
         return None
     best, count = votes.most_common(1)[0]
     return (best, count) if count * 3 >= sum(votes.values()) * 2 else None
+
+
+def where_slots_went(paired: list[tuple[dict[int, dict[int, int]], int]], lengths: dict[int, tuple[int, int]]) -> dict[int, dict[int, int]]:
+    """
+    The new slot of each slot of a class's vtables. `paired` is the slots known by their functions, of the class and
+    of those derived from it, each with where the class is in the object; `lengths` is the class's own vtables. Most
+    functions win, and the slots keep their order. Only then are the others placed between them, so a vtable that
+    shows nothing has no say.
+    """
+    counted: dict[int, dict[int, Counter]] = defaultdict(lambda: defaultdict(Counter))
+    for vtables, base in paired:
+        for offset, moved in vtables.items():
+            for slot, there in moved.items():
+                counted[offset - base][slot][there] += 1
+    maps = {}
+    for part in {*counted, *lengths}:
+        fixed: dict[int, int] = {}
+        end = lengths.get(part)
+        for (slot, there), _ in Counter({(slot, there): votes for slot, places in counted[part].items() for there, votes in places.items()}).most_common():
+            inside = end is None or (slot < end[0] and there < end[1])
+            if inside and slot not in fixed and all((at < slot) == (to < there) and to != there for at, to in fixed.items()):
+                fixed[slot] = there
+        maps[part] = fill(fixed, end)
+    return maps
 
 
 class Checker:
@@ -105,16 +131,18 @@ class Checker:
                 # a class derived from it without a vtable of its own looks the same
                 result.notes.append(f"{runtime}: size {declared.size:#x}, and the game allocates {sizes}, for it or a class derived from it")
             else:
-                result.contradicted.append(f"{runtime}: size {declared.size:#x}, but the game allocates {sizes}")
+                result.contradicted.append(Finding(runtime, "allocation", f"size {declared.size:#x}, but the game allocates {sizes}", declared=declared.size, game=sorted(found.sizes)))
         offsets = defaultdict(set)
         for base, offset in declared.bases:
             offsets[base].add(offset)
         for base, offset in found.bases:
             if base in offsets and offset not in offsets[base]:
-                result.contradicted.append(f"{runtime}: base {base} at {min(offsets[base]):#x}, but RTTI has it at {offset:#x}")
+                there = min(offsets[base])
+                result.contradicted.append(Finding(runtime, "base", f"base {base} at {there:#x}, but RTTI has it at {offset:#x}", base=base, declared=there, game=offset))
         for offset, slots in declared.tables.items():
             if offset in found.tables and len(slots) > found.tables[offset][1]:
-                result.contradicted.append(f"{runtime}: {len(slots)} virtual functions at {offset:#x}, but the vtable has {found.tables[offset][1]}")
+                count = found.tables[offset][1]
+                result.contradicted.append(Finding(runtime, "vtable", f"{len(slots)} virtual functions at {offset:#x}, but the vtable has {count}", part=offset, declared=len(slots), game=count))
             elif offset in found.tables and len(slots) < found.tables[offset][1]:
                 result.notes.append(f"{runtime}: {len(slots)} of the vtable's {found.tables[offset][1]} virtual functions at {offset:#x} are declared virtual")
 
@@ -127,7 +155,8 @@ class Checker:
         if beyond and declared.members:
             where = ", ".join(f"{at:#x} ({width})" for at, width in beyond.items())
             found = result.notes if self.derived.get(result.name) else result.contradicted
-            found.append(f"{NAMES[runtime]}: size {declared.size:#x}, but its constructor or destructor writes at {where}")
+            text = f"size {declared.size:#x}, but its constructor or destructor writes at {where}"
+            found.append(Finding(NAMES[runtime], "end", text, declared=declared.size, writes=[list(write) for write in beyond.items()]))
 
     def padding(self, result: Result, runtime: str, declared: Declared) -> None:
         """
@@ -141,7 +170,7 @@ class Checker:
                         used[at, width].add(where)
         for (at, width), functions in sorted(used.items()):
             if len(functions) > 1:
-                result.contradicted.append(f"{NAMES[runtime]}: padding at {at:#x}, but {len(functions)} functions use {width} bytes there")
+                result.contradicted.append(Finding(NAMES[runtime], "padding", f"padding at {at:#x}, but {len(functions)} functions use {width} bytes there", at=at, width=width))
 
     def votes(self, name: str, offset: int, loose: bool = False) -> Counter:
         """
@@ -208,9 +237,8 @@ class Checker:
             first, last = group[0], group[-1]
             what = first[1] if len(group) == 1 else f"{first[1]} to {last[1]} ({len(group)} fields)"
             seen = max(item[4] for item in group)
-            result.contradicted.append(
-                f"VR 1.2.72: {what} declared at {first[2]:#x}, but the game has {first[3]:#x} ({first[3] - first[2]:+#x}, flat {first[0]:#x}; {seen} function{'s' if seen > 1 else ''})"
-            )
+            text = f"{what} declared at {first[2]:#x}, but the game has {first[3]:#x} ({first[3] - first[2]:+#x}, flat {first[0]:#x}; {seen} function{'s' if seen > 1 else ''})"
+            result.contradicted.append(Finding(NAMES["vr"], "field", text, fields=[item[1] for item in group], declared=first[2], game=first[3], flat=first[0]))
 
     def slots(self, result: Result) -> None:
         """
@@ -218,13 +246,8 @@ class Checker:
         own vtable and in the wrappers that name both slots.
         """
         flat, vr = (self.layouts[configuration].get(result.name) for configuration in ("flat", "vr"))
-        seen_through = [(result.name, 0), *self.derived.get(result.name, ())[:DERIVED]]
-        counted: dict[int, dict[int, Counter]] = defaultdict(lambda: defaultdict(Counter))
-        for name, base in seen_through:
-            for offset, slots in self.shift(name).slots.items():
-                for slot, there in slots.items():
-                    counted[offset - base][slot][there] += 1
-        maps = {part: {slot: votes.most_common(1)[0][0] for slot, votes in slots.items()} for part, slots in counted.items()}
+        seen_through = [(result.name, 0), *self.derived.get(result.name, ())]
+        maps = where_slots_went([(self.pairs.paired_slots(name), base) for name, base in seen_through], self.pairs.lengths(result.name))
         if flat and vr:
             parts = list(zip(sorted(flat.tables), sorted(vr.tables))) if len(flat.tables) == len(vr.tables) else []
             for part, other in parts:
@@ -238,13 +261,15 @@ class Checker:
                     if list(flat.tables[part].values()).count(name) == 1 and name in names and slot in moved and names[name] != moved[slot]:
                         wrong.append(f"{name.rpartition('::')[2]} {names[name]:#x}, not {moved[slot]:#x}")
                 if wrong:
-                    result.contradicted.append(f"VR 1.2.72: virtual functions declared in other slots than the game's, in the vtable at {other:#x}: {'; '.join(wrong)}")
+                    text = f"virtual functions declared in other slots than the game's, in the vtable at {other:#x}: {'; '.join(wrong)}"
+                    result.contradicted.append(Finding(NAMES["vr"], "slots", text, part=other, slots=wrong))
         for name, part, flat_slot, vr_slot, where in self.wrappers.get(result.name, ()):
             moved = maps.get(part, {}).get(flat_slot)
             if moved is None:
                 result.notes.append(f"{name} ({where}): nothing shows where flat's slot {flat_slot:#x} is on VR")
             elif moved != vr_slot:
-                result.contradicted.append(f"VR 1.2.72: {name} ({where}) calls slot {vr_slot:#x}, but flat's slot {flat_slot:#x} is {moved:#x}")
+                text = f"{name} ({where}) calls slot {vr_slot:#x}, but flat's slot {flat_slot:#x} is {moved:#x}"
+                result.contradicted.append(Finding(NAMES["vr"], "wrapper", text, function=name, flat=flat_slot, declared=vr_slot, game=moved))
             else:
                 result.proofs.append(f"{name}: slot {flat_slot:#x}, VR {vr_slot:#x}")
 
@@ -312,18 +337,32 @@ def merged(lines: list[str]) -> list[str]:
     return [f"{', '.join(some)}: {text}" if some else text for text, some in versions.items()]
 
 
-def report(results: list[Result], label: str, detail: bool) -> str:
+def accepted_lines(result: Result) -> list[str]:
     """
-    The results as Markdown: the contradicted classes by header, with the proofs and notes too when asked.
+    A class's accepted findings, each with its reason.
+    """
+    by_reason: dict[str, list[str]] = {}
+    for finding, reason in result.accepted:
+        by_reason.setdefault(reason, []).append(finding)
+    return [f"- accepted: {text}. {reason}" for reason, findings in by_reason.items() for text in merged(findings)]
+
+
+def report(results: list[Result], label: str, detail: bool, stale: list[str] | None = None) -> str:
+    """
+    The results as Markdown: the contradicted classes by header and the accepted findings, with the proofs and notes
+    too when asked. `stale` is the accepted findings that nothing matches any more.
     """
     bad = [result for result in results if result.contradicted]
-    known = [result for result in results if result.confirmed or result.proofs or result.contradicted]
+    known = [result for result in results if result.confirmed or result.proofs or result.contradicted or result.accepted]
     confirmed, fields = sum(result.confirmed for result in results), sum(result.fields for result in results)
     lines = [f"# VRLayoutCheck of {label}", ""]
-    lines += [f"{len(results)} classes, {len(known)} with evidence: {confirmed} of {fields} VR fields confirmed, {sum(len(merged(r.contradicted)) for r in bad)} contradictions in {len(bad)} classes", ""]
-    for result in sorted(results if detail else bad, key=lambda item: (item.file, item.name)):
+    lines += [f"{len(results)} classes, {len(known)} with evidence: {confirmed} of {fields} VR fields confirmed, {sum(len(merged(r.contradicted)) for r in bad)} contradictions in {len(bad)} classes, {sum(len(accepted_lines(r)) for r in results)} accepted", ""]
+    if stale:
+        lines += ["## Stale entries of accepted.toml", "", *(f"- {text}" for text in stale), ""]
+    for result in sorted((r for r in results if detail or r.contradicted or r.accepted), key=lambda item: (item.file, item.name)):
         lines += [f"## {result.name}", "", f"`{result.file}`: {result.confirmed} of {result.fields} fields confirmed on VR", ""]
         lines += [f"- **{text}**" if detail else f"- {text}" for text in merged(result.contradicted)]
+        lines += accepted_lines(result)
         lines += [f"- {text}" for text in (*merged(result.proofs), *merged(result.notes))] if detail else []
         lines += [""]
     return "\n".join(lines).rstrip() + "\n"
