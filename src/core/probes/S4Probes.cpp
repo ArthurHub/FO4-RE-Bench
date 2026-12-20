@@ -851,7 +851,9 @@ namespace re_bench::probe
             ctx.note("events", std::format("{} equipped, {} unequipped", state.events->equipped.load(), state.events->unequipped.load()));
             state.given->take();
             if (state.held) {
-                f4cf::game::reequipItem(player, *state.held);
+                if (const auto stacks = f4cf::game::getInventoryStacks(player, *state.held); !stacks.empty()) {
+                    f4cf::game::equipStack(player, stacks.front());
+                }
             }
             return Step::pass(std::format("off {} frames after UnequipItem", ctx.frame() - state.since));
         });

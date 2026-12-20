@@ -598,6 +598,10 @@ namespace re_bench::probe
             auto& placed = ctx.state<Sleeper>();
             return withBody(ctx, placed, [&]() -> Step {
                 constexpr std::uint32_t FALLS_ASLEEP = 2000;
+                // a body just placed is asleep too, until it starts to fall
+                if (placed.since < 120) {
+                    return Step::next();
+                }
                 const bool active = RE::bhkWorld::IsActive(placed.root, true, true);
                 bool flag = false;
                 {
