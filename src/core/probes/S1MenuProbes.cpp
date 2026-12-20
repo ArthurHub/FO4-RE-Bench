@@ -610,10 +610,36 @@ namespace re_bench::probe
         scene = {};
     }
 
+    /**
+     * The first lock of a game also brings the tutorial's message box, which pauses the world until it is answered. It is
+     * closed here, so that it doesn't stop the probes that follow.
+     */
+    static Step closeTutorial(Context& ctx, const Step& outcome, const std::uint32_t since)
+    {
+        constexpr std::uint32_t COMES_WITHIN = 60;
+        constexpr std::uint32_t CLOSES_WITHIN = 180;
+        const bool isOpen = RE::UI::GetSingleton()->GetMenuOpen<RE::MessageBoxMenu>();
+        const auto waited = ctx.frame() - since;
+        if (isOpen && waited < CLOSES_WITHIN) {
+            ctx.note("tutorial", "closed");
+            RE::UIMessageQueue::GetSingleton()->AddMessage(RE::MessageBoxMenu::MENU_NAME, RE::UI_MESSAGE_TYPE::kHide);
+            return Step::next();
+        }
+        return waited < COMES_WITHIN ? Step::next() : outcome;
+    }
+
     static Step runLockpicking(Context& ctx)
     {
         static LockScene made;
-        return re::runMenuScene(ctx,
+        static std::optional<Step> outcome;
+        static std::uint32_t since = 0;
+        if (ctx.step() == 0) {
+            outcome.reset();
+        }
+        if (outcome) {
+            return closeTutorial(ctx, *outcome, since);
+        }
+        auto step = re::runMenuScene(ctx,
             { .menu = "LockpickingMenu",
                 .open =
                     [](Context& context) {
@@ -625,13 +651,19 @@ namespace re_bench::probe
                     [](Context& context) {
                         cleanLockpicking(context, made);
                     } });
+        if (step.outcome == Step::Outcome::Next) {
+            return step;
+        }
+        outcome = std::move(step);
+        since = ctx.frame();
+        return Step::next();
     }
 
     REBENCH_PROBE("S1", "lockpicking-menu", Safety::Mutating,
         {
             .kind = Kind::Layout,
             .needs = { "world" },
-            .frameBudget = re::MENU_SCENE_FRAMES,
+            .frameBudget = re::MENU_SCENE_FRAMES + 200,
             .description = "places a locked container, picks at it and deletes it: LockpickingMenu's members read as what they are; a player without a bobby pin has one meanwhile",
         },
         runLockpicking);

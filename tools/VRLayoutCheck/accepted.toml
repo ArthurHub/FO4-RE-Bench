@@ -123,3 +123,27 @@ declared = 0x2F4
 game = 0x304
 flat = 0x304
 reason = "A false move: the one function is the constructor, whose run of equal stores is aligned one field off. Save 918320 (VR 0x640F80) and load 531797 (VR 0x641260) use it at 0x2F4 on VR and at 0x304 on 1.10.163."
+
+[[accepted]]
+class = "hknpSphereShape"
+runtimes = ["VR 1.2.72", "1.10.163", "1.10.984", "1.11.240"]
+kind = "allocation"
+declared = 0x40
+game = [0x220]
+reason = "Another class: CameraCollisionRigImpl (constructor VR 0x81C260, 2214724 on 1.10.984, made by CameraCollisionRig::Init) has no vtable and starts with an hknpSphereShape in place. The sphere itself is 0x40 bytes and four vertices: its factory (VR 0x15FF4E0) allocates 0x80, and calcSize (VR 0x16D64D0) says the same."
+
+[[accepted]]
+class = "hknpSphereShape"
+runtimes = ["VR 1.2.72", "1.10.163"]
+kind = "end"
+declared = 0x40
+writes = [[0x100, 8], [0x108, 8], [0x110, 8], [0x118, 8], [0x120, 8], [0x128, 8], [0x130, 8], [0x138, 8], [0x140, 8], [0x148, 8], [0x150, 8], [0x158, 8], [0x1A0, 4], [0x1F0, 8], [0x1F8, 8], [0x200, 8], [0x204, 4], [0x208, 8], [0x210, 4], [0x214, 4]]
+reason = "As above."
+
+[[accepted]]
+class = "hknpSphereShape"
+runtimes = ["1.10.984", "1.11.240"]
+kind = "end"
+declared = 0x40
+writes = [[0x100, 8], [0x108, 8], [0x110, 8], [0x118, 8], [0x120, 8], [0x128, 8], [0x130, 8], [0x138, 8], [0x140, 8], [0x148, 8], [0x150, 8], [0x158, 8], [0x160, 8], [0x168, 8], [0x170, 8], [0x178, 8], [0x180, 8], [0x188, 8], [0x190, 8], [0x198, 8], [0x1A0, 4], [0x1A4, 4], [0x1A8, 4], [0x1AC, 4], [0x1B0, 4], [0x1F0, 4], [0x1F4, 4], [0x1F8, 4], [0x1FC, 4], [0x200, 8], [0x204, 4], [0x208, 8], [0x210, 4], [0x214, 4]]
+reason = "As above."
