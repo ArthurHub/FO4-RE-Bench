@@ -7,6 +7,19 @@ from tools.LibxseSync import ledger
 from tools.ModREIndex.index import ORDER, Entry, Mod, authors
 
 
+def vr_addresses(text: object) -> list[int]:
+    """
+    The VR addresses a row's `ids.vr` names: one address, or several in the short form "0x37B40F8/110/128, PA 0x37B4158",
+    where a part after a slash replaces the last digits of the address before it. Anything else ("id", an ID) names none.
+    """
+    addresses = []
+    for group in re.findall(r"0x[0-9A-Fa-f]+(?:/[0-9A-Fa-f]+)*", str(text or "")):
+        first, *rest = group.split("/")
+        addresses.append(int(first, 16))
+        addresses += [int(first[: len(first) - len(tail)] + tail, 16) for tail in rest]
+    return addresses
+
+
 class Rows:
     """
     The ledger rows that decide an index entry: one with its VR address or Address Library ID, or for a layout the
@@ -17,8 +30,8 @@ class Rows:
         self.addresses, self.ids, self.layouts = {}, {}, {}
         for row in rows:
             ids = row.get("ids", {})
-            if str(ids.get("vr", "")).startswith("0x"):
-                self.addresses[int(ids["vr"], 16)] = row["status"]
+            for address in vr_addresses(ids.get("vr")):
+                self.addresses[address] = row["status"]
             if ids.get("og"):
                 self.ids[ids["og"]] = row["status"]
             if row["kind"] == "layout":

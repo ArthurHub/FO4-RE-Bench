@@ -64,6 +64,14 @@ class Parts(unittest.TestCase):
         self.assertTrue(rows.settled({"kind": "global", "rva": "0x1", "cl": ["RE::X"]}))
         self.assertTrue(rows.settled({"kind": "layout", "type": "hknpWorld", "offset": "0x20"}))
 
+    def test_rows_with_several_vr_addresses(self):
+        self.assertEqual(report.vr_addresses("0x37B40F8/110/128, PA 0x37B4158/170"), [0x37B40F8, 0x37B4110, 0x37B4128, 0x37B4158, 0x37B4170])
+        self.assertEqual(report.vr_addresses("id"), [])
+        self.assertEqual(report.vr_addresses(None), [])
+        rows = report.Rows([{"kind": "fix", "name": "C", "status": "ported", "ids": {"og": 60674, "vr": "0x37B40F8/110, PA 0x37B4158"}}])
+        self.assertTrue(rows.settled({"kind": "global", "rva": "0x37B4110"}))
+        self.assertTrue(rows.settled({"kind": "global", "rva": "0x37B4158"}))
+
 
 class Committed(unittest.TestCase):
     def setUp(self):
