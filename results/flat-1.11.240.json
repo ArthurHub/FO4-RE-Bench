@@ -2,9 +2,9 @@
   "gameVersion": "1.11.240.0",
   "probes": {
     "S1/actor-value-infos": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "1141 actor values",
       "notes": {
@@ -18,9 +18,9 @@
       "steps": 1
     },
     "S1/container-menu": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 152,
       "message": "ContainerMenu",
       "notes": {
@@ -35,9 +35,9 @@
       "steps": 152
     },
     "S1/crc32": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "4 strings and a number",
       "notes": {
@@ -49,9 +49,9 @@
       "steps": 1
     },
     "S1/examine-menu": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 152,
       "message": "ExamineMenu",
       "notes": {
@@ -68,9 +68,9 @@
       "steps": 152
     },
     "S1/extra-lights": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "",
       "notes": {
@@ -82,9 +82,9 @@
       "steps": 1
     },
     "S1/game-vm": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "",
       "notes": {
@@ -96,14 +96,14 @@
       "steps": 1
     },
     "S1/graphics-state": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 11,
       "message": "the frame counter goes up behind the kept pointer",
       "notes": {
         "backBuffer": "1920x1080",
-        "frameCount": "5139 to 5149"
+        "frameCount": "4027 to 4037"
       },
       "runId": 2,
       "safety": "safe",
@@ -111,9 +111,9 @@
       "steps": 11
     },
     "S1/input-devices": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "5 devices",
       "notes": {
@@ -132,9 +132,9 @@
       "steps": 1
     },
     "S1/input-event-user": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "7 event types",
       "notes": {},
@@ -144,15 +144,15 @@
       "steps": 1
     },
     "S1/inventory-display-data": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "3 items",
       "notes": {
-        "00004822": "Muzzled Hardened 10mm Auto Pistol x1",
+        "00004822": "Compensated Hardened 10mm Pistol x1",
         "0001EED7": "Vault 111 Jumpsuit x1",
-        "0001F276": "10mm Round x1"
+        "0001F276": "10mm Round x3"
       },
       "runId": 2,
       "safety": "safe",
@@ -160,9 +160,9 @@
       "steps": 1
     },
     "S1/inventory-stacks": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "4 stacks of 4 items",
       "notes": {
@@ -176,13 +176,13 @@
       "steps": 1
     },
     "S1/lighting-properties": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "",
       "notes": {
-        "properties": "45"
+        "properties": "44"
       },
       "runId": 2,
       "safety": "safe",
@@ -190,14 +190,14 @@
       "steps": 1
     },
     "S1/lockpicking-menu": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 212,
       "message": "",
       "notes": {
-        "container": "FF001209",
-        "sweet spot": "16 at 52.126892"
+        "container": "FF0011F7",
+        "sweet spot": "16 at -14.283203"
       },
       "runId": 2,
       "safety": "mutating",
@@ -205,9 +205,9 @@
       "steps": 212
     },
     "S1/menu-depths": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "1 menus",
       "notes": {
@@ -219,9 +219,9 @@
       "steps": 1
     },
     "S1/message-box": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 3,
       "message": "the probe's own box",
       "notes": {
@@ -233,9 +233,9 @@
       "steps": 3
     },
     "S1/pipboy-data-group": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "",
       "notes": {
@@ -247,9 +247,9 @@
       "steps": 1
     },
     "S1/pipboy-menu": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 152,
       "message": "10 pages",
       "notes": {
@@ -261,9 +261,9 @@
       "steps": 152
     },
     "S1/player-camera": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "13 states",
       "notes": {
@@ -276,9 +276,9 @@
       "steps": 1
     },
     "S1/player-controls": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "14 handlers",
       "notes": {
@@ -291,9 +291,9 @@
       "steps": 1
     },
     "S1/power-armor-geometry": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "out of power armor: the nodes are not checked",
       "notes": {
@@ -306,9 +306,9 @@
       "steps": 1
     },
     "S1/projectiles": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 3,
       "message": "6 kinds",
       "notes": {
@@ -326,9 +326,9 @@
       "steps": 3
     },
     "S1/render-target-manager": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "",
       "notes": {
@@ -342,9 +342,9 @@
       "steps": 1
     },
     "S1/save-manager-and-stream": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "",
       "notes": {
@@ -359,9 +359,9 @@
       "steps": 1
     },
     "S1/shader": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "",
       "notes": {
@@ -375,9 +375,9 @@
       "steps": 1
     },
     "S1/texture-sets": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "516 texture sets",
       "notes": {
@@ -389,14 +389,14 @@
       "steps": 1
     },
     "S1/timer-and-ui": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 11,
       "message": "",
       "notes": {
         "firstTime": "0",
-        "lastTime": "59119 to 59219",
+        "lastTime": "46649 to 46746",
         "ui": "menuSystemVisible 1, closingAllMenus 0, freezeFrameScreenshotReady 0"
       },
       "runId": 2,
@@ -405,9 +405,9 @@
       "steps": 11
     },
     "S1/ui-models": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "5 members",
       "notes": {
@@ -420,9 +420,9 @@
       "steps": 1
     },
     "S1/vats": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "idle",
       "notes": {
@@ -437,9 +437,9 @@
       "steps": 1
     },
     "S1/vtable-ids": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "113 vtables are their class's, 9 entries have no ID here",
       "notes": {
@@ -466,18 +466,18 @@
       "steps": 1
     },
     "S10/actor-kill": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
-      "frames": 5,
+      "commonlib": "87010a2619c4+dirty",
+      "frames": 4,
       "message": "the player killed it",
       "notes": {
-        "victim": "FF0011C7 of 002499C4"
+        "victim": "FF0011A1 of 002499C4"
       },
       "runId": 2,
       "safety": "mutating",
       "status": "passed",
-      "steps": 5
+      "steps": 4
     },
     "S10/cell-change": {
       "at": "2026-12-20T20:05:26Z",
@@ -498,9 +498,9 @@
       "steps": 121
     },
     "S10/direct-events": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "four events, each with its payload",
       "notes": {
@@ -512,10 +512,10 @@
       "steps": 1
     },
     "S10/equip-events": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
-      "frames": 81,
+      "commonlib": "87010a2619c4+dirty",
+      "frames": 80,
       "message": "both events came with the right payload",
       "notes": {
         "events": "1 of the weapon, 1 of other items, 7 effects added"
@@ -523,12 +523,12 @@
       "runId": 2,
       "safety": "mutating",
       "status": "passed",
-      "steps": 81
+      "steps": 80
     },
     "S10/event-sources": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "30 of 33 sources proven by their sinks",
       "notes": {
@@ -540,9 +540,9 @@
       "steps": 1
     },
     "S10/global-sources": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 21,
       "message": "20 player updates",
       "notes": {
@@ -568,9 +568,9 @@
       "steps": 121
     },
     "S10/perk-event": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 2,
       "message": "added with rank 1",
       "notes": {
@@ -582,9 +582,9 @@
       "steps": 2
     },
     "S11/handlers": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "6 handlers",
       "notes": {
@@ -596,13 +596,13 @@
       "steps": 1
     },
     "S11/idle-watcher": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 2,
       "message": "idle after 1 frames",
       "notes": {
-        "before": "last input at 679619828, 0 menus open, idle false"
+        "before": "last input at 680398562, 0 menus open, idle false"
       },
       "runId": 2,
       "safety": "mutating",
@@ -610,9 +610,9 @@
       "steps": 2
     },
     "S11/register-handler": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 11,
       "message": "among 15 handlers",
       "notes": {
@@ -624,10 +624,10 @@
       "steps": 11
     },
     "S12/action": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
-      "frames": 5,
+      "commonlib": "87010a2619c4+dirty",
+      "frames": 4,
       "message": "",
       "notes": {
         "look": "false, event , null"
@@ -635,12 +635,12 @@
       "runId": 2,
       "safety": "mutating",
       "status": "passed",
-      "steps": 5
+      "steps": 4
     },
     "S12/actor-getters": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 7,
       "message": "",
       "notes": {
@@ -654,9 +654,9 @@
       "steps": 7
     },
     "S12/actor-values": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 4,
       "message": "",
       "notes": {
@@ -668,10 +668,10 @@
       "steps": 4
     },
     "S12/attack-alarm": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
-      "frames": 66,
+      "commonlib": "87010a2619c4+dirty",
+      "frames": 63,
       "message": "",
       "notes": {
         "alarms": "1",
@@ -681,13 +681,13 @@
       "runId": 2,
       "safety": "mutating",
       "status": "passed",
-      "steps": 66
+      "steps": 63
     },
     "S12/biped": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
-      "frames": 5,
+      "commonlib": "87010a2619c4+dirty",
+      "frames": 4,
       "message": "",
       "notes": {
         "slots with 3D": "4",
@@ -696,13 +696,13 @@
       "runId": 2,
       "safety": "mutating",
       "status": "passed",
-      "steps": 5
+      "steps": 4
     },
     "S12/combat-hit": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
-      "frames": 7,
+      "commonlib": "87010a2619c4+dirty",
+      "frames": 6,
       "message": "",
       "notes": {
         "health": "100.00, 9.90 lost after 0 frames"
@@ -710,13 +710,13 @@
       "runId": 2,
       "safety": "mutating",
       "status": "passed",
-      "steps": 7
+      "steps": 6
     },
     "S12/commands": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
-      "frames": 68,
+      "commonlib": "87010a2619c4+dirty",
+      "frames": 67,
       "message": "",
       "notes": {
         "command types": "1, 3"
@@ -724,18 +724,18 @@
       "runId": 2,
       "safety": "mutating",
       "status": "passed",
-      "steps": 68
+      "steps": 67
     },
     "S12/forms": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "",
       "notes": {
         "form code": "NPC_",
         "idles": "3899",
-        "idles that hold, that play, left out": "2157, 1946, 229",
+        "idles that hold, that play, left out": "2157, 1947, 229",
         "pickpocket": "45, 0",
         "price of 100": "buy 335.0, 200.0; sell 29.9, 50.0",
         "relationship levels, family types": "5, 9",
@@ -747,9 +747,9 @@
       "steps": 1
     },
     "S12/furniture": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 4,
       "message": "",
       "notes": {
@@ -761,9 +761,9 @@
       "steps": 4
     },
     "S12/grab": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 3,
       "message": "",
       "notes": {
@@ -775,9 +775,9 @@
       "steps": 3
     },
     "S12/holotape": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 2,
       "message": "",
       "notes": {
@@ -789,10 +789,10 @@
       "steps": 2
     },
     "S12/inventory": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
-      "frames": 6,
+      "commonlib": "87010a2619c4+dirty",
+      "frames": 7,
       "message": "",
       "notes": {
         "HasObjects with 0": "false, one more false",
@@ -803,13 +803,13 @@
       "runId": 2,
       "safety": "mutating",
       "status": "passed",
-      "steps": 6
+      "steps": 7
     },
     "S12/moving": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
-      "frames": 194,
+      "commonlib": "87010a2619c4+dirty",
+      "frames": 191,
       "message": "",
       "notes": {
         "pathing after": "1"
@@ -817,13 +817,13 @@
       "runId": 2,
       "safety": "mutating",
       "status": "passed",
-      "steps": 194
+      "steps": 191
     },
     "S12/pickpocket-alarm": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
-      "frames": 7,
+      "commonlib": "87010a2619c4+dirty",
+      "frames": 4,
       "message": "",
       "notes": {
         "enemy": "cleared from an earlier run",
@@ -833,12 +833,12 @@
       "runId": 2,
       "safety": "mutating",
       "status": "passed",
-      "steps": 7
+      "steps": 4
     },
     "S12/player": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "",
       "notes": {
@@ -850,13 +850,13 @@
       "steps": 1
     },
     "S12/sprint": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 30,
       "message": "",
       "notes": {
-        "action points": "70.00 to 66.41"
+        "action points": "70.00 to 66.42"
       },
       "runId": 2,
       "safety": "mutating",
@@ -864,10 +864,10 @@
       "steps": 30
     },
     "S12/stagger": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
-      "frames": 65,
+      "commonlib": "87010a2619c4+dirty",
+      "frames": 67,
       "message": "",
       "notes": {
         "staggered after": "0"
@@ -875,13 +875,13 @@
       "runId": 2,
       "safety": "mutating",
       "status": "passed",
-      "steps": 65
+      "steps": 67
     },
     "S12/teammate": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
-      "frames": 7,
+      "commonlib": "87010a2619c4+dirty",
+      "frames": 6,
       "message": "",
       "notes": {
         "package": "TESPackage",
@@ -890,27 +890,27 @@
       "runId": 2,
       "safety": "mutating",
       "status": "passed",
-      "steps": 7
+      "steps": 6
     },
     "S12/unlock": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
-      "frames": 9,
+      "commonlib": "87010a2619c4+dirty",
+      "frames": 18,
       "message": "",
       "notes": {
-        "tries": "8"
+        "tries": "17"
       },
       "runId": 2,
       "safety": "mutating",
       "status": "passed",
-      "steps": 9
+      "steps": 18
     },
     "S12/weapon": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
-      "frames": 6,
+      "commonlib": "87010a2619c4+dirty",
+      "frames": 5,
       "message": "",
       "notes": {
         "aim model": "there",
@@ -921,12 +921,12 @@
       "runId": 2,
       "safety": "mutating",
       "status": "passed",
-      "steps": 6
+      "steps": 5
     },
     "S13/cell-updates": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "",
       "notes": {
@@ -939,13 +939,13 @@
       "steps": 1
     },
     "S13/container-lock-and-open": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 180,
       "message": "",
       "notes": {
-        "container": "001E7DA2",
+        "container": "001E7DA4",
         "lock": "level 50, step 1",
         "phase 2": "52 frames, animated",
         "phase 3": "36 frames, animated",
@@ -959,9 +959,9 @@
       "steps": 180
     },
     "S13/reference-getters": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "",
       "notes": {
@@ -976,7 +976,7 @@
         "power connections": "0",
         "power receivers": "0",
         "radii": "8",
-        "references": "113"
+        "references": "109"
       },
       "runId": 2,
       "safety": "safe",
@@ -984,9 +984,9 @@
       "steps": 1
     },
     "S13/world-records": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "",
       "notes": {
@@ -1005,9 +1005,9 @@
       "steps": 1
     },
     "S13/world-references": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "",
       "notes": {
@@ -1015,11 +1015,11 @@
         "child nodes": "5",
         "exterior physics world": "bhkWorldM",
         "grid": "5 at -10000 -10000",
-        "references": "113 in 113 calls, 113 listed",
+        "references": "109 in 109 calls, 109 listed",
         "water": "false at -3.4028235e+38",
-        "within 1000": "34, by distance 34",
-        "within 300": "8, by distance 8",
-        "within 5000": "113, by distance 113"
+        "within 1000": "30, by distance 30",
+        "within 300": "4, by distance 4",
+        "within 5000": "109, by distance 109"
       },
       "runId": 2,
       "safety": "safe",
@@ -1027,9 +1027,9 @@
       "steps": 1
     },
     "S14/camera-singletons": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "the singletons are of their classes and agree",
       "notes": {
@@ -1039,7 +1039,7 @@
         "culler": "BSCullingProcess",
         "near, far, fov": "15 14000 80",
         "resource manager": "BSShaderResourceManager",
-        "timers": "frame 3516 (state 3516), delta 0.002 (state 0.002)",
+        "timers": "frame 2372 (state 2372), delta 0.002 (state 0.002)",
         "window": "0 1938 0 1127",
         "world root": "SceneGraph",
         "world shadow scene": "ShadowSceneNode"
@@ -1050,9 +1050,9 @@
       "steps": 1
     },
     "S14/culling-objects": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "the accumulator and the sky's multibound read right",
       "notes": {
@@ -1070,9 +1070,9 @@
       "steps": 1
     },
     "S14/extra-data": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "six kinds added, found, read back and removed",
       "notes": {
@@ -1085,9 +1085,9 @@
       "steps": 1
     },
     "S14/frustum-and-screen": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "the planes, the screen and the ray agree on what is in front and behind",
       "notes": {
@@ -1101,9 +1101,9 @@
       "steps": 1
     },
     "S14/player-3d": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "the bone tree, the flags and the collision objects fit",
       "notes": {
@@ -1117,9 +1117,9 @@
       "steps": 1
     },
     "S14/screen-and-sky": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "each call took effect where it shows",
       "notes": {
@@ -1127,7 +1127,7 @@
         "field of view": "80 set to 85 reads 85",
         "its flags after Stop": "10",
         "moon": "NiBillboardNode under NiNode",
-        "renderer lock owner": "11010, this thread 11010"
+        "renderer lock owner": "9498, this thread 9498"
       },
       "runId": 2,
       "safety": "mutating",
@@ -1135,9 +1135,9 @@
       "steps": 1
     },
     "S14/terrain-and-water": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "the stencil bits count up and the quick cull view fits the camera",
       "notes": {
@@ -1152,9 +1152,9 @@
       "steps": 1
     },
     "S15/crafting-menu": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 63,
       "message": "ExamineMenu",
       "notes": {
@@ -1169,9 +1169,9 @@
       "steps": 63
     },
     "S15/hud-colors": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "",
       "notes": {
@@ -1184,13 +1184,13 @@
       "steps": 1
     },
     "S15/hud-widgets": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "",
       "notes": {
-        "widgets": "30, 4 can be visible"
+        "widgets": "30, 5 can be visible"
       },
       "runId": 2,
       "safety": "safe",
@@ -1198,9 +1198,9 @@
       "steps": 1
     },
     "S15/load-screens": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "",
       "notes": {
@@ -1212,19 +1212,19 @@
       "steps": 1
     },
     "S15/lockpicking": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
-      "frames": 1851,
+      "commonlib": "87010a2619c4+dirty",
+      "frames": 1649,
       "message": "",
       "notes": {
         "pins": "5 then 4, broken 0 then 1",
-        "tutorial": "came 3.1 s after the menu closed"
+        "tutorial": "came 1.1 s after the menu closed"
       },
       "runId": 2,
       "safety": "mutating",
       "status": "passed",
-      "steps": 1851
+      "steps": 1649
     },
     "S15/main-menu": {
       "at": "2026-12-21T03:40:16Z",
@@ -1241,9 +1241,9 @@
       "steps": 1
     },
     "S15/notifications": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "",
       "notes": {
@@ -1255,9 +1255,9 @@
       "steps": 1
     },
     "S15/open-container": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 152,
       "message": "",
       "notes": {
@@ -1269,9 +1269,9 @@
       "steps": 152
     },
     "S15/own-objects": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "",
       "notes": {
@@ -1283,9 +1283,9 @@
       "steps": 1
     },
     "S15/pause-and-resume": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 32,
       "message": "",
       "notes": {
@@ -1298,9 +1298,9 @@
       "steps": 32
     },
     "S15/pause-menu": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 152,
       "message": "",
       "notes": {
@@ -1312,9 +1312,9 @@
       "steps": 152
     },
     "S15/pipboy-inventory": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 152,
       "message": "",
       "notes": {
@@ -1323,7 +1323,7 @@
         "favorite": "slot 0",
         "rows": "5 rows of 5 forms",
         "sorted for the weapons' tab by": "1.000000",
-        "weight": "12.55 of 210, the player 12.55"
+        "weight": "10.599999 of 210, the player 10.599999"
       },
       "runId": 2,
       "safety": "mutating",
@@ -1331,9 +1331,9 @@
       "steps": 152
     },
     "S15/pipboy-map": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 152,
       "message": "",
       "notes": {
@@ -1349,13 +1349,13 @@
       "steps": 152
     },
     "S15/pipboy-values": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "",
       "notes": {
-        "ids": "14530 then 14532"
+        "ids": "14809 then 14811"
       },
       "runId": 2,
       "safety": "mutating",
@@ -1363,9 +1363,9 @@
       "steps": 1
     },
     "S15/queued-message": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 3,
       "message": "",
       "notes": {},
@@ -1375,9 +1375,9 @@
       "steps": 3
     },
     "S15/scaleform-values": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "",
       "notes": {
@@ -1389,9 +1389,9 @@
       "steps": 1
     },
     "S15/translations": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "",
       "notes": {
@@ -1403,10 +1403,27 @@
       "status": "passed",
       "steps": 1
     },
-    "S2/collision-names": {
-      "at": "2026-12-21T04:18:39Z",
+    "S18/rtti-vtable-ids": {
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
+      "frames": 11,
+      "message": "1521 IDs name their class by RTTI; 0 are 0 here, 0 entries lack a VR ID",
+      "notes": {
+        "IDs checked": "1521",
+        "entries": "1517",
+        "no ID on this runtime": "0",
+        "not in VR's Address Library": "0"
+      },
+      "runId": 2,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 11
+    },
+    "S2/collision-names": {
+      "at": "2026-12-21T04:31:31Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "",
       "notes": {
@@ -1418,9 +1435,9 @@
       "steps": 1
     },
     "S2/havok-pointer": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "",
       "notes": {
@@ -1432,9 +1449,9 @@
       "steps": 1
     },
     "S2/havok-position": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "",
       "notes": {
@@ -1448,9 +1465,9 @@
       "steps": 1
     },
     "S2/havok-scale": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "",
       "notes": {
@@ -1463,9 +1480,9 @@
       "steps": 1
     },
     "S2/player-layer": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "",
       "notes": {
@@ -1481,9 +1498,9 @@
       "steps": 1
     },
     "S2/pointer-handle": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "",
       "notes": {
@@ -1495,14 +1512,14 @@
       "steps": 1
     },
     "S2/transform-order": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "65 of 65 nodes",
       "notes": {
         "node.world": "65 by the engine's order, 0 by the other",
-        "nodes": "125, 65 of them tell the two orders apart",
+        "nodes": "127, 65 of them tell the two orders apart",
         "root": "skeleton.nif"
       },
       "runId": 2,
@@ -1511,9 +1528,9 @@
       "steps": 1
     },
     "S3/audio-graph": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "",
       "notes": {
@@ -1526,9 +1543,9 @@
       "steps": 1
     },
     "S3/audio-objects": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "",
       "notes": {
@@ -1546,9 +1563,9 @@
       "steps": 1
     },
     "S3/descriptors": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "",
       "notes": {
@@ -1562,9 +1579,9 @@
       "steps": 1
     },
     "S3/envelope-loop": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 2,
       "message": "",
       "notes": {},
@@ -1574,11 +1591,11 @@
       "steps": 2
     },
     "S3/handle-settings": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
-      "frames": 92,
-      "message": "91 frames",
+      "commonlib": "87010a2619c4+dirty",
+      "frames": 95,
+      "message": "94 frames",
       "notes": {
         "fade": "469 ms of 400, seen on the way",
         "frequency byte": "100 for 1.0, 50 for 0.5",
@@ -1590,34 +1607,34 @@
       "runId": 2,
       "safety": "mutating",
       "status": "passed",
-      "steps": 92
+      "steps": 95
     },
     "S3/one-shots": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
-      "frames": 41,
+      "commonlib": "87010a2619c4+dirty",
+      "frames": 38,
       "message": "5 calls",
       "notes": {
-        "PlaySoundAtReference": "sound 111",
-        "PlaySoundByEditorName": "sound 114, on the player's 3D",
-        "PlaySoundDescriptor": "sound 105, on the player's 3D",
-        "PlaySoundDescriptorWithHandle": "sound 117, on the player's 3D",
-        "PlaySoundOnReference": "sound 108, on the player's 3D"
+        "PlaySoundAtReference": "sound 114",
+        "PlaySoundByEditorName": "sound 117, on the player's 3D",
+        "PlaySoundDescriptor": "sound 108, on the player's 3D",
+        "PlaySoundDescriptorWithHandle": "sound 120, on the player's 3D",
+        "PlaySoundOnReference": "sound 111, on the player's 3D"
       },
       "runId": 2,
       "safety": "mutating",
       "status": "passed",
-      "steps": 41
+      "steps": 38
     },
     "S3/play-after": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 72,
       "message": "",
       "notes": {
-        "starts after": "710 ms"
+        "starts after": "709 ms"
       },
       "runId": 2,
       "safety": "mutating",
@@ -1625,28 +1642,28 @@
       "steps": 72
     },
     "S3/play-then-stop": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
-      "frames": 26,
-      "message": "25 frames",
+      "commonlib": "87010a2619c4+dirty",
+      "frames": 29,
+      "message": "28 frames",
       "notes": {
         "duration": "3577",
-        "plays after": "4 frames",
+        "plays after": "6 frames",
         "sound": "BSXAudio2GameSound",
-        "sound ID": "101"
+        "sound ID": "104"
       },
       "runId": 2,
       "safety": "mutating",
       "status": "passed",
-      "steps": 26
+      "steps": 29
     },
     "S3/position-and-follow": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
-      "frames": 33,
-      "message": "32 frames",
+      "commonlib": "87010a2619c4+dirty",
+      "frames": 32,
+      "message": "31 frames",
       "notes": {
         "file": "C3FF4397 in 5F292B5E",
         "follows": "BSFadeNode",
@@ -1655,12 +1672,12 @@
       "runId": 2,
       "safety": "mutating",
       "status": "passed",
-      "steps": 33
+      "steps": 32
     },
     "S3/reverb-transition": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "",
       "notes": {
@@ -1673,9 +1690,9 @@
       "steps": 1
     },
     "S3/scripted-music": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "",
       "notes": {
@@ -1688,28 +1705,28 @@
       "steps": 1
     },
     "S3/voice-timer": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
-      "frames": 33,
+      "commonlib": "87010a2619c4+dirty",
+      "frames": 31,
       "message": "",
       "notes": {
-        "timer": "5, then 4.9940, forced 0.0000"
+        "timer": "5, then 4.9930, forced 0.0000"
       },
       "runId": 2,
       "safety": "mutating",
       "status": "passed",
-      "steps": 33
+      "steps": 31
     },
     "S4/actor-unequip": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 62,
       "message": "1 events",
       "notes": {
         "GetEquippedItem": "still gives it",
-        "slot": "00013F45, the record's 00013F45",
+        "slot": "0004334D, the record's 00013F45",
         "weapon": "00024F55 Pipe"
       },
       "runId": 2,
@@ -1718,9 +1735,9 @@
       "steps": 62
     },
     "S4/add-and-remove": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "0, 3, 5, 6, 2 and 0 copies by all counts",
       "notes": {
@@ -1733,9 +1750,9 @@
       "steps": 1
     },
     "S4/clear-container": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "",
       "notes": {
@@ -1747,13 +1764,13 @@
       "steps": 1
     },
     "S4/container-event": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "",
       "notes": {
-        "event": "FF001207 to 00000000, 2 of 00023736, reference FF001208, unique ID 1234"
+        "event": "FF0011FD to 00000000, 2 of 00023736, reference FF0011FE, unique ID 1234"
       },
       "runId": 2,
       "safety": "mutating",
@@ -1761,9 +1778,9 @@
       "steps": 1
     },
     "S4/eject-casing": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 61,
       "message": "",
       "notes": {
@@ -1776,9 +1793,9 @@
       "steps": 61
     },
     "S4/equip-and-unequip": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 3,
       "message": "off 1 frames after UnequipItem",
       "notes": {
@@ -1794,9 +1811,9 @@
       "steps": 3
     },
     "S4/extra-data": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "",
       "notes": {},
@@ -1806,9 +1823,9 @@
       "steps": 1
     },
     "S4/fire-node": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 3,
       "message": "",
       "notes": {
@@ -1822,9 +1839,9 @@
       "steps": 3
     },
     "S4/fire-weapon": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 61,
       "message": "",
       "notes": {
@@ -1837,9 +1854,9 @@
       "steps": 61
     },
     "S4/forms": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "",
       "notes": {
@@ -1855,9 +1872,9 @@
       "steps": 1
     },
     "S4/magazine-empty": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 61,
       "message": "",
       "notes": {
@@ -1870,9 +1887,9 @@
       "steps": 61
     },
     "S4/read-inventory": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "4 stacks of 4 items",
       "notes": {
@@ -1885,15 +1902,15 @@
       "steps": 1
     },
     "S4/restore-and-toggle": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 3,
       "message": "",
       "notes": {
         "in hand after": "1 frames",
-        "slot": "0004334D, the record's 00013F45",
-        "stacks": "2, 3 split, 2 merged, answers true and false",
+        "slot": "00013F45, the record's 00013F45",
+        "stacks": "3, 4 split, 3 merged, answers true and false",
         "weapon": "00024F55 Pipe"
       },
       "runId": 2,
@@ -1902,9 +1919,9 @@
       "steps": 3
     },
     "S4/script-leveled": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "",
       "notes": {
@@ -1916,9 +1933,9 @@
       "steps": 1
     },
     "S4/stack-functors": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "",
       "notes": {
@@ -1930,9 +1947,9 @@
       "steps": 1
     },
     "S4/stack-writes": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "",
       "notes": {
@@ -1945,9 +1962,9 @@
       "steps": 1
     },
     "S4/use-object": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 121,
       "message": "",
       "notes": {
@@ -1959,9 +1976,9 @@
       "steps": 121
     },
     "S5/action-manager": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "",
       "notes": {
@@ -1973,9 +1990,9 @@
       "steps": 1
     },
     "S5/body-activation": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 122,
       "message": "",
       "notes": {
@@ -1988,19 +2005,19 @@
       "steps": 122
     },
     "S5/body-layout": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 121,
       "message": "",
       "notes": {
-        "body, node, reference": "-1827.1 -1371.1 0.2, -1827.1 -1371.1 0.2, -1827.1 -1371.1 0.2",
-        "box": "-26.334 -19.787 -0.050 0.000 to -25.838 -19.292 0.149 0.000",
+        "body, node, reference": "-1822.1 -1372.8 3.6, -1822.1 -1372.8 3.6, -1822.1 -1372.8 3.6",
+        "box": "-26.234 -19.887 -0.050 0.000 to -25.838 -19.391 0.248 0.000",
         "flags": "0004008A",
         "motion properties": "5 of 16",
         "origin": "-2290.9 -881.6 48.6",
         "radius": "0.1768",
-        "rotation": "0.001 -0.001 -0.341 0.940"
+        "rotation": "0.179 0.016 0.079 0.981"
       },
       "runId": 2,
       "safety": "mutating",
@@ -2008,25 +2025,25 @@
       "steps": 121
     },
     "S5/body-lookup": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
-      "frames": 7,
+      "commonlib": "87010a2619c4+dirty",
+      "frames": 4,
       "message": "",
       "notes": {
-        "body": "143 of 20480",
+        "body": "146 of 20480",
         "classes": "hknpBSWorld, bhkNPCollisionObject, bhkPhysicsSystem",
         "shape": "hknpDynamicCompoundShape"
       },
       "runId": 2,
       "safety": "mutating",
       "status": "passed",
-      "steps": 7
+      "steps": 4
     },
     "S5/body-setters": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 31,
       "message": "",
       "notes": {
@@ -2042,9 +2059,9 @@
       "steps": 31
     },
     "S5/body-velocity": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 43,
       "message": "",
       "notes": {
@@ -2057,9 +2074,9 @@
       "steps": 43
     },
     "S5/character-jump": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "",
       "notes": {
@@ -2072,9 +2089,9 @@
       "steps": 1
     },
     "S5/collision-object": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 2,
       "message": "",
       "notes": {
@@ -2087,10 +2104,10 @@
       "steps": 2
     },
     "S5/controller-contacts": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
-      "frames": 58,
+      "commonlib": "87010a2619c4+dirty",
+      "frames": 60,
       "message": "",
       "notes": {
         "impact": "at 70.0 140.0 210.0, velocity 140.0 0.0 0.0",
@@ -2099,12 +2116,12 @@
       "runId": 2,
       "safety": "mutating",
       "status": "passed",
-      "steps": 58
+      "steps": 60
     },
     "S5/controller-settings": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 33,
       "message": "",
       "notes": {
@@ -2117,9 +2134,9 @@
       "steps": 33
     },
     "S5/havok-containers": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "",
       "notes": {
@@ -2132,14 +2149,14 @@
       "steps": 1
     },
     "S5/objects-in-and-out": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 11,
       "message": "",
       "notes": {
-        "AddObjects": "answers true, body 8F, group 1234",
-        "AddObjectsAndMoveController": "body 8F"
+        "AddObjects": "answers true, body 92, group 1234",
+        "AddObjectsAndMoveController": "body 92"
       },
       "runId": 2,
       "safety": "mutating",
@@ -2147,14 +2164,14 @@
       "steps": 11
     },
     "S5/own-body": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 31,
       "message": "",
       "notes": {
-        "body": "143, added 0010110",
-        "motion": "58, at -27.225 -20.816 5.717 1.000, velocity 1.000 2.000 3.000 0.000, 53 to 54 in use",
+        "body": "146, added 0010110",
+        "motion": "66, at -27.225 -20.816 5.717 1.000, velocity 1.000 2.000 3.000 0.000, 53 to 54 in use",
         "the shape's references": "1"
       },
       "runId": 2,
@@ -2163,14 +2180,14 @@
       "steps": 31
     },
     "S5/physics-clock": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 61,
       "message": "",
       "notes": {
-        "seconds": "0.600 passed, 0.599 by the physics",
-        "substep, longest rest": "0.00900, 0.00000"
+        "seconds": "0.600 passed, 0.600 by the physics",
+        "substep, longest rest": "0.01000, 0.00000"
       },
       "runId": 2,
       "safety": "safe",
@@ -2178,9 +2195,9 @@
       "steps": 61
     },
     "S5/ray-cast-query": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "",
       "notes": {
@@ -2194,9 +2211,9 @@
       "steps": 1
     },
     "S5/telekinesis": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 2,
       "message": "",
       "notes": {
@@ -2208,23 +2225,23 @@
       "steps": 2
     },
     "S5/wake-in-box": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
-      "frames": 132,
+      "commonlib": "87010a2619c4+dirty",
+      "frames": 204,
       "message": "",
       "notes": {
-        "asleep after": "120 frames"
+        "asleep after": "192 frames"
       },
       "runId": 2,
       "safety": "mutating",
       "status": "passed",
-      "steps": 132
+      "steps": 204
     },
     "S5/world-layout": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "",
       "notes": {
@@ -2234,7 +2251,7 @@
         "classes": "bhkWorld, hknpBSWorld",
         "gravity": "0.000 0.000 -9.810 0.000",
         "motions": "51 of 4096, the last 63",
-        "solver": "step 0.00900, 4 steps",
+        "solver": "step 0.01000, 4 steps",
         "stage, type": "1, 1"
       },
       "runId": 2,
@@ -2243,9 +2260,9 @@
       "steps": 1
     },
     "S6/convex-box": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "",
       "notes": {
@@ -2261,9 +2278,9 @@
       "steps": 1
     },
     "S6/convex-hull": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "",
       "notes": {
@@ -2281,9 +2298,9 @@
       "steps": 1
     },
     "S6/dispatcher-cast": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "",
       "notes": {
@@ -2296,9 +2313,9 @@
       "steps": 1
     },
     "S6/dynamic-compound": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "",
       "notes": {
@@ -2313,13 +2330,13 @@
       "steps": 1
     },
     "S6/mutable-shapes": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "",
       "notes": {
-        "mutable shapes": "26, 1 free records",
+        "mutable shapes": "25, 0 free records",
         "player": "shape 1, hknpDynamicCompoundShape and hknpDynamicCompoundShape"
       },
       "runId": 2,
@@ -2328,9 +2345,9 @@
       "steps": 1
     },
     "S6/pencil-shape": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "",
       "notes": {
@@ -2343,9 +2360,9 @@
       "steps": 1
     },
     "S6/sphere-shape": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "",
       "notes": {
@@ -2360,9 +2377,9 @@
       "steps": 1
     },
     "S6/static-compound": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "",
       "notes": {
@@ -2376,9 +2393,9 @@
       "steps": 1
     },
     "S6/triangle-shape": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "",
       "notes": {
@@ -2391,9 +2408,9 @@
       "steps": 1
     },
     "S6/world-libraries": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "",
       "notes": {
@@ -2410,9 +2427,9 @@
       "steps": 1
     },
     "S7/archives": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "",
       "notes": {
@@ -2426,15 +2443,15 @@
       "steps": 1
     },
     "S7/contact-signal": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 213,
       "message": "",
       "notes": {
-        "contacts": "4 started, 0 other, 4 by the member function, 12 manifolds, 0 wrong",
+        "contacts": "3 started, 0 other, 3 by the member function, 7 manifolds, 0 wrong",
         "flags before": "00041482",
-        "strongest impulse": "21.0132"
+        "strongest impulse": "19.3085"
       },
       "runId": 2,
       "safety": "mutating",
@@ -2442,9 +2459,9 @@
       "steps": 213
     },
     "S7/havok-helpers": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "",
       "notes": {
@@ -2457,13 +2474,13 @@
       "steps": 1
     },
     "S7/keyframed-body": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 58,
       "message": "held for 45 frames",
       "notes": {
-        "fell after its release": "0.060",
+        "fell after its release": "0.061",
         "flags": "00041486",
         "held at": "-26.012 -19.596 1.590"
       },
@@ -2473,9 +2490,9 @@
       "steps": 58
     },
     "S7/physics-system": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 5,
       "message": "",
       "notes": {
@@ -2493,9 +2510,9 @@
       "steps": 5
     },
     "S7/visual-debugger": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "",
       "notes": {
@@ -2509,9 +2526,9 @@
       "steps": 1
     },
     "S7/world-signals": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 31,
       "message": "",
       "notes": {
@@ -2524,10 +2541,10 @@
       "steps": 31
     },
     "S8/actor-state": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
-      "frames": 6,
+      "commonlib": "87010a2619c4+dirty",
+      "frames": 4,
       "message": "",
       "notes": {
         "in sight, traced, condition": "true, true, 1",
@@ -2537,30 +2554,30 @@
       "runId": 2,
       "safety": "mutating",
       "status": "passed",
-      "steps": 6
+      "steps": 4
     },
     "S8/detection": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
-      "frames": 9,
+      "commonlib": "87010a2619c4+dirty",
+      "frames": 8,
       "message": "",
       "notes": {
         "forced": "visual 100, sound 100",
         "formula": "visual 56, sound -11, type 0",
         "in sight": "true, true, location 3",
         "levels": "visual 56, sound -11",
-        "light, distance, angle": "209.22, 249.9, 0.09"
+        "light, distance, angle": "209.22, 249.8, 0.13"
       },
       "runId": 2,
       "safety": "mutating",
       "status": "passed",
-      "steps": 9
+      "steps": 8
     },
     "S8/formulas": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "",
       "notes": {
@@ -2576,25 +2593,25 @@
       "steps": 1
     },
     "S8/hit": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
-      "frames": 4,
+      "commonlib": "87010a2619c4+dirty",
+      "frames": 7,
       "message": "",
       "notes": {
-        "health": "100.00, 5.00 lost",
+        "health": "110.00, 5.00 lost",
         "hit": "5 damage, flags 0",
         "trap's hit": "5 damage, push 4, material 1234"
       },
       "runId": 2,
       "safety": "mutating",
       "status": "passed",
-      "steps": 4
+      "steps": 7
     },
     "S8/impact-manager": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "",
       "notes": {
@@ -2607,10 +2624,10 @@
       "steps": 1
     },
     "S8/light-level": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
-      "frames": 14,
+      "commonlib": "87010a2619c4+dirty",
+      "frames": 13,
       "message": "",
       "notes": {
         "GetLightLevel": "3.30, 26.40",
@@ -2619,65 +2636,65 @@
       "runId": 2,
       "safety": "mutating",
       "status": "passed",
-      "steps": 14
+      "steps": 13
     },
     "S8/process-data": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
-      "frames": 37,
+      "commonlib": "87010a2619c4+dirty",
+      "frames": 33,
       "message": "",
       "notes": {
-        "distance": "226.0 of 225.7",
+        "distance": "211.3 of 211.2",
         "fade, voice, bump": "0 at 1.00, 0, -1",
         "movement type": "NPCScreenspace",
         "package": "TESPackage, procedure 0",
-        "package location": "-1747.8 -1301.3 42.9, radius 0",
+        "package location": "-1754.6 -1309.9 14.7, radius 0",
         "weapon bone": "Weapon"
       },
       "runId": 2,
       "safety": "mutating",
       "status": "passed",
-      "steps": 37
+      "steps": 33
     },
     "S8/process-writes": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
-      "frames": 37,
+      "commonlib": "87010a2619c4+dirty",
+      "frames": 35,
       "message": "",
       "notes": {
         "3D update flags": "0x10, then 0x0",
         "procedure": "0, then 1",
-        "rounds": "1, then 4"
+        "rounds": "3, then 6"
       },
       "runId": 2,
       "safety": "mutating",
       "status": "passed",
-      "steps": 37
+      "steps": 35
     },
     "S8/weapon-hit": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
-      "frames": 5,
+      "commonlib": "87010a2619c4+dirty",
+      "frames": 7,
       "message": "",
       "notes": {
-        "100 physical": "64.44 through of 64.44 at 50.0 points, 35.56 resisted, 64.44 to health",
+        "100 physical": "62.24 through of 62.24 at 55.0 points, 37.76 resisted, 62.24 to health",
         "after the fatal hit": "health -999900.0, dead false",
         "damage types": "1 of 0024A3B0's 1",
-        "gun's hit": "18.00 damage, flags 0x0",
+        "gun's hit": "14.37 damage, flags 0x0",
         "limb": "23"
       },
       "runId": 2,
       "safety": "mutating",
       "status": "passed",
-      "steps": 5
+      "steps": 7
     },
     "S9/array-ctor": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "4 Int elements, like the VM's own array",
       "notes": {},
@@ -2687,9 +2704,9 @@
       "steps": 1
     },
     "S9/f4se-interface": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "F4SE 0.7.9.0, saves in Fallout4, own plugin info found",
       "notes": {},
@@ -2699,9 +2716,9 @@
       "steps": 1
     },
     "S9/linker": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "the VM's own linker, forceReload 0",
       "notes": {},
@@ -2711,9 +2728,9 @@
       "steps": 1
     },
     "S9/move-to": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "at (-1895, -1437, 150), the player at (-1905, -1457, 0)",
       "notes": {
@@ -2725,9 +2742,9 @@
       "steps": 1
     },
     "S9/registrations": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "persist count 0, 5 at its peak, back to 0",
       "notes": {},
@@ -2737,9 +2754,9 @@
       "steps": 1
     },
     "S9/send-event": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 3,
       "message": "OnLoad delivered to both stimpaks' scripts, the unknown event to none",
       "notes": {
@@ -2751,9 +2768,9 @@
       "steps": 3
     },
     "S9/task-permanent": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 11,
       "message": "ran 20 times in 10 frames",
       "notes": {},
@@ -2763,9 +2780,9 @@
       "steps": 11
     },
     "S9/type-ids": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "17 type IDs name their type, both ways",
       "notes": {},
@@ -2775,9 +2792,9 @@
       "steps": 1
     },
     "S9/zero-arguments": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 1,
       "message": "three arguments cleared, true returned",
       "notes": {},
@@ -2787,9 +2804,9 @@
       "steps": 1
     },
     "bench/player-singleton-rtti": {
-      "at": "2026-12-21T04:18:39Z",
+      "at": "2026-12-21T04:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6a0ffcc6ae1c+dirty",
+      "commonlib": "87010a2619c4+dirty",
       "frames": 2,
       "message": "PlayerCharacter, the same object a frame later",
       "notes": {
