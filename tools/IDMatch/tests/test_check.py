@@ -1,6 +1,8 @@
 """What the check reads from the headers, and which of it counts as a problem."""
 
+import tempfile
 import unittest
+from pathlib import Path
 
 from tools.IDMatch import backlog, check
 from tools.LibxseSync.tests.support import side
@@ -60,6 +62,31 @@ class Reading(unittest.TestCase):
         self.assertTrue(check.other_name("CombatFormulas::CalculateAimModelWobble", "CombatFormulas::CalcWeaponDamage(TESForm*,float)"))
         self.assertFalse(check.other_name("Actor::IsDead", "Actor::IsDeadOrDying(bool)"))
         self.assertFalse(check.other_name("NiNode::Create", "NiNode::NiNode(uint)"))
+
+
+class Accepted(unittest.TestCase):
+    ENTRY = {"name": "Actor::A", "ids": {"og": 11, "ng": 2000022}, "reason": "inlined", "evidence": "read"}
+
+    def test_a_verdict_is_accepted_by_name_and_both_ids(self):
+        item = check.Binding("RE/Bethesda/Actor.h", 1, "Actor::A", True, {"og": 11, "ng": 2000022, "ae": 2000022})
+        self.assertTrue(check.is_accepted(item, "og", "ng", [self.ENTRY]))
+        self.assertFalse(check.is_accepted(item, "ng", "ae", [self.ENTRY]))
+        moved = check.Binding("RE/Bethesda/Actor.h", 1, "Actor::A", True, {"og": 11, "ng": 2000099, "ae": 2000099})
+        self.assertFalse(check.is_accepted(moved, "og", "ng", [self.ENTRY]))
+        other = check.Binding("RE/Bethesda/Actor.h", 1, "Actor::B", True, {"og": 11, "ng": 2000022, "ae": 2000022})
+        self.assertFalse(check.is_accepted(other, "og", "ng", [self.ENTRY]))
+
+    def test_an_entry_needs_its_reason_and_evidence(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "accepted.toml"
+            path.write_text('[[accepted]]\nname = "Actor::A"\nids = { og = 11, ng = 2000022 }\nreason = "inlined"\n', encoding="utf-8")
+            with self.assertRaises(ValueError):
+                check.read_accepted(path)
+            path.write_text(path.read_text(encoding="utf-8") + 'evidence = "read"\n', encoding="utf-8")
+            self.assertEqual(check.read_accepted(path), [self.ENTRY])
+
+    def test_the_repos_entries_are_complete(self):
+        self.assertTrue(all(entry["evidence"] for entry in check.read_accepted()))
 
 
 class Backlog(unittest.TestCase):

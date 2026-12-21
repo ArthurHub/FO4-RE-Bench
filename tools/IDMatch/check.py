@@ -2,6 +2,7 @@
 are one function on every runtime."""
 
 import re
+import tomllib
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -20,6 +21,33 @@ CALLABLE = re.compile(r"Relocation<\s*(?:func_t\s*>|decltype\s*\(\s*&|[^>;{]*\(\
 PROBLEMS = ("missing", "misplaced", "different", "open")
 # an evidence entry by this name in a ledger row settles a pair no tool can prove
 BY_HAND = "manual"
+# "different" verdicts that reading the code proved wrong, each with its reason and evidence
+ACCEPTED = Path(__file__).resolve().parent / "accepted.toml"
+
+
+def read_accepted(path: Path = ACCEPTED) -> list[dict]:
+    """
+    The accepted "different" verdicts: each names the relocation, its pair of IDs by runtime, the reason and the
+    evidence. An entry without all of them is an error, so a verdict is never accepted without its proof.
+    """
+    if not path.is_file():
+        return []
+    entries = tomllib.loads(path.read_text(encoding="utf-8")).get("accepted", [])
+    for entry in entries:
+        lacking = [name for name in ("name", "ids", "reason", "evidence") if not entry.get(name)]
+        if lacking or len(entry.get("ids", {})) != 2 or set(entry.get("ids", {})) - set(RUNTIMES):
+            raise ValueError(f"{path.name}: {entry.get('name', '?')} needs a name, two runtimes' ids, a reason and evidence")
+    return entries
+
+
+def is_accepted(item: "Binding", first: str, second: str, entries: list[dict]) -> bool:
+    """
+    Whether a "different" verdict on a relocation's pair of IDs is one accepted.toml accepts: same name, same IDs.
+    """
+    return any(
+        entry["name"] == item.name and entry["ids"] == {first: item.ids.get(first), second: item.ids.get(second)}
+        for entry in entries
+    )
 
 
 @dataclass
@@ -37,6 +65,7 @@ class Binding:
     vr: int = 0
     problems: list[tuple[str, str]] = field(default_factory=list)
     remark: str = ""
+    accepted: str = ""
 
 
 def flat_ids(form: str, values: list[int]) -> dict[str, int]:
@@ -103,10 +132,11 @@ def starts_function(image: Image, rva: int) -> bool:
     return image.section(rva) == ".text" and (image.function_at(rva) == rva or at is not None and image.data[at : at + 2] == b"\xff\x25")
 
 
-def check(bindings: list[Binding], rows: list[ledger.Row]) -> None:
+def check(bindings: list[Binding], rows: list[ledger.Row], accepted: list[dict] | None = None) -> None:
     """
-    Fills in each binding's problems and remark.
+    Fills in each binding's problems and remark. A "different" verdict accepted.toml accepts is a remark, not a problem.
     """
+    accepted = read_accepted() if accepted is None else accepted
     ids = {name: pdb.read_address_library(ROOT / "inputs" / "addresslib" / LIBRARIES[name]) for name in RUNTIMES}
     images = {name: Image(ROOT / "inputs" / "exe" / EXES[name]) for name in RUNTIMES}
     names = pdb.names_by_id()
@@ -139,6 +169,9 @@ def check(bindings: list[Binding], rows: list[ledger.Row]) -> None:
         for pair, result in judged.items():
             for item in asked[pair] if result["verdict"] != "same" else ():
                 if result["verdict"] == "open" and (item.table or (item.ids.get("og"), item.ids.get("ng")) in by_hand):
+                    continue
+                if result["verdict"] == "different" and is_accepted(item, first, second, accepted):
+                    item.accepted = f"{RUNTIMES[first]} ID {item.ids[first]} and {RUNTIMES[second]} ID {item.ids[second]}"
                     continue
                 text = f"{RUNTIMES[first]} ID {item.ids[first]} and {RUNTIMES[second]} ID {item.ids[second]}: {evidence(result['is'])}"
                 if twin := result.get("twin"):
@@ -188,6 +221,9 @@ def report(bindings: list[Binding], tree: Tree) -> str:
         some = [(text, item) for found, text, item in failing if found == kind]
         if some:
             lines += [f"## {titles[kind]} ({len(some)})", "", *(f"- `{item.file}:{item.line}` {item.name}: {text}" for text, item in some), ""]
+    if accepted := [item for item in bindings if item.accepted]:
+        lines += [f"## \"Different\" verdicts accepted.toml accepts ({len(accepted)})", ""]
+        lines += [f"- `{item.file}:{item.line}` {item.name}: {item.accepted}" for item in accepted] + [""]
     if remarks := [item for item in bindings if item.remark]:
         lines += [f"## Named otherwise in Bethesda's 1.11.221 PDB ({len(remarks)}), for a look", ""]
         lines += [f"- `{item.file}:{item.line}` {item.name}: {item.remark}" for item in remarks]

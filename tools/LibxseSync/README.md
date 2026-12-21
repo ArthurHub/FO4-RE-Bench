@@ -44,7 +44,7 @@ decision changes one line. The plan's §7 is its spec. `sync.json` is the libxse
 
 | Field | Content |
 | --- | --- |
-| `source` | `libxse`, or `mod:<name>` for an item from a mod |
+| `source` | `libxse`, `mod:<name>` for an item from a mod, or `re` for a finding of the bench's own RE (an audit of FO4-CommonLib), which needs no `libxse_id` |
 | `kind` | `type`, `fn` (has an ID), `helper` (a function without one), `enum` (an enum both have, with differences), `fix` (a correction to what FO4-CommonLib has), `commit` (a libxse commit to look at), `rtti` / `vtable` (a table entry). From a mod also `global`, `hook-site`, `layout` |
 | `name`, `libxse_id`, `header` | The item in libxse. A function is keyed by ID and name, since libxse has IDs with two names |
 | `slice` | `S1` to `S18` without `S16`, or a named slice. `slices.toml` places a new row by its name; an existing row is moved by editing it |

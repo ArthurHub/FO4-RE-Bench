@@ -1,0 +1,15 @@
+# "Different" verdicts of `check` that reading the code proved wrong. Each entry is one relocation's pair of IDs; a
+# change to its name or IDs makes the verdict count again. The reason says why the IDs stay, the evidence what in the
+# exes (or Bethesda's names) shows it.
+
+[[accepted]]
+name = "TESObjectCELL::SetCullCellMarkers"
+ids = { og = 172461, ng = 2192259 }
+reason = "1.10.984 inlines ForEachReference<SetCullMarkersMultiBoundFunctor> into SetCullCellMarkers, so its function is the twin of 1.10.163's ForEachReference (85296), and 1.10.163's SetCullCellMarkers has no twin. Both take (this, bool)."
+evidence = "1.10.163 172461: stores dl and the global 598906 in a functor on the stack, calls 85296. 1.10.984 2192259: movzx r15d, dl; loads the same global (2690889) itself; the loop of 85296 (lock at +C0, references at +70 counted by +80, vfunc 0x460, compare at +E0) then calls vfunc 0x168 with the bool."
+
+[[accepted]]
+name = "BGSInventoryList::AddItem_PostLock"
+ids = { og = 564032, ng = 2194191 }
+reason = "Bethesda's names agree: IDMatch's twin of 2194191 is 1.10.163's other overload, AddItem (98986), which shares most of its callees."
+evidence = "The address-library database names 1.10.163 564032 'BGSInventoryList::AddItem_PostLock(TESBoundObject*,BGSInventoryItem::Stack&,uint*,uint*)' (status 4) and 98986 'BGSInventoryList::AddItem(TESBoundObject*,uint,ExtraDataList*,ushort)'; the 1.11.221 PDB names 2194191 'BGSInventoryList::AddItem_PostLock(TESBoundObject*,BGSInventoryItem::Stack&,uint*,uint*)'."

@@ -80,7 +80,9 @@ def problems(row: Row) -> list[str]:
         return found
     source, kind, status = row["source"], row["kind"], row["status"]
     mod = str(source).startswith("mod:")
-    if source != "libxse" and not mod:
+    # "re": a finding of the bench's own reverse engineering (an audit of FO4-CommonLib), which libxse has no ID for
+    own = source == "re"
+    if source != "libxse" and not mod and not own:
         found.append(f"source {source}")
     if kind not in KINDS and not (mod and kind in MOD_KINDS):
         found.append(f"kind {kind}")
@@ -90,7 +92,7 @@ def problems(row: Row) -> list[str]:
         found.append(f"slice {row['slice']}")
     if row.get("marker", "checked") not in MARKERS:
         found.append(f"marker {row['marker']}")
-    if kind in ("fn", "rtti", "vtable") and not mod and not isinstance(row.get("libxse_id"), int):
+    if kind in ("fn", "rtti", "vtable") and not mod and not own and not isinstance(row.get("libxse_id"), int):
         found.append("no libxse_id")
     if set(row.get("ids", {})) - set(ID_FIELDS):
         found.append(f"ids {sorted(set(row['ids']) - set(ID_FIELDS))}")

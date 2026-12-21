@@ -75,6 +75,12 @@ class LedgerTests(unittest.TestCase):
             self.assertIn(problem, ledger.problems(PORTED | change))
         self.assertEqual(ledger.problems({"source": "mod:ROCK", "kind": "hook-site", "name": "x", "slice": "ragdoll", "status": "pending"}), [])
 
+    def test_an_own_finding_needs_no_libxse_id(self):
+        row = {"source": "re", "kind": "fn", "name": "A::Play (11)", "slice": "audit", "status": "exists"}
+        self.assertEqual(ledger.problems(row), [])
+        self.assertIn("no libxse_id", ledger.problems(row | {"source": "libxse"}))
+        self.assertIn("source other", ledger.problems(row | {"source": "other"}))
+
     def test_check_finds_a_missing_row_and_an_open_row_that_is_done(self):
         found = ledger.collect(*libraries(), [], {})
         rows = list(found.rows.values())
