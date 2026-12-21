@@ -725,8 +725,8 @@ namespace re_bench::probe
             if (std::fabs(std::remainder(turned - yaw - 0.25f, 2.0f * std::numbers::pi_v<float>)) > 1e-3f) {
                 return "SetYaw doesn't set what GetYaw reads";
             }
-            const auto* caster = RE::VRViewCaster::GetPrimary();
-            if (!caster || !caster->IsPrimaryCaster()) {
+            const auto* caster = RE::ViewCasterPrimaryWand::GetSingleton();
+            if (className(caster) != "ViewCasterPrimaryWand") {
                 return std::format("the primary view caster is {}", className(caster));
             }
             return RE::VRRenderCamera::detail::Globals() ? "" : "no render camera globals";

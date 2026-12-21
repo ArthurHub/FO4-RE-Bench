@@ -62,8 +62,10 @@ class LedgerTests(unittest.TestCase):
 
     def test_schema_problems(self):
         self.assertEqual(ledger.problems(PORTED), [])
+        self.assertEqual(ledger.problems({**PORTED, "slice": "S19"}), [])
         for change, problem in (
             ({"slice": "S16"}, "slice S16"),
+            ({"slice": "S27"}, "slice S27"),
             ({"status": "done"}, "status done"),
             ({"marker": "ok"}, "marker ok"),
             ({"evidence": []}, "ported without evidence"),

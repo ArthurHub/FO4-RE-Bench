@@ -63,11 +63,12 @@ def save(rows: list[Row], path: Path = LEDGER) -> None:
 
 def is_slice(name: object) -> bool:
     """
-    Whether a slice is one of the plan's numbers, or a named one such as the ragdoll slice. There is no S16.
+    Whether a slice is one of the plan's numbers (S19 to S26: the mod-sourced slices after the plan's), or a named
+    one such as the ragdoll slice. There is no S16.
     """
     if not isinstance(name, str) or not name:
         return False
-    return name in {f"S{n}" for n in range(1, 19) if n != 16} or not re.fullmatch(r"S\d*", name)
+    return name in {f"S{n}" for n in range(1, 27) if n != 16} or not re.fullmatch(r"S\d*", name)
 
 
 def problems(row: Row) -> list[str]:
@@ -84,7 +85,7 @@ def problems(row: Row) -> list[str]:
     own = source == "re"
     if source != "libxse" and not mod and not own:
         found.append(f"source {source}")
-    if kind not in KINDS and not (mod and kind in MOD_KINDS):
+    if kind not in KINDS and not ((mod or own) and kind in MOD_KINDS):
         found.append(f"kind {kind}")
     if status not in STATUSES:
         found.append(f"status {status}")
