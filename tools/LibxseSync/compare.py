@@ -401,9 +401,10 @@ def helper_differences(libxse: Side, commonlib: Side, pairs: dict[str, str], ent
 
 def free_function_differences(libxse: Side, commonlib: Side, entries: list[IdEntry]) -> list[cpp.Function]:
     """
-    libxse's functions at namespace scope, without an ID, whose name FO4-CommonLib has at no scope.
+    libxse's functions at namespace scope, without an ID, whose name FO4-CommonLib has at no namespace scope (a member of
+    the same name is another function).
     """
-    ours = {function.name for function in commonlib.library.functions}
+    ours = {function.name for function in commonlib.library.functions if not function.owner}
     missing = {}
     for function in libxse.library.functions:
         if function.owner or function.name in ours or not function.file.startswith("include/"):
