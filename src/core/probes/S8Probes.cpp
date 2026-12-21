@@ -822,7 +822,7 @@ namespace re_bench::probe
             .needs = { "world" },
             .frameBudget = FRAME_BUDGET,
             .description = "a settler's run-once package, target and procedure index, and the player's loaded rounds, written through the process and read in its data; "
-                           "Update3dModel does a 3D update that was asked for",
+                           "Set3DUpdateFlag asks for a 3D update and Update3dModel does it",
         },
         [](Context& ctx) -> Step {
             auto& placed = ctx.state<PlacedActor>();
@@ -836,9 +836,12 @@ namespace re_bench::probe
                 if (auto wrong = checkAmmoCount(ctx); !wrong.empty()) {
                     return Step::fail(wrong);
                 }
-                // as Set3DUpdateFlag does, which has no ID on 1.10.984 and later
-                placed.middleHigh->update3DModel |= static_cast<std::uint16_t>(RE::RESET_3D_FLAGS::kScale);
+                const auto before = placed.middleHigh->update3DModel;
+                placed.process->Set3DUpdateFlag(RE::RESET_3D_FLAGS::kScale);
                 const auto asked = placed.middleHigh->update3DModel;
+                if (asked != (before | 0x10)) {
+                    return Step::fail(std::format("Set3DUpdateFlag turns {:#x} into {:#x}", before, asked));
+                }
                 placed.process->Update3dModel(placed.actor, false);
                 const auto done = placed.middleHigh->update3DModel;
                 ctx.note("3D update flags", std::format("{:#x}, then {:#x}", asked, done));

@@ -147,3 +147,11 @@ kind = "end"
 declared = 0x40
 writes = [[0x100, 8], [0x108, 8], [0x110, 8], [0x118, 8], [0x120, 8], [0x128, 8], [0x130, 8], [0x138, 8], [0x140, 8], [0x148, 8], [0x150, 8], [0x158, 8], [0x160, 8], [0x168, 8], [0x170, 8], [0x178, 8], [0x180, 8], [0x188, 8], [0x190, 8], [0x198, 8], [0x1A0, 4], [0x1A4, 4], [0x1A8, 4], [0x1AC, 4], [0x1B0, 4], [0x1F0, 4], [0x1F4, 4], [0x1F8, 4], [0x1FC, 4], [0x200, 8], [0x204, 4], [0x208, 8], [0x210, 4], [0x214, 4]]
 reason = "As above."
+
+[[accepted]]
+class = "TESActionData"
+runtimes = ["VR 1.2.72", "1.10.163", "1.10.984", "1.11.240"]
+kind = "end"
+declared = 0x60
+writes = [[0x60, 8], [0x68, 8], [0x70, 4], [0x80, 4]]
+reason = "The constructors of two derived classes (652447, 1170473) with this one inlined. Its own stops at 0x58 (1307135), and 1.10.984 and 1.11.x free it with 0x60."
