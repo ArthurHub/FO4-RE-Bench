@@ -632,7 +632,7 @@ namespace re_bench::probe
         {
             .kind = Kind::Layout,
             .needs = { "world" },
-            .frameBudget = 10,
+            .frameBudget = 130,
             .description = "bhkWorld's and hknpBSWorld's members read right: the managers by RTTI, the gravity, the counts of bodies and motions, the solver's times",
         },
         [](Context& ctx) -> Step {
@@ -655,12 +655,14 @@ namespace re_bench::probe
             const bool listed =
                 std::ranges::any_of(world->charProxyManager.proxyControllersA, isPlayers) || std::ranges::any_of(world->charRigidBodyManager.rigidBodyControllersA, isPlayers);
             ctx.note("characters",
-                std::format("{} proxies, {} rigid bodies, the player {}",
+                std::format("{} proxies, {} rigid bodies, the player {} at frame {}",
                     world->charProxyManager.proxyControllersA.size(),
                     world->charRigidBodyManager.rigidBodyControllersA.size(),
-                    listed ? "among them" : "not"));
+                    listed ? "among them" : "not",
+                    ctx.step()));
+            // after a hitch (a save just before) the managers were seen empty for a moment: give them some frames
             if (!controller || !listed) {
-                return Step::fail("neither manager has the player's controller");
+                return ctx.step() < 120 ? Step::next() : Step::fail("neither manager has the player's controller");
             }
 
             const auto& gravity = world->GetGravity();
@@ -707,29 +709,38 @@ namespace re_bench::probe
         {
             .kind = Kind::Read,
             .needs = { "world" },
-            .frameBudget = 90,
+            .frameBudget = 100,
             .description = "bhkWorld's raw frame time adds up to the time that passes, and the time left after the steps stays below it",
         },
         [](Context& ctx) -> Step {
+            // the clock starts two frames in: the raw delta read on the first frames can still be the one of a frame before
+            // the probe, which after a hitch (a save just before) is a second or more
+            constexpr std::uint32_t START = 2;
             struct Clock
             {
                 std::chrono::steady_clock::time_point start;
                 float sum = 0.0f;
                 float longestRest = 0.0f;
+                float longestDelta = 0.0f;
+                float skipped = 0.0f;
             };
             auto& clock = ctx.state<Clock>();
-            if (ctx.step() == 0) {
+            if (ctx.step() <= START) {
+                clock.skipped = (std::max)(clock.skipped, RE::bhkWorld::GetRawDeltaTime());
                 clock.start = std::chrono::steady_clock::now();
                 return Step::next();
             }
-            clock.sum += RE::bhkWorld::GetRawDeltaTime();
+            const float delta = RE::bhkWorld::GetRawDeltaTime();
+            clock.sum += delta;
+            clock.longestDelta = (std::max)(clock.longestDelta, delta);
             clock.longestRest = (std::max)(clock.longestRest, RE::bhkWorld::GetRemainderDeltaTime());
-            if (ctx.step() < 60) {
+            if (ctx.step() < START + 60) {
                 return Step::next();
             }
             const float passed = std::chrono::duration<float>(std::chrono::steady_clock::now() - clock.start).count();
             const float substep = RE::bhkWorld::GetSubstepDeltaTime();
             ctx.note("seconds", std::format("{:.3f} passed, {:.3f} by the physics", passed, clock.sum));
+            ctx.note("longest delta", std::format("{:.3f}, {:.3f} in the frames before the clock", clock.longestDelta, clock.skipped));
             ctx.note("substep, longest rest", std::format("{:.5f}, {:.5f}", substep, clock.longestRest));
             if (!(clock.sum > passed * 0.5f && clock.sum < passed * 1.5f)) {
                 return Step::fail("the physics has another time (paused, or a time scale?)");
