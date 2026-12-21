@@ -32,8 +32,8 @@ class Baseline(unittest.TestCase):
         self.assertLess(len(against), 25)
         # the NG IDs FO4-CommonLib or libxse still bind to another function (plan §8.5); 2209001 left the list when
         # FO4-CommonLib's CalculateAimModelWobble took its own ID, 2225484 when DisablePipboyShader did, 2227853 when
-        # BGSSaveLoadFileEntry::DeleteGame did
-        self.assertLessEqual({2287475, 2277949}, set(against))
+        # BGSSaveLoadFileEntry::DeleteGame did, 2287475 when MenuCursor::RegisterCursor did
+        self.assertLessEqual({2277949}, set(against))
 
     def problems(self, og: int, ng: int, name: str) -> list[check.Binding]:
         """
