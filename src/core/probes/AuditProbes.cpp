@@ -7,6 +7,7 @@
 #include <cstring>
 #include <numbers>
 
+#include "REL/Guarded.h"
 #include "core/common/CommonUtils.h"
 #include "core/game/Placing.h"
 #include "core/probe/Probe.h"
@@ -117,7 +118,16 @@ namespace re_bench::probe
                 return "the game has no loose mods or no mod associations";
             }
 
+            // The whole map. It keeps the key of a form made at run time (a reference, a cell) after the form is freed: that
+            // pointer is freed, or by now another such form's, so an entry counts only where the form map has the pointer
+            // under its form ID, and a reference or a run-time form (FF) under another key is such a leftover. A key may also
+            // be an old editor ID that a plugin's override renamed (the map then has the form under its own one too), or the
+            // form's class makes its editor ID up: those stay under 1%.
             std::uint32_t named = 0;
+            std::uint32_t gone = 0;
+            std::uint32_t leftovers = 0;
+            std::uint32_t renamed = 0;
+            std::uint32_t others = 0;
             {
                 const auto [forms, lock] = RE::TESForm::GetAllFormsByEditorID();
                 const RE::BSAutoReadLock locker(lock.get());
@@ -128,16 +138,40 @@ namespace re_bench::probe
                     if (!form) {
                         continue;
                     }
-                    const std::string_view own = form->GetFormEditorID() ? form->GetFormEditorID() : "";
-                    if (!own.empty() && _stricmp(own.data(), editorID.c_str()) != 0) {
-                        return std::format("the editor ID map gives {} for {}", own, editorID.c_str());
+                    const auto formID = REL::guarded_read<std::uint32_t>(reinterpret_cast<std::uintptr_t>(form) + 0x14);
+                    if (!formID || RE::TESForm::GetFormByID(*formID) != form) {
+                        ++gone;
+                        continue;
                     }
-                    if (++named >= 200) {
-                        break;
+                    ++named;
+                    const std::string_view own = form->GetFormEditorID() ? form->GetFormEditorID() : "";
+                    if (own.empty() || _stricmp(own.data(), editorID.c_str()) == 0) {
+                        continue;
+                    }
+                    if (form->IsReference() || form->GetFormID() >= 0xFF000000) {
+                        if (leftovers++ == 0) {
+                            ctx.note("first leftover key", std::format("{} for {:08X}, now {}", editorID.c_str(), form->GetFormID(), own));
+                        }
+                        continue;
+                    }
+                    const auto current = forms->find(RE::BSFixedString(own));
+                    if (current == forms->end() || current->second != form) {
+                        // a class whose GetFormEditorID makes a text (a story manager event node's "On Actor Attach")
+                        if (others++ == 0) {
+                            ctx.note("first other key", std::format("{} for {:08X}, whose GetFormEditorID says {}", editorID.c_str(), form->GetFormID(), own));
+                        }
+                        continue;
+                    }
+                    if (renamed++ == 0) {
+                        ctx.note("first renamed key", std::format("{} for {:08X}, now {}", editorID.c_str(), form->GetFormID(), own));
                     }
                 }
             }
-            ctx.note("editor IDs checked", std::to_string(named));
+            ctx.note("editor IDs checked",
+                std::format("{}; {} keys of freed forms, {} of another run-time form now, {} old keys of a renamed form, {} other", named, gone, leftovers, renamed, others));
+            if (named < 1000 || others * 100 > named) {
+                return "the editor ID map has few live forms, or more than 1% of them under a key that isn't theirs";
+            }
 
             const auto entryPoints = RE::BGSEntryPoint::GetEntryPoints();
             const auto counts = RE::BGSEntryPoint::GetResultCounts();
