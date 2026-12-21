@@ -1039,7 +1039,7 @@ namespace re_bench::probe
 
         /**
          * Gives the settler's base a crime faction, makes it a member and turns the player's crime reporting on, so a crime
-         * against it counts.
+         * against it counts. A bounty the player has with the faction is cleared first.
          * The bounty it leaves is the player's.
          */
         std::string prepareCrime(Context& ctx, CrimeState& state)
@@ -1053,6 +1053,14 @@ namespace re_bench::probe
             state.placed.actor->SetFactionRank(state.faction, 0);
             auto& player = *RE::PlayerCharacter::GetSingleton();
             player.crimeReporting = true;
+            // an earlier run's crime leaves a bounty and the player the faction's enemy, so a member would turn hostile
+            // without charging the new crime: both are cleared
+            player.SetCrimeGoldValue(state.faction, true, 0);
+            player.SetCrimeGoldValue(state.faction, false, 0);
+            if (state.faction->GetPCAnEnemy()) {
+                state.faction->SetPCAnEnemy(false, true);
+                ctx.note("enemy", "cleared from an earlier run");
+            }
             if (state.placed.actor->GetCrimeTrackingFaction() != state.faction) {
                 return "the settler doesn't track crimes for its base's faction";
             }
