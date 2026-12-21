@@ -276,8 +276,8 @@ namespace re_bench::probe
             if (static_cast<const void*>(linker.virtualMachine) != static_cast<const void*>(&internal)) {
                 return Step::fail("the linker's VM isn't the VM");
             }
-            // +0x28 is the force-reload bool ReloadType sets around Process (declared unk28, a char*, for now)
-            const auto raw = *reinterpret_cast<const std::uint8_t*>(&linker.unk28);
+            // +0x28 is the force-reload bool ReloadType sets around Process: read its byte, not the bool
+            const auto raw = *reinterpret_cast<const std::uint8_t*>(&linker.forceReload);
             if (raw > 1) {
                 return Step::fail(std::format("forceReload holds {}", raw));
             }
