@@ -2916,7 +2916,7 @@ namespace re_bench::probe::r7_render
                     }
                 }
             }
-            // Fallout4.esm has one eyes form with a texture: the world spaces' map textures (a TESTexture) give the second
+            // Fallout4.esm has one eyes form, without a texture name: the world spaces' map textures (TESTextures) give both
             const auto take = [&](RE::TESTexture* a_texture) {
                 if (!other && !nameOf(*a_texture).empty() && (!named || nameOf(*a_texture) != nameOf(*named))) {
                     (named ? other : named) = a_texture;
