@@ -225,6 +225,22 @@
       "status": "passed",
       "steps": 1
     },
+    "R3/hook-sites": {
+      "at": "2026-12-22T04:08:23Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "0bd097977ff7+dirty",
+      "frames": 1,
+      "message": "",
+      "notes": {
+        "absent": "ActorMoveRagdollQuery DismemberQueue DistantTreeVisibilityFileForTempID EffectShaderSetup EquipObjectPrepare GFxInputRingAllocate1 GFxInputRingAllocate2 GFxInputRingAllocate3 GFxInputRingAllocate4 GFxInputRingAllocate5 GFxInputRingAllocate6 GFxInputRingAllocateKey MeleeCombatHit1 MeleeCombatHit2 MeleeCombatHit4 MeleeCombatHit5 NonSkinnedDecalAllocate OnIdleScopeEyeGate OnIdleVRUpdate PassDraw5 PipboyHandSendEvent1 PipboyHandSendEvent2 PipboyLightHoldQuery PipboySameRowMergeable PreCulledGet3DForID RagdollAddCall3 RagdollAddCall8 RagdollResetCall1 RagdollResetCall2 RagdollResetCall3 RagdollSetWorldCall10 RagdollSetWorldCall5 RagdollSetWorldCall7 RagdollSetWorldCall9 RecordDraw1 RecordDraw2 RecordDraw3 RecordDraw4 RenderSceneForwardPass ReplayGroup1 ReplayGroup2 ReplayGroup3 ResolveAccumBind0 ScopeApproachFade ScopeArmWrite ScopeEyeGateVerdict ScopeStateRead SecondaryAimModel1 SecondaryAimModel2 SecondaryAimModel3 SecondaryMeleeActorHit SecondaryMeleeObjectImpact SecondaryMeleeWeapon1 SecondaryMeleeWeapon2 SetCameraFOVEyeProjection SubmitStereoTextureFull SubmitStereoTextureSpecial ",
+        "redirected by a mod": "TaskUnpackDoHitMe (DamageWidgetsRD.dll) ",
+        "sites": "138 listed, 80 the game's own, 57 absent on this runtime"
+      },
+      "runId": 2,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
     "S1/actor-value-infos": {
       "at": "2026-12-22T04:08:23Z",
       "benchVersion": "0.1.0",

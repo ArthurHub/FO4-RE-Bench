@@ -240,6 +240,22 @@
       "status": "passed",
       "steps": 1
     },
+    "R3/hook-sites": {
+      "at": "2026-12-22T04:04:54Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "0bd097977ff7+dirty",
+      "frames": 1,
+      "message": "",
+      "notes": {
+        "NOPed by a mod": "WorkshopNewReferenceOverrideColor WorkshopUpdateRedState ",
+        "redirected by a mod": "EffectShaderSetup (7FF5A9090056) Inventory3DAccumulateScene (Inventory3DFix.dll) Inventory3DRendererRender (Inventory3DFix.dll) MainRunMessageLoop (VirtualHolsters.dll) OnIdleVRUpdate (F4VRComfortSwim.dll) RenderSceneForwardPass (Inventory3DFix.dll) ",
+        "sites": "138 listed, 130 the game's own, 0 absent on this runtime"
+      },
+      "runId": 1,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
     "S1/actor-value-infos": {
       "at": "2026-12-22T04:04:54Z",
       "benchVersion": "0.1.0",
