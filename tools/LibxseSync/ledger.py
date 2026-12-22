@@ -63,12 +63,12 @@ def save(rows: list[Row], path: Path = LEDGER) -> None:
 
 def is_slice(name: object) -> bool:
     """
-    Whether a slice is one of the plan's numbers (S19 to S26: the mod-sourced slices after the plan's), or a named
+    Whether a slice is one of the plan's numbers (S19 to S31: the mod-sourced slices after the plan's), or a named
     one such as the ragdoll slice. There is no S16.
     """
     if not isinstance(name, str) or not name:
         return False
-    return name in {f"S{n}" for n in range(1, 27) if n != 16} or not re.fullmatch(r"S\d*", name)
+    return name in {f"S{n}" for n in range(1, 32) if n != 16} or not re.fullmatch(r"S\d*", name)
 
 
 def problems(row: Row) -> list[str]:

@@ -205,3 +205,23 @@ kind = "end"
 declared = 0x10
 writes = [[0x10, 8], [0x18, 8], [0x20, 8], [0x28, 8], [0x30, 8], [0x38, 8], [0x40, 8], [0x100, 1], [0x108, 4], [0x10C, 4], [0x110, 8], [0x118, 2], [0x11C, 4], [0x120, 4], [0x128, 8], [0x130, 2], [0x134, 4], [0x138, 4], [0x140, 8], [0x178, 1], [0x180, 1], [0x188, 1], [0x190, 4], [0x194, 4], [0x198, 8], [0x1A1, 2], [0x1A4, 4], [0x1A8, 4], [0x1B0, 4], [0x1B4, 4], [0x200, 1], [0x208, 4], [0x228, 1], [0x26C, 1], [0x270, 8], [0x278, 8], [0x280, 2], [0x282, 1]]
 reason = "Only the bases are declared: the model is the engine's own global object, and its data behind the six event sinks differs by runtime. Nothing a mod reads is declared past 0x10."
+
+[[accepted]]
+class = "LevelUpMenu"
+runtimes = ["VR 1.2.72"]
+kind = "field"
+fields = ["perkInfo"]
+declared = 0x110
+game = 0x108
+flat = 0x108
+reason = "A false move: VR's constructor (0xB59A00) makes its targets by movie path, GridView_mc at 108, PerkInfo_mc 110, GridView_mc.SelectionRect_mc 118, XPMeterHolder_mc 120, topScroller_mc 128, bottomScroller_mc 130; flat's (1.10.163 1106504, 1.10.984 2223293) PerkInfo_mc 108, SelectionRect_mc 110, XPMeterHolder_mc 118. VR's functions that match flat's use other targets."
+
+[[accepted]]
+class = "LevelUpMenu"
+runtimes = ["VR 1.2.72"]
+kind = "field"
+fields = ["selectionRect", "xpMeter"]
+declared = 0x118
+game = 0x128
+flat = 0x110
+reason = "A false move, as for perkInfo: the constructor stores GridView_mc.SelectionRect_mc at 118 and XPMeterHolder_mc at 120 on VR by their movie paths; 128 and 130 are VR's own scrollers."

@@ -47,6 +47,14 @@ namespace
             }
             return std::nullopt;
         }
+        if (need == "exterior") {
+            const auto player = f4cf::game::getPlayer();
+            const auto cell = player ? player->GetParentCell() : nullptr;
+            if (!cell || cell->IsInterior()) {
+                return "the player is in no exterior cell: coc SanctuaryExt";
+            }
+            return std::nullopt;
+        }
         if (constexpr std::string_view MENU = "menu:"; need.starts_with(MENU)) {
             const auto* ui = RE::UI::GetSingleton();
             for (const auto name : std::views::split(need.substr(MENU.size()), '|')) {

@@ -904,7 +904,7 @@ namespace re_bench::probe
             .kind = Kind::Call,
             .needs = { "world" },
             .frameBudget = 30,
-            .description = "AIProcess::UpdateEquipment on the player: its 3D and its weapon are there a few frames later",
+            .description = "AIProcess::DoUpdate3dModel on the player: its 3D and its weapon are there a few frames later",
         },
         [](Context& ctx) -> Step {
             auto& player = *RE::PlayerCharacter::GetSingleton();
@@ -918,14 +918,14 @@ namespace re_bench::probe
                     return Step::fail("the player has no process");
                 }
                 before.weapon = player.GetCurrentWeapon(RE::BGSEquipIndex{ 0 }).object;
-                player.currentProcess->UpdateEquipment(&player, 0);
+                player.currentProcess->DoUpdate3dModel(&player, 0);
                 return Step::next();
             }
             if (ctx.step() < 5) {
                 return Step::next();
             }
             if (!player.Get3D() || player.GetCurrentWeapon(RE::BGSEquipIndex{ 0 }).object != before.weapon) {
-                return Step::fail("after UpdateEquipment the player lost its 3D or its weapon");
+                return Step::fail("after DoUpdate3dModel the player lost its 3D or its weapon");
             }
             return Step::pass("the player keeps its 3D and its weapon");
         });
