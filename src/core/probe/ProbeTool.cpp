@@ -30,7 +30,9 @@ namespace
     /**
      * Whether a probe's need holds in the game now: nullopt when it does, else why not. Known needs:
      * - "world": a world is loaded (a save or coc), no load in progress, the player in a cell.
+     * - "exterior": the player is in an exterior cell.
      * - "menu:A|B": one of the named menus is open, for a menu the probe can't open itself.
+     * - "plugin:<file>": the load order has that plugin.
      */
     std::optional<std::string> unmetNeed(const std::string_view need)
     {
