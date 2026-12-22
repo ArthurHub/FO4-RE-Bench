@@ -11,11 +11,14 @@
 #include "core/probe/Probe.h"
 #include "core/re/Rtti.h"
 
+#include <algorithm>
 #include <atomic>
 #include <cmath>
 #include <mutex>
+#include <optional>
 #include <set>
 #include <utility>
+#include <vector>
 
 namespace re_bench::probe::sweep_worldload
 {
@@ -800,6 +803,65 @@ namespace re_bench::probe::sweep_worldload
         }
 
         /**
+         * The worldspaces the cycles visited this session, kept across runs: a worldspace is a record, never freed.
+         */
+        std::vector<RE::TESWorldSpace*>& visitedWorlds()
+        {
+            static std::vector<RE::TESWorldSpace*> all;
+            return all;
+        }
+
+        void rememberWorld(RE::TESWorldSpace* a_world)
+        {
+            auto& all = visitedWorlds();
+            if (a_world && std::ranges::find(all, a_world) == all.end()) {
+                all.push_back(a_world);
+            }
+        }
+
+        /**
+         * A world's cellMap entries that no longer point at a TESObjectCELL (by RTTI, read guarded): a cell freed while
+         * the map kept it. TESWorldSpace::LoadCell (OG 318817) returns such an entry, and coc's GetCOCPlacementInfo calls
+         * a virtual of it (the VR crash of a second cycle in a session). Counts every entry into a_total.
+         */
+        std::pair<std::size_t, std::string> freedCells(const RE::TESWorldSpace& a_world, std::size_t& a_total)
+        {
+            std::size_t freed = 0;
+            std::string first;
+            for (const auto& [key, cell] : a_world.cellMap) {
+                ++a_total;
+                if (cell && !isClass(reinterpret_cast<std::uintptr_t>(cell), "TESObjectCELL")) {
+                    if (freed++ == 0) {
+                        first = std::format("key {:08X} -> {:X} ({})",
+                            static_cast<std::uint32_t>(key),
+                            reinterpret_cast<std::uintptr_t>(cell),
+                            classOf(reinterpret_cast<std::uintptr_t>(cell)));
+                    }
+                }
+            }
+            return { freed, first };
+        }
+
+        /**
+         * Notes every visited world's cellMap under a_when ("cellMap <world> at <when>": its cells and the freed ones);
+         * the first world holding a freed cell, as a failure message.
+         */
+        std::optional<std::string> auditCellMaps(Context& ctx, const std::string_view a_when)
+        {
+            std::optional<std::string> stale;
+            for (const auto* world : visitedWorlds()) {
+                std::size_t total = 0;
+                const auto [freed, first] = freedCells(*world, total);
+                ctx.note(std::format("cellMap {:08X} at {}", world->GetFormID(), a_when),
+                    std::format("{} cells, {} freed{}", total, freed, first.empty() ? "" : ", the first " + first));
+                if (freed > 0 && !stale) {
+                    stale = std::format("world {:08X}'s cell map holds {} freed cells ({}) at {}", world->GetFormID(), freed, first, a_when);
+                }
+            }
+            return stale;
+        }
+
+        /**
          * The cycle's state: where it is, and what each place turned out to be.
          */
         struct Cycle
@@ -983,6 +1045,10 @@ namespace re_bench::probe::sweep_worldload
         {
             auto& cycle = ctx.state<Cycle>();
             if (ctx.step() == 0) {
+                // a freed cell left in a visited world's map would crash the coc there: stop before it
+                if (auto stale = auditCellMaps(ctx, "start")) {
+                    return Step::fail(*stale + "; no coc made");
+                }
                 installHooks();
                 resetSeen();
                 cycle.start = RE::PlayerCharacter::GetSingleton()->GetParentCell();
@@ -1002,6 +1068,8 @@ namespace re_bench::probe::sweep_worldload
                     go(ctx, cycle, Phase::Back);
                     return finish(*failed);
                 }
+                rememberWorld(cycle.there);
+                auditCellMaps(ctx, "SanctuaryExt");
                 go(ctx, cycle, Phase::Other);
                 return Step::next();
             case Phase::Other:
@@ -1009,12 +1077,15 @@ namespace re_bench::probe::sweep_worldload
                     go(ctx, cycle, Phase::Back);
                     return finish(*failed);
                 }
+                rememberWorld(cycle.other);
+                auditCellMaps(ctx, "DiamondCityOrigin");
                 go(ctx, cycle, Phase::Back);
                 return Step::next();
             default:
                 if (auto failed = arrivedBack(ctx, cycle)) {
                     return finish(*failed);
                 }
+                auditCellMaps(ctx, "back in qasmoke");
                 return finish(judge(ctx, cycle, group));
             }
         }
@@ -1063,6 +1134,77 @@ namespace re_bench::probe::sweep_worldload
         [](Context& ctx) {
             return runCycle(ctx, Group::Rare);
         });
+
+    namespace
+    {
+        constexpr std::uint32_t PURGE_FRAMES = 60;
+
+        /**
+         * The game's own `pcb` console command (VR 0x4D9CE0: TES's PurgeBufferedCells, then true) with the hooks
+         * counting: PurgeBufferedCells must be called on TES's singleton; whatever else of WATCHES the purge reaches is
+         * noted with its checks. The visited worlds' cell maps are audited before and after.
+         */
+        Step runPurge(Context& ctx)
+        {
+            if (ctx.step() == 0) {
+                if (auto stale = auditCellMaps(ctx, "before pcb")) {
+                    return Step::fail(*stale);
+                }
+                installHooks();
+                resetSeen();
+                g_phase = Phase::Back;
+                RE::Console::ExecuteCommand("pcb");
+                return Step::next();
+            }
+            if (ctx.step() < PURGE_FRAMES) {
+                return Step::next();
+            }
+            g_phase = Phase::Idle;
+            std::string reached;
+            std::string wrong;
+            for (std::size_t i = 0; i < WATCH_COUNT; ++i) {
+                auto& s = seen()[i];
+                const auto calls = s.calls[static_cast<std::size_t>(Phase::Back)].load();
+                if (calls == 0) {
+                    continue;
+                }
+                reached += std::format("{}{} {}", reached.empty() ? "" : ", ", WATCHES[i].binding, calls);
+                if (s.wrong > 0) {
+                    const std::scoped_lock guard(s.lock);
+                    wrong += std::format("{}{}: {}", wrong.empty() ? "" : "; ", WATCHES[i].binding, s.firstWrong);
+                }
+            }
+            ctx.note("called by the purge", reached.empty() ? "nothing" : reached);
+            const auto stale = auditCellMaps(ctx, "after pcb");
+            const auto& purge = seen()[indexOf("TES::PurgeBufferedCells")];
+            if (!purge.written) {
+                return Step::fail("no hook on TES::PurgeBufferedCells: " + purge.failure);
+            }
+            if (purge.calls[static_cast<std::size_t>(Phase::Back)] == 0) {
+                return Step::fail("pcb didn't reach the hooked TES::PurgeBufferedCells");
+            }
+            if (!wrong.empty()) {
+                return Step::fail(wrong);
+            }
+            if (stale) {
+                return Step::fail(*stale);
+            }
+            return Step::pass("the game's pcb calls TES::PurgeBufferedCells on TES's singleton; every function it reached had right arguments");
+        }
+    }
+
+    // TES::PurgeBufferedCells by the game's own console command, with the hooks of the worldload probes counting; runs
+    // in place (no coc), after a cycle has buffered exterior cells or not
+    REBENCH_PROBE("Sweep", "worldload-purge", Safety::Mutating,
+        {
+            .kind = Kind::Event,
+            .needs = { "world" },
+            .frameBudget = 120,
+            .byName = true,
+            .description = "PURGES CELL BUFFERS and HOOKS: the console's pcb with hooks on the cell loader's functions: TES::PurgeBufferedCells is called on "
+                           "TES's singleton, the rest it reaches with right arguments; the visited worlds' cell maps hold no freed cell",
+        },
+        runPurge);
 
     namespace
     {

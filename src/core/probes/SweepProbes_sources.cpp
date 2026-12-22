@@ -297,9 +297,8 @@ namespace re_bench::probe::sweep_sources
             state.placedID = reference->GetFormID();
             ctx.ownRef(state.placedID);
 
-            // the game's sender: (formID, loaded), stored at the event's 0 and 4
-            static REL::Relocation<void (*)(std::uint32_t, bool)> sendObjectLoaded{ REL::RelocationID(1022934, 2201668) };
-            sendObjectLoaded(state.placedID, true);
+            // the game's sender (TESObjectREFR_Events::SendObjectLoaded): (formID, loaded), stored at the event's 0 and 4
+            RE::TESObjectLoadedEvent::Send(state.placedID, true);
 
             // a weapon the player has none of, equipped
             for (const RE::TESFormID id : { 0x4822u, 0x9983Bu, 0x24F55u }) {

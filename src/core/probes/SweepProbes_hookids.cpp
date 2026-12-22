@@ -3,6 +3,7 @@
 // Address Library; the edges are read on VR only (the flat runtimes keep their static check).
 
 #include <cstring>
+#include <filesystem>
 #include <format>
 
 #include "core/probe/Probe.h"
@@ -39,19 +40,43 @@ namespace re_bench::probe::sweep_hookids
         }
 
         /**
-         * Where another module has patched the code at a_function within a_bytes: a call or jump (E8, E9) into
-         * committed executable memory outside the exe's .text, or five NOPs in a row. A mod that hooks a call site
-         * leaves one of the two. Empty when the window holds only the game's code.
+         * The module a patch leads into, through one `jmp [rip+0]` trampoline (a mod's branch pool): its file name, or
+         * the address when no module holds it (a heap trampoline of another kind).
+         */
+        std::string moduleOf(std::uintptr_t a_target)
+        {
+            const auto* jump = reinterpret_cast<const std::uint8_t*>(a_target);
+            if (jump[0] == 0xFF && jump[1] == 0x25 && jump[2] == 0 && jump[3] == 0 && jump[4] == 0 && jump[5] == 0) {
+                std::memcpy(&a_target, jump + 6, sizeof(a_target));
+            }
+            REX::W32::MEMORY_BASIC_INFORMATION memory{};
+            char name[260]{};
+            if (REX::W32::VirtualQuery(reinterpret_cast<const void*>(a_target), &memory, sizeof(memory)) && memory.allocationBase &&
+                REX::W32::GetModuleFileNameA(static_cast<REX::W32::HMODULE>(memory.allocationBase), name, sizeof(name))) {
+                return std::filesystem::path{ name }.filename().string();
+            }
+            return std::format("{:X}", a_target);
+        }
+
+        /**
+         * Where other modules have patched the code at a_function within a_bytes, every place: a call or jump (E8, E9)
+         * into committed executable memory outside the exe's .text, or a run of five or more NOPs. A mod that hooks a
+         * call site leaves one of the two; a caller can carry several mods' patches (VR's Main::OnIdle). Empty when the
+         * window holds only the game's code.
          */
         std::string patchIn(const std::uintptr_t a_function, const std::size_t a_bytes)
         {
             const auto text = REL::Module::get().segment(REL::Segment::text);
             const auto* code = reinterpret_cast<const std::uint8_t*>(a_function);
+            std::string found;
+            const auto add = [&](const std::string& a_what) {
+                found += (found.empty() ? "" : ", ") + a_what;
+            };
             std::size_t nops = 0;
             for (std::size_t i = 0; i + 5 <= a_bytes; ++i) {
                 nops = code[i] == 0x90 ? nops + 1 : 0;
                 if (nops == 5) {
-                    return std::format("NOPs at +{:X}", i - 4);
+                    add(std::format("NOPs at +{:X}", i - 4));
                 }
                 if (code[i] != 0xE8 && code[i] != 0xE9) {
                     continue;
@@ -66,10 +91,11 @@ namespace re_bench::probe::sweep_hookids
                 constexpr std::uint32_t ANY_EXECUTE = 0xF0; // PAGE_EXECUTE, _READ, _READWRITE, _WRITECOPY
                 if (REX::W32::VirtualQuery(reinterpret_cast<const void*>(target), &memory, sizeof(memory)) && memory.state == REX::W32::MEM_COMMIT &&
                     (memory.protect & ANY_EXECUTE) != 0) {
-                    return std::format("{} at +{:X} to {:X}", code[i] == 0xE8 ? "call" : "jmp", i, target);
+                    add(std::format("{} at +{:X} to {:X} ({})", code[i] == 0xE8 ? "call" : "jmp", i, target, moduleOf(target)));
+                    i += 4;
                 }
             }
-            return {};
+            return found;
         }
 
         /**
