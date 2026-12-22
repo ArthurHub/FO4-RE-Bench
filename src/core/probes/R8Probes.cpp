@@ -1,5 +1,5 @@
 // Round 8 (R8) of the beyond-libxse items: tier-4 classes and functions, by area
-// (classes, actors, items, world, refs, quest, scene, misc). Each area keeps its helpers in its own namespace.
+// (classes, actors, items, world, refs, quest, scene, misc, held). Each area keeps its helpers in its own namespace.
 
 #ifndef NOMINMAX
 #define NOMINMAX
@@ -10,6 +10,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdint>
+#include <cstring>
 #include <format>
 #include <memory>
 #include <numbers>
@@ -23,6 +24,7 @@
 #include "core/game/Placing.h"
 #include "core/probe/Probe.h"
 #include "core/re/Rtti.h"
+#include "core/re/RttiName.h"
 
 // Windows.h (through CommonUtils.h) defines near and far as empty macros: NiFrustum has members of those names.
 #undef near
@@ -253,16 +255,6 @@ namespace re_bench::probe::r8_actors
         using Check = std::optional<std::string>;
 
         /**
-         * Slot 2 of an entry's vtable (CopyData), called as the engine declares it: the source entry in rdx, no result.
-         */
-        void copyData(RE::BGSCharacterTint::Entry* a_entry, const RE::BGSCharacterTint::Entry* a_source)
-        {
-            using func_t = void (*)(RE::BGSCharacterTint::Entry*, const RE::BGSCharacterTint::Entry*);
-            const auto* vtable = *reinterpret_cast<func_t* const*>(a_entry);
-            vtable[2](a_entry, a_source);
-        }
-
-        /**
          * A palette source of the same template: tinting value, color and swatch copied, and the two entries identical
          * by GetIsIdentical. A mask source: only the tinting value copied, the color left at its default.
          */
@@ -288,7 +280,7 @@ namespace re_bench::probe::r8_actors
             if (target->GetIsIdentical(source)) {
                 return std::string("a fresh palette entry is identical to the changed one before the copy");
             }
-            copyData(target, source);
+            target->CopyData(source);
             const auto* copied = static_cast<const PaletteEntry*>(target);
             ctx.note("copied", std::format("value {:X} color {:X} swatch {}", copied->tingingValue, copied->tintingColor, copied->swatchID));
             if (copied->tingingValue != 0x40 || copied->tintingColor != 0x00123456 || copied->swatchID != 7) {
@@ -299,7 +291,7 @@ namespace re_bench::probe::r8_actors
             }
 
             mask->tingingValue = 0x21;
-            copyData(other, mask);
+            other->CopyData(mask);
             const auto* fromMask = static_cast<const PaletteEntry*>(other);
             ctx.note("fromMask", std::format("value {:X} color {:X} swatch {:X}", fromMask->tingingValue, fromMask->tintingColor, fromMask->swatchID));
             if (fromMask->tingingValue != 0x21 || fromMask->tintingColor != 0xFFFFFFFF || fromMask->swatchID != 0xFFFF) {
@@ -316,7 +308,7 @@ namespace re_bench::probe::r8_actors
         {
             .kind = Kind::Call,
             .frameBudget = 10,
-            .description = "BGSCharacterTint::PaletteEntry's CopyData (slot 2) takes its source by pointer: a palette source copies value, color and "
+            .description = "BGSCharacterTint::PaletteEntry's CopyData (slot 2, through CL's declaration) takes its source by pointer: a palette source copies value, color and "
                            "swatch (GetIsIdentical agrees), a mask source the value only; on entries made by Entry::Create, freed by Entries::Clear",
         },
         [](Context& ctx) -> Step {
@@ -339,7 +331,6 @@ namespace re_bench::probe::r8_items
         constexpr std::size_t INIT_COMPONENT_SLOT = 4;
 
         using Check = std::optional<std::string>;
-        using InitComponent = void (*)(void*, RE::TESForm*);
 
         /**
          * The first form of T defined only in the file of compile index 0 (Fallout4.esm, which has no masters), so its
@@ -362,7 +353,7 @@ namespace re_bench::probe::r8_items
 
         /**
          * One component class: slot 4 of the component's vtable in a live Owner form is the engine's override (its
-         * address by ID); on a stack copy, InitComponent(target) resolves the target's own ID to the target, a
+         * address by ID); on a stack copy, CL's InitComponent(target) resolves the target's own ID to the target, a
          * non-Target form's ID to null, and leaves the ID alone without an owner.
          */
         template <class Owner, class Component, class Target>
@@ -387,19 +378,19 @@ namespace re_bench::probe::r8_items
             if (!target) {
                 return std::format("{}: no target form only in Fallout4.esm", a_name);
             }
-            const auto call = reinterpret_cast<InitComponent>(slot);
             alignas(8) std::uintptr_t copy[2]{ reinterpret_cast<std::uintptr_t>(vtable), target->GetFormID() };
-            call(copy, target);
+            auto* component = reinterpret_cast<Component*>(copy);
+            component->InitComponent(target);
             if (copy[1] != reinterpret_cast<std::uintptr_t>(target)) {
                 return std::format("{}: {:08X} through its own file gave {:X}, not {:X}", a_name, target->GetFormID(), copy[1], reinterpret_cast<std::uintptr_t>(target));
             }
             copy[1] = PLAYER_BASE;
-            call(copy, target);
+            component->InitComponent(target);
             if (copy[1] != 0) {
                 return std::format("{}: the player base's ID gave {:X}, not null", a_name, copy[1]);
             }
             copy[1] = target->GetFormID();
-            call(copy, nullptr);
+            component->InitComponent(nullptr);
             if (copy[1] != target->GetFormID()) {
                 return std::format("{}: without an owner the ID became {:X}", a_name, copy[1]);
             }
@@ -413,7 +404,7 @@ namespace re_bench::probe::r8_items
             .kind = Kind::Call,
             .needs = {},
             .frameBudget = 30,
-            .description = "BaseFormComponent slot 4 InitComponent(TESForm* owner): BGSForcedLocRefType, BGSNativeTerminalForm and "
+            .description = "BaseFormComponent slot 4 InitComponent(TESForm* owner), through CL's declaration: BGSForcedLocRefType, BGSNativeTerminalForm and "
                            "BGSFeaturedItemMessage resolve a file-local form ID through the owner's file, on stack copies",
         },
         [](Context& ctx) -> Step {
@@ -1834,5 +1825,186 @@ namespace re_bench::probe::r8_fixes
             constexpr std::string_view expected = ".?AVCombatDisableActionController@@";
             return std::string_view(name, expected.size()) == expected ? Step::pass("the descriptor names CombatDisableActionController")
                                                                        : Step::fail(std::format("the descriptor names {}", std::string_view(name, expected.size())));
+        });
+}
+
+// ---- area held: ExtraAttachRefChildren's list of children, hknpBSMouseSpringAction's bases
+namespace re_bench::probe::r8_held
+{
+    namespace
+    {
+        // MSVC's TypeDescriptor: the type_info vtable pointer, a spare pointer, then the decorated name
+        constexpr std::uintptr_t TYPE_DESCRIPTOR_NAME_OFFSET = 0x10;
+        constexpr std::uint32_t BODY = 0x1234;
+        constexpr std::uint32_t OTHER_BODY = 0x4321;
+        constexpr std::uint32_t INVALID_BODY = 0x7FFF'FFFF;
+
+        std::string className(const void* object)
+        {
+            const auto rtti = object ? re::rttiName(object) : std::nullopt;
+            return rtti ? rtti->name : "null";
+        }
+
+        /**
+         * The bases an object's RTTI class hierarchy names after the class itself, as "Name@offset", read from its vtable's
+         * complete object locator with guarded reads; empty when anything on the way is unreadable.
+         */
+        std::vector<std::string> rttiBases(const void* a_object)
+        {
+            std::vector<std::string> bases;
+            const auto vtable = REL::guarded_read<std::uintptr_t>(a_object);
+            const auto colAddress = vtable ? REL::guarded_read<std::uintptr_t>(*vtable - sizeof(std::uintptr_t)) : std::nullopt;
+            const auto col = colAddress ? REL::guarded_read<RE::RTTI::CompleteObjectLocator>(*colAddress) : std::nullopt;
+            if (!col) {
+                return bases;
+            }
+            const auto image = REL::Module::get().base();
+            const auto hierarchy = REL::guarded_read<RE::RTTI::ClassHierarchyDescriptor>(image + col->classDescriptor.offset());
+            if (!hierarchy) {
+                return bases;
+            }
+            for (std::uint32_t i = 1; i < hierarchy->numBaseClasses; ++i) {
+                const auto descriptorRva = REL::guarded_read<std::uint32_t>(image + hierarchy->baseClassArray.offset() + i * sizeof(std::uint32_t));
+                const auto descriptor = descriptorRva ? REL::guarded_read<RE::RTTI::BaseClassDescriptor>(image + *descriptorRva) : std::nullopt;
+                if (!descriptor) {
+                    return {};
+                }
+                std::string decorated;
+                const auto name = image + descriptor->typeDescriptor.offset() + TYPE_DESCRIPTOR_NAME_OFFSET;
+                for (std::size_t c = 0; c < 256; ++c) {
+                    const auto ch = REL::guarded_read<char>(name + c);
+                    if (!ch || *ch == '\0') {
+                        break;
+                    }
+                    decorated += *ch;
+                }
+                bases.push_back(std::format("{}@{}", re::demangleTypeName(decorated), descriptor->pmd.mDisp));
+            }
+            return bases;
+        }
+
+        /**
+         * AddAttachRefChild of the player, another reference and the player again on a fresh list: the engine's
+         * GetAttachRefChildren gives the extra's `children`, which CL's BSSimpleList walks as newest first, no duplicate.
+         */
+        std::string checkChildren(Context& ctx, RE::ExtraDataList& a_list)
+        {
+            auto* player = RE::PlayerCharacter::GetSingleton();
+            const auto playerHandle = player->GetHandle();
+            RE::ObjectRefHandle other;
+            if (auto* cell = player->GetParentCell()) {
+                for (const auto& reference : cell->references) {
+                    if (reference && reference.get() != player) {
+                        other = reference->GetHandle();
+                        if (other) {
+                            break;
+                        }
+                    }
+                }
+            }
+            if (!playerHandle || !other) {
+                return "no handle for the player or for another reference in the player's cell";
+            }
+            if (a_list.GetAttachRefChildren()) {
+                return "GetAttachRefChildren isn't null without the extra";
+            }
+            a_list.AddAttachRefChild(playerHandle);
+            a_list.AddAttachRefChild(other);
+            a_list.AddAttachRefChild(playerHandle);
+            auto* extra = a_list.GetByType<RE::ExtraAttachRefChildren>();
+            if (className(extra) != "ExtraAttachRefChildren") {
+                return "AddAttachRefChild leaves no ExtraAttachRefChildren";
+            }
+            auto* children = a_list.GetAttachRefChildren();
+            if (children != &extra->children) {
+                return std::format("GetAttachRefChildren gives {}, the extra's children are at {}", static_cast<const void*>(children), static_cast<const void*>(&extra->children));
+            }
+            std::vector<RE::ObjectRefHandle> seen;
+            for (const auto& child : *children) {
+                seen.push_back(child);
+            }
+            ctx.note("children",
+                std::format("{} handles, first {:X}, other {:X}, player {:X}",
+                    seen.size(),
+                    seen.empty() ? 0 : seen[0].native_handle(),
+                    other.native_handle(),
+                    playerHandle.native_handle()));
+            if (seen.size() != 2 || seen[0] != other || seen[1] != playerHandle) {
+                return "the children aren't the other reference, then the player";
+            }
+            return "";
+        }
+
+        /**
+         * An action of the probe's own (static storage, the game's vtable, not counted): its RTTI bases, and the
+         * unary base's slots 04 and 05, the game's code, through CL's declarations on CL's bodyId.
+         */
+        std::string checkSpring(Context& ctx)
+        {
+            alignas(16) static std::byte storage[sizeof(RE::hknpBSMouseSpringAction)];
+            std::memset(storage, 0, sizeof(storage));
+            *reinterpret_cast<std::uintptr_t*>(storage) = RE::VTABLE::hknpBSMouseSpringAction[0].address();
+            auto* spring = reinterpret_cast<RE::hknpBSMouseSpringAction*>(storage);
+
+            const auto bases = rttiBases(spring);
+            std::string joined;
+            for (const auto& base : bases) {
+                joined += (joined.empty() ? "" : ", ") + base;
+            }
+            ctx.note("bases", joined);
+            if (className(spring) != "hknpBSMouseSpringAction" || joined != "hknpUnaryAction@0, hknpAction@0, hkReferencedObject@0, hkBaseObject@0") {
+                return "the game's RTTI doesn't give hknpBSMouseSpringAction : hknpUnaryAction : hknpAction : hkReferencedObject at 0";
+            }
+
+            spring->bodyId.value = BODY;
+            const RE::hknpAction* action = spring;
+            const RE::hknpBodyId* bodies = nullptr;
+            std::int32_t count = 0;
+            action->GetBodies(bodies, count);
+            ctx.note("GetBodies", std::format("{} at +{:X}", count, reinterpret_cast<const std::byte*>(bodies) - storage));
+            if (bodies != &spring->bodyId || count != 1) {
+                return "GetBodies (slot 04) doesn't give the one body at bodyId";
+            }
+            spring->Unk_05(OTHER_BODY);
+            if (spring->bodyId.value != BODY) {
+                return "slot 05 with another body changes bodyId";
+            }
+            spring->Unk_05(BODY);
+            if (spring->bodyId.value != INVALID_BODY) {
+                return std::format("slot 05 with its body leaves bodyId {:X}, not invalid", spring->bodyId.value);
+            }
+            return "";
+        }
+    }
+
+    REBENCH_PROBE("R8", "held-attach-children", Safety::Safe,
+        {
+            .kind = Kind::Call,
+            .needs = { "world" },
+            .frameBudget = 10,
+            .description = "ExtraAttachRefChildren::children on a list of the probe's own: AddAttachRefChild three times (one a duplicate), "
+                           "GetAttachRefChildren is its address, CL's BSSimpleList walks it newest first",
+        },
+        [](Context& ctx) -> Step {
+            auto* list = new RE::ExtraDataList();
+            const auto wrong = checkChildren(ctx, *list);
+            {
+                const RE::BSAutoWriteLock lock{ list->extraRWLock };
+                list->extraData.RemoveAllDefault(true);
+            }
+            delete list;
+            return wrong.empty() ? Step::pass("the engine's list at +60 is CL's BSSimpleList<ObjectRefHandle> children") : Step::fail(wrong);
+        });
+
+    REBENCH_PROBE("R8", "held-spring-slots", Safety::Safe,
+        {
+            .kind = Kind::Call,
+            .frameBudget = 10,
+            .description = "hknpBSMouseSpringAction of the probe's own with the game's vtable: its RTTI bases, and hknpUnaryAction's "
+                           "GetBodies (slot 04) and slot 05 on bodyId through CL's declarations",
+        },
+        [](Context& ctx) -> Step {
+            const auto wrong = checkSpring(ctx);
+            return wrong.empty() ? Step::pass("hknpUnaryAction : hknpAction at 0, its slots 04 and 05 on bodyId +18") : Step::fail(wrong);
         });
 }

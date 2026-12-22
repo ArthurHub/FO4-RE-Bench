@@ -3337,7 +3337,7 @@ namespace re_bench::probe::r4_extra
             if (className(children) != "ExtraAttachRefChildren") {
                 return "AddAttachRefChild leaves no ExtraAttachRefChildren";
             }
-            const auto& childList = *reinterpret_cast<const RE::BSSimpleList<RE::ObjectRefHandle>*>(&children->unk60);
+            const auto& childList = children->children;
             std::uint32_t childCount = 0;
             for (const auto& child : childList) {
                 childCount += child == playerHandle ? 1 : 0;
@@ -4127,6 +4127,39 @@ namespace re_bench::probe::r4_misc
         }
 
         /**
+         * One other-event bit, cleared in the cached flags under CL's cacheLock: the engine's OtherEventEnabled turns false,
+         * true once CL's ForceOtherEventEnabled forces it, false again when it unforces; the cached flags are restored.
+         */
+        std::optional<std::string> checkInputForce(Context& ctx)
+        {
+            auto* enable = RE::BSInputEnableManager::GetSingleton();
+            if (!enable) {
+                return std::string("no input enable manager");
+            }
+            constexpr auto flag = static_cast<RE::OEFlag>(1u << 1);
+            std::uint32_t saved = 0;
+            {
+                RE::BSAutoLock locker(enable->cacheLock);
+                saved = enable->cachedOtherInputEventsFlags.underlying();
+                enable->cachedOtherInputEventsFlags.reset(flag);
+            }
+            const bool cleared = enable->OtherEventEnabled(flag);
+            enable->ForceOtherEventEnabled(flag, true);
+            const bool forced = enable->OtherEventEnabled(flag);
+            enable->ForceOtherEventEnabled(flag, false);
+            const bool unforced = enable->OtherEventEnabled(flag);
+            {
+                RE::BSAutoLock locker(enable->cacheLock);
+                enable->cachedOtherInputEventsFlags = static_cast<RE::OEFlag>(saved);
+            }
+            ctx.note("bit 1", std::format("cleared {}, forced {}, unforced {}; cached {:08X}", cleared, forced, unforced, saved));
+            if (cleared || !forced || unforced) {
+                return std::string("OtherEventEnabled doesn't follow CL's cached and forced flags");
+            }
+            return std::nullopt;
+        }
+
+        /**
          * With the LooksMenu open: the current chargen editor's target actor and NPC by RTTI.
          */
         Step checkChargen(Context& a_ctx)
@@ -4259,6 +4292,21 @@ namespace re_bench::probe::r4_misc
                 return Step::fail(*error);
             }
             return Step::pass("both agree with the members they read");
+        });
+
+    // BSInputEnableManager's cached and forced other-event flags where the engine reads them, through CL's setter
+    REBENCH_PROBE("R4", "misc-input-force", Safety::Mutating,
+        {
+            .kind = Kind::Call,
+            .frameBudget = 10,
+            .description = "BSInputEnableManager: a cached other-event bit cleared under cacheLock turns OtherEventEnabled false; ForceOtherEventEnabled turns it "
+                           "true and back; the cached flags restored",
+        },
+        [](Context& ctx) -> Step {
+            if (const auto error = checkInputForce(ctx)) {
+                return Step::fail(*error);
+            }
+            return Step::pass("the engine reads CL's cached (0x11C) and forced (0x124) flags");
         });
 
     // The global ViewCasterUpdateEvent source is the engine's (RTTI); the look caster's value source keeps its
