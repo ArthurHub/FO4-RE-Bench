@@ -901,6 +901,95 @@
       "status": "passed",
       "steps": 1
     },
+    "R5/extra-types": {
+      "at": "2026-12-22T05:55:19Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "8777c0af2775+dirty",
+      "frames": 1,
+      "message": "5 of the 83 declared extra classes seen on 110 references, each of its type, class and vtable",
+      "notes": {
+        "ExtraAnimGraphManager": "19",
+        "ExtraBoneScaleMap": "2",
+        "ExtraEnableStateChildren": "2",
+        "ExtraLastFinishedSequence": "32",
+        "ExtraPatrolRefData": "25",
+        "references": "110"
+      },
+      "runId": 2,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
+    "R5/ni-rtti": {
+      "at": "2026-12-22T05:55:19Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "8777c0af2775+dirty",
+      "frames": 1,
+      "message": "331 Ni_RTTI entries are what their class's GetRTTI returns",
+      "notes": {
+        "checked": "331",
+        "checked on a base chain": "0",
+        "name of BGSStaticCollection__RootFacade": "BSFadeNode",
+        "names not the class's": "1",
+        "no NiRTTI of their own (GetRTTI gives an ancestor's)": "BSShaderAccumulator (NiObject), NiAccumulator (NiObject)",
+        "not reached": "1",
+        "slot 2 not a plain GetRTTI": "3",
+        "wrong": "0"
+      },
+      "runId": 2,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
+    "R5/scene-classes": {
+      "at": "2026-12-22T05:55:19Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "8777c0af2775+dirty",
+      "frames": 1,
+      "message": "20 of the 389 declared scene classes seen among 4869 objects, each of its class and NiRTTI",
+      "notes": {
+        "BSBoneLODExtraData": "1",
+        "BSBoneMap": "1",
+        "BSClearZNode": "1",
+        "BSEyeCenterExtraData": "1",
+        "BSFaceGenBaseMorphExtraData": "12",
+        "BSFaceGenModelExtraData": "12",
+        "BSFrustumFOVController": "2",
+        "BSMergeInstancedTriShape": "79",
+        "BSMeshLODTriShape": "109",
+        "BSPSysMultiTargetEmitterCtlr": "3",
+        "BSParticleSystemManager": "1",
+        "NiDirectionalLight": "2",
+        "NiLightColorController": "2",
+        "NiLightDimmerController": "2",
+        "NiLightRadiusController": "2",
+        "NiMultiTargetTransformController": "32",
+        "NiPSysEmitterCtlr": "6",
+        "NiPSysModifierActiveCtlr": "21",
+        "NiPSysUpdateCtlr": "9",
+        "NiTransformController": "26",
+        "objects": "4869"
+      },
+      "runId": 2,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
+    "R5/vtable-ids": {
+      "at": "2026-12-22T05:55:19Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "8777c0af2775+dirty",
+      "frames": 1,
+      "message": "1090 vtables are their class's, 0 have no ID here",
+      "notes": {
+        "no ID on this runtime": "0",
+        "vtables": "1090"
+      },
+      "runId": 2,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
     "S1/actor-value-infos": {
       "at": "2026-12-22T05:55:19Z",
       "benchVersion": "0.1.0",
