@@ -13,3 +13,9 @@ name = "BGSInventoryList::AddItem_PostLock"
 ids = { og = 564032, ng = 2194191 }
 reason = "Bethesda's names agree: IDMatch's twin of 2194191 is 1.10.163's other overload, AddItem (98986), which shares most of its callees."
 evidence = "The address-library database names 1.10.163 564032 'BGSInventoryList::AddItem_PostLock(TESBoundObject*,BGSInventoryItem::Stack&,uint*,uint*)' (status 4) and 98986 'BGSInventoryList::AddItem(TESBoundObject*,uint,ExtraDataList*,ushort)'; the 1.11.221 PDB names 2194191 'BGSInventoryList::AddItem_PostLock(TESBoundObject*,BGSInventoryItem::Stack&,uint*,uint*)'."
+
+[[accepted]]
+name = "BGSScenePhase::EndPhase"
+ids = { og = 957325, ng = 2207056 }
+reason = "1.10.984 inlines 1.10.163's 1025939 into EndPhase, so IDMatch pairs 2207056 with StartPhase's 1330164 (0.63). The function is EndPhase on every runtime: it sits between StartPhase and ScriptCallback on og, ng and vr."
+evidence = "NG 2207052 (IDMatch's twin of OG 1025939, 0.94) makes exactly the calls 2207056 inlines (2267875, 2267872, 2206804, 2267895, 2201707, [rax]); same active test, completion-condition check and scriptEndRun/runEnd tail as OG 957325; VR 0x58A0E0 (the CSV's 957325) alike 1.00 with OG (r7 notes/scene.md)."

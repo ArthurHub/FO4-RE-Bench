@@ -1021,6 +1021,468 @@
       "status": "passed",
       "steps": 1
     },
+    "R7/classes-vtable-ids": {
+      "at": "2026-12-22T07:41:43Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d5e6d8b8c6b7+dirty",
+      "frames": 1,
+      "message": "59 vtables are their class's, 0 have no ID here",
+      "notes": {
+        "no ID on this runtime": "0",
+        "vtables": "59"
+      },
+      "runId": 2,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
+    "R7/forms-ai": {
+      "at": "2026-12-22T07:41:43Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d5e6d8b8c6b7+dirty",
+      "frames": 1,
+      "message": "TESAIForm's getters, setters and package list hold",
+      "notes": {
+        "NPCs": "6336",
+        "confidence levels": "1000 0.375 0.15 0.0375 0 ",
+        "packages": "NPC 0024965E: 2 copied, 3 after AddPackage"
+      },
+      "runId": 2,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 1
+    },
+    "R7/forms-form": {
+      "at": "2026-12-22T07:41:43Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d5e6d8b8c6b7+dirty",
+      "frames": 2,
+      "message": "the form helpers hold on a placed toolbox and the game's forms",
+      "notes": {
+        "armor": "00249854: world 'Actors\\PowerArmor\\CharacterAssets\\Mods\\GO_X1_Body.nif', icon '', message icon ''",
+        "armor for the player": "Actors\\PowerArmor\\CharacterAssets\\Mods\\GO_X1_Body.nif",
+        "description": "book 0024800F: 497 characters raw, 497 formatted",
+        "hi-res first person": "180 of 3202 weapons",
+        "melee races": "55 of 131, human true",
+        "pistol model": "Weapons\\10mmPistol\\10mmRecieverDummy.nif",
+        "skins": "player base 00000000 '', human race 00000D64",
+        "toolbox owner": "Fallout4.esm",
+        "unloaded ID": "00FFFF00: reserved true, released true"
+      },
+      "runId": 2,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 2
+    },
+    "R7/navmesh-grid": {
+      "at": "2026-12-22T07:41:43Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d5e6d8b8c6b7+dirty",
+      "frames": 1,
+      "message": "the grid is laid out as the engine's rule says",
+      "notes": {
+        "grid 10": "size 1, sections 4000.00 x 4000.00, farPoint corner (3000.0, 2000.0)",
+        "grid 100": "size 4, sections 1000.00 x 1000.00, farPoint corner (3000.0, 2000.0)",
+        "grid 300": "size 8, sections 500.00 x 500.00, farPoint corner (3000.0, 2000.0)",
+        "grid 5000": "size 12, sections 333.33 x 333.33, farPoint corner (3000.0, 2000.0)"
+      },
+      "runId": 2,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
+    "R7/navmesh-location": {
+      "at": "2026-12-22T07:19:46Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d5e6d8b8c6b7+dirty",
+      "frames": 1,
+      "message": "the location's checks agree",
+      "notes": {
+        "traversal": "triangle flags 0x2: walk true, swim true, valid location 32 true"
+      },
+      "runId": 1,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
+    "R7/navmesh-queries": {
+      "at": "2026-12-22T07:19:46Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d5e6d8b8c6b7+dirty",
+      "frames": 1,
+      "message": "the queries agree with the navmesh's arrays",
+      "notes": {
+        "closed doors": "3",
+        "closest vertex": "(-80336.2, 89616.2, 7795.4)",
+        "edges": "FindInterectingEdge 2, FindIntersectingEdgeFast 2",
+        "logical bounds": "true (-81920, 86016, 7520) to (-77824, 90112, 8034)",
+        "moved away from edge": "0.0 away",
+        "navmesh": "0x24983d: 2390 triangles, 1571 vertices, triangle 1194",
+        "obstacle": "triangle 2151: overlapped 7 / 7, overlaps itself true, undo index -1",
+        "portal": "triangle 36 edge 1 into navmesh 0x1d908e, 3 portal triangles"
+      },
+      "runId": 1,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
+    "R7/quest-aliases-topics": {
+      "at": "2026-12-22T07:41:43Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d5e6d8b8c6b7+dirty",
+      "frames": 1,
+      "message": "the aliases and topics read right",
+      "notes": {
+        "aliases": "3061 held references found by form ID; 3243 created (3243 at a known alias), 3641 from an alias (3641 with a ref type)",
+        "topics": "2397 found by subtype, 140 by keyword; GetAllMatchingInfos on 40 topics gave 56 infos"
+      },
+      "runId": 2,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
+    "R7/quest-journal": {
+      "at": "2026-12-22T07:41:43Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d5e6d8b8c6b7+dirty",
+      "frames": 1,
+      "message": "the journal of 3168 quests reads right",
+      "notes": {
+        "UpdateValueForAlias": "0001ED62 alias 16: stored 00095704, the quest's own instance 00095704",
+        "stages": "1354 with a log entry, 1354 with log text, of 3168 quests; 155 current instances, 489 XP globals"
+      },
+      "runId": 2,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
+    "R7/refs-members": {
+      "at": "2026-12-22T07:41:43Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d5e6d8b8c6b7+dirty",
+      "frames": 2,
+      "message": "getters, setters and no-op calls as expected",
+      "notes": {
+        "FindInventoryItemIndex": "pin 0 (walked 0), pistol 4294967295",
+        "PlayWeaponFireSounds": "ExtraRefWeaponSounds true",
+        "SaveRagDollData": "ExtraRagDollData true",
+        "SetOrientation": "heading 1 -> 0 -> 1.0000114",
+        "ShouldAttachLightsFor3D": "true",
+        "anim sounds": "ExtraAnimSounds after add true, after remove false",
+        "dynamic": "player true, toolbox false, pin true",
+        "encounter zone": "00000000",
+        "inventory": "pins 2, after InitFromContainerExtra and the no-op calls 2",
+        "light": "0024A0A8: bias 1, near clip 16, end cap 96, time left -1",
+        "light set": "bias 0.25, time left 5 (ExtraTimeLeft true)",
+        "model": "SetDressing\\Toolbox\\Toolbox.nif (31 chars), base SetDressing\\Toolbox\\Toolbox.nif",
+        "persistence": "player flag true temporary false; toolbox flag false temporary false",
+        "pin's starting position": "-1898.0648, -1450.0673, 0.13242139 (extra true; location -1898.0648, -1450.0673, 0.13242139)",
+        "pistol health": "-1 -> -1 (health percent -1, base health 0)",
+        "player health": "85 (actor value 85)",
+        "scale": "1 (refScale 100, 3D local scale 1)",
+        "space": "TESObjectCELL (cell interior true)",
+        "toolbox light values": "bias 0, near clip 0, end cap 0, time left -1, receiver volume 0"
+      },
+      "runId": 2,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 2
+    },
+    "R7/refs-projectile": {
+      "at": "2026-12-22T07:41:43Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d5e6d8b8c6b7+dirty",
+      "frames": 2,
+      "message": "HavokDetached and ProcessImpale ran on a flying missile",
+      "notes": {
+        "HavokDetached": "false (impacts 0)"
+      },
+      "runId": 2,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 2
+    },
+    "R7/render-stream-token": {
+      "at": "2026-12-22T07:41:43Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d5e6d8b8c6b7+dirty",
+      "frames": 1,
+      "message": "first token 'fontlib' as the file has it",
+      "notes": {
+        "second": "\"Interface\\fonts_en.swf\"",
+        "token": "fontlib"
+      },
+      "runId": 2,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
+    "R7/render-texture-makers": {
+      "at": "2026-12-22T07:41:43Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d5e6d8b8c6b7+dirty",
+      "frames": 1,
+      "message": "target 1: 3840x1080 through the new view; the TGA 2x2",
+      "notes": {
+        "dataSize": "0",
+        "target": "1",
+        "targetsTried": "1",
+        "tgaFormat": "28",
+        "unorderedAccess": "none"
+      },
+      "runId": 2,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 1
+    },
+    "R7/render-texture-names": {
+      "at": "2026-12-22T07:41:43Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d5e6d8b8c6b7+dirty",
+      "frames": 1,
+      "message": "names of 1 eyes and 1022 books match their forms; CompareComponent same / different / not a texture",
+      "notes": {
+        "books": "1022",
+        "eyes": "1",
+        "texture names": "'Interface\\Pip-Boy\\WorldMap_d.dds', 'DLC03\\Interface\\Map\\MapFarHarbor.dds'"
+      },
+      "runId": 2,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
+    "R7/scene-audio": {
+      "at": "2026-12-22T07:41:43Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d5e6d8b8c6b7+dirty",
+      "frames": 24,
+      "message": "",
+      "notes": {
+        "Play": "playing after 4 frames",
+        "Stop": "stopped after 5 frames",
+        "UnPause": "playing again after 5 frames"
+      },
+      "runId": 2,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 24
+    },
+    "R7/scene-edits": {
+      "at": "2026-12-22T07:41:43Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d5e6d8b8c6b7+dirty",
+      "frames": 1,
+      "message": "",
+      "notes": {
+        "calls": "CanActorsRunScene false; 2 looping actions; player dialogue action reset",
+        "scene": "0001A4D6: 24 phases, 35 actions"
+      },
+      "runId": 2,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 1
+    },
+    "R7/scene-effects": {
+      "at": "2026-12-22T07:41:43Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d5e6d8b8c6b7+dirty",
+      "frames": 1,
+      "message": "",
+      "notes": {
+        "effects": "137: 28 dispel on death, 137 can finish; 2 PeakValueModifierEffect, 114 ScriptEffect, 21 ValueModifierEffect"
+      },
+      "runId": 2,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
+    "R7/scene-reads": {
+      "at": "2026-12-22T07:41:43Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d5e6d8b8c6b7+dirty",
+      "frames": 1,
+      "message": "5168 scenes read right",
+      "notes": {
+        "phases": "26812 phases, start conditions hold for 24862; action percents sum -7020.00",
+        "quest stages": "125 pairs; FFFF/FFFF for 4941 scenes",
+        "scenes": "5168 (5126 with nothing running), 31009 actions (103 complete), 1113 start-scene actions (980 the only one)"
+      },
+      "runId": 2,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
+    "R7/ui-gfx": {
+      "at": "2026-12-22T07:41:43Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d5e6d8b8c6b7+dirty",
+      "frames": 152,
+      "message": "",
+      "notes": {
+        "HUD mode": "original none; set true, cleared true",
+        "background quad": "0.0078125,0.027777778 to 0.0859375,0.097222224",
+        "blended alpha": "0.5 (AS3 0.5)",
+        "quads": "provides true; background before 0 after 1; color 1",
+        "screen bounds": "0.0078125,0.027777778 to 0.0859375,0.097222224",
+        "top button bar": "expected true, update true, set false, update true"
+      },
+      "runId": 2,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 152
+    },
+    "R7/ui-message": {
+      "at": "2026-12-22T07:41:43Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d5e6d8b8c6b7+dirty",
+      "frames": 5,
+      "message": "",
+      "notes": {
+        "shown first": "RE Bench one",
+        "taken": "RE Bench two"
+      },
+      "runId": 2,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 5
+    },
+    "R7/ui-queries": {
+      "at": "2026-12-22T07:41:43Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d5e6d8b8c6b7+dirty",
+      "frames": 1,
+      "message": "",
+      "notes": {
+        "can show": "true (cell tests false)",
+        "name Codsworth": "valid true utf8 true ansi true",
+        "name Nate": "valid true utf8 true ansi true",
+        "name REBench 42": "valid true utf8 true ansi true",
+        "renderer REBenchNoSuchRenderer": "none",
+        "renderer ScopeMenu": "none",
+        "renderer WSButtonBarModel": "has menus",
+        "renderer WSCompassModel": "has menus",
+        "renderer WSEnemyHealthModel": "has menus",
+        "renderer WSHMDHUDInfo": "has menus",
+        "renderer WSHMDHUDStatus": "has menus",
+        "renderer WSInteractRolloverPrimaryModel": "has menus",
+        "renderer WSInteractRolloverSecondaryModel": "has menus",
+        "renderer WSLootModel": "has menus",
+        "renderer WSPrimaryTouchpadInputModel": "has menus",
+        "renderer WSPrimaryWandHUD": "has menus",
+        "renderer WSSecondaryTouchpadInputModel": "has menus",
+        "top below 15": "WSScope",
+        "top below 20": "ButtonBarMenu",
+        "top below 5": "none"
+      },
+      "runId": 2,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
+    "R7/vr-cell-refr": {
+      "at": "2026-12-22T07:41:43Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d5e6d8b8c6b7+dirty",
+      "frames": 1,
+      "message": "the player persists; the cell's worldspace fits",
+      "notes": {
+        "cell": "0001F7A9 interior",
+        "worldspace": "none"
+      },
+      "runId": 2,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
+    "R7/vr-process": {
+      "at": "2026-12-22T07:41:43Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d5e6d8b8c6b7+dirty",
+      "frames": 1,
+      "message": "the fade reads, restores, and the package clears",
+      "notes": {
+        "before": "state 0, alpha 1"
+      },
+      "runId": 2,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 1
+    },
+    "R7/vr-wand-events": {
+      "at": "2026-12-22T07:41:43Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d5e6d8b8c6b7+dirty",
+      "frames": 1,
+      "message": "the VR event sources are the engine's; the wands' values fit",
+      "notes": {
+        "PrimaryWandViewCasterUpdateEvent source": ".?AV?$EventSource@VPrimaryWandViewCasterUpdateEvent@@@BSTGlobalEvent@@",
+        "SecondaryPlayerActivatePickRefEvent source": ".?AV?$EventSource@VSecondaryPlayerActivatePickRefEvent@@@BSTGlobalEvent@@",
+        "SecondaryWandViewCasterUpdateEvent source": ".?AV?$EventSource@VSecondaryWandViewCasterUpdateEvent@@@BSTGlobalEvent@@",
+        "primary wand": "value set",
+        "secondary wand": "value set"
+      },
+      "runId": 2,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
+    "R7/world-cell": {
+      "at": "2026-12-22T07:41:43Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d5e6d8b8c6b7+dirty",
+      "frames": 1,
+      "message": "",
+      "notes": {
+        "3D": "BSMultiBoundNode (0x142293d7ac0), actor node's parent 0x142293d7ac0",
+        "cell map markers": "0",
+        "combined objects": "loaded true, attached true",
+        "has lock list": "false",
+        "marker nodes": "light NiNode, sound NiNode",
+        "queue counts": "critical 0 -> 1 -> 0, queued 0 -> 1 -> 0"
+      },
+      "runId": 2,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 1
+    },
+    "R7/world-grid": {
+      "at": "2026-12-22T07:19:46Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d5e6d8b8c6b7+dirty",
+      "frames": 1,
+      "message": "",
+      "notes": {
+        "buffers": "interior 3, exterior 47",
+        "grid": "all loaded false (counted false), pending false (counted false)",
+        "select cell": "0000DD60, created false, player's 0000DD60",
+        "transition cells": "0"
+      },
+      "runId": 1,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 1
+    },
+    "R7/world-space": {
+      "at": "2026-12-22T07:19:46Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "d5e6d8b8c6b7+dirty",
+      "frames": 1,
+      "message": "",
+      "notes": {
+        "getters": "zone null, location BGSLocation, music BGSMusicType, LOD water TESWaterForm, hide markers false, cells 196",
+        "landing zones": "00000000 00000000, perch 00000000",
+        "location zone": "own null, with parents null",
+        "map": "texture 'Interface\\Pip-Boy\\WorldMap_d.dds', name here 'Commonwealth'",
+        "overlapping multibound refs": "none",
+        "portal graph": "detached true, attached again true",
+        "teleport doors": "484 in the world, 4 within 20000",
+        "world map markers": "344"
+      },
+      "runId": 1,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 1
+    },
     "S1/actor-value-infos": {
       "at": "2026-12-22T07:41:43Z",
       "benchVersion": "0.1.0",
