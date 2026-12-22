@@ -225,3 +225,45 @@ declared = 0x118
 game = 0x128
 flat = 0x110
 reason = "A false move, as for perkInfo: the constructor stores GridView_mc.SelectionRect_mc at 118 and XPMeterHolder_mc at 120 on VR by their movie paths; 128 and 130 are VR's own scrollers."
+
+# r4: BSShader subclasses CL declares, on 1.10.984 and 1.11.240
+
+[[accepted]]
+class = "BSLightingShader"
+runtimes = ["1.10.984", "1.11.240"]
+kind = "allocation"
+declared = 0x158
+game = [0x1D0]
+reason = "The flat class has 1.10.163's size, as BSShader does: from 1.10.984 on BSShader has three locks more (0x78 bytes), and GetMember() reads the members 0x78 further. AE 2316538 allocates it with 0x1D0."
+
+[[accepted]]
+class = "BSLightingShader"
+runtimes = ["1.10.984", "1.11.240"]
+kind = "end"
+declared = 0x158
+writes = [[0x1A4, 4], [0x1A8, 4], [0x1AC, 4], [0x1B0, 8], [0x1C0, 8], [0x1C8, 4]]
+reason = "The flat class has 1.10.163's size, as BSShader does: from 1.10.984 on BSShader is 0x78 larger, so the constructor's writes past 1.10.163's end are the same members 0x78 further."
+
+[[accepted]]
+class = "BSSkyShader"
+runtimes = ["1.10.984", "1.11.240"]
+kind = "allocation"
+declared = 0x120
+game = [0x198]
+reason = "The flat class has 1.10.163's size, as BSShader does: from 1.10.984 on BSShader has three locks more (0x78 bytes), and GetMember() reads the members 0x78 further. AE 2316538 allocates it with 0x198."
+
+[[accepted]]
+class = "BSDFLightShader"
+runtimes = ["1.10.984", "1.11.240"]
+kind = "allocation"
+declared = 0x140
+game = [0x1B8]
+reason = "The flat class has 1.10.163's size, as BSShader does: from 1.10.984 on BSShader has three locks more (0x78 bytes), and GetMember() reads the members 0x78 further. AE 2316538 allocates it with 0x1B8."
+
+[[accepted]]
+class = "BSDFLightShader"
+runtimes = ["1.10.984", "1.11.240"]
+kind = "end"
+declared = 0x140
+writes = [[0x198, 8], [0x1A0, 8], [0x1A8, 8], [0x1B0, 8]]
+reason = "The flat class has 1.10.163's size, as BSShader does: from 1.10.984 on BSShader is 0x78 larger, so the constructor's writes past 1.10.163's end are the same members 0x78 further."
