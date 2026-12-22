@@ -41,7 +41,9 @@ namespace re_bench::re
         }
 
         /**
-         * Asks the game to close a menu. Flat's Pip-Boy ignores a plain hide: its manager lowers it.
+         * Asks the game to close a menu. Flat's Pip-Boy ignores a plain hide: its manager lowers it. Workshop mode is left,
+         * which closes WorkshopMenu; a hide alone would leave its camera and controls behind. The workshop's first-time
+         * tutorial box blocks leaving it, so an open message box is hidden first.
          */
         void hideMenu(const std::string& menu)
         {
@@ -51,6 +53,13 @@ namespace re_bench::re
                 return;
             }
 #endif
+            if (menu == RE::WorkshopMenu::MENU_NAME) {
+                if (RE::UI::GetSingleton()->GetMenuOpen<RE::MessageBoxMenu>()) {
+                    RE::UIMessageQueue::GetSingleton()->AddMessage(RE::MessageBoxMenu::MENU_NAME, RE::UI_MESSAGE_TYPE::kHide);
+                }
+                RE::Workshop::RequestExitWorkshop(false);
+                return;
+            }
             RE::UIMessageQueue::GetSingleton()->AddMessage(menu, RE::UI_MESSAGE_TYPE::kHide);
         }
 

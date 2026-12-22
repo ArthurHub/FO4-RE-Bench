@@ -4,6 +4,7 @@
 
 #include "core/game/Placing.h"
 #include "core/probe/Probe.h"
+#include "core/re/RayTarget.h"
 #include "core/re/Rtti.h"
 
 namespace re_bench::probe
@@ -66,67 +67,67 @@ namespace re_bench::probe
         }
 
 #ifndef ENABLE_FALLOUT_VR
-        // Turns the player's look 63 degrees down, places a pistol on the floor where the camera's +Y meets it and waits
-        // for the look caster to pick it. Flat only: on VR the wands pick.
+        // Places a container on the look caster's own ray, half its reach out but at most 100 units, and waits for the
+        // caster to pick it. The AutoAim_PickRef job (OG 787300 -> 37890 -> cast 795749) casts from the world camera's
+        // translate along row 0 of its world rotate, as far as fActivatePickLength:Interface (180 by default), and only in
+        // the first person, third person and mount camera states. Flat only: on VR the wands pick.
         Step viewCasterPick(Context& ctx)
         {
             struct State
             {
                 RE::ObjectRefHandle placed;
                 std::uint32_t formId = 0;
-                std::uint32_t placedAt = 0;
             };
 
             auto& state = ctx.state<State>();
             auto* caster = RE::ViewCaster::GetSingleton();
-            auto* player = RE::PlayerCharacter::GetSingleton();
             if (ctx.step() == 0) {
-                // the look down (pitch, radians, positive down) is lasting, which is fine
-                const auto angle = player->data.angle;
-                player->SetAngleOnReference({ 1.1f, angle.y, angle.z });
-                return Step::next();
-            }
-            if (state.placedAt == 0) {
-                if (ctx.step() < 10) {
-                    return Step::next();
+                auto* camera = RE::Main::WorldRootCamera();
+                if (!caster || !camera) {
+                    return Step::fail("no caster or world camera");
                 }
-                auto* camera = RE::PlayerCamera::GetSingleton();
-                auto* pistol = RE::TESForm::GetFormByID<RE::TESBoundObject>(PISTOL_10MM);
-                if (!caster || !camera || !camera->cameraRoot || !pistol) {
-                    return Step::fail("no caster, camera or 10mm pistol");
-                }
-                const auto& world = camera->cameraRoot->world;
-                const RE::NiPoint3 forward{ world.rotate.entry[0][1], world.rotate.entry[1][1], world.rotate.entry[2][1] };
-                const float drop = world.translate.z - player->data.location.z;
-                if (forward.z > -0.2f || drop < 10.0f) {
-                    return Step::fail(std::format("the camera doesn't look down at the floor (+Y z {:.2f})", forward.z));
-                }
-                auto at = world.translate + forward * (drop / -forward.z);
-                at.z = player->data.location.z + 5.0f;
-                ctx.note("placed at", std::format("{:.0f} units along the camera", drop / -forward.z));
-                state.placed = f4cf::game::placeInWorld(*pistol, at, 0.0f);
+                const auto& world = camera->world;
+                const RE::NiPoint3 along{ world.rotate.entry[0][0], world.rotate.entry[0][1], world.rotate.entry[0][2] };
+                const auto* setting = RE::GetINISetting("fActivatePickLength:Interface");
+                const float reach = setting ? setting->GetFloat() : 180.0f;
+                const float distance = std::min(100.0f, reach / 2.0f);
+                ctx.note("ray",
+                    std::format("from {:.0f} {:.0f} {:.0f} along {:.2f} {:.2f} {:.2f}; the target {:.0f} of {:.0f} units out",
+                        world.translate.x,
+                        world.translate.y,
+                        world.translate.z,
+                        along.x,
+                        along.y,
+                        along.z,
+                        distance,
+                        reach));
+                state.placed = re::placeContainerAt(world.translate + along * distance);
                 const auto reference = state.placed.get();
                 if (!reference) {
-                    return Step::fail("the pistol wasn't placed");
+                    return Step::fail("no container was placed (the cell has none to copy)");
                 }
                 state.formId = reference->GetFormID();
-                state.placedAt = ctx.step();
                 ctx.ownRef(state.formId);
                 return Step::next();
             }
             const auto reference = state.placed.get();
             const bool picked = reference && caster->QActivatePickRef() == state.placed;
-            if (!picked && ctx.step() < state.placedAt + 300) {
+            if (!picked && ctx.step() < 300) {
                 return Step::next();
             }
-            ctx.note("frames", std::to_string(ctx.step() - state.placedAt));
+            ctx.note("frames", std::to_string(ctx.step()));
+            if (!picked) {
+                const auto* camera = RE::PlayerCamera::GetSingleton();
+                ctx.note("pick", std::format("{:08X}", caster->QActivatePickRef().native_handle()));
+                ctx.note("camera state", camera && camera->currentState ? classOf(camera->currentState.get()) : "none");
+            }
             if (reference) {
                 ctx.destroyRef(state.formId, [&] {
                     f4cf::game::deleteReference(*reference);
                 });
             }
-            return picked ? Step::pass("QActivatePickRef gives the pistol placed where the camera looks")
-                          : Step::fail("the pistol placed where the camera's +Y meets the floor was never picked in 300 frames");
+            return picked ? Step::pass("QActivatePickRef gives the container placed on the look caster's ray")
+                          : Step::fail("the container placed on the look caster's ray was never picked in 300 frames");
         }
 #endif
     }
@@ -148,8 +149,8 @@ namespace re_bench::probe
             .needs = { "world" },
             .frameBudget = 330,
             .byName = true,
-            .description = "ViewCaster::QActivatePickRef picks a pistol the probe places on the floor where the camera looks, turned 63 degrees down (flat). "
-                           "Not passed yet: the caster never picked anything with the game in the background",
+            .description = "ViewCaster::QActivatePickRef picks a container the probe places on the look caster's own ray (the world camera's row 0), 100 units out "
+                           "(flat)",
         },
         viewCasterPick);
 #endif

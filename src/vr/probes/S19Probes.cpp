@@ -5,6 +5,7 @@
 #include "../../../external/FO4-CommonFramework/external/openvr/openvr.h"
 #include "core/game/Placing.h"
 #include "core/probe/Probe.h"
+#include "core/re/RayTarget.h"
 #include "core/re/Rtti.h"
 
 #include <Windows.h>
@@ -89,6 +90,10 @@ namespace re_bench::probe
 
         // Places a pistol on the floor where the primary wand node's +Y meets it and waits for the primary caster to pick
         // it. The wand must point down at the floor: pose it first (devbench input pose, the right hand pitched -50).
+        // Places a container on the primary wand caster's own ray, 60 units out, and waits for the caster to pick it. VR
+        // casts (0xF214F0, cast 0x9D37A0) from PrimaryWandNode's translate along row 1 of PrimaryWeaponOffsetNode's world
+        // rotate (PrimaryWandNode's while a melee weapon is drawn, 0xEF98F0), as far as fPrimaryWandMaxGrabDistance:VRWand
+        // x fPickDistanceMultiplierForCompanion:VRWand (96 x 30) outside command mode, and not while the hand grabs.
         Step wandPick(Context& ctx)
         {
             struct State
@@ -99,26 +104,29 @@ namespace re_bench::probe
 
             auto& state = ctx.state<State>();
             auto* caster = RE::ViewCasterPrimaryWand::GetSingleton();
+            auto* player = RE::PlayerCharacter::GetSingleton();
             if (ctx.step() == 0) {
-                auto* player = RE::PlayerCharacter::GetSingleton();
                 const auto nodes = player ? player->GetVRNodes() : nullptr;
-                auto* pistol = RE::TESForm::GetFormByID<RE::TESBoundObject>(PISTOL_10MM);
-                if (!caster || !nodes || !nodes->primaryWandNode || !pistol) {
-                    return Step::fail("no caster, wand node or 10mm pistol");
+                if (!caster || !nodes || !nodes->primaryWandNode) {
+                    return Step::fail("no caster or wand node");
                 }
-                const auto& world = nodes->primaryWandNode->world;
-                const RE::NiPoint3 forward{ world.rotate.entry[0][1], world.rotate.entry[1][1], world.rotate.entry[2][1] };
-                const float drop = world.translate.z - player->data.location.z;
-                if (forward.z > -0.2f || drop < 10.0f) {
-                    return Step::fail(std::format("the primary wand doesn't point down at the floor (+Y z {:.2f}): pose it first", forward.z));
-                }
-                auto at = world.translate + forward * (drop / -forward.z);
-                at.z = player->data.location.z + 5.0f;
-                ctx.note("placed at", std::format("{:.0f} {:.0f} {:.0f}, {:.0f} units along the wand", at.x, at.y, at.z, drop / -forward.z));
-                state.placed = f4cf::game::placeInWorld(*pistol, at, 0.0f);
+                const auto* aim = nodes->primaryWeaponOffsetNode ? nodes->primaryWeaponOffsetNode : nodes->primaryWandNode;
+                const auto& rotate = aim->world.rotate;
+                const RE::NiPoint3 along{ rotate.entry[1][0], rotate.entry[1][1], rotate.entry[1][2] };
+                const auto& from = nodes->primaryWandNode->world.translate;
+                ctx.note("ray",
+                    std::format("from {:.0f} {:.0f} {:.0f} along {:.2f} {:.2f} {:.2f} ({})",
+                        from.x,
+                        from.y,
+                        from.z,
+                        along.x,
+                        along.y,
+                        along.z,
+                        nodes->primaryWeaponOffsetNode ? "PrimaryWeaponOffsetNode" : "PrimaryWandNode"));
+                state.placed = re::placeContainerAt(from + along * 60.0f);
                 const auto reference = state.placed.get();
                 if (!reference) {
-                    return Step::fail("the pistol wasn't placed");
+                    return Step::fail("no container was placed (the cell has none to copy)");
                 }
                 state.formId = reference->GetFormID();
                 ctx.ownRef(state.formId);
@@ -130,13 +138,25 @@ namespace re_bench::probe
                 return Step::next();
             }
             ctx.note("frames", std::to_string(ctx.step()));
+            if (!picked) {
+                // what else 0xF214F0 tests before the primary wand's cast
+                const auto base = REL::Module::get().base();
+                const auto* bytes = reinterpret_cast<const std::uint8_t*>(player);
+                ctx.note("gates",
+                    std::format("player+8A4 {:.2f} (casts at 0 or less), primary grabs {} (+9E8), global 5BBEAB0 {:X} (casts when set), weapon state {}",
+                        *reinterpret_cast<const float*>(bytes + 0x8A4),
+                        *reinterpret_cast<const std::uint32_t*>(bytes + 0x9E8),
+                        *reinterpret_cast<const std::uintptr_t*>(base + 0x5BBEAB0),
+                        std::to_underlying(player->GetWeaponState())));
+                ctx.note("pick", std::format("{:08X}", caster->QActivatePickRef().native_handle()));
+            }
             if (reference) {
                 ctx.destroyRef(state.formId, [&] {
                     f4cf::game::deleteReference(*reference);
                 });
             }
-            return picked ? Step::pass("the primary wand's caster picks the pistol placed where the wand points")
-                          : Step::fail("the pistol placed where the primary wand's +Y meets the floor was never picked in 300 frames");
+            return picked ? Step::pass("the primary wand's caster picks the container placed on its ray")
+                          : Step::fail("the container placed on the primary wand caster's ray was never picked in 300 frames");
         }
 
         Step wandControllers(Context& ctx)
@@ -423,8 +443,7 @@ namespace re_bench::probe
             .needs = { "world" },
             .frameBudget = 310,
             .byName = true,
-            .description = "The primary wand's caster picks a pistol the probe places on the floor where the wand points (pose the wand down first: devbench input pose). Not "
-                           "passed yet: no wand caster picked anything in posed sessions" },
+            .description = "The primary wand's caster picks a container the probe places on the caster's own ray (the aim node's row 1), 60 units out" },
         wandPick);
 
     REBENCH_PROBE("S19", "wand-controllers", Safety::Safe,

@@ -509,14 +509,33 @@ namespace re_bench::probe
         return menu->initialized ? Step::pass(std::format("{} flash objects", count)) : Step::fail("the open menu reads as not initialized");
     }
 
+    /**
+     * Enters workshop mode for the workshop whose build area the player stands in (Sanctuary's after coc SanctuaryExt),
+     * as the workshop key does but past its ownership and activation checks: Workshop::StartWorkshop (OG 171771) has none.
+     */
+    static std::optional<std::string> openWorkshop(Context& ctx)
+    {
+        RE::Workshop::StartWorkshopStatus status{};
+        auto* workshop = RE::Workshop::FindNearbyWorkshop(status);
+        ctx.note("FindNearbyWorkshop", std::format("{:08X}, status {}", workshop ? workshop->GetFormID() : 0, std::to_underlying(status)));
+        if (!workshop) {
+            return "no workshop around the player: coc SanctuaryExt first";
+        }
+        RE::Workshop::StartWorkshop(workshop);
+        return std::nullopt;
+    }
+
     REBENCH_PROBE("S1", "workshop-menu", Safety::Safe,
         {
             .kind = Kind::Layout,
-            .needs = { "world", "menu:WorkshopMenu" },
-            .frameBudget = 10,
-            .description = "WorkshopMenu must be open (workshop mode): its members and its flash objects are of their classes by RTTI",
+            .needs = { "world", "exterior" },
+            .frameBudget = re::MENU_SCENE_FRAMES,
+            .description = "enters workshop mode at the workshop around the player (coc SanctuaryExt) and leaves it, or checks an open WorkshopMenu: its members and its "
+                           "flash objects are of their classes by RTTI",
         },
-        checkWorkshopMenu);
+        [](Context& ctx) {
+            return re::runMenuScene(ctx, { .menu = "WorkshopMenu", .open = openWorkshop, .check = checkWorkshopMenu });
+        });
 
     /**
      * The open LockpickingMenu's members, up to the last ones.
@@ -692,12 +711,222 @@ namespace re_bench::probe
         return open.empty() ? Step::fail("no ExamineConfirmMenu or PipboyHolotapeMenu is open") : Step::pass(open);
     }
 
+    /**
+     * The confirm menu's answer to the probe's question: accepting does nothing.
+     */
+    class ProbeConfirmCallback final : public RE::ExamineConfirmMenu::ICallback
+    {
+    public:
+        using ICallback::ICallback;
+
+        void OnAccept() override
+        {}
+    };
+
+    /**
+     * A game holotape, a note of program type with its movie; null without one.
+     */
+    static RE::BGSNote* findGameHolotape()
+    {
+        for (auto* note : RE::TESDataHandler::GetSingleton()->GetFormArray<RE::BGSNote>()) {
+            if (note && note->type == RE::BGSNote::NOTE_TYPE::kProgram && !note->programFile.empty()) {
+                return note;
+            }
+        }
+        return nullptr;
+    }
+
+    /**
+     * Lowers the Pip-Boy a holotape raised: its menu, if it opened, then the manager's state, which VR keeps active after
+     * the menu is gone (OnPipboyClosed ends it, as S27/menus2-boot-sequence does). True once it is down.
+     */
+    static bool lowerPipboy(const std::uint32_t a_waited)
+    {
+        auto* pipboy = RE::PipboyManager::GetSingleton();
+        if (RE::UI::GetSingleton()->GetMenuOpen(RE::PipboyMenu::MENU_NAME)) {
+            if (a_waited % 60 == 1) {
+#ifdef ENABLE_FALLOUT_VR
+                RE::UIMessageQueue::GetSingleton()->AddMessage(RE::PipboyMenu::MENU_NAME, RE::UI_MESSAGE_TYPE::kHide);
+#else
+                pipboy->PlayPipboyCloseAnim(true);
+#endif
+            }
+            return false;
+        }
+        if (pipboy && pipboy->QPipboyActive()) {
+            if (a_waited % 60 == 1) {
+                pipboy->OnPipboyClosed();
+            }
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * Opens the two small menus one after the other by the game's own paths, when neither is open, and checks each:
+     * PipboyHolotapeMenu by PipboyManager::PlayPipboyLoadHolotapeAnim with a game holotape (once the Pip-Boy is up,
+     * OnPipboyOpened, OG 1299608, shows it), ExamineConfirmMenu by ExamineMenu::ShowConfirmMenu from the inspect menu. Each
+     * is closed again the way it came.
+     */
+    static Step runSmallMenus(Context& ctx)
+    {
+        enum class Phase : std::uint8_t
+        {
+            Start,
+            HolotapeOpen,
+            HolotapeClose,
+            PipboyDown,
+            InspectOpen,
+            ConfirmOpen,
+            ConfirmClose,
+            InspectClose,
+        };
+
+        struct State
+        {
+            Phase phase = Phase::Start;
+            std::uint32_t since = 0;
+            std::string passed;
+            std::optional<Step> failure;
+        };
+
+        auto& state = ctx.state<State>();
+        const auto* ui = RE::UI::GetSingleton();
+        const auto waited = ctx.frame() - state.since;
+        const bool holotape = ui->GetMenuOpen(RE::PipboyHolotapeMenu::MENU_NAME);
+        const bool confirm = ui->GetMenuOpen(RE::ExamineConfirmMenu::MENU_NAME);
+        const bool examine = ui->GetMenuOpen(RE::ExamineMenu::MENU_NAME);
+        const auto enter = [&](const Phase a_phase) {
+            state.phase = a_phase;
+            state.since = ctx.frame();
+            return Step::next();
+        };
+        const auto fail = [&](std::string a_why) {
+            if (!state.failure) {
+                state.failure = Step::fail(std::move(a_why));
+            }
+        };
+        const auto check = [&](const std::string_view a_menu) {
+            auto result = checkSmallMenus(ctx);
+            if (result.outcome == Step::Outcome::Fail) {
+                fail(std::move(result.message));
+            } else {
+                state.passed += std::format("{} ", a_menu);
+            }
+        };
+        const auto hide = [&](const std::string_view a_menu) {
+            if (waited % 60 == 1) {
+                RE::UIMessageQueue::GetSingleton()->AddMessage(RE::BSFixedString(a_menu), RE::UI_MESSAGE_TYPE::kHide);
+            }
+        };
+
+        switch (state.phase) {
+        case Phase::Start:
+            if (holotape || confirm) {
+                return checkSmallMenus(ctx);
+            }
+            if (auto* note = findGameHolotape()) {
+                ctx.note("holotape", std::format("{:08X} {}", note->GetFormID(), note->programFile.c_str()));
+                RE::PipboyManager::GetSingleton()->PlayPipboyLoadHolotapeAnim(note, true);
+                return enter(Phase::HolotapeOpen);
+            }
+            fail("there is no game holotape");
+            return enter(Phase::PipboyDown);
+        case Phase::HolotapeOpen:
+            if (!holotape || waited < 30) {
+                if (waited < 400) {
+                    return Step::next();
+                }
+                fail("PlayPipboyLoadHolotapeAnim opened no PipboyHolotapeMenu");
+                return enter(Phase::PipboyDown);
+            }
+            check(RE::PipboyHolotapeMenu::MENU_NAME);
+            return enter(Phase::HolotapeClose);
+        case Phase::HolotapeClose:
+            if (holotape && waited < 600) {
+                hide(RE::PipboyHolotapeMenu::MENU_NAME);
+                return Step::next();
+            }
+            if (holotape) {
+                fail("PipboyHolotapeMenu didn't close");
+            }
+            return enter(Phase::PipboyDown);
+        case Phase::PipboyDown:
+            if (!lowerPipboy(waited)) {
+                if (waited < 600) {
+                    return Step::next();
+                }
+                fail("the Pip-Boy the holotape raised didn't go down");
+                return state.failure ? *state.failure : Step::fail("no outcome");
+            }
+            if (waited < 60) {
+                return Step::next();
+            }
+            if (examine) {
+                fail("ExamineMenu is open already");
+                return *state.failure;
+            }
+            if (const auto wrong = openInspectMenu(ctx)) {
+                fail(std::format("can't open the inspect menu: {}", *wrong));
+                return *state.failure;
+            }
+            return enter(Phase::InspectOpen);
+        case Phase::InspectOpen:
+            if (!examine || waited < 30) {
+                if (waited < 400) {
+                    return Step::next();
+                }
+                fail("ExamineMenu didn't open");
+                return enter(Phase::InspectClose);
+            }
+            if (const auto menu = ui->GetMenu<RE::ExamineMenu>()) {
+                auto* data = new RE::ExamineConfirmMenu::InitData(RE::BSFixedString("RE Bench"), RE::BSFixedStringCS("OK"), RE::ExamineConfirmMenu::CONFIRM_TYPE::kSimple);
+                menu->ShowConfirmMenu(data, new ProbeConfirmCallback(menu.get()));
+                return enter(Phase::ConfirmOpen);
+            }
+            fail("ExamineMenu reads as open but isn't there");
+            return enter(Phase::InspectClose);
+        case Phase::ConfirmOpen:
+            if (!confirm || waited < 30) {
+                if (waited < 400) {
+                    return Step::next();
+                }
+                fail("ShowConfirmMenu opened no ExamineConfirmMenu");
+                return enter(Phase::InspectClose);
+            }
+            check(RE::ExamineConfirmMenu::MENU_NAME);
+            return enter(Phase::ConfirmClose);
+        case Phase::ConfirmClose:
+            if (confirm && waited < 600) {
+                hide(RE::ExamineConfirmMenu::MENU_NAME);
+                return Step::next();
+            }
+            if (confirm) {
+                fail("ExamineConfirmMenu didn't close");
+            }
+            return enter(Phase::InspectClose);
+        case Phase::InspectClose:
+            if (examine) {
+                if (waited < 600) {
+                    hide(RE::ExamineMenu::MENU_NAME);
+                    return Step::next();
+                }
+                fail("ExamineMenu didn't close");
+            } else if (waited < 60) {
+                return Step::next();
+            }
+            return state.failure ? *state.failure : Step::pass(state.passed);
+        }
+        return Step::fail("no such phase");
+    }
+
     REBENCH_PROBE("S1", "small-menus", Safety::Safe,
         {
             .kind = Kind::Layout,
-            .needs = { "world", "menu:ExamineConfirmMenu|PipboyHolotapeMenu" },
-            .frameBudget = 10,
-            .description = "ExamineConfirmMenu or PipboyHolotapeMenu must be open: the members of the open ones read as what they are",
+            .needs = { "world" },
+            .frameBudget = 4200,
+            .description = "plays a game holotape on the Pip-Boy and asks a question in the inspect menu (a weapon or armor must be equipped): PipboyHolotapeMenu's and "
+                           "ExamineConfirmMenu's members read as what they are; or checks the one that is open",
         },
-        checkSmallMenus);
+        runSmallMenus);
 }

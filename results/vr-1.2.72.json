@@ -2655,6 +2655,24 @@
       "status": "passed",
       "steps": 1
     },
+    "S1/small-menus": {
+      "at": "2026-12-22T19:13:04Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "ddd28a41c202+dirty",
+      "frames": 215,
+      "message": "PipboyHolotapeMenu ExamineConfirmMenu ",
+      "notes": {
+        "confirmObj": "type 10",
+        "flags": "useOwnCursor false, isMinigame true, wasPipboyActive false",
+        "holotape": "00072803 ZetaInvaders.swf",
+        "item": "0001EED7",
+        "sounds": "5"
+      },
+      "runId": 2,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 215
+    },
     "S1/texture-sets": {
       "at": "2026-12-22T18:12:06Z",
       "benchVersion": "0.1.0",
@@ -2733,18 +2751,19 @@
       "steps": 1
     },
     "S1/workshop-menu": {
-      "at": "2026-12-20T15:43:37Z",
+      "at": "2026-12-22T18:59:26Z",
       "benchVersion": "0.1.0",
-      "commonlib": "d00edd61b791",
-      "frames": 1,
+      "commonlib": "ddd28a41c202+dirty",
+      "frames": 153,
       "message": "39 flash objects",
       "notes": {
+        "FindNearbyWorkshop": "000250FE, status 3",
         "display items": "38"
       },
-      "runId": 3,
+      "runId": 1,
       "safety": "safe",
       "status": "passed",
-      "steps": 1
+      "steps": 153
     },
     "S10/actor-kill": {
       "at": "2026-12-22T18:12:06Z",
@@ -4546,16 +4565,18 @@
       "steps": 1
     },
     "S19/wand-pick": {
-      "at": "2026-12-21T22:45:21Z",
+      "at": "2026-12-22T18:40:02Z",
       "benchVersion": "0.1.0",
-      "commonlib": "e162e73cc9bc+dirty",
+      "commonlib": "ddd28a41c202+dirty",
       "frames": 301,
-      "message": "the pistol placed where the primary wand's +Y meets the floor was never picked in 300 frames",
+      "message": "the container placed on the primary wand caster's ray was never picked in 300 frames",
       "notes": {
         "frames": "300",
-        "placed at": "-1747 -1444 5, 139 units along the wand"
+        "gates": "player+8A4 0.00 (casts at 0 or less), primary grabs 0 (+9E8), global 5BBEAB0 1ABB0EC8920 (casts when set), weapon state 2",
+        "pick": "00000000",
+        "ray": "from -1827 -1371 87 along -0.38 -0.54 -0.75 (PrimaryWeaponOffsetNode)"
       },
-      "runId": 5,
+      "runId": 3,
       "safety": "mutating",
       "status": "failed",
       "steps": 301
@@ -7900,6 +7921,114 @@
       "safety": "safe",
       "status": "passed",
       "steps": 1
+    },
+    "small/archive-entry": {
+      "at": "2026-12-22T19:12:20Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "ddd28a41c202+dirty",
+      "frames": 1,
+      "message": "the engine's copies read right through the accessors, chunk and loose",
+      "notes": {
+        "chunk entry": "index 23, chunks 45, offset or type 67, chunk true",
+        "loose entry": "index 23, chunks 45, offset or type 0, chunk false"
+      },
+      "runId": 1,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
+    "small/cooking-menu": {
+      "at": "2026-12-22T19:12:20Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "ddd28a41c202+dirty",
+      "frames": 34,
+      "message": "CookingMenu, its array and flags where the layout has them",
+      "notes": {
+        "menu": "CookingMenu",
+        "unk810": "65 of 128",
+        "workbench": "0012F2F5"
+      },
+      "runId": 1,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 34
+    },
+    "small/exit-furniture": {
+      "at": "2026-12-22T19:12:20Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "ddd28a41c202+dirty",
+      "frames": 33,
+      "message": "OnEnterFurniture showed SitWaitMenu and OnExitFurniture hid it",
+      "notes": {
+        "frames": "1",
+        "seat": "002469C6"
+      },
+      "runId": 1,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 33
+    },
+    "small/free-build": {
+      "at": "2026-12-22T19:12:20Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "ddd28a41c202+dirty",
+      "frames": 1,
+      "message": "",
+      "notes": {
+        "FreeBuild": "false"
+      },
+      "runId": 1,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
+    "small/init-params": {
+      "at": "2026-12-22T19:12:20Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "ddd28a41c202+dirty",
+      "frames": 1,
+      "message": "CL's InitParams matches the engine's constructor (1C clear, 1F set)",
+      "notes": {
+        "engine 18..1F": "00 00 00 00 00 00 00 01 ",
+        "ours 18..1F": "00 00 00 00 00 00 00 01 "
+      },
+      "runId": 1,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
+    "small/robot-mod-menu": {
+      "at": "2026-12-22T19:12:20Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "ddd28a41c202+dirty",
+      "frames": 40,
+      "message": "RobotModMenu, its sink, array and flags where the layout has them",
+      "notes": {
+        "menu": "RobotModMenu, its sink RobotModMenu",
+        "unk848": "6 of 8"
+      },
+      "runId": 1,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 40
+    },
+    "small/take-all-items": {
+      "at": "2026-12-22T19:12:20Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "ddd28a41c202+dirty",
+      "frames": 107,
+      "message": "the pins moved to the player and the menu closed",
+      "notes": {
+        "ExamineMenu": "opened by a taken item, closed",
+        "container": "FF00165D of 001E7DC8",
+        "frames": "10",
+        "menu": "closed",
+        "pins": "container 0, player 0 then 7"
+      },
+      "runId": 1,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 107
     }
   },
   "runtime": "vr-1.2.72"

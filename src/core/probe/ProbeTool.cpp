@@ -64,6 +64,13 @@ namespace
             }
             return std::format("open one of these first: {}", need.substr(MENU.size()));
         }
+        if (constexpr std::string_view PLUGIN = "plugin:"; need.starts_with(PLUGIN)) {
+            auto* handler = RE::TESDataHandler::GetSingleton();
+            if (handler && handler->LookupModByName(need.substr(PLUGIN.size()))) {
+                return std::nullopt;
+            }
+            return std::format("load {} first", need.substr(PLUGIN.size()));
+        }
         return std::format("unknown need '{}'", need);
     }
 
