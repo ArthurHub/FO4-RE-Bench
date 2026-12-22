@@ -381,6 +381,19 @@ namespace re_bench::probe
                     outcome.reset();
                     return Step::fail("the Pip-Boy the boot sequence opened doesn't close");
                 }
+                // VR: with the menu hidden the Pip-Boy stays active (QPipboyActive), and MenuOpenHandler then drops
+                // every pause press (S15/pause-and-resume). OnPipboyClosed's ClosedownPipboy (VR 0xC34B10) ends it;
+                // PlayPipboyCloseAnim(true) doesn't
+                if (auto* pipboy = RE::PipboyManager::GetSingleton(); pipboy && pipboy->QPipboyActive()) {
+                    if (elapsed % 60 == 1) {
+                        pipboy->OnPipboyClosed();
+                    }
+                    if (elapsed < 600) {
+                        return Step::next();
+                    }
+                    outcome.reset();
+                    return Step::fail("the Pip-Boy the boot sequence opened stays active");
+                }
                 if (elapsed < 120) {
                     return Step::next();
                 }

@@ -14,6 +14,10 @@
 #include "core/re/MenuScene.h"
 #include "core/re/Rtti.h"
 
+#ifdef ENABLE_FALLOUT_VR
+#include "../../../external/FO4-CommonFramework/external/openvr/openvr.h"
+#endif
+
 namespace re_bench::probe
 {
     namespace
@@ -1149,13 +1153,71 @@ namespace re_bench::probe
         });
 
     /**
+     * VR: the state MenuOpenHandler's pause path (VR 0x1326760) and TogglePauseMenu (0xB8A7A0) test before they open
+     * PauseMenu, read where VR keeps it, for a run where the press opened nothing. Empty on flat.
+     */
+    static std::string vrPauseGates()
+    {
+        if (!REL::Module::IsVR()) {
+            return {};
+        }
+        const auto base = REL::Module::get().base();
+        const auto byte = [&](std::uintptr_t a_rva) {
+            return *reinterpret_cast<const std::uint8_t*>(base + a_rva);
+        };
+        const auto ui = RE::UI::GetSingleton();
+        const auto* pipboy = *reinterpret_cast<std::uint8_t* const*>(base + 0x5940758);
+        const auto* wand = *reinterpret_cast<std::uint8_t* const*>(base + 0x5AC72B8);
+        const auto* player = reinterpret_cast<const std::uint8_t*>(RE::PlayerCharacter::GetSingleton());
+        const float now = *reinterpret_cast<const float*>(base + 0x5B28F68);
+        std::string menus;
+        for (const auto name : { "DialogueMenu", "TerminalMenu", "TerminalHolotapeMenu", "PipboyHolotapeMenu", "FaderMenu", "FavoritesMenu", "PauseMenu" }) {
+            if (ui->GetMenuOpen(name)) {
+                menus += std::format("{} ", name);
+            }
+        }
+        return std::format("latch {}, menuMode {}, pauseMenuDisableCt {}, Pip-Boy active {} busy {}, 5B3D374 {}, wand state {}, teleport door {:.2f} s, remap {}, menus [{}]",
+            byte(0x5B3D500),
+            ui->menuMode,
+            ui->pauseMenuDisableCt.load_unchecked(),
+            pipboy ? pipboy[0x1E0] : 0xFF,
+            pipboy ? pipboy[0x1D6] : 0xFF,
+            byte(0x5B3D374),
+            wand ? *reinterpret_cast<const std::uint32_t*>(wand + 0x374) : 0xFFFFFFFF,
+            *reinterpret_cast<const float*>(player + 0xE8C) - now,
+            *reinterpret_cast<const std::uint64_t*>(base + 0x37B1950) != 0,
+            menus);
+    }
+
+    /**
+     * Whether ForcePauseGame's pause press can reach PauseMenu. On VR the press carries the OpenVR device index of the
+     * secondary wand's controller, and MenuOpenHandler drops a press whose device isn't that hand's: with the
+     * controllers off (SteamVR powers them down in an unattended run) no PauseMenu opens. Flat's press always counts.
+     */
+    static bool pausePressReaches(Context& ctx)
+    {
+#ifdef ENABLE_FALLOUT_VR
+        auto* system = static_cast<vr::IVRSystem*>(RE::VROpenVR::GetVRSystem());
+        const auto hand = RE::PlayerCharacter::GetSingleton()->vrState.secondaryWandHand;
+        const auto role = hand == 0 ? vr::TrackedControllerRole_LeftHand : vr::TrackedControllerRole_RightHand;
+        const auto device = system ? system->GetTrackedDeviceIndexForControllerRole(role) : vr::k_unTrackedDeviceIndexInvalid;
+        const bool reaches = device != vr::k_unTrackedDeviceIndexInvalid && RE::VROpenVR::GetHandForTrackedDevice(device) == hand;
+        ctx.note("secondary controller", reaches ? std::format("device {}", device) : "off: the press is dropped");
+        return reaches;
+#else
+        (void)ctx;
+        return true;
+#endif
+    }
+
+    /**
      * ForcePauseGame and ForceResumeGame send BGSAppPausedEvent: true, then false.
      */
     REBENCH_PROBE("S15", "pause-and-resume", Safety::Mutating,
         {
             .kind = Kind::Call,
             .needs = { "world" },
-            .frameBudget = 400,
+            .frameBudget = 1000,
             .description = "ForcePauseGame then ForceResumeGame: the app-paused event comes with true, then false; the pause press opens PauseMenu, which is closed",
         },
         [](Context& ctx) -> Step {
@@ -1167,7 +1229,10 @@ namespace re_bench::probe
             struct State
             {
                 std::uint32_t since = 0;
+                bool pressed = false;
                 bool sawMenu = false;
+                bool pressReaches = true;
+                std::string gates;
                 std::optional<Step> outcome;
             };
             using Source = RE::BSTGlobalEvent::EventSource<AppPaused>;
@@ -1175,9 +1240,17 @@ namespace re_bench::probe
             auto& state = ctx.state<State>();
             const auto ui = RE::UI::GetSingleton();
             auto* controls = RE::MenuControls::GetSingleton();
-            if (ctx.step() == 0) {
+            if (!state.pressed) {
                 if (ui->GetMenuOpen<RE::PauseMenu>()) {
                     return Step::fail("PauseMenu is open already");
+                }
+                // MenuOpenHandler drops the pause press while the Pip-Boy is active (VR 0x1326B98), and the Pip-Boy
+                // probes before this one leave it active for a while as it closes
+                if (auto* pipboy = RE::PipboyManager::GetSingleton(); pipboy && pipboy->QPipboyActive()) {
+                    return ctx.step() < 600 ? Step::next() : Step::fail("the Pip-Boy stayed active for 600 frames");
+                }
+                if (ctx.step() > 0) {
+                    ctx.note("waited for the Pip-Boy", std::format("{} frames", ctx.step()));
                 }
                 if (!*source) {
                     // the game makes the source as it sends its first event; a resume alone presses nothing
@@ -1190,6 +1263,8 @@ namespace re_bench::probe
                 if (const auto wrong = wrongClass("the source", *source, "BGSAppPausedEvent")) {
                     return Step::fail(*wrong);
                 }
+                state.pressReaches = pausePressReaches(ctx);
+                state.gates = vrPauseGates();
                 Events<AppPaused> events(*source);
                 // ForcePauseGame also sends the pause button's press: PauseMenu opens on a later frame
                 controls->ForcePauseGame();
@@ -1197,6 +1272,7 @@ namespace re_bench::probe
                 ctx.note("events", std::to_string(events.seen.size()));
                 state.outcome = events.seen.size() == 2 && events.seen[0].paused && !events.seen[1].paused ? Step::pass() : Step::fail("the events weren't paused, then resumed");
                 state.since = ctx.frame();
+                state.pressed = true;
                 return Step::next();
             }
             const auto waited = ctx.frame() - state.since;
@@ -1211,6 +1287,10 @@ namespace re_bench::probe
                 return Step::next();
             }
             ctx.note("PauseMenu", state.sawMenu ? "opened by the press, closed" : "didn't open");
-            return state.sawMenu ? *state.outcome : Step::fail("ForcePauseGame's press opened no PauseMenu");
+            if (!state.sawMenu && !state.gates.empty()) {
+                ctx.note("VR pause gates at the press", state.gates);
+            }
+            // with the VR controller off, the events are the check: the press can't open the menu then
+            return state.sawMenu || !state.pressReaches ? *state.outcome : Step::fail("ForcePauseGame's press opened no PauseMenu");
         });
 }
