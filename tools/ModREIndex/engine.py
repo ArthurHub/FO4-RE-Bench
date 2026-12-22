@@ -51,6 +51,29 @@ def read_database() -> dict[int, tuple[str, int]]:
     return found
 
 
+TABLE_PART = re.compile(r"REL::(ID|RelocationID|VariantID)\s*[({]\s*([^)}]*?)\s*[)}]")
+
+
+def table_entry_rvas(declaration: str, body: str, ids: dict[int, int]) -> list[int | None]:
+    """
+    The VR address of each part of an ID table entry: an ID or a RelocationID's VR ID (its third value, else its
+    first) through the VR library, a VariantID's VR offset as it is. An entry written as `REL::X name{ values }` is
+    one part of the declared kind.
+    """
+    parts = TABLE_PART.findall(body)
+    if not parts:
+        kind = re.search(r"REL::(ID|RelocationID|VariantID)\b", declaration)
+        parts = [(kind.group(1) if kind else "RelocationID", body.strip("{} "))]
+    rvas = []
+    for kind, text in parts:
+        values = [int(value, 0) for value in re.split(r"[,\s]+", text.replace("'", "")) if value]
+        if kind == "VariantID":
+            rvas.append(values[2] if len(values) > 2 and values[2] else None)
+        else:
+            rvas.append(ids.get(values[2] if kind == "RelocationID" and len(values) > 2 and values[2] else values[0]) if values else None)
+    return rvas
+
+
 def commonlib_members(side: compare.Side, ids: dict[int, int]) -> dict[int, list[str]]:
     """
     FO4-CommonLib's members by the VR address they resolve to: relocations, hook sites, settings and the ID tables.
@@ -76,8 +99,8 @@ def commonlib_members(side: compare.Side, ids: dict[int, int]) -> dict[int, list
         if path.endswith(tuple(ours for _, ours in compare.TABLES.values())):
             table = stem.removesuffix("_IDs")
             for match in compare.TABLE_ENTRY.finditer(text):
-                for i, value in enumerate(re.findall(r"REL::ID\s*[({]\s*(\d+)", match.group(2)) or re.findall(r"\d+", match.group(2))):
-                    add(ids.get(int(value)), f"RE::{table}::{match.group(1)}" + (f"[{i}]" if table == "VTABLE" else ""))
+                for i, rva in enumerate(table_entry_rvas(match.group(0), match.group(2), ids)):
+                    add(rva, f"RE::{table}::{match.group(1)}" + (f"[{i}]" if table == "VTABLE" else ""))
             continue
         for number, line in enumerate(text.splitlines(), 1):
             code = line.partition("//")[0]
