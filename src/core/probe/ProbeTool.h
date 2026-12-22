@@ -15,6 +15,7 @@ namespace re_bench::probe
         ProbeTool();
 
         void addActions();
+        void installAtLoad();
         void onFrameUpdate();
 
     private:

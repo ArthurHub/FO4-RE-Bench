@@ -219,6 +219,16 @@ namespace re_bench::probe
         });
     }
 
+    /**
+     * Plugin load: each Load probe writes its recording hooks now, before the game's data and renderer exist.
+     */
+    void ProbeTool::installAtLoad()
+    {
+        for (const auto& error : runAtLoad(Registry::get().all())) {
+            logger::error("Load probe {}", error);
+        }
+    }
+
     void ProbeTool::onFrameUpdate()
     {
         _runner.update();

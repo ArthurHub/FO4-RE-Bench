@@ -18,6 +18,7 @@ namespace re_bench
         devbench::setDefaultConfigSection("Main");
 
         _probeTool.addActions();
+        _probeTool.installAtLoad();
     }
 
     /**

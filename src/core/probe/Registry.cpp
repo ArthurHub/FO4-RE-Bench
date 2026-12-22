@@ -39,6 +39,26 @@ namespace re_bench::probe
     }
 
     /**
+     * Calls each probe's atLoad once, in registration order, at plugin load. A throw is caught and answered as
+     * "<id>: <what>", and the next probe's still runs: nothing may end the game while it loads.
+     */
+    std::vector<std::string> runAtLoad(const std::vector<Probe>& probes)
+    {
+        std::vector<std::string> errors;
+        for (const auto& probe : probes) {
+            if (!probe.options.atLoad) {
+                continue;
+            }
+            try {
+                probe.options.atLoad();
+            } catch (const std::exception& ex) {
+                errors.push_back(probe.id() + ": " + ex.what());
+            }
+        }
+        return errors;
+    }
+
+    /**
      * The probes a run takes: those of the slice and name given (empty is any), up to the safety class given, Safe ones
      * first. A probe declared byName only when the name is given. A Crashy probe runs alone, so upTo Crashy needs both the
      * slice and the name, naming one probe.

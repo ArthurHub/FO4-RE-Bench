@@ -33,6 +33,8 @@ namespace re_bench::probe
             return "event";
         case Kind::Layout:
             return "layout";
+        case Kind::Load:
+            return "load";
         }
         return "?";
     }

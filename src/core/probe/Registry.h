@@ -39,5 +39,7 @@ namespace re_bench::probe
         std::vector<std::string> _errors;
     };
 
+    std::vector<std::string> runAtLoad(const std::vector<Probe>& probes);
+
     std::expected<std::vector<const Probe*>, std::string> select(const std::vector<Probe>& probes, std::string_view slice, std::string_view name, Safety upTo);
 }

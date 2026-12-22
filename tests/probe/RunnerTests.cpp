@@ -225,3 +225,70 @@ TEST_CASE("Context: state lives across steps")
     ctx.state<int>() = 42;
     CHECK(ctx.state<int>() == 42);
 }
+
+TEST_CASE("runAtLoad calls each probe's atLoad once, in registration order", "[registry]")
+{
+    std::vector<std::string> calls;
+    std::vector<Probe> probes;
+    probes.push_back(makeProbe("s",
+        "a",
+        Safety::Safe,
+        [](Context&) {
+            return Step::pass();
+        },
+        { .kind = Kind::Load, .atLoad = [&] {
+             calls.emplace_back("a");
+         } }));
+    probes.push_back(makeProbe("s", "b", Safety::Safe, [](Context&) {
+        return Step::pass();
+    }));
+    probes.push_back(makeProbe("s",
+        "c",
+        Safety::Safe,
+        [](Context&) {
+            return Step::pass();
+        },
+        { .kind = Kind::Load, .atLoad = [&] {
+             calls.emplace_back("c");
+         } }));
+
+    const auto errors = runAtLoad(probes);
+
+    CHECK(errors.empty());
+    CHECK(calls == std::vector<std::string>{ "a", "c" });
+}
+
+TEST_CASE("runAtLoad reports a throwing atLoad and still runs the next", "[registry]")
+{
+    bool after = false;
+    std::vector<Probe> probes;
+    probes.push_back(makeProbe("s",
+        "bad",
+        Safety::Safe,
+        [](Context&) {
+            return Step::pass();
+        },
+        { .kind = Kind::Load, .atLoad = [] {
+             throw std::runtime_error("no prologue");
+         } }));
+    probes.push_back(makeProbe("s",
+        "good",
+        Safety::Safe,
+        [](Context&) {
+            return Step::pass();
+        },
+        { .kind = Kind::Load, .atLoad = [&] {
+             after = true;
+         } }));
+
+    const auto errors = runAtLoad(probes);
+
+    REQUIRE(errors.size() == 1);
+    CHECK(errors[0] == "s/bad: no prologue");
+    CHECK(after);
+}
+
+TEST_CASE("a load probe is listed as load", "[probe]")
+{
+    CHECK(toString(Kind::Load) == "load");
+}

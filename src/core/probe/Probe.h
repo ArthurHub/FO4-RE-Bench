@@ -35,6 +35,8 @@ namespace re_bench::probe
         Hook,
         Event,
         Layout,
+        // records while the game starts or loads its data (Options::atLoad), judged in a later run
+        Load,
     };
 
     std::string_view toString(Safety safety);
@@ -154,6 +156,8 @@ namespace re_bench::probe
         bool byName = false;
         // one line on what it proves, for the list action
         std::string description;
+        // run once at plugin load, before the game's data loads: writes the probe's recording hooks (Kind::Load)
+        std::function<void()> atLoad;
     };
 
     /**
