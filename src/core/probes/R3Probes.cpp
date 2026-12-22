@@ -217,7 +217,7 @@ namespace re_bench::probe
             add("Inventory3DRendererRender", Inventory3DRendererRender, kAll);
             add("LoadAndAttachAddOnConnect", LoadAndAttachAddOnConnect, kAll);
             add("MainRunMessageLoop", MainRunMessageLoop, kAll);
-            add("MeleeCombatHit1", MeleeCombatHit1, kOgVr);
+            add("MeleeCombatHit1", MeleeCombatHit1, kAll);
             add("MeleeCombatHit2", MeleeCombatHit2, kOgVr);
             add("MeleeCombatHit3", MeleeCombatHit3, kAll);
             add("MeleeCombatHit4", MeleeCombatHit4, kVr);
@@ -306,7 +306,7 @@ namespace re_bench::probe
             if (!misplaced.empty()) {
                 return Step::fail("present where it shouldn't be, or absent where it should: " + misplaced);
             }
-            const std::size_t absent = vr ? 0 : og ? 34 : 57;
+            const std::size_t absent = vr ? 0 : og ? 34 : 56;
             return r3Verdict(ctx, sites, absent);
         });
 }
