@@ -275,7 +275,7 @@ namespace re_bench::probe::overloads
             return Step::pass("both overloads reach their slots and functions");
         }
 
-        // ---- hkMemorySystem::GetHeapSoftLimit
+        // ---- hkMemorySystem::SetHeapSoftLimit / GetHeapSoftLimit
 
         /**
          * The address a rip-relative instruction at a_at names, its opcode bytes a_opcode first (the displacement after
@@ -293,7 +293,7 @@ namespace re_bench::probe::overloads
         }
 
         /**
-         * GetHeapSoftLimit(int) is slot 05 (og 410507 writes kFailure into the result's place), GetHeapSoftLimit() 06
+         * SetHeapSoftLimit(int) is slot 05 (og 410507 writes kFailure into the result's place), GetHeapSoftLimit() 06
          * (og 849420 returns -1). The game's bhkMemorySystem vtable comes from its constructor (og 1144148, `push rbx;
          * sub rsp, 0x20; lea rax, [rip + vtable]`): the installed instance can be a plugin's (Buffout 4 replaces it), so
          * the calls go to an object of the probe's own with the game's vtable; both functions leave `this` alone.
@@ -319,9 +319,9 @@ namespace re_bench::probe::overloads
             std::string failure;
             judge(ctx,
                 failure,
-                "GetHeapSoftLimit(int)",
+                "SetHeapSoftLimit(int)",
                 reachedSlot<RE::hkMemorySystem>([](auto* a_system) {
-                    (void)a_system->GetHeapSoftLimit(0x100000);
+                    (void)a_system->SetHeapSoftLimit(0x100000);
                 }),
                 0x05,
                 system,
@@ -339,12 +339,12 @@ namespace re_bench::probe::overloads
                 return Step::fail(failure);
             }
             const auto limit = system->GetHeapSoftLimit();
-            const auto set = system->GetHeapSoftLimit(0x100000);
-            ctx.note("calls", std::format("GetHeapSoftLimit() {}, GetHeapSoftLimit(0x100000) {}", limit, set == RE::hkResultEnum::kFailure ? "kFailure" : "kSuccess"));
+            const auto set = system->SetHeapSoftLimit(0x100000);
+            ctx.note("calls", std::format("GetHeapSoftLimit() {}, SetHeapSoftLimit(0x100000) {}", limit, set == RE::hkResultEnum::kFailure ? "kFailure" : "kSuccess"));
             if (limit != -1 || !(set == RE::hkResultEnum::kFailure)) {
                 return Step::fail("GetHeapSoftLimit() isn't -1, or the setter doesn't answer kFailure");
             }
-            return Step::pass("both overloads reach their slots and the game's functions: -1, and kFailure for the setter");
+            return Step::pass("both virtuals reach their slots and the game's functions: -1, and kFailure for the setter");
         }
 
         // ---- BSFile::ReadString / WriteString
@@ -660,7 +660,7 @@ namespace re_bench::probe::overloads
         {
             .kind = Kind::Call,
             .frameBudget = 3,
-            .description = "hkMemorySystem::GetHeapSoftLimit's two overloads reach slots 05 / 06 and their functions: -1, and kFailure for "
+            .description = "hkMemorySystem::SetHeapSoftLimit and GetHeapSoftLimit reach slots 05 / 06 and their functions: -1, and kFailure for "
                            "the setter",
         },
         heapSoftLimit);
