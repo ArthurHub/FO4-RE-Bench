@@ -3840,3 +3840,27 @@ kind = "allocation"
 declared = 0x120
 game = [0x198]
 reason = "The flat class has 1.10.163's size, as BSShader does: from 1.10.984 on BSShader is 0x78 larger (CL's BSShader::GetMember reads the members 0x78 further), and so is every class derived from it."
+
+[[accepted]]
+class = "IOManager"
+runtimes = ["1.10.984", "1.11.240"]
+kind = "allocation"
+declared = 0x1480
+game = [0x1500]
+reason = "The flat class has 1.10.163's size (its allocation 0x1480): 1.10.984 and later allocate 0x1500 (sized delete the same) and lay the queues out on 0x80 lines. Its fields aren't mapped, so nothing declared moves."
+
+[[accepted]]
+class = "IOManager"
+runtimes = ["1.10.984", "1.11.240"]
+kind = "end"
+declared = 0x1480
+writes = [[0x1480, 8], [0x1488, 8], [0x1490, 8], [0x1498, 8], [0x14A0, 4], [0x14A4, 4], [0x14A8, 4], [0x14AC, 4], [0x14B0, 4], [0x14B4, 4], [0x14B8, 1]]
+reason = "The flat class has 1.10.163's size (its allocation 0x1480): 1.10.984 and later allocate 0x1500 and write past 1.10.163's end. Its fields aren't mapped, so nothing declared moves."
+
+[[accepted]]
+class = "VATSCamera::LookAtCameraState"
+runtimes = ["VR 1.2.72", "1.10.163", "1.10.984", "1.11.240"]
+kind = "allocation"
+declared = 0x140
+game = [0x250]
+reason = "The 0x250 allocation (1.10.163 478976) holds this state at 0 and another object at +0x140, which it constructs right after; the state's own writes end at 0x138 on all four, and its sized delete (1.10.984 2320482, 1.11.240 4506708) passes 0x140."
