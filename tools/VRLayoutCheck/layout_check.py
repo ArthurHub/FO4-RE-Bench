@@ -3,6 +3,7 @@
     py -3.13 tools/VRLayoutCheck/layout_check.py check [--since <commit>] [class or header ...]   exit 1 on a contradiction
     py -3.13 tools/VRLayoutCheck/layout_check.py show PlayerCamera            one class, field by field and slot by slot
     py -3.13 tools/VRLayoutCheck/layout_check.py signature [--since <commit>] [function or header ...]
+    py -3.13 tools/VRLayoutCheck/layout_check.py overloads [class ...]          exit 1 on overloads in another order
 
 The headers are compiled with Visual Studio, in the configurations the bench builds; the exes come from inputs/. The
 first run follows every function of the exes, which needs capstone, and keeps the result in IDMatch's cache/. See
@@ -23,7 +24,7 @@ from tools.IDMatch.exes import load  # noqa: E402
 from tools.IDMatch.functions import CACHE  # noqa: E402
 from tools.LibxseSync import compare, trees  # noqa: E402
 from tools.ModREIndex.engine import read_vr_ids  # noqa: E402
-from tools.VRLayoutCheck import accepted, check, headers, signature  # noqa: E402
+from tools.VRLayoutCheck import accepted, check, headers, overloads, signature  # noqa: E402
 from tools.VRLayoutCheck.binary import Binary  # noqa: E402
 from tools.VRLayoutCheck.flow import read_flows  # noqa: E402
 from tools.VRLayoutCheck.shift import Pairs  # noqa: E402
@@ -108,6 +109,29 @@ def run_signature(args: argparse.Namespace) -> int:
     return 0
 
 
+def run_overloads(args: argparse.Namespace) -> int:
+    """
+    Checks the slot MSVC gives each overloaded virtual function against the game's function there, on all four exes,
+    and exits 1 when a class declares an overload set in another order than the game's.
+    """
+    side = compare.load(trees.read_commonlib())
+    found = overloads.candidates(side)
+    asked = {name.removeprefix("RE::") for name in args.what}
+    if asked and not any(overload.owner in asked for overload in found):
+        raise trees.SourceError(f"no class {', '.join(args.what)} declares overloaded virtual functions")
+    slots = overloads.read_slots(side, found)
+    binaries = {}
+    for name in ("vr", "og", "ng", "ae"):
+        exe = load(name)
+        binaries[name] = Binary(exe, read_flows(exe))
+    layouts = headers.read_layouts()
+    results = overloads.evaluate(found, slots, layouts, binaries, asked or None)
+    write(overloads.report(results, binaries, layouts, args.all), args.out)
+    failed = any(result.wrong for result in results)
+    print("FAILED" if failed else "PASSED")
+    return 1 if failed else 0
+
+
 def write(text: str, out: Path | None) -> None:
     """
     Prints a report, or writes it to a file and says where.
@@ -138,6 +162,10 @@ def main() -> int:
     command.add_argument("what", nargs="*", help="only these functions, or the functions in these headers")
     command.add_argument("--since", metavar="COMMIT", help="only the functions whose code FO4-CommonLib didn't have at this commit")
     command.set_defaults(run=run_signature)
+    command = commands.add_parser("overloads", help="the overloaded virtual functions' slots against the game's; exit 1 on another order")
+    command.add_argument("what", nargs="*", help="only these classes")
+    command.add_argument("--all", action="store_true", help="also list the sets in the game's order")
+    command.set_defaults(run=run_overloads)
     for command in commands.choices.values():
         command.add_argument("--out", type=Path, metavar="FILE", help="write the report here")
     args = parser.parse_args()

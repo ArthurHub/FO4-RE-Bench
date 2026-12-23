@@ -8,6 +8,7 @@ py -3.13 tools/VRLayoutCheck/layout_check.py check --since e7f6d8e     # the cla
 py -3.13 tools/VRLayoutCheck/layout_check.py check PlayerCamera        # one class, or a header; without any, all
 py -3.13 tools/VRLayoutCheck/layout_check.py show PlayerCamera         # field by field and slot by slot, flat and VR
 py -3.13 tools/VRLayoutCheck/layout_check.py signature Actor.h         # what the VR code reads and returns
+py -3.13 tools/VRLayoutCheck/layout_check.py overloads                  # overloaded virtuals against the game's slots
 ```
 
 `check` exits 1 when an exe contradicts a class and the finding isn't [accepted](#accepted-findings). A slice checks
@@ -75,6 +76,21 @@ more as stale.
 hands on; the stack arguments; and what is in the result register. It compares them with the declaration, or with the
 `func_t` a wrapper spells out. It narrows the manual read of plan §5.4 and doesn't replace it.
 
+## Overloaded virtual functions
+
+MSVC groups a class's new virtual functions of one name at the first declaration of that name and lays them out in the
+reverse of their declared order. The layout dump names a slot by its function's name only, so `check` can't see a class
+that declares overloads in the game's slot order: each call reaches another overload's function.
+
+**`overloads`** declares each overload again in a class derived from its owner, takes a pointer to it, and reads the slot
+from the thunk MSVC makes for that pointer (`??_9…$B<offset>A`), for VR and for flat. It then scores the game's function
+in each slot against each declaration of the set: arguments read past the declared ones count most, then float against
+integer registers, then what the function does through an argument (a string read by bytes, an object's vtable read, an
+out reference written at its width, a pointer read narrower than 8 bytes), followed into the functions it hands it to.
+A class's own stub that reads nothing gives way to the overrides of the classes derived from it. It exits 1 when another
+order of the set fits the game's functions clearly better than the declared one; a set whose functions the code can't
+tell apart (identical bodies, no vtable without RTTI, as Scaleform's) is listed, not failed. `--all` lists every set.
+
 ## The plan's known cases
 
 `tests/test_baseline.py` checks them on the real exes, in about 15 seconds; it is skipped until the cache has them.
@@ -99,3 +115,4 @@ hands on; the stack arguments; and what is in the result register. It compares t
 | `shift.py` | Where the fields and slots of a class went from one exe to another |
 | `check.py` | Compares the declared classes with all of that |
 | `signature.py` | Compares the bound functions' declarations with their code |
+| `overloads.py` | The slots MSVC gives overloaded virtual functions, against the game's functions in them |
