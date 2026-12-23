@@ -45,7 +45,7 @@ written in that FO4-CommonLib copy, so what is ported is what the bench builds a
 | `src/core/`, `src/vr/`, `src/flat/` | Code for both games, VR-only and flat-only; `CMakeLists.txt` leaves the other game's folder out of a build |
 | [src/core/probe/](src/core/probe/) | The probe model (plan §6.3). Plain std, unit tested: `Probe.h` (safety, kind, `Step`, `Context`, `REBENCH_PROBE`), `Registry` (and `select`), `Runner` (one step a frame, needs, frame budget, crash trail). Game side: `ProbeTool` (the devbench actions `list`, `run`, `results`; the needs; the trail in the log; the results file) |
 | `src/core/probes/`, `src/vr/probes/`, `src/flat/probes/` | The probes, one file per batch: `S<n>Probes.cpp` for the libxse slices, `R<n>Probes.cpp` for the rounds past libxse (discovery, hook and patch sites), `SweepProbes_<area>.cpp` for bindings that were only `checked`, `SmallProbes.cpp`, `AuditProbes.cpp`, `OgOnlyProbes.cpp`; `BenchProbes.cpp` holds the bench's own |
-| [src/core/re/](src/core/re/) | RE helpers: `rttiName` reads an object's class from its vtable's RTTI with guarded reads; `MenuScene` opens a menu for a probe's check and closes it again; `RayTarget` places a probe's object on the engine's own pick ray |
+| [src/core/re/](src/core/re/) | RE helpers: `rttiName` reads an object's class from its vtable's RTTI with guarded reads; `MenuScene` opens a menu for a probe's check and closes it again; `RayTarget` places a probe's object on the engine's own pick ray; `Watch` hooks a bound function (or one call of it) and records each call the engine makes; `DrawPass` runs a probe's job inside the frame's own draw through the framework's draw host |
 | [results/](results/README.md) | The latest outcome of each probe per runtime (`vr-1.2.72.json`, `flat-<version>.json`), written by the DLL when a run finishes, committed with the probes |
 | [inputs/](inputs/README.md) | The decrypted exes (`exe/`), every flat Address Library `.bin` (`addresslib/`) and the VR CSVs (`vr-csv/<release>/`), all gitignored and listed with size and SHA-256 in [inputs/manifest.toml](inputs/manifest.toml); `sources.toml` (gitignored, from [sources.example.toml](inputs/sources.example.toml)) names the source trees by path |
 | [tools/setup_inputs.py](tools/setup_inputs.py) | Checks `inputs/` against the manifest and each source tree, says where to get what is missing; `--hash <file>` prints a manifest entry. A tool reads its inputs from `inputs/` and `sources.toml`, nowhere else |
@@ -69,9 +69,14 @@ written in that FO4-CommonLib copy, so what is ported is what the bench builds a
   player in an exterior cell), `menu:<A>|<B>` for a menu the probe can't open itself, and `plugin:<file>` for a plugin
   the load order must have (`plugin:DLCRobot.esm`). A new need goes in `unmetNeed` in `ProbeTool.cpp`.
 - **byName:** a probe that leaves the cell or loads a save sets `.byName = true`, and runs only when `run` names it.
-- **Hooks:** a probe may install a counting or recording hook to see the engine call a binding on its own thread (draw,
+- **Hooks:** a probe may install a recording hook (`re::Watch`) to see the engine call a binding on its own thread (draw,
   load, save paths). The hooks stay for the session, so the mod asks for an 8192-byte trampoline in `REBench.h`.
   A hook site a mod has already patched gets a note naming the mod, not a failure.
+- **Load time:** a probe of `Kind::Load` writes its hooks in `.atLoad`, which the bench runs at plugin load, before the
+  renderer starts and the data loads (F4SE loads plugins before WinMain). It is judged in a later run of the same session.
+- **Draw:** there is no separate render thread during play (VR draws on the game thread); a probe that must call a
+  render function does it inside the frame's pass with `re::runInDrawPass`.
+- **Files:** a probe that writes a file (a texture, a stream, a save) deletes it before it ends.
 - **Markers:** a binding in FO4-CommonLib carries `// VR: checked` (proven statically), `// VR: tested` (a probe passed
   on VR) or `// VR: broken (why)`. A probe that passes on VR turns `checked` into `tested`; a `tested` marker from before
   the bench means a mod proved it and is never downgraded. A hook or patch site a mod rewrites is `tested` when the probe
