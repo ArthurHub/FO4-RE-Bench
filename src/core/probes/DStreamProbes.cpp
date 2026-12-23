@@ -5,6 +5,7 @@
 
 #include <d3d11.h>
 
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <set>
@@ -58,6 +59,93 @@ namespace re_bench::probe::d_stream
             a_into.emplace_back(text ? text->c_str() : "");
         }
 
+        /**
+         * Where a saved NIF's objects start, past its BSStreamHeader's four length-prefixed strings (author, process
+         * script, export script, max file path), with those strings; null when the bytes are too short for that.
+         */
+        std::optional<std::pair<std::size_t, std::vector<std::string>>> nifBody(const char* a_bytes, const std::size_t a_size)
+        {
+            const auto* line = static_cast<const char*>(std::memchr(a_bytes, '\n', a_size));
+            // past the line: version, endian byte, user version, object count, then the BS version
+            auto at = line ? static_cast<std::size_t>(line - a_bytes) + 1 + 13 + 4 : a_size;
+            std::vector<std::string> strings;
+            for (int i = 0; i < 4 && at < a_size; ++i) {
+                const auto length = static_cast<std::uint8_t>(a_bytes[at]);
+                if (at + 1 + length > a_size) {
+                    return std::nullopt;
+                }
+                const std::string_view text{ a_bytes + at + 1, length };
+                strings.emplace_back(text.substr(0, text.find('\0')));
+                at += 1 + length;
+            }
+            if (strings.size() != 4) {
+                return std::nullopt;
+            }
+            return std::make_pair(at, std::move(strings));
+        }
+
+        /**
+         * Save(path) and Load(path) on a file of the probe's: past the stream header's strings the file must hold the
+         * bytes Save(buffer) gave for the same tree (read back by std::ifstream), and a stream that loads it must give
+         * the tree's names. The header's strings carry the stream's own state (1.11.240's max file path differs): noted.
+         */
+        std::optional<std::string> fileRoundTrip(Context& ctx, RE::NiNode* a_tree, const char* a_buffer, const std::uint64_t a_size, const std::set<std::string>& a_names)
+        {
+            const auto folder = std::filesystem::current_path() / "Data" / "F4SE" / "Plugins" / "REBench-probe";
+            std::error_code error;
+            std::filesystem::create_directories(folder, error);
+            const auto file = folder / "stream.nif";
+            std::filesystem::remove(file, error);
+            const RemoveOnExit cleanup{ file };
+            const auto path = file.string();
+
+            auto* saver = RE::NiStream::Create();
+            saver->InsertObject(a_tree);
+            const bool saved = saver->Save(path.c_str());
+            saver->Destroy();
+            std::string bytes;
+            if (std::ifstream in{ file, std::ios::binary }) {
+                bytes.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+            }
+            const auto fileBody = nifBody(bytes.data(), bytes.size());
+            const auto bufferBody = nifBody(a_buffer, a_size);
+            const bool same = fileBody && bufferBody && bytes.size() - fileBody->first == a_size - bufferBody->first &&
+                              std::memcmp(bytes.data() + fileBody->first, a_buffer + bufferBody->first, a_size - bufferBody->first) == 0;
+            const auto quoted = [](const auto& a_body) {
+                std::string text;
+                for (const auto& string : a_body ? a_body->second : std::vector<std::string>{}) {
+                    text += std::format("'{}' ", string);
+                }
+                return text;
+            };
+
+            auto* loader = RE::NiStream::Create();
+            const bool loaded = loader->Load(path.c_str());
+            std::set<std::string> names;
+            if (loaded) {
+                collectNames(firstTop(*loader), names);
+            }
+            loader->Destroy();
+            ctx.note("file round trip",
+                std::format("Save(path) {}: {} bytes in the file, {} from Save(buffer), the objects the same {}; header strings: file {}, buffer {}; "
+                            "Load(path) {}, names equal {}",
+                    saved,
+                    bytes.size(),
+                    a_size,
+                    same,
+                    quoted(fileBody),
+                    quoted(bufferBody),
+                    loaded,
+                    names == a_names));
+            if (!saved || !same) {
+                return "NiStream::Save(path) didn't write the bytes Save(buffer) gives for the same tree";
+            }
+            if (!loaded || names != a_names) {
+                return "NiStream::Load(path) didn't give the saved tree back";
+            }
+            return std::nullopt;
+        }
+
         // ---- D/nistream-helpers
 
         Step nistreamStep(Context& ctx)
@@ -96,7 +184,7 @@ namespace re_bench::probe::d_stream
                 g_saved.clear();
             }
             // save: a node tree of the probe's own (a plain NiStream doesn't load the game's BS-versioned models) into a
-            // memory buffer (Save to a file name crashed VR in SaveStream's PutS), then loaded back by a second stream
+            // memory buffer, then loaded back by a second stream; then the same through a file (fileRoundTrip)
             RE::NiPointer<RE::NiNode> made{ RE::NiNode::Create(1) };
             RE::NiPointer<RE::NiNode> child{ RE::NiNode::Create(0) };
             made->name = "REBenchStreamRoot";
@@ -183,6 +271,9 @@ namespace re_bench::probe::d_stream
             }
             if (!why && again != names) {
                 why = "the tree saved and loaded back has other names";
+            }
+            if (!why) {
+                why = fileRoundTrip(ctx, made.get(), buffer, bufferSize, names);
             }
             return why ? Step::fail(*why) : Step::pass();
         }
@@ -435,8 +526,8 @@ namespace re_bench::probe::d_stream
     REBENCH_PROBE("D", "nistream-helpers", Safety::Mutating,
         { .kind = Kind::Hook,
             .frameBudget = 5,
-            .description = "NiStream's link-ID and string helpers, watched while the probe's NiStream saves a node tree of its own into its own file and loads it back (names "
-                           "equal, file deleted)" },
+            .description = "NiStream's link-ID and string helpers, watched while the probe's NiStream saves a node tree of its own into memory and loads it back; then "
+                           "Save(path) and Load(path) on a file of its own (the bytes Save(buffer) gave, names equal, file deleted)" },
         nistreamStep);
 
     REBENCH_PROBE("D", "save-roundtrip", Safety::Mutating,

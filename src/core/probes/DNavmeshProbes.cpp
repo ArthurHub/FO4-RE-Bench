@@ -226,8 +226,10 @@ namespace re_bench::probe::d_navmesh
                 return Step::fail("BSNavmeshWaypoint::Read didn't give the waypoint written");
             }
             // BSPathingRequest::Read (and BSPathingLocation::Read in it) isn't run: a location reads its cell through the
-            // pathing factory, which on VR calls the made cell's slot 3 with the read stream (0x25150DA -> 0x2515FEA ->
-            // 0x764637), and that wrote through the replay's out pointer as a value. Left for a stream of the engine's own.
+            // pathing factory, which calls the made cell's Read (slot 3; VR 0x25150DA -> 0x2515FEA -> 0x764540) with the
+            // read stream. That Read calls the stream's slot 0x11 with no out pointer and uses its result (VR 0x764631
+            // `call [rax+0x88]`, `cmp eax, esi`), which the replay has no record for: its slot wrote through a stray rdx.
+            // Left for a stream of the engine's own.
             static_cast<void>(locationRead);
             return Step::pass("the waypoint read back as written");
         }

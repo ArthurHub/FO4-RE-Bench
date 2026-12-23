@@ -1494,8 +1494,8 @@ namespace re_bench::probe::r12_r9
         /**
          * ClearAfter on a list of the probe's own (three passes by the tested Add, which appends each at the tail): after
          * the head only the head is left; null clears the list. GetSilhouetteRenderPass on a lighting property of the
-         * probe's own: the pass it makes is the head of the property's debug list and carries the property and the
-         * geometry; a second call gives the same pass. SetPreRegisteredMaterial puts a world material in a property of
+         * probe's own: it returns the property's debug list, whose head is the pass it makes, with the property and the
+         * geometry; a second call gives the same list and head. SetPreRegisteredMaterial puts a world material in a property of
          * the probe's own with a reference of its own, which the property gives back when it goes.
          */
         std::optional<std::string> checkPasses(Context& ctx)
@@ -1531,15 +1531,15 @@ namespace re_bench::probe::r12_r9
                 return "BSLightingShaderProperty::Create made nothing";
             }
             auto* ownProperty = static_cast<RE::BSShaderProperty*>(own.get());
-            // the game's body returns the address of debugRenderPassList (lea rax, [this+0x40]), not a pass: the pass it
-            // makes or reuses is that list's head. It writes the property and geometry there only when the head's shader
-            // isn't the silhouette shader yet (a new property's list already has a head on VR): noted, not judged
-            const auto* silhouette = reinterpret_cast<const std::byte*>(ownProperty->GetSilhouetteRenderPass(geometry));
-            const auto* debugList = reinterpret_cast<const std::byte*>(&ownProperty->debugRenderPassList);
-            const auto* debugHead = reinterpret_cast<const std::byte*>(ownProperty->debugRenderPassList.passList);
+            // it returns the property's debugRenderPassList, and the pass it makes or reuses is that list's head. It writes
+            // the property and geometry there only when the head's shader isn't the silhouette shader yet (a new
+            // property's list already has a head on VR): noted, not judged
+            const RE::BSShaderProperty::RenderPassArray* silhouette = ownProperty->GetSilhouetteRenderPass(geometry);
+            const auto* debugList = &ownProperty->debugRenderPassList;
+            const auto* debugHead = silhouette ? reinterpret_cast<const std::byte*>(silhouette->passList) : nullptr;
             const bool headRight = debugHead && PassView{ debugHead }.property() == ownProperty && PassView{ debugHead }.geometry() == geometry;
-            const auto* again = reinterpret_cast<const std::byte*>(ownProperty->GetSilhouetteRenderPass(geometry));
-            const bool sameHead = reinterpret_cast<const std::byte*>(ownProperty->debugRenderPassList.passList) == debugHead;
+            const RE::BSShaderProperty::RenderPassArray* again = ownProperty->GetSilhouetteRenderPass(geometry);
+            const bool sameHead = again && reinterpret_cast<const std::byte*>(again->passList) == debugHead;
             ctx.note("GetSilhouetteRenderPass",
                 std::format("returned {} (the debug list at {}), its head {} with the property and geometry {}; again {}, the same head {}",
                     static_cast<const void*>(silhouette),
