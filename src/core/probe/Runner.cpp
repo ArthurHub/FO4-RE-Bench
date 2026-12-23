@@ -102,6 +102,8 @@ namespace re_bench::probe
                 if (context._frame >= probe.options.frameBudget) {
                     finishProbe(result, Status::Timeout, std::format("timeout: no outcome in {} frames", probe.options.frameBudget));
                 }
+            } else if (step.outcome == Step::Outcome::Skip) {
+                finishProbe(result, Status::Skipped, "skipped: " + step.message);
             } else {
                 finishProbe(result, step.outcome == Step::Outcome::Pass ? Status::Passed : Status::Failed, std::move(step.message));
             }
@@ -120,7 +122,8 @@ namespace re_bench::probe
         if (_hooks.trail) {
             _hooks.trail(std::format("probe {}/{} {}{}{}", result.slice, result.name, toString(status), result.message.empty() ? "" : ": ", result.message));
         }
-        if (status != Status::Skipped && result.safety != Safety::Safe) {
+        // a probe that skipped itself ran its steps: what a Mutating one did is still there
+        if (result.steps > 0 && result.safety != Safety::Safe) {
             _active->setUpAgain = true;
         }
         _context.reset();

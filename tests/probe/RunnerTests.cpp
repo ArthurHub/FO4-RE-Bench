@@ -97,6 +97,26 @@ TEST_CASE("Runner: a probe whose need doesn't hold is skipped without a step")
     CHECK(run->done);
 }
 
+TEST_CASE("Runner: a probe that skips itself ends skipped after its steps")
+{
+    Harness h;
+    const auto probe = makeProbe("s", "not-reached", Safety::Mutating, [](Context& ctx) {
+        return ctx.step() == 0 ? Step::next() : Step::skip("not reached in this session");
+    });
+
+    const auto id = h.runner.start({ &probe });
+    h.runner.update();
+    h.runner.update();
+
+    const auto& result = h.runner.find(*id)->probes[0];
+    CHECK(result.status == Status::Skipped);
+    CHECK(result.message == "skipped: not reached in this session");
+    CHECK(result.steps == 2);
+    REQUIRE(h.finished.size() == 1);
+    // it ran: a Mutating probe's steps still ask for the scene again
+    CHECK(h.finished[0].setUpAgain);
+}
+
 TEST_CASE("Runner: a probe past its frame budget times out, and a throw fails it")
 {
     Harness h;

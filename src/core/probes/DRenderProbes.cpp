@@ -820,6 +820,7 @@ namespace re_bench::probe::d_render
             auto* manager = RenderTargetManager::GetSingleton();
             const auto path = probeFolder() / "target.dds";
             std::filesystem::remove(path);
+            const RemoveOnExit cleanup{ path };
             auto text = path.string();
             manager->SaveRenderTargetToFile(target->logical, text.data(), RE::BSGraphics::TextureFileFormat::kDDS, false);
             std::uint32_t width = 0;
@@ -830,7 +831,7 @@ namespace re_bench::probe::d_render
                 height = header[3];
                 width = header[4];
             }
-            std::filesystem::remove(path);
+            removeProbeFile(path);
             ctx.note("file", std::format("{}x{}", width, height));
             if (width != target->desc.Width || height != target->desc.Height) {
                 return std::format("SaveRenderTargetToFile wrote no DDS of the target's {}x{}", target->desc.Width, target->desc.Height);
@@ -1006,11 +1007,8 @@ namespace re_bench::probe::d_render
                 g_streamSettler = placeSettler(ctx);
                 return Step::next();
             }
-            if ((watches[0]->calls() == 0 || watches[1]->calls() == 0) && ctx.frame() < 600) {
-                return Step::next();
-            }
-
-            // CreateTexture makes the Texture; its D3D11 texture comes with the data LoadTextureData uploads into it
+            // CreateTexture makes the Texture; its D3D11 texture comes with the data LoadTextureData uploads into it.
+            // The first uploads after the clear can be for textures made before it: wait for one onto a texture seen made
             std::set<std::uint64_t> made;
             for (const auto& call : watches[0]->recent()) {
                 made.insert(call.result);
@@ -1018,6 +1016,9 @@ namespace re_bench::probe::d_render
             std::size_t ontoMade = 0;
             for (const auto& call : watches[1]->recent()) {
                 ontoMade += made.contains(call.args[0]) ? 1 : 0;
+            }
+            if (ontoMade == 0 && ctx.frame() < 600) {
+                return Step::next();
             }
             ctx.note("LoadTextureData", std::format("{} of its last calls on a texture CreateTexture made", ontoMade));
             auto why = firstOf({ judge(ctx,

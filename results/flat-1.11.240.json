@@ -2,9 +2,9 @@
   "gameVersion": "1.11.240.0",
   "probes": {
     "D/control-remap-file": {
-      "at": "2026-12-23T02:38:44Z",
+      "at": "2026-12-23T03:08:04Z",
       "benchVersion": "0.1.0",
-      "commonlib": "1b4647135f79+dirty",
+      "commonlib": "021edda4a0c1",
       "frames": 1,
       "message": "",
       "notes": {
@@ -17,9 +17,9 @@
       "steps": 1
     },
     "D/draw-bind-targets": {
-      "at": "2026-12-23T02:38:44Z",
+      "at": "2026-12-23T03:08:04Z",
       "benchVersion": "0.1.0",
-      "commonlib": "1b4647135f79+dirty",
+      "commonlib": "021edda4a0c1",
       "frames": 2,
       "message": "",
       "notes": {
@@ -32,9 +32,9 @@
       "steps": 2
     },
     "D/draw-clears": {
-      "at": "2026-12-23T02:38:44Z",
+      "at": "2026-12-23T03:08:04Z",
       "benchVersion": "0.1.0",
-      "commonlib": "1b4647135f79+dirty",
+      "commonlib": "021edda4a0c1",
       "frames": 2,
       "message": "",
       "notes": {
@@ -47,9 +47,9 @@
       "steps": 2
     },
     "D/draw-copies": {
-      "at": "2026-12-23T02:38:44Z",
+      "at": "2026-12-23T03:08:04Z",
       "benchVersion": "0.1.0",
-      "commonlib": "1b4647135f79+dirty",
+      "commonlib": "021edda4a0c1",
       "frames": 2,
       "message": "",
       "notes": {
@@ -65,9 +65,9 @@
       "steps": 2
     },
     "D/draw-state": {
-      "at": "2026-12-23T02:38:44Z",
+      "at": "2026-12-23T03:08:04Z",
       "benchVersion": "0.1.0",
-      "commonlib": "1b4647135f79+dirty",
+      "commonlib": "021edda4a0c1",
       "frames": 2,
       "message": "",
       "notes": {
@@ -83,9 +83,9 @@
       "steps": 2
     },
     "D/draw-targets": {
-      "at": "2026-12-23T02:38:44Z",
+      "at": "2026-12-23T03:08:04Z",
       "benchVersion": "0.1.0",
-      "commonlib": "1b4647135f79+dirty",
+      "commonlib": "021edda4a0c1",
       "frames": 2,
       "message": "",
       "notes": {
@@ -112,9 +112,9 @@
       "steps": 601
     },
     "D/hud-modes": {
-      "at": "2026-12-23T02:38:44Z",
+      "at": "2026-12-23T03:08:04Z",
       "benchVersion": "0.1.0",
-      "commonlib": "1b4647135f79+dirty",
+      "commonlib": "021edda4a0c1",
       "frames": 152,
       "message": "",
       "notes": {
@@ -126,9 +126,9 @@
       "steps": 152
     },
     "D/load-data": {
-      "at": "2026-12-23T02:38:44Z",
+      "at": "2026-12-23T03:08:04Z",
       "benchVersion": "0.1.0",
-      "commonlib": "1b4647135f79+dirty",
+      "commonlib": "021edda4a0c1",
       "frames": 1,
       "message": "",
       "notes": {
@@ -137,14 +137,14 @@
         "TESDataHandler::AddCompiledFile": "85 calls",
         "TESDataHandler::ClearData": "0 calls",
         "TESDataHandler::CompileFiles": "1 calls",
-        "TESDataHandler::ConstructObject": "551470 calls",
+        "TESDataHandler::ConstructObject": "551465 calls",
         "TESDataHandler::FindAndInsertFiles": "2 calls",
         "TESDataHandler::GetExtCellDataFromFileByEditorID": "0 calls",
         "TESDataHandler::RegisterBaseArchivesForFile": "156 calls",
         "TESDataHandler::SortAndLoadPluginsFromPluginsFile": "3 calls",
         "TESFile::AddToDataHandler": "0 calls",
         "TESFile::LoadTESInfo": "224 calls",
-        "TESFile::ReadFormHeader": "1797356 calls",
+        "TESFile::ReadFormHeader": "1794325 calls",
         "TESFile::RemoveFromOwnedIDMap": "0 calls",
         "TESFile::SetCompileIndex": "85 calls",
         "TESFile::SetDependenciesChecked": "85 calls"
@@ -155,9 +155,9 @@
       "steps": 1
     },
     "D/load-forms": {
-      "at": "2026-12-23T02:38:44Z",
+      "at": "2026-12-23T03:08:04Z",
       "benchVersion": "0.1.0",
-      "commonlib": "1b4647135f79+dirty",
+      "commonlib": "021edda4a0c1",
       "frames": 1,
       "message": "",
       "notes": {
@@ -170,9 +170,9 @@
       "steps": 1
     },
     "D/load-renderer": {
-      "at": "2026-12-23T02:38:44Z",
+      "at": "2026-12-23T03:08:04Z",
       "benchVersion": "0.1.0",
-      "commonlib": "1b4647135f79+dirty",
+      "commonlib": "021edda4a0c1",
       "frames": 1,
       "message": "",
       "notes": {
@@ -185,9 +185,9 @@
       "steps": 1
     },
     "D/load-scaleform": {
-      "at": "2026-12-23T02:38:44Z",
+      "at": "2026-12-23T03:08:04Z",
       "benchVersion": "0.1.0",
-      "commonlib": "1b4647135f79+dirty",
+      "commonlib": "021edda4a0c1",
       "frames": 1,
       "message": "",
       "notes": {
@@ -228,17 +228,17 @@
       "steps": 1
     },
     "D/menu-code-object": {
-      "at": "2026-12-23T02:38:44Z",
+      "at": "2026-12-23T03:08:04Z",
       "benchVersion": "0.1.0",
-      "commonlib": "1b4647135f79+dirty",
+      "commonlib": "021edda4a0c1",
       "frames": 452,
-      "message": "the PauseMenu's teardown didn't call ReleaseMenuCodeObject on it",
+      "message": "skipped: not reached in this session: the PauseMenu's teardown made no ReleaseMenuCodeObject call in 300 frames",
       "notes": {
         "calls": "0"
       },
       "runId": 1,
       "safety": "mutating",
-      "status": "failed",
+      "status": "skipped",
       "steps": 452
     },
     "D/navmesh-edit": {
@@ -287,9 +287,9 @@
       "steps": 1
     },
     "D/nistream-helpers": {
-      "at": "2026-12-23T02:38:44Z",
+      "at": "2026-12-23T03:08:04Z",
       "benchVersion": "0.1.0",
-      "commonlib": "1b4647135f79+dirty",
+      "commonlib": "021edda4a0c1",
       "frames": 1,
       "message": "",
       "notes": {
@@ -313,9 +313,9 @@
       "steps": 1
     },
     "D/node-update-selected": {
-      "at": "2026-12-23T02:38:44Z",
+      "at": "2026-12-23T03:08:04Z",
       "benchVersion": "0.1.0",
-      "commonlib": "1b4647135f79+dirty",
+      "commonlib": "021edda4a0c1",
       "frames": 1,
       "message": "",
       "notes": {
@@ -343,17 +343,17 @@
       "steps": 2
     },
     "D/physics-system": {
-      "at": "2026-12-23T02:38:44Z",
+      "at": "2026-12-23T03:08:04Z",
       "benchVersion": "0.1.0",
-      "commonlib": "1b4647135f79+dirty",
+      "commonlib": "021edda4a0c1",
       "frames": 601,
-      "message": "bhkPhysicsSystem::ChangeWorld: the engine never called it",
+      "message": "skipped: not reached in this session: the settler's AddToWorld made no ChangeWorld call in 600 frames",
       "notes": {
         "bhkPhysicsSystem::ChangeWorld": "0 calls"
       },
       "runId": 1,
       "safety": "mutating",
-      "status": "failed",
+      "status": "skipped",
       "steps": 601
     },
     "D/physics-world": {
@@ -388,20 +388,20 @@
       "steps": 121
     },
     "D/scaleform-tree": {
-      "at": "2026-12-23T02:38:44Z",
+      "at": "2026-12-23T03:08:04Z",
       "benchVersion": "0.1.0",
-      "commonlib": "1b4647135f79+dirty",
+      "commonlib": "021edda4a0c1",
       "frames": 152,
       "message": "",
       "notes": {
         "Scaleform::Event::Wait": "0 calls",
         "Scaleform::Render::ContextImpl::Context::RemoveCaptureNotify": "0 calls",
         "Scaleform::Render::ContextImpl::RenderNotify::EndFrameContextNotify": "151 calls",
-        "Scaleform::Render::TreeContainer::Insert": "1259 calls",
-        "Scaleform::Render::TreeContainer::Remove": "1205 calls",
+        "Scaleform::Render::TreeContainer::Insert": "1256 calls",
+        "Scaleform::Render::TreeContainer::Remove": "1202 calls",
         "Scaleform::Render::TreeNode::IsBatchingDisabled": "0 calls",
-        "Scaleform::Render::TreeNode::SetMatrix": "2183 calls",
-        "Scaleform::Render::TreeNode::SetVisible": "1901 calls",
+        "Scaleform::Render::TreeNode::SetMatrix": "2178 calls",
+        "Scaleform::Render::TreeNode::SetVisible": "1893 calls",
         "Scaleform::Render::TreeRoot::SetViewport": "157 calls",
         "Scaleform::WaitCondition::Wait": "0 calls (hooked)"
       },
@@ -411,23 +411,24 @@
       "steps": 152
     },
     "D/scrap-heap": {
-      "at": "2026-12-23T02:38:44Z",
+      "at": "2026-12-23T03:08:04Z",
       "benchVersion": "0.1.0",
-      "commonlib": "1b4647135f79+dirty",
+      "commonlib": "021edda4a0c1",
       "frames": 1,
-      "message": "the constructor jumps into ?, not Buffout 4",
+      "message": "skipped: Addictol.dll's memory-manager patch replaces ScrapHeap here: a session with that patch off checks the game's code",
       "notes": {
-        "constructor": "jumps into ?"
+        "Clean": "a ret (the patch's)",
+        "constructor": "jumps into Addictol.dll"
       },
       "runId": 1,
       "safety": "mutating",
-      "status": "failed",
+      "status": "skipped",
       "steps": 1
     },
     "D/script-type-dtor": {
-      "at": "2026-12-23T02:38:44Z",
+      "at": "2026-12-23T03:08:04Z",
       "benchVersion": "0.1.0",
-      "commonlib": "1b4647135f79+dirty",
+      "commonlib": "021edda4a0c1",
       "frames": 1,
       "message": "",
       "notes": {
@@ -439,9 +440,9 @@
       "steps": 1
     },
     "D/target-files": {
-      "at": "2026-12-23T02:38:44Z",
+      "at": "2026-12-23T03:08:04Z",
       "benchVersion": "0.1.0",
-      "commonlib": "1b4647135f79+dirty",
+      "commonlib": "021edda4a0c1",
       "frames": 2,
       "message": "",
       "notes": {
@@ -453,9 +454,9 @@
       "steps": 2
     },
     "D/target-own-slot": {
-      "at": "2026-12-23T02:38:44Z",
+      "at": "2026-12-23T03:08:04Z",
       "benchVersion": "0.1.0",
-      "commonlib": "1b4647135f79+dirty",
+      "commonlib": "021edda4a0c1",
       "frames": 1,
       "message": "",
       "notes": {
@@ -484,14 +485,14 @@
       "steps": 121
     },
     "D/task-unpack": {
-      "at": "2026-12-23T02:38:44Z",
+      "at": "2026-12-23T03:08:04Z",
       "benchVersion": "0.1.0",
-      "commonlib": "1b4647135f79+dirty",
+      "commonlib": "021edda4a0c1",
       "frames": 2,
       "message": "",
       "notes": {
         "TaskQueueInterface::TaskUnpackFunc": "1 calls",
-        "queue's unpack": "0x7ff76f89d320, the binding 0x7ff76f89d320"
+        "queue's unpack": "0x7ff790e4d320, the binding 0x7ff790e4d320"
       },
       "runId": 1,
       "safety": "mutating",
@@ -499,9 +500,9 @@
       "steps": 2
     },
     "D/texture-create-stream": {
-      "at": "2026-12-23T02:38:44Z",
+      "at": "2026-12-23T03:08:04Z",
       "benchVersion": "0.1.0",
-      "commonlib": "1b4647135f79+dirty",
+      "commonlib": "021edda4a0c1",
       "frames": 1,
       "message": "",
       "notes": {
@@ -514,25 +515,25 @@
       "steps": 1
     },
     "D/texture-stream": {
-      "at": "2026-12-23T02:38:44Z",
+      "at": "2026-12-23T03:08:04Z",
       "benchVersion": "0.1.0",
-      "commonlib": "1b4647135f79+dirty",
-      "frames": 3,
+      "commonlib": "021edda4a0c1",
+      "frames": 2,
       "message": "",
       "notes": {
-        "BSGraphics::CreateTexture": "23 calls",
-        "BSGraphics::LoadTextureData": "11 calls",
-        "LoadTextureData": "11 of its last calls on a texture CreateTexture made"
+        "BSGraphics::CreateTexture": "15 calls",
+        "BSGraphics::LoadTextureData": "9 calls",
+        "LoadTextureData": "8 of its last calls on a texture CreateTexture made"
       },
       "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 3
+      "steps": 2
     },
     "D/ui-scaleform-event": {
-      "at": "2026-12-23T02:38:44Z",
+      "at": "2026-12-23T03:08:04Z",
       "benchVersion": "0.1.0",
-      "commonlib": "1b4647135f79+dirty",
+      "commonlib": "021edda4a0c1",
       "frames": 152,
       "message": "",
       "notes": {
@@ -545,9 +546,9 @@
       "steps": 152
     },
     "D/vdb-serve": {
-      "at": "2026-12-23T02:38:44Z",
+      "at": "2026-12-23T03:08:04Z",
       "benchVersion": "0.1.0",
-      "commonlib": "1b4647135f79+dirty",
+      "commonlib": "021edda4a0c1",
       "frames": 1,
       "message": "",
       "notes": {
@@ -559,9 +560,9 @@
       "steps": 1
     },
     "D/watch-frame": {
-      "at": "2026-12-23T02:38:44Z",
+      "at": "2026-12-23T03:08:04Z",
       "benchVersion": "0.1.0",
-      "commonlib": "1b4647135f79+dirty",
+      "commonlib": "021edda4a0c1",
       "frames": 31,
       "message": "",
       "notes": {
@@ -577,9 +578,9 @@
       "steps": 31
     },
     "D/watch-lights": {
-      "at": "2026-12-23T02:38:44Z",
+      "at": "2026-12-23T03:08:04Z",
       "benchVersion": "0.1.0",
-      "commonlib": "1b4647135f79+dirty",
+      "commonlib": "021edda4a0c1",
       "frames": 61,
       "message": "",
       "notes": {
@@ -592,13 +593,13 @@
       "steps": 61
     },
     "D/watch-physics": {
-      "at": "2026-12-23T02:38:44Z",
+      "at": "2026-12-23T03:08:04Z",
       "benchVersion": "0.1.0",
-      "commonlib": "1b4647135f79+dirty",
+      "commonlib": "021edda4a0c1",
       "frames": 61,
       "message": "",
       "notes": {
-        "cell world": "0x184fa612050",
+        "cell world": "0x1b26ee12050",
         "hknpBSWorld::ProcessDeferredCommands": "120 calls",
         "hknpWorld::StepCollide": "0 calls"
       },
@@ -608,9 +609,9 @@
       "steps": 61
     },
     "D/watch-render": {
-      "at": "2026-12-23T02:38:44Z",
+      "at": "2026-12-23T03:08:04Z",
       "benchVersion": "0.1.0",
-      "commonlib": "1b4647135f79+dirty",
+      "commonlib": "021edda4a0c1",
       "frames": 31,
       "message": "",
       "notes": {
@@ -625,9 +626,9 @@
       "steps": 31
     },
     "D/watch-scaleform": {
-      "at": "2026-12-23T02:38:44Z",
+      "at": "2026-12-23T03:08:04Z",
       "benchVersion": "0.1.0",
-      "commonlib": "1b4647135f79+dirty",
+      "commonlib": "021edda4a0c1",
       "frames": 61,
       "message": "",
       "notes": {
@@ -644,9 +645,9 @@
       "steps": 61
     },
     "D/watch-ui": {
-      "at": "2026-12-23T02:38:44Z",
+      "at": "2026-12-23T03:08:04Z",
       "benchVersion": "0.1.0",
-      "commonlib": "1b4647135f79+dirty",
+      "commonlib": "021edda4a0c1",
       "frames": 61,
       "message": "",
       "notes": {
@@ -663,9 +664,9 @@
       "steps": 61
     },
     "D/worldspace-clears": {
-      "at": "2026-12-23T02:38:44Z",
+      "at": "2026-12-23T03:08:04Z",
       "benchVersion": "0.1.0",
-      "commonlib": "1b4647135f79+dirty",
+      "commonlib": "021edda4a0c1",
       "frames": 1,
       "message": "ClearCellMap emptied the map; ClearPersistentRefData, ClearMultiBoundRefs and ClearSharableData ran on the empty world",
       "notes": {

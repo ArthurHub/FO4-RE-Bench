@@ -58,8 +58,9 @@ written in that FO4-CommonLib copy, so what is ported is what the bench builds a
 
 - **A probe** is `REBENCH_PROBE("<slice>", "<name>", Safety::..., { .kind, .needs, .frameBudget, .description }, step)`
   in a `.cpp` under `probes/`. `step(ctx)` runs once a frame on the game thread and returns `Step::next()`,
-  `Step::pass(msg)` or `Step::fail(msg)`; `ctx.step()` says which step, `ctx.state<T>()` keeps state across steps,
-  `ctx.note(k, v)` adds a fact to the result.
+  `Step::pass(msg)`, `Step::fail(msg)` or `Step::skip(msg)`; `ctx.step()` says which step, `ctx.state<T>()` keeps state
+  across steps, `ctx.note(k, v)` adds a fact to the result. `skip` is for a probe that ran but has nothing to judge in
+  this session (the engine never reached the binding, a mod replaced it); a wrong call still fails.
 - **Independent observation** (§6.4): a probe checks a binding through something else (RTTI, devbench, an engine
   invariant, a `tested` binding), never through the same code path.
 - **Safety:** `Safe` reads only. `Mutating` may destroy, but only what it made: `ctx.makeSaveName()` / `ctx.ownRef()`,
@@ -82,13 +83,13 @@ written in that FO4-CommonLib copy, so what is ported is what the bench builds a
   the bench means a mod proved it and is never downgraded. A hook or patch site a mod rewrites is `tested` when the probe
   sees that mod's known write live and the exe's bytes were proven statically. "Can't be probed" is not an end state:
   such a binding stays `checked`, its ledger row stays `pending` with the reason, never `wont-port`.
-- **The test installs' mods** change what some probes see: XDI hooks `UpdateVRUI` on VR; Buffout 4 replaces
-  `ScrapHeap`; on 1.11.240 FusionFramework fast-fails `BSFile::SetPageCache` and Addictol keeps data-file IDs outside
-  `Archive2::Index`. VR's wands switch off during an unattended run: pose a controller through devbench before a probe
-  that needs one.
-- **Running:** `run` (slice, name, safety) returns a `runId` at once; `results` (runId) reads it. A skipped probe keeps its
-  last outcome in `results/`. After a crash, the bench's log ends with `probe <slice>/<name> step <n>`: read it with
-  devbench `log` after the restart.
+- **The test installs' mods** change what some probes see: XDI hooks `UpdateVRUI` on VR; Buffout 4 (VR) and Addictol
+  (1.11.240) replace `ScrapHeap`; on 1.11.240 FusionFramework fast-fails `BSFile::SetPageCache` and Addictol keeps
+  data-file IDs outside `Archive2::Index`. VR's wands switch off during an unattended run: pose a controller through
+  devbench before a probe that needs one.
+- **Running:** `run` (slice, name, safety) returns a `runId` at once; `results` (runId) reads it. A probe a need skipped
+  keeps its last outcome in `results/`; one that skipped itself is recorded as skipped. After a crash, the bench's log
+  ends with `probe <slice>/<name> step <n>`: read it with devbench `log` after the restart.
 - A devbench client caches a tool's schema from the game's first registration; when a new action is missing from it,
   call it by name anyway, or restart the session.
 

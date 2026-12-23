@@ -3,6 +3,7 @@
 // What the D probes share: RTTI names, installing a set of watches, and judging what a watch recorded.
 
 #include <deque>
+#include <filesystem>
 #include <format>
 #include <functional>
 #include <map>
@@ -31,6 +32,37 @@ namespace re_bench::probe::d_common
         const auto rtti = re::rttiName(a_object);
         return rtti ? rtti->name : "?";
     }
+
+    /**
+     * Deletes a file the probe wrote, then its folder if that is left empty (under MO2 both land in the overwrite folder).
+     */
+    inline void removeProbeFile(const std::filesystem::path& a_file)
+    {
+        std::error_code error;
+        std::filesystem::remove(a_file, error);
+        std::filesystem::remove(a_file.parent_path(), error);
+    }
+
+    /**
+     * Deletes a probe's file (and its emptied folder) when the step returns, whichever way it returns. Declare it before
+     * the streams that read the file: an open file can't be deleted.
+     */
+    struct RemoveOnExit
+    {
+        std::filesystem::path file;
+
+        explicit RemoveOnExit(std::filesystem::path a_file)
+            : file(std::move(a_file))
+        {}
+
+        RemoveOnExit(const RemoveOnExit&) = delete;
+        RemoveOnExit& operator=(const RemoveOnExit&) = delete;
+
+        ~RemoveOnExit()
+        {
+            removeProbeFile(file);
+        }
+    };
 
     /**
      * Installs each spec's watch (game thread, or plugin load with a_atLoad) and gives them in the same order; a watch

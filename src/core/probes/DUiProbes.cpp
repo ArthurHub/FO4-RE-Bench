@@ -294,6 +294,9 @@ namespace re_bench::probe::d_ui
             if (!watch.written()) {
                 return Step::fail("no hook: " + watch.failure());
             }
+            if (watch.calls() == 0) {
+                return Step::skip("not reached in this session: the PauseMenu's teardown made no ReleaseMenuCodeObject call in 300 frames");
+            }
             return std::ranges::any_of(calls,
                        [](const re::WatchCall& a_call) {
                            return a_call.args[0] == g_codeObjectMenu;

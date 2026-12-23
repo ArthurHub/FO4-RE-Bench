@@ -44,7 +44,8 @@ namespace re_bench::probe
     bool parseSafety(std::string_view text, Safety& safety);
 
     /**
-     * What one step of a probe answers: go on with the next step on the next frame, or end with a pass or a failure.
+     * What one step of a probe answers: go on with the next step on the next frame, or end with a pass, a failure, or a
+     * skip (the probe ran but found nothing it can judge in this session, such as a binding the engine never reached).
      */
     struct Step
     {
@@ -53,6 +54,7 @@ namespace re_bench::probe
             Next,
             Pass,
             Fail,
+            Skip,
         };
 
         Outcome outcome = Outcome::Next;
@@ -71,6 +73,11 @@ namespace re_bench::probe
         static Step fail(std::string message)
         {
             return { Outcome::Fail, std::move(message) };
+        }
+
+        static Step skip(std::string message)
+        {
+            return { Outcome::Skip, std::move(message) };
         }
     };
 

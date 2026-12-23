@@ -21,13 +21,6 @@ namespace re_bench::probe::d_stream
         using namespace d_common;
         using namespace d_watch;
 
-        std::filesystem::path probeFolder()
-        {
-            auto folder = std::filesystem::current_path() / "Data" / "F4SE" / "Plugins" / "REBench-probe";
-            std::filesystem::create_directories(folder);
-            return folder;
-        }
-
         /**
          * Every name under a_object (nodes and geometry), the strings the model's SaveBinary can write.
          */
@@ -323,11 +316,19 @@ namespace re_bench::probe::d_stream
          * A DDS of the probe's own, written as a loose file (texture archives aren't open to BSResource streams): 8 x 4,
          * R8G8B8A8, one mip. The width and height are the probe's, so a texture made from it has a size to check.
          */
+        std::filesystem::path ddsFile()
+        {
+            return std::filesystem::current_path() / "Data" / "Textures" / "REBenchProbe" / "probe.dds";
+        }
+
+        /**
+         * Writes ddsFile() (the caller deletes it: RemoveOnExit) and opens it as the engine would.
+         */
         std::optional<Dds> findDds()
         {
             constexpr std::uint32_t WIDTH = 8;
             constexpr std::uint32_t HEIGHT = 4;
-            const auto folder = std::filesystem::current_path() / "Data" / "Textures" / "REBenchProbe";
+            const auto folder = ddsFile().parent_path();
             std::filesystem::create_directories(folder);
             std::array<std::uint32_t, 32> header{};
             header[0] = 0x20534444; // "DDS "
@@ -345,14 +346,13 @@ namespace re_bench::probe::d_stream
             header[25] = 0x00FF0000;
             header[26] = 0xFF000000;
             header[27] = 0x1000; // a texture
-            std::ofstream out{ folder / "probe.dds", std::ios::binary };
+            std::ofstream out{ ddsFile(), std::ios::binary };
             out.write(reinterpret_cast<const char*>(header.data()), sizeof(header));
             const std::vector<std::uint8_t> pixels(WIDTH * HEIGHT * 4, 0x80);
             out.write(reinterpret_cast<const char*>(pixels.data()), static_cast<std::streamsize>(pixels.size()));
             out.close();
             Dds dds{ "Textures\\REBenchProbe\\probe.dds", WIDTH, HEIGHT };
-            RE::BSResourceNiBinaryStream file{ dds.path };
-            if (!file.good()) {
+            if (RE::BSResourceNiBinaryStream file{ dds.path }; !file.good()) {
                 return std::nullopt;
             }
             return dds;
@@ -382,6 +382,7 @@ namespace re_bench::probe::d_stream
 
         Step textureStreamStep(Context& ctx)
         {
+            const RemoveOnExit cleanup{ ddsFile() };
             const auto dds = findDds();
             if (!dds) {
                 return Step::fail("the probe's own DDS (Data\\Textures\\REBenchProbe\\probe.dds) doesn't open as a loose file");
@@ -405,6 +406,7 @@ namespace re_bench::probe::d_stream
 
         Step texturePathStep(Context& ctx)
         {
+            const RemoveOnExit cleanup{ ddsFile() };
             const auto dds = findDds();
             if (!dds) {
                 return Step::fail("the probe's own DDS (Data\\Textures\\REBenchProbe\\probe.dds) doesn't open as a loose file");

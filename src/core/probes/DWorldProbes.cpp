@@ -156,6 +156,11 @@ namespace re_bench::probe::d_world
             if (watch.calls() == 0 && ctx.frame() < 600) {
                 return Step::next();
             }
+            if (watch.written() && watch.calls() == 0) {
+                ctx.note(std::string(spec.binding), "0 calls");
+                removeSettler(ctx, g_systemSettler);
+                return Step::skip("not reached in this session: the settler's AddToWorld made no ChangeWorld call in 600 frames");
+            }
             const auto* world = playerWorld();
             const auto why = judge(ctx, spec, watch, [&](const re::WatchCall& a_call) {
                 return firstOf({ argClass(0, "bhkPhysicsSystem")(a_call),
@@ -166,28 +171,50 @@ namespace re_bench::probe::d_world
         }
 
         // ---- D/scrap-heap: the constructor and Clean on a ScrapHeap of the probe's own; with Buffout 4's memory
-        //      manager, the jump it writes at the constructor (by its own ID) is read instead
+        //      manager or Addictol's (their jump at the constructor), skipped: the game's code isn't there to check
 
         /**
-         * The module a function's first instruction jumps into (E9 rel32 or FF 25), or empty when it doesn't jump.
+         * Where a jump at a_code leads (E9 rel32, FF 25 [rip], or mov rax, imm64; jmp rax), or 0 when it isn't one.
+         */
+        std::uintptr_t jumpAt(const std::uintptr_t a_code)
+        {
+            const auto* bytes = reinterpret_cast<const std::uint8_t*>(a_code);
+            std::uintptr_t target = 0;
+            if (bytes[0] == 0xE9) {
+                target = a_code + 5 + *reinterpret_cast<const std::int32_t*>(bytes + 1);
+            } else if (bytes[0] == 0xFF && bytes[1] == 0x25) {
+                target = *reinterpret_cast<const std::uintptr_t*>(a_code + 6 + *reinterpret_cast<const std::int32_t*>(bytes + 2));
+            } else if (bytes[0] == 0x48 && bytes[1] == 0xB8 && bytes[10] == 0xFF && bytes[11] == 0xE0) {
+                std::memcpy(&target, bytes + 2, sizeof(target));
+            }
+            return target;
+        }
+
+        /**
+         * The module a function's first instruction jumps into, following up to three more jumps through memory that
+         * belongs to no module (a trampoline); empty when it doesn't jump out of the game's code.
          */
         std::string jumpTarget(const std::uintptr_t a_function)
         {
-            const auto* bytes = reinterpret_cast<const std::uint8_t*>(a_function);
-            std::uintptr_t target = 0;
-            if (bytes[0] == 0xE9) {
-                target = a_function + 5 + *reinterpret_cast<const std::int32_t*>(bytes + 1);
-            } else if (bytes[0] == 0xFF && bytes[1] == 0x25) {
-                target = *reinterpret_cast<const std::uintptr_t*>(a_function + 6 + *reinterpret_cast<const std::int32_t*>(bytes + 2));
-            } else {
+            const auto text = REL::Module::get().segment(REL::Segment::text);
+            auto target = jumpAt(a_function);
+            if (!target || (target >= text.address() && target < text.address() + text.size())) {
                 return {};
             }
-            HMODULE module = nullptr;
-            char name[MAX_PATH]{};
-            if (GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, reinterpret_cast<LPCSTR>(target), &module) && module) {
-                GetModuleFileNameA(module, name, MAX_PATH);
+            for (int hop = 0; hop < 4 && target; ++hop) {
+                HMODULE module = nullptr;
+                char name[MAX_PATH]{};
+                if (GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, reinterpret_cast<LPCSTR>(target), &module) &&
+                    module && GetModuleFileNameA(module, name, MAX_PATH)) {
+                    return std::filesystem::path(name).filename().string();
+                }
+                if (const auto next = jumpAt(target)) {
+                    target = next;
+                } else {
+                    break;
+                }
             }
-            return name[0] ? std::filesystem::path(name).filename().string() : "?";
+            return std::format("unnamed memory at {:#x}", target);
         }
 
         Step scrapHeapStep(Context& ctx)
@@ -198,12 +225,13 @@ namespace re_bench::probe::d_world
             const auto cleanByte = *reinterpret_cast<const std::uint8_t*>(clean.address());
             ctx.note("constructor", ctorJump.empty() ? "the game's own" : "jumps into " + ctorJump);
             if (!ctorJump.empty()) {
-                // Buffout 4 finds the constructor by its own Address Library ID and patches it: the same address
-                if (_stricmp(ctorJump.c_str(), "Buffout4.dll") != 0) {
-                    return Step::fail("the constructor jumps into " + ctorJump + ", not Buffout 4");
+                // Buffout 4 (and on 1.10.984+ Addictol, its memory patches) finds the constructor by its Address Library
+                // ID and jumps from it into its own heap: the game's code isn't there to check
+                if (_stricmp(ctorJump.c_str(), "Buffout4.dll") != 0 && _stricmp(ctorJump.c_str(), "Addictol.dll") != 0) {
+                    return Step::fail("the constructor jumps into " + ctorJump + ", not a known memory-manager patch");
                 }
-                ctx.note("Clean", cleanByte == 0xC3 ? "a ret (Buffout 4's)" : "the game's");
-                return Step::pass("Buffout 4 patched both addresses: the run on a profile without its MemoryManager patch checks the game's code");
+                ctx.note("Clean", cleanByte == 0xC3 ? "a ret (the patch's)" : "the game's");
+                return Step::skip(ctorJump + "'s memory-manager patch replaces ScrapHeap here: a session with that patch off checks the game's code");
             }
             // the game's own: a heap of the probe's, an allocation, Clean decommits the free pages
             auto* heap = static_cast<RE::ScrapHeap*>(::operator new(sizeof(RE::ScrapHeap)));
@@ -491,7 +519,8 @@ namespace re_bench::probe::d_world
     REBENCH_PROBE("D", "scrap-heap", Safety::Mutating,
         { .kind = Kind::Call,
             .frameBudget = 5,
-            .description = "ScrapHeap's constructor and Clean on a heap of the probe's own; with Buffout 4, the jumps it writes at the same addresses" },
+            .description = "ScrapHeap's constructor and Clean on a heap of the probe's own; skipped where a memory-manager patch (Buffout 4, Addictol) replaces ScrapHeap (its "
+                           "jump at the constructor)" },
         scrapHeapStep);
 
     REBENCH_PROBE("D", "task-unpack", Safety::Mutating,

@@ -238,16 +238,18 @@ namespace re_bench::probe
 
     /**
      * Merges the run into results/<runtime>.json, the latest outcome of each probe on this runtime, with the run, the
-     * time, the bench version and the FO4-CommonLib commit. A skipped probe is left out: it didn't run, and the outcome
-     * it would replace is still the latest one.
+     * time, the bench version and the FO4-CommonLib commit. A probe a need skipped is left out: it didn't run, and the
+     * outcome it would replace is still the latest one. A probe that ran and skipped itself is recorded as skipped.
      */
     void ProbeTool::onRunFinished(const Run& run)
     {
         _resultsFile.clear();
         _resultsError.clear();
-        if (std::ranges::all_of(run.probes, [](const ProbeResult& result) {
-                return result.status == Status::Skipped;
-            })) {
+        // a need's skip takes no step
+        const auto notRun = [](const ProbeResult& result) {
+            return result.status == Status::Skipped && result.steps == 0;
+        };
+        if (std::ranges::all_of(run.probes, notRun)) {
             _resultsError = "every probe was skipped: nothing to record";
             return;
         }
@@ -276,7 +278,7 @@ namespace re_bench::probe
             }
             const auto at = utcNow();
             for (const auto& result : run.probes) {
-                if (result.status == Status::Skipped) {
+                if (notRun(result)) {
                     continue;
                 }
                 auto entry = resultJson(result);
