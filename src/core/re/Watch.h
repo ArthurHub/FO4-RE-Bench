@@ -1,0 +1,125 @@
+#pragma once
+
+#include <array>
+#include <atomic>
+#include <cstdint>
+#include <functional>
+#include <mutex>
+#include <string>
+#include <string_view>
+#include <vector>
+
+// Game side: a hook a probe writes on a bound function, or on one call of it, that records each call the engine makes
+// on its own (the thread, the register arguments, the result) and calls on. Written while the game runs, or at plugin
+// load for a probe of kind Load, and never removed: a second run of the probe reads the same records.
+namespace re_bench::re
+{
+    /**
+     * How the hook takes the arguments and hands them on. Ints: up to eight integer or pointer arguments (the four
+     * registers, then four stack slots, read and passed on whether the function has them or not). ThisFloats: `this`
+     * then three floats (xmm1-xmm3), then four stack slots, for a function such as SetClearColor whose floats a hook
+     * declared with integers would drop.
+     */
+    enum class WatchShape : std::uint8_t
+    {
+        Ints,
+        ThisFloats,
+    };
+
+    /**
+     * Where the hook goes on each runtime, in the order og, ng, ae, vr. A start hook gives the function's address and
+     * the first whole instructions it expects there (hex, at least five bytes, no rip-relative operand); a call-site
+     * hook gives the call's address and the function it calls. An empty prologue or a zero site leaves that runtime out.
+     */
+    struct WatchSpec
+    {
+        std::string_view binding;
+        // the function CL binds; with a site, the callee the call must reach
+        std::uintptr_t function = 0;
+        std::array<std::string_view, 4> prologues{};
+        // a call of the function (E8 rel32) to hook instead of its start
+        std::uintptr_t site = 0;
+        WatchShape shape = WatchShape::Ints;
+        // every call of the function (absolute addresses): one hook each, all recording into one watch
+        std::vector<std::uintptr_t> sites{};
+    };
+
+    /**
+     * One call a watch saw.
+     */
+    struct WatchCall
+    {
+        std::array<std::uint64_t, 8> args{};
+        std::array<float, 3> floats{};
+        std::uint64_t result = 0;
+        std::uint32_t thread = 0;
+        // the game frames the bench had counted when the call came (ProbeTool's counter)
+        std::uint64_t frame = 0;
+    };
+
+    /**
+     * A hook slot: its records, the last calls (at most KEPT), and an optional check the hook runs after the original
+     * returns, on the calling thread, while the call's arguments still point at live data.
+     */
+    class Watch
+    {
+    public:
+        static constexpr std::size_t KEPT = 32;
+
+        [[nodiscard]] bool written() const
+        {
+            return _written;
+        }
+
+        [[nodiscard]] const std::string& failure() const
+        {
+            return _failure;
+        }
+
+        [[nodiscard]] std::uint32_t calls() const
+        {
+            return _calls.load(std::memory_order_acquire);
+        }
+
+        // the last calls kept, oldest first
+        [[nodiscard]] std::vector<WatchCall> recent() const;
+        void setAfter(std::function<void(const WatchCall&)> after);
+        void clear();
+
+        // the hooks' side, public for the generated hook functions
+        void record(const WatchCall& call);
+        std::uintptr_t original = 0;
+
+    private:
+        friend Watch& installWatch(const WatchSpec& spec, bool atLoad);
+
+        bool _tried = false;
+        bool _written = false;
+        // a site's watch of a group (WatchSpec::sites) records into the group's
+        Watch* _group = nullptr;
+        std::string _failure;
+        std::atomic<std::uint32_t> _calls{ 0 };
+        mutable std::mutex _lock;
+        // a ring of the last KEPT calls: a load-time watch may see millions (TESFile::ReadFormHeader)
+        std::array<WatchCall, KEPT> _ring{};
+        std::size_t _next = 0;
+        std::function<void(const WatchCall&)> _after;
+    };
+
+    /**
+     * The watch of spec.binding (and spec.site, where given): written on the first call, returned as it is after. Game
+     * thread, or plugin load with atLoad. A spec that can't be written keeps its failure().
+     */
+    Watch& installWatch(const WatchSpec& spec, bool atLoad = false);
+
+    /**
+     * The runtime's index in WatchSpec::prologues: 0 og, 1 ng, 2 ae, 3 vr.
+     */
+    std::size_t runtimeIndex();
+
+    /**
+     * The game frames ProbeTool has counted; WatchCall::frame is this at the call.
+     */
+    std::uint64_t frameCount();
+    void countFrame();
+}

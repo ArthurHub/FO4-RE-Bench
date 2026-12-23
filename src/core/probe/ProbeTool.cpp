@@ -9,6 +9,7 @@
 #include "core/devbench/DevBench.h"
 #include "core/game/PlayerNodes.h"
 #include "core/probe/Registry.h"
+#include "core/re/Watch.h"
 
 namespace
 {
@@ -231,6 +232,7 @@ namespace re_bench::probe
 
     void ProbeTool::onFrameUpdate()
     {
+        re::countFrame();
         _runner.update();
     }
 

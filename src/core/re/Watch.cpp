@@ -1,0 +1,215 @@
+#include "core/re/Watch.h"
+
+#include <Windows.h>
+
+#include <format>
+#include <map>
+#include <utility>
+
+#include "core/common/CallSiteHook.h"
+#include "core/common/FunctionStartHook.h"
+
+namespace re_bench::re
+{
+    namespace
+    {
+        // the slots the generated hooks serve; a watch past them is refused
+        constexpr std::size_t SLOTS = 512;
+
+        std::atomic<std::uint64_t> g_frames{ 0 };
+
+        std::array<Watch, SLOTS>& slots()
+        {
+            static std::array<Watch, SLOTS> watches;
+            return watches;
+        }
+
+        using IntsFn = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
+        using FloatsFn = std::uint64_t (*)(std::uint64_t, float, float, float, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
+
+        /**
+         * Slot I's hook for WatchShape::Ints: calls on with every argument as it came, then records the call with its
+         * result.
+         */
+        template <std::size_t I>
+        std::uint64_t hookInts(const std::uint64_t a, const std::uint64_t b, const std::uint64_t c, const std::uint64_t d, const std::uint64_t e, const std::uint64_t f,
+            const std::uint64_t g, const std::uint64_t h)
+        {
+            auto& watch = slots()[I];
+            const auto result = reinterpret_cast<IntsFn>(watch.original)(a, b, c, d, e, f, g, h);
+            WatchCall call{ .args = { a, b, c, d, e, f, g, h }, .result = result, .thread = GetCurrentThreadId(), .frame = frameCount() };
+            watch.record(call);
+            return result;
+        }
+
+        /**
+         * Slot I's hook for WatchShape::ThisFloats.
+         */
+        template <std::size_t I>
+        std::uint64_t hookFloats(const std::uint64_t a, const float b, const float c, const float d, const std::uint64_t e, const std::uint64_t f, const std::uint64_t g,
+            const std::uint64_t h)
+        {
+            auto& watch = slots()[I];
+            const auto result = reinterpret_cast<FloatsFn>(watch.original)(a, b, c, d, e, f, g, h);
+            WatchCall call{ .args = { a, 0, 0, 0, e, f, g, h }, .floats = { b, c, d }, .result = result, .thread = GetCurrentThreadId(), .frame = frameCount() };
+            watch.record(call);
+            return result;
+        }
+
+        template <std::size_t... I>
+        constexpr std::array<IntsFn, SLOTS> intsTable(std::index_sequence<I...>)
+        {
+            return { &hookInts<I>... };
+        }
+
+        template <std::size_t... I>
+        constexpr std::array<FloatsFn, SLOTS> floatsTable(std::index_sequence<I...>)
+        {
+            return { &hookFloats<I>... };
+        }
+
+        constexpr auto INTS = intsTable(std::make_index_sequence<SLOTS>{});
+        constexpr auto FLOATS = floatsTable(std::make_index_sequence<SLOTS>{});
+
+        std::vector<std::uint8_t> fromHex(const std::string_view hex)
+        {
+            std::vector<std::uint8_t> bytes;
+            for (std::size_t i = 0; i + 1 < hex.size(); i += 2) {
+                bytes.push_back(static_cast<std::uint8_t>(std::stoi(std::string(hex.substr(i, 2)), nullptr, 16)));
+            }
+            return bytes;
+        }
+    }
+
+    std::uint64_t frameCount()
+    {
+        return g_frames.load(std::memory_order_relaxed);
+    }
+
+    void countFrame()
+    {
+        g_frames.fetch_add(1, std::memory_order_relaxed);
+    }
+
+    std::size_t runtimeIndex()
+    {
+        return REL::Module::IsVR() ? 3 : REL::Module::IsAE() ? 2 : REL::Module::IsNG() ? 1 : 0;
+    }
+
+    std::vector<WatchCall> Watch::recent() const
+    {
+        const std::scoped_lock lock(_lock);
+        const auto count = std::min<std::size_t>(_calls.load(std::memory_order_acquire), KEPT);
+        std::vector<WatchCall> calls;
+        for (std::size_t i = 0; i < count; ++i) {
+            calls.push_back(_ring[(_next + KEPT - count + i) % KEPT]);
+        }
+        return calls;
+    }
+
+    void Watch::setAfter(std::function<void(const WatchCall&)> after)
+    {
+        const std::scoped_lock lock(_lock);
+        _after = std::move(after);
+    }
+
+    void Watch::clear()
+    {
+        const std::scoped_lock lock(_lock);
+        _next = 0;
+        _calls.store(0, std::memory_order_release);
+    }
+
+    /**
+     * Keeps the call in the ring (the last KEPT), counts it, and runs the probe's after-check with it outside the lock.
+     */
+    void Watch::record(const WatchCall& call)
+    {
+        if (_group) {
+            _group->record(call);
+            return;
+        }
+        std::function<void(const WatchCall&)> after;
+        {
+            const std::scoped_lock lock(_lock);
+            _ring[_next] = call;
+            _next = (_next + 1) % KEPT;
+            _calls.fetch_add(1, std::memory_order_acq_rel);
+            after = _after;
+        }
+        if (after) {
+            after(call);
+        }
+    }
+
+    /**
+     * Writes the watch's hook once a session: on the function's start with the runtime's prologue, or on the call site
+     * when one is given (it must still call spec.function). The slot is kept by binding and site, so every probe that
+     * names the same spec shares one hook.
+     */
+    Watch& installWatch(const WatchSpec& spec, const bool atLoad)
+    {
+        static std::map<std::pair<std::string, std::uintptr_t>, std::size_t> byKey;
+        static std::size_t next = 0;
+        static Watch refused;
+        static std::map<std::string, Watch> groups;
+        if (!spec.sites.empty()) {
+            // one hook on each call, each recording into the group's watch
+            auto& group = groups.try_emplace(std::string(spec.binding)).first->second;
+            if (group._tried) {
+                return group;
+            }
+            group._tried = true;
+            std::size_t hooked = 0;
+            for (const auto site : spec.sites) {
+                const WatchSpec one{ .binding = spec.binding, .function = spec.function, .site = site, .shape = spec.shape };
+                auto& sub = installWatch(one, atLoad);
+                if (sub.written()) {
+                    sub._group = &group;
+                    ++hooked;
+                }
+            }
+            group._written = hooked > 0;
+            if (hooked < spec.sites.size()) {
+                group._failure = std::format("{} of {} call sites hooked (another hook, or no free slot)", hooked, spec.sites.size());
+            }
+            return group;
+        }
+        const auto key = std::make_pair(std::string(spec.binding), spec.site);
+        auto found = byKey.find(key);
+        if (found == byKey.end()) {
+            if (next == SLOTS) {
+                refused._tried = true;
+                refused._failure = "no free watch slot";
+                return refused;
+            }
+            found = byKey.emplace(key, next++).first;
+        }
+        const auto index = found->second;
+        auto& watch = slots()[index];
+        if (watch._tried) {
+            return watch;
+        }
+        watch._tried = true;
+        const auto hook = spec.shape == WatchShape::Ints ? reinterpret_cast<std::uintptr_t>(INTS[index]) : reinterpret_cast<std::uintptr_t>(FLOATS[index]);
+        if (spec.site) {
+            watch.original = common::writeCallHook(spec.site, spec.function, hook, spec.binding);
+            watch._written = watch.original != 0;
+            if (!watch._written) {
+                watch._failure = "the call site doesn't call the function (another hook, or another runtime's code)";
+            }
+            return watch;
+        }
+        const auto prologue = spec.prologues[runtimeIndex()];
+        if (prologue.empty() || !spec.function) {
+            watch._failure = "not on this runtime";
+            return watch;
+        }
+        const auto bytes = fromHex(prologue);
+        const auto written =
+            common::writeFunctionStartHook(spec.function, bytes, hook, watch.original, spec.binding, atLoad ? common::HookMoment::AtLoad : common::HookMoment::WhileRunning);
+        watch._written = written.written();
+        watch._failure = written.failure();
+        return watch;
+    }
+}
