@@ -1,7 +1,8 @@
 // Round 17b (r17b), sinks: the event-sink Register/Unregister functions the 1.11.221 PDB names that FO4-CommonLib lacked.
 // Each probe registers a sink of its own, finds it in the engine's source, unregisters it and finds it gone. The source
 // is reached through a tested binding (GetEventSource) or through the global the engine keeps it in, and then proven by
-// the RTTI of the game's own sinks already registered with it.
+// the RTTI of the game's own sinks already registered with it, by the engine's own Notify of the event (watched), or by
+// the PDB-named accessor the source came from.
 
 #include <algorithm>
 #include <cstdint>
@@ -13,6 +14,7 @@
 
 #include "core/probe/Probe.h"
 #include "core/re/Rtti.h"
+#include "core/re/Watch.h"
 
 namespace re_bench::probe
 {
@@ -165,11 +167,12 @@ namespace re_bench::probe
 
         /**
          * A source the probe reaches through the engine's global: a cycle, then the game's sinks prove it is the event's
-         * source. Passes when they do, skips when no game sink is registered there in this session.
+         * source. Passes when they do; with no game sink there it skips, or passes with a_named when the source came
+         * from an accessor the PDB names for that event, which is the proof then.
          */
         template <class E>
         Step judged(Context& ctx, std::string_view a_name, std::string_view a_event, RE::BSTEventSource<E>* a_source, void (*a_register)(RE::BSTEventSink<E>*),
-            void (*a_unregister)(RE::BSTEventSink<E>*))
+            void (*a_unregister)(RE::BSTEventSink<E>*), std::string_view a_named = {})
         {
             if (const auto bad = cycle(ctx, a_name, a_source, a_register, a_unregister); !bad.empty()) {
                 return Step::fail(bad);
@@ -178,6 +181,9 @@ namespace re_bench::probe
             ctx.note("game sinks", identity.classes.empty() ? "none" : identity.classes);
             if (!identity.wrong.empty()) {
                 return Step::fail(std::format("{}: the source holds sinks of another event: {}", a_name, identity.wrong));
+            }
+            if (identity.fits == 0 && !a_named.empty()) {
+                return Step::pass(std::format("{}: {}", a_name, a_named));
             }
             if (identity.fits == 0) {
                 return Step::skip(std::format("{}: the cycle worked, but no game sink is registered with the source this session to prove it is the event's", a_name));
@@ -280,23 +286,70 @@ namespace re_bench::probe
         }
 
         /**
+         * BSTEventSource<BSStaticTriShapeDB::PSGRegisteredEvent>::Notify (the 1.11.221 PDB's name; OG 925614 / NG
+         * 2275393, VR alike), whose one caller is the geometry-file registration lambda (OG 414513): the engine sends the
+         * event while it registers a geometry file (Main_RegisterResourceArchives, RegisterAdditionalArchivesForFile).
+         */
+        re::WatchSpec psgNotifySpec()
+        {
+            const REL::Relocation<std::uintptr_t> notify{ REL::RelocationID(925614, 2275393) };
+            return { .binding = "BSTEventSource<BSStaticTriShapeDB::PSGRegisteredEvent>::Notify",
+                .function = notify.address(),
+                .prologues = { "4889542410", "488BC4574154", "488BC4574154", "4889542410" } };
+        }
+
+        void psgAtLoad()
+        {
+            if (auto& watch = re::installWatch(psgNotifySpec(), true); !watch.written()) {
+                logger::warn("REBench load watch {}: {}", psgNotifySpec().binding, watch.failure());
+            }
+        }
+
+        /**
          * BSStaticTriShapeDB's manager (OG 1252909 / NG 2704173) holds PSGRegisteredEvent's source at 38 on every runtime.
+         * TESDataHandler's listener is registered there only while RegisterAdditionalArchivesForFile runs, so the source
+         * is proven by the engine's own Notify of the event, watched since plugin load, running on that very source.
          */
         Step psgRegistered(Context& ctx)
         {
             const auto manager = globalObject(REL::RelocationID(1252909, 2704173));
-            return judged(ctx,
+            auto* source = sourceAt<RE::BSStaticTriShapeDB::PSGRegisteredEvent>(manager, 0x38);
+            const auto judgedBySinks = judged(ctx,
                 "PSGRegisteredEvent",
                 "UPSGRegisteredEvent@BSStaticTriShapeDB",
-                sourceAt<RE::BSStaticTriShapeDB::PSGRegisteredEvent>(manager, 0x38),
+                source,
                 &RE::BSStaticTriShapeDB::RegisterPSGRegisteredEvent,
                 &RE::BSStaticTriShapeDB::UnregisterPSGRegisteredEvent);
+            if (judgedBySinks.outcome != Step::Outcome::Skip) {
+                return judgedBySinks;
+            }
+            const auto& watch = re::installWatch(psgNotifySpec(), true);
+            if (!watch.written()) {
+                return Step::skip("PSGRegisteredEvent: the cycle worked, no game sink is registered, and the Notify watch isn't written (" + watch.failure() + ")");
+            }
+            const auto calls = watch.recent();
+            const auto at = reinterpret_cast<std::uint64_t>(source);
+            const auto others = std::ranges::count_if(calls, [&](const re::WatchCall& a_call) {
+                return a_call.args[0] != at;
+            });
+            ctx.note("Notify", std::format("{} calls since plugin load ({} kept), {} of them on another source", watch.calls(), calls.size(), others));
+            if (calls.empty()) {
+                return Step::skip(
+                    "PSGRegisteredEvent: the cycle worked, but the engine notified no PSGRegisteredEvent since plugin load (no geometry file "
+                    "registered, or the session's aLoadTimeProbes left the watch out)");
+            }
+            if (others != 0) {
+                return Step::fail("PSGRegisteredEvent: the engine's Notify of the event ran on another source than the one the sink went in and out of");
+            }
+            return Step::pass(std::format("PSGRegisteredEvent: the sink went in and out of the source the engine's Notify of the event ran on ({} calls)", watch.calls()));
         }
 
         /**
-         * BSTSingletonImplicit<BSCoreMessage::MessageSource>::QInstance (OG 1415576 / NG 2268022): the functions hand
-         * the singleton on, and its register function (og 1495646, VR alike) keeps the sinks in the array at +0x40 (its
-         * busy flag at +0x70), so the source is viewed from +0x38.
+         * BSTSingletonImplicit<BSCoreMessage::MessageSource>::QInstance (OG 1415576 / NG 2268022) gives the static
+         * source. Its lock is a CRITICAL_SECTION (0x28 bytes) where BSTEventSource has a spin lock (8), so the three arrays
+         * sit at 28 / 40 / 58 and the notifying flag at 70 (its constructor, OG 659342, and register function on all
+         * four exes): the source is viewed from +0x20. Nothing in the exes notifies it, and the warnings handler's sink
+         * registers only through a thunk nothing calls, so the source is proven by the PDB-named accessor itself.
          */
         Step coreMessage(Context& ctx)
         {
@@ -305,9 +358,11 @@ namespace re_bench::probe
             return judged(ctx,
                 "BSCoreMessage::Event",
                 "UEvent@BSCoreMessage",
-                sourceAt<RE::BSCoreMessage::Event>(instance(), 0x38), // the view puts its sinks 8 past the lock: +0x40
+                sourceAt<RE::BSCoreMessage::Event>(instance(), 0x20), // the view's sinks (08), pending (20, 38) and flag (50) land on 28 / 40 / 58 / 70
                 &RE::BSCoreMessage::RegisterSink,
-                &RE::BSCoreMessage::UnregisterSink);
+                &RE::BSCoreMessage::UnregisterSink,
+                "the sink went in and out of BSTSingletonImplicit<BSCoreMessage::MessageSource>'s instance (the PDB's accessor, not the binding's path); "
+                "the exe registers no game sink there and never notifies it");
         }
 
         /**
@@ -359,13 +414,18 @@ namespace re_bench::probe
         nameFound);
 
     REBENCH_PROBE("R17b", "sinks-psg", Safety::Mutating,
-        { .kind = Kind::Call,
+        { .kind = Kind::Load,
             .frameBudget = 5,
-            .description = "BSStaticTriShapeDB::Register/UnregisterPSGRegisteredEvent on the manager's source, proven by TESDataHandler's listener" },
+            .description = "BSStaticTriShapeDB::Register/UnregisterPSGRegisteredEvent on the manager's source, proven by TESDataHandler's listener or by "
+                           "the engine's Notify of PSGRegisteredEvent (watched from plugin load) running on that source",
+            .atLoad = psgAtLoad },
         psgRegistered);
 
     REBENCH_PROBE("R17b", "sinks-core-message", Safety::Mutating,
-        { .kind = Kind::Call, .frameBudget = 5, .description = "BSCoreMessage::Register/UnregisterSink on the message source singleton, proven by the warnings handler's sink" },
+        { .kind = Kind::Call,
+            .frameBudget = 5,
+            .description = "BSCoreMessage::Register/UnregisterSink on BSTSingletonImplicit<BSCoreMessage::MessageSource>'s instance (its arrays past a "
+                           "CRITICAL_SECTION), proven by the PDB-named accessor or the warnings handler's sink" },
         coreMessage);
 
     REBENCH_PROBE("R17b", "sinks-workshop-scrapped", Safety::Mutating,

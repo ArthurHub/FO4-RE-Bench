@@ -644,16 +644,35 @@ namespace re_bench::probe::r15a_flat
         Step sites(Context& ctx)
         {
             if (REL::Module::IsF4() || REL::Module::IsVR()) {
-                for (const auto* site : { &RE::HookSites::Archive2RegisterVersionGate, &RE::HookSites::Archive2IterateVersionGate }) {
-                    ctx.note("Archive2 version gate", std::format("{:#x} verify {}", site->address(), site->Verify()));
-                    if (!site->Verify()) {
-                        // Buffout 4's BackportedBA2Support rewrites both gates in place (the exe's bytes are proven statically)
-                        if (GetModuleHandleA("Buffout4.dll")) {
-                            ctx.note("Archive2 version gate patcher", "changed in place while Buffout4.dll is loaded (BackportedBA2Support)");
-                            continue;
-                        }
-                        return Step::fail("an Archive2 version gate isn't the game's bytes (another mod patched it, or the offset is wrong)");
+                struct Gate
+                {
+                    const char* name;
+                    const RE::HookSites::PatchSite& site;
+                    std::uint8_t offset; // the [rsp+x] the gate compares with 1
+                };
+
+                const std::array<Gate, 2> gates{ {
+                    { "Archive2 Register version gate", RE::HookSites::Archive2RegisterVersionGate, 0x74 },
+                    { "Archive2 IterateArchivePathStrings version gate", RE::HookSites::Archive2IterateVersionGate, 0x34 },
+                } };
+                for (const auto& gate : gates) {
+                    const auto* bytes = reinterpret_cast<const std::uint8_t*>(gate.site.address());
+                    const bool own = gate.site.Verify();
+                    ctx.note(gate.name,
+                        std::format("{:#x}: {:02X} {:02X} {:02X} {:02X} {:02X}, verify {}", gate.site.address(), bytes[0], bytes[1], bytes[2], bytes[3], bytes[4], own));
+                    if (own) {
+                        continue;
                     }
+                    // BackportedBA2Support (Buffout 4 on VR; Archive2 Backport on 1.10.163) writes 8 over the immediate 1 of
+                    // cmp dword [rsp+x], 1 (Register +0x3DF, IterateArchivePathStrings +0xBA); the exe's bytes are proven statically
+                    const bool backport = bytes[0] == 0x83 && bytes[1] == 0x7C && bytes[2] == 0x24 && bytes[3] == gate.offset && bytes[4] == 0x08;
+                    const bool buffout = GetModuleHandleA("Buffout4.dll") != nullptr;
+                    if (backport && (buffout || !REL::Module::IsVR())) {
+                        ctx.note(std::string(gate.name) + " patcher",
+                            buffout ? "Buffout 4's BackportedBA2Support (8 over the 1), Buffout4.dll loaded" : "BackportedBA2Support's write (8 over the 1)");
+                        continue;
+                    }
+                    return Step::fail(std::format("the {} is neither the game's bytes nor BackportedBA2Support's write", gate.name));
                 }
             } else {
                 ctx.note("Archive2 version gates", "1.10.984 and 1.11.x have none");
@@ -785,7 +804,8 @@ namespace re_bench::probe::r15a_flat
         {
             .kind = Kind::Read,
             .frameBudget = 5,
-            .description = "RemoveItemDropIntoWorld is a call of the drop factory; the Archive2 version gates hold the game's bytes on 1.10.163 and VR",
+            .description = "RemoveItemDropIntoWorld is a call of the drop factory; the Archive2 version gates hold the game's bytes on 1.10.163 and VR, "
+                           "or BackportedBA2Support's write",
         },
         sites);
 

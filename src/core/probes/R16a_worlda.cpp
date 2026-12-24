@@ -1055,8 +1055,9 @@ namespace re_bench::probe::r16a_worlda
 
         // MS07cPostQuestTapes (Fallout4.esm 00246ECC, the same record in VR's and 1.11.240's Fallout4.esm): stopped in a new
         // game, no story event, no scenes, no scripts (no VMAD), a start-up stage 10 with no fragment, and two optional
-        // reference aliases with no fill data (kConditions), which the start's FillAliases searches with FindRefsForAlias.
-        // No other vanilla quest is stopped, event-less and scene-less with only optional aliases and a condition alias.
+        // reference aliases with neither fill data nor conditions, which BGSRefAlias::Load (slot 01, at ALED) makes forced
+        // aliases with no reference. FillAliases runs FindRefsForAlias on every empty reference alias not forced from another
+        // alias, whatever its fill type, so a forced alias pointed at a toolbox of the probe's own is filled with it.
         constexpr RE::TESFormID SPARE_QUEST = 0x246ECC;
 
         // the quest is run-once: a second start in the same session isn't promised
@@ -1064,7 +1065,7 @@ namespace re_bench::probe::r16a_worlda
 
         /**
          * The spare quest when it is as the probe needs it: stopped, no story event, no scenes, every alias optional (so the
-         * start can't fail on a fill) and a reference alias filled by conditions. Null with a_why otherwise.
+         * start can't fail on a fill) and a forced reference alias first. Null with a_why otherwise.
          */
         RE::TESQuest* spareQuest(std::string& a_why)
         {
@@ -1082,50 +1083,16 @@ namespace re_bench::probe::r16a_worlda
                 return nullptr;
             }
             bool optional = true;
-            bool searches = false;
             for (const auto* alias : quest->aliases) {
                 optional = optional && alias && alias->flags.all(RE::BGSBaseAlias::FLAGS::kOptional);
-                searches = searches || (isRefAlias(alias) && alias->fillType == static_cast<std::uint16_t>(RE::BGSRefAlias::FILL_TYPE::kConditions));
             }
-            if (!optional || !searches) {
-                a_why = "MS07cPostQuestTapes (00246ECC) has a required alias or no condition alias here: a plugin changed it";
+            const auto* first = quest->aliases[0];
+            if (!optional || !isRefAlias(first) || first->fillType != static_cast<std::uint16_t>(RE::BGSRefAlias::FILL_TYPE::kForced)) {
+                a_why = std::format("MS07cPostQuestTapes (00246ECC) has a required alias, or its first alias isn't a forced reference alias (fill type {})",
+                    first ? static_cast<int>(first->fillType) : -1);
                 return nullptr;
             }
             return quest;
-        }
-
-        /**
-         * A Fallout4.esm quest the start can't fail on: stopped, no story event, no scenes, every alias optional and a
-         * reference alias filled by conditions. MS07cPostQuestTapes first; VR's Fallout4.esm gives it a required alias,
-         * so the others are searched there. Null with a_why when none fits.
-         */
-        RE::TESQuest* startableQuest(std::string& a_why)
-        {
-            if (auto* spare = spareQuest(a_why)) {
-                return spare;
-            }
-            const auto fits = [](const RE::TESQuest& a_quest) {
-                if (a_quest.HasFlag(RE::QuestFlag::kEnabled) || a_quest.HasFlag(RE::QuestFlag::kStartsEnabled) || hasPromoteTask(a_quest)) {
-                    return false;
-                }
-                if (a_quest.eventID != static_cast<std::uint32_t>(-1) || a_quest.aliases.empty() || !a_quest.scenes.empty()) {
-                    return false;
-                }
-                bool optional = true;
-                bool searches = false;
-                for (const auto* alias : a_quest.aliases) {
-                    optional = optional && alias && alias->flags.all(RE::BGSBaseAlias::FLAGS::kOptional);
-                    searches = searches || (isRefAlias(alias) && alias->fillType == static_cast<std::uint16_t>(RE::BGSRefAlias::FILL_TYPE::kConditions));
-                }
-                return optional && searches;
-            };
-            for (auto* quest : RE::TESDataHandler::GetSingleton()->GetFormArray<RE::TESQuest>()) {
-                if (quest && (quest->GetFormID() >> 24) == 0 && quest->GetFormID() != SPARE_QUEST && fits(*quest)) {
-                    return quest;
-                }
-            }
-            a_why += "; no other Fallout4.esm quest fits";
-            return nullptr;
         }
 
         struct QuestSeen
@@ -1162,7 +1129,7 @@ namespace re_bench::probe::r16a_worlda
             for (auto* watch : watches) {
                 watch->clear();
             }
-            if (!watches[0]->written() || !watches[1]->written()) {
+            if (!watches[0]->written() || !watches[1]->written() || !watches[2]->written()) {
                 return false;
             }
             const auto quest = asArg(a_quest);
@@ -1212,19 +1179,36 @@ namespace re_bench::probe::r16a_worlda
         struct QuestRun
         {
             RE::TESQuest* quest = nullptr;
+            RE::BGSRefAlias* alias = nullptr;
+            std::uint64_t fillBefore = 0;
+            bool fillSet = false;
+            RE::ObjectRefHandle box;
+            std::uint32_t boxID = 0;
             std::uint32_t frames = 0;
             int phase = 0;
             std::string started;
         };
 
+        /**
+         * Puts the forced reference the probe gave the quest's first alias back.
+         */
+        void restoreFill(QuestRun& a_run)
+        {
+            if (a_run.fillSet) {
+                a_run.alias->fillData.data[0] = a_run.fillBefore;
+                a_run.fillSet = false;
+            }
+        }
+
         constexpr std::uint32_t QUEST_FRAMES = 600;
 
         /**
-         * The start's judgement: each FindRefsForAlias result is what the alias holds now (GetAliasedRef, tested), the fill
-         * reserved the quest's forms (ReserveAliasedForms with true), FinishedLoadingQuestReferences (when the start
-         * promoted references) left no promote task, and LinkToAlias linked each alias to its GetLinkedAlias.
+         * The start's judgement: FindRefsForAlias found the probe's toolbox for the forced alias, each result is what its
+         * alias holds now (GetAliasedRef, tested), the fill reserved the quest's forms (ReserveAliasedForms with true),
+         * FinishedLoadingQuestReferences ran for StartUp's promote task and left none, LinkToAlias linked each alias to its
+         * GetLinkedAlias.
          */
-        std::string judgeStart(Context& ctx, RE::TESQuest& a_quest, const bool a_running)
+        std::string judgeStart(Context& ctx, RE::TESQuest& a_quest, const bool a_running, const std::uint32_t a_aliasID, const std::uint32_t a_box)
         {
             std::map<std::uint32_t, std::uint32_t> found;
             std::uint32_t finds = 0, finished = 0, leftTask = 0, links = 0, badLinks = 0;
@@ -1258,11 +1242,22 @@ namespace re_bench::probe::r16a_worlda
                     leftTask,
                     links,
                     badLinks));
+            const auto own = found.find(a_aliasID);
+            if (!a_running) {
+                bad += std::format(" the quest isn't running with its promote task done after {} frames", QUEST_FRAMES);
+            }
             if (finds == 0) {
-                bad += " the start ran no FindRefsForAlias for the quest's condition alias";
+                bad += " the start ran no FindRefsForAlias for the quest's aliases";
+            } else if (own == found.end()) {
+                bad += std::format(" no FindRefsForAlias for the forced alias {}", a_aliasID);
+            } else if (own->second != a_box) {
+                bad += std::format(" FindRefsForAlias found {:08X} for the forced alias, not the probe's toolbox {:08X}", own->second, a_box);
             }
             if (a_running && std::ranges::find(reserves, true) == reserves.end()) {
                 bad += " the fill didn't reserve the quest's forms (ReserveAliasedForms(true))";
+            }
+            if (a_running && finished == 0) {
+                bad += " the promote task is done, but no FinishedLoadingQuestReferences was seen";
             }
             if (leftTask) {
                 bad += " FinishedLoadingQuestReferences left the promote task";
@@ -1274,8 +1269,9 @@ namespace re_bench::probe::r16a_worlda
         }
 
         /**
-         * Starts the spare quest (BGSStoryTeller, tested) with its hooks on, judges the start, shuts it down
-         * (ReserveAliasedForms(false) from ClearAliases) and resets it.
+         * Starts the spare quest (BGSStoryTeller, tested) with its hooks on and its first alias forced to a toolbox of the
+         * probe's own, judges the start, shuts it down (ReserveAliasedForms(false) from ClearAliases), resets it, and puts
+         * the alias's forced reference back and the toolbox away.
          */
         Step questStartStep(Context& ctx)
         {
@@ -1286,7 +1282,7 @@ namespace re_bench::probe::r16a_worlda
                     return Step::skip("MS07cPostQuestTapes is run-once and this session started it already: run the probe in a new session");
                 }
                 std::string why;
-                run.quest = startableQuest(why);
+                run.quest = spareQuest(why);
                 if (!run.quest) {
                     // a plugin that overrides the record changes what the start does: nothing to judge this session
                     const auto* spare = RE::TESForm::GetFormByID<RE::TESQuest>(SPARE_QUEST);
@@ -1296,13 +1292,24 @@ namespace re_bench::probe::r16a_worlda
                     if (last && owner != "Fallout4.esm") {
                         return Step::skip("set up: " + why + " (" + owner + " overrides the quest)");
                     }
-                    // VR's Fallout4.esm gives MS07cPostQuestTapes a required alias and has no other quest that fits
-                    return Step::skip("set up: " + why + ": nothing this probe can start safely on this runtime");
+                    return Step::fail("set up: " + why);
                 }
+                run.alias = static_cast<RE::BGSRefAlias*>(run.quest->aliases[0]);
+                run.box = placeAt(ctx, TOOLBOX, 150.0f, 0.0f);
+                const auto* box = refOf(run.box);
+                if (!box) {
+                    return Step::fail("the toolbox wasn't placed");
+                }
+                run.boxID = box->GetFormID();
                 ctx.note("quest", std::format("{:08X} {}", run.quest->GetFormID(), run.quest->GetFormEditorID()));
                 if (!watchQuestStart(ctx, run.quest)) {
+                    removeRef(ctx, run.box);
                     return Step::fail("the quest start's hooks couldn't be written");
                 }
+                run.fillBefore = run.alias->fillData.data[0];
+                run.alias->fillData.data[0] = (run.fillBefore & ~std::uint64_t{ 0xFFFFFFFF }) | run.box.native_handle();
+                run.fillSet = true;
+                ctx.note("forced alias", std::format("alias {}: forced reference {:#x} -> the probe's toolbox {:08X}", run.alias->aliasID, run.fillBefore & 0xFFFFFFFF, run.boxID));
                 spareQuestStarted.store(true);
                 teller->BeginStartUpQuest(run.quest);
                 run.phase = 1;
@@ -1315,7 +1322,7 @@ namespace re_bench::probe::r16a_worlda
                 if (!running && run.frames < QUEST_FRAMES) {
                     return Step::next();
                 }
-                run.started = judgeStart(ctx, quest, running);
+                run.started = judgeStart(ctx, quest, running, run.alias->aliasID, run.boxID);
                 teller->BeginShutDownQuest(&quest);
                 run.phase = 2;
                 run.frames = 0;
@@ -1333,6 +1340,8 @@ namespace re_bench::probe::r16a_worlda
             const bool stopped = !quest.HasFlag(RE::QuestFlag::kEnabled);
             quest.SetEnabled(false);
             quest.ResetQuest();
+            restoreFill(run);
+            removeRef(ctx, run.box);
             std::string bad = run.started;
             if (!stopped) {
                 bad += " set up: BeginShutDownQuest didn't stop the quest";
@@ -2109,9 +2118,10 @@ namespace re_bench::probe::r16a_worlda
         { .kind = Kind::Call,
             .needs = { "world" },
             .frameBudget = 2 * QUEST_FRAMES + 20,
-            .description = "A spare quest started and shut down (BGSStoryTeller): TESQuest::FindRefsForAlias's results against the aliases filled "
-                           "(GetAliasedRef, tested), ReserveAliasedForms(true) from the fill and (false) from the shutdown, FinishedLoadingQuestReferences "
-                           "and BGSBaseAlias::LinkToAlias where the start reaches them (watched)" },
+            .description = "MS07cPostQuestTapes started and shut down (BGSStoryTeller) with its forced alias 0 pointed at a toolbox of the probe's own: "
+                           "TESQuest::FindRefsForAlias finds the toolbox, which the alias then holds (GetAliasedRef, tested); ReserveAliasedForms(true) from "
+                           "the fill and (false) from the shutdown; FinishedLoadingQuestReferences from StartUp's promote task; BGSBaseAlias::LinkToAlias where "
+                           "the start reaches it (watched). The alias's forced reference and the toolbox are put back" },
         questStartStep);
 
     REBENCH_PROBE("R16a", "worlda-alias-links", Safety::Mutating,

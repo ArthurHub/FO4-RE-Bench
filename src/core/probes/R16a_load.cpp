@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <chrono>
 #include <cstring>
 #include <filesystem>
 #include <format>
@@ -19,6 +20,7 @@
 #include <set>
 #include <string>
 #include <string_view>
+#include <thread>
 #include <tuple>
 #include <vector>
 
@@ -1432,24 +1434,235 @@ namespace re_bench::probe::r16a_load
             return map ? map->size() : 0;
         }
 
+        // the hang trail: the first after this long without a step (a full reload of the test installs takes 20-100 s), then
+        // one a minute, at most TRAIL_COUNT; the first lists every thread, the later ones the game thread only
+        constexpr std::int64_t TRAIL_QUIET_MS = 120000;
+        constexpr std::int64_t TRAIL_EVERY_MS = 60000;
+        constexpr int TRAIL_COUNT = 4;
+        constexpr std::size_t TRAIL_FRAMES = 24;
+        constexpr std::size_t TRAIL_MODULES = 512;
+        // NtQueryInformationThread's ThreadQuerySetWin32StartAddress
+        constexpr int THREAD_START_ADDRESS = 9;
+
+        using QueryThreadFn = LONG(NTAPI*)(HANDLE, int, void*, ULONG, ULONG*);
+
+        struct TrailModule
+        {
+            std::uintptr_t base = 0;
+            std::uintptr_t end = 0;
+            std::array<char, 64> name{};
+        };
+
+        // static and trivially destructible: the trail's thread is detached and may outlive the probe
+        struct HangTrail
+        {
+            std::atomic<bool> running = false;
+            std::atomic<bool> stop = false;
+            std::atomic<std::int64_t> heartbeat = 0;
+            std::atomic<int> trails = 0;
+            std::uint32_t gameThread = 0;
+            QueryThreadFn queryThread = nullptr;
+            std::size_t moduleCount = 0;
+            std::array<TrailModule, TRAIL_MODULES> modules{};
+        };
+
+        HangTrail& hangTrail()
+        {
+            static HangTrail trail;
+            return trail;
+        }
+
+        std::int64_t nowMs()
+        {
+            return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+        }
+
+        /**
+         * The process's modules (base, end, name) for naming the trail's frames, read on the game thread when the trail starts:
+         * the module walk and GetModuleHandle can wait on loader locks, which a stopped game thread may hold.
+         */
+        void snapshotModules(HangTrail& a_trail)
+        {
+            a_trail.moduleCount = 0;
+            const auto snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPMODULE, GetCurrentProcessId());
+            if (snapshot == INVALID_HANDLE_VALUE) {
+                return;
+            }
+            MODULEENTRY32W entry{ .dwSize = sizeof(MODULEENTRY32W) };
+            for (auto more = Module32FirstW(snapshot, &entry); more && a_trail.moduleCount < TRAIL_MODULES; more = Module32NextW(snapshot, &entry)) {
+                auto& module = a_trail.modules[a_trail.moduleCount++];
+                module.base = reinterpret_cast<std::uintptr_t>(entry.modBaseAddr);
+                module.end = module.base + entry.modBaseSize;
+                std::size_t i = 0;
+                for (; i + 1 < module.name.size() && entry.szModule[i] != L'\0'; ++i) {
+                    module.name[i] = entry.szModule[i] < 0x80 ? static_cast<char>(entry.szModule[i]) : '?';
+                }
+                module.name[i] = '\0';
+            }
+            CloseHandle(snapshot);
+        }
+
+        std::string frameName(const HangTrail& a_trail, const std::uintptr_t a_address)
+        {
+            for (std::size_t i = 0; i < a_trail.moduleCount; ++i) {
+                const auto& module = a_trail.modules[i];
+                if (a_address >= module.base && a_address < module.end) {
+                    return std::format("{}+0x{:X}", module.name.data(), a_address - module.base);
+                }
+            }
+            return std::format("0x{:X}", a_address);
+        }
+
+        /**
+         * One frame up from a_context under SEH: a frame without unwind data is a leaf (its return address at Rsp). False
+         * when a read faults or there is no caller. No C++ object here: __try needs none to unwind.
+         */
+        bool unwindOnce(CONTEXT& a_context)
+        {
+            __try {
+                DWORD64 imageBase = 0;
+                auto* entry = RtlLookupFunctionEntry(a_context.Rip, &imageBase, nullptr);
+                if (!entry) {
+                    a_context.Rip = *reinterpret_cast<const DWORD64*>(a_context.Rsp);
+                    a_context.Rsp += sizeof(DWORD64);
+                } else {
+                    void* handlerData = nullptr;
+                    DWORD64 establisher = 0;
+                    RtlVirtualUnwind(UNW_FLAG_NHANDLER, imageBase, a_context.Rip, entry, &a_context, &handlerData, &establisher, nullptr);
+                }
+            } __except (EXCEPTION_EXECUTE_HANDLER) {
+                return false;
+            }
+            return a_context.Rip != 0;
+        }
+
+        /**
+         * Up to TRAIL_FRAMES return addresses of a_threadId's stack, innermost first. The thread is suspended only while its
+         * registers are read, then walked on its live stack: a blocked thread's stack holds still, and every read is
+         * guarded, so a running thread gives a wrong walk, never a fault. Nothing that can take a lock runs while it is suspended.
+         */
+        std::vector<std::uintptr_t> captureThread(const std::uint32_t a_threadId)
+        {
+            std::vector<std::uintptr_t> frames;
+            const auto thread = OpenThread(THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT | THREAD_QUERY_INFORMATION, FALSE, a_threadId);
+            if (!thread) {
+                return frames;
+            }
+            CONTEXT context{};
+            context.ContextFlags = CONTEXT_FULL;
+            bool read = false;
+            if (SuspendThread(thread) != static_cast<DWORD>(-1)) {
+                read = GetThreadContext(thread, &context) != FALSE;
+                ResumeThread(thread);
+            }
+            CloseHandle(thread);
+            if (!read) {
+                return frames;
+            }
+            const auto top = context.Rsp;
+            frames.push_back(context.Rip);
+            while (frames.size() < TRAIL_FRAMES && unwindOnce(context) && context.Rsp > top && context.Rsp - top < 0x100000) {
+                frames.push_back(context.Rip);
+            }
+            return frames;
+        }
+
+        /**
+         * Logs the game thread's stack and, with a_allThreads, every other thread's with its start address, as module+offset.
+         */
+        void logTrail(const bool a_allThreads, const std::int64_t a_quietMs)
+        {
+            const auto& trail = hangTrail();
+            const auto describe = [&trail](const std::vector<std::uintptr_t>& a_frames) {
+                std::string text;
+                for (const auto frame : a_frames) {
+                    text += (text.empty() ? "" : " < ") + frameName(trail, frame);
+                }
+                return text.empty() ? std::string("(not read)") : text;
+            };
+            logger::warn("probe R16a/load-full-reset-run: no step for {} s; stacks innermost first", a_quietMs / 1000);
+            logger::warn("  game thread {}: {}", trail.gameThread, describe(captureThread(trail.gameThread)));
+            if (!a_allThreads) {
+                return;
+            }
+            const auto self = GetCurrentThreadId();
+            const auto process = GetCurrentProcessId();
+            const auto snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0);
+            if (snapshot == INVALID_HANDLE_VALUE) {
+                return;
+            }
+            THREADENTRY32 entry{ .dwSize = sizeof(THREADENTRY32) };
+            for (auto more = Thread32First(snapshot, &entry); more; more = Thread32Next(snapshot, &entry)) {
+                if (entry.th32OwnerProcessID != process || entry.th32ThreadID == trail.gameThread || entry.th32ThreadID == self) {
+                    continue;
+                }
+                std::uintptr_t start = 0;
+                if (trail.queryThread) {
+                    if (const auto thread = OpenThread(THREAD_QUERY_INFORMATION, FALSE, entry.th32ThreadID)) {
+                        trail.queryThread(thread, THREAD_START_ADDRESS, &start, sizeof(start), nullptr);
+                        CloseHandle(thread);
+                    }
+                }
+                logger::warn("  thread {} (starts at {}): {}", entry.th32ThreadID, frameName(trail, start), describe(captureThread(entry.th32ThreadID)));
+            }
+            CloseHandle(snapshot);
+        }
+
+        /**
+         * Starts the hang trail on the game thread: a detached thread that logs the stacks once no step has run for
+         * TRAIL_QUIET_MS (the reset runs inside Main::Run, so no frame reaches the probe until it ends), then every
+         * TRAIL_EVERY_MS, at most TRAIL_COUNT times, and ends when the probe ends.
+         */
+        void startHangTrail()
+        {
+            auto& trail = hangTrail();
+            trail.heartbeat = nowMs();
+            trail.stop = false;
+            if (trail.running.exchange(true)) {
+                return;
+            }
+            trail.trails = 0;
+            trail.gameThread = GetCurrentThreadId();
+            if (const auto ntdll = GetModuleHandleW(L"ntdll.dll")) {
+                trail.queryThread = reinterpret_cast<QueryThreadFn>(GetProcAddress(ntdll, "NtQueryInformationThread"));
+            }
+            snapshotModules(trail);
+            std::thread([] {
+                auto& trail = hangTrail();
+                std::int64_t last = 0;
+                while (!trail.stop && trail.trails < TRAIL_COUNT) {
+                    std::this_thread::sleep_for(std::chrono::seconds(1));
+                    const auto now = nowMs();
+                    const auto quiet = now - trail.heartbeat.load();
+                    if (!trail.stop && quiet >= TRAIL_QUIET_MS && now - last >= TRAIL_EVERY_MS) {
+                        logTrail(trail.trails == 0, quiet);
+                        last = now;
+                        ++trail.trails;
+                    }
+                }
+                trail.running = false;
+            }).detach();
+        }
+
         /**
          * The full reset a changed plugin list asks for at the main menu, its watches written when the probe runs (none at
          * plugin load): Main::PerformGameReset calls ClearData once on TESDataHandler, which returns with clearingData off
          * and the form map holding a small part of the forms (or freed: ReleaseFormDataStructures, watched, runs when the
          * last form goes); CompileFiles loads the data again and the main menu comes back with Fallout4.esm at index 0.
          */
-        Step fullResetStep(Context& ctx)
+        Step fullResetBody(Context& ctx)
         {
             ctx.note("RESTART", "Crashy: restart the game after this probe");
             auto& state = ctx.state<ResetState>();
             if (!state.armed) {
                 std::string loaded;
-                for (const auto* module : { L"po3_SpellPerkItemDistributorF4.dll", L"Buffout4.dll", L"Addictol.dll", L"FusionFramework.dll" }) {
+                for (const auto* module :
+                    { L"po3_SpellPerkItemDistributorF4.dll", L"Buffout4.dll", L"Addictol.dll", L"FusionFramework.dll", L"FusionMap.dll", L"FusionTools.dll", L"FusionHUD.dll" }) {
                     if (GetModuleHandleW(module)) {
                         loaded += std::filesystem::path(module).string() + " ";
                     }
                 }
-                ctx.note("hooking mods loaded", loaded.empty() ? std::string("none of SPID-F4, Buffout4, Addictol, FusionFramework") : loaded);
+                ctx.note("hooking mods loaded", loaded.empty() ? std::string("none of SPID-F4, Buffout4, Addictol, the Fusion family") : loaded);
                 if (GetModuleHandleW(L"po3_SpellPerkItemDistributorF4.dll")) {
                     return Step::skip(
                         "SPID-F4 (po3_SpellPerkItemDistributorF4.dll) is loaded: its GameDataReady handler calls null when the reset's reload ends "
@@ -1468,10 +1681,12 @@ namespace re_bench::probe::r16a_load
                 watches[0]->setAfter([](const re::WatchCall& a_call) {
                     const auto* data = reinterpret_cast<const RE::TESDataHandler*>(a_call.args[0]);
                     const auto text = std::format("{}|{}|{}", hex(data), data ? data->GetRuntimeData().clearingData : true, formCount());
+                    logger::info("probe R16a/load-full-reset-run: ClearData returned (handler|clearingData|forms) {}", text);
                     const std::scoped_lock lock(clearedText().lock);
                     clearedText().text = text;
                 });
                 state = { true, watches[0]->calls(), watches[1]->calls(), watches[2]->calls(), formCount() };
+                startHangTrail();
                 auto* main = RE::Main::GetSingleton();
                 main->resetGame = true;
                 main->fullReset = true;
@@ -1514,6 +1729,22 @@ namespace re_bench::probe::r16a_load
                 left,
                 state.formsBefore,
                 releases ? "; ReleaseFormDataStructures ran when the last form went" : ""));
+        }
+
+        /**
+         * The reset's step with its hang trail: each step is the trail's heartbeat, and the trail stops when the probe ends.
+         */
+        Step fullResetStep(Context& ctx)
+        {
+            hangTrail().heartbeat = nowMs();
+            auto result = fullResetBody(ctx);
+            if (result.outcome != Step::Outcome::Next) {
+                hangTrail().stop = true;
+                if (const auto trails = hangTrail().trails.load(); trails > 0) {
+                    ctx.note("hang trail", std::format("{} stack dumps in the log (no step for 120 s or more)", trails));
+                }
+            }
+            return result;
         }
 
         // ================================================================ load-save-convert: ConvertSaveGames, CalculateSaveGameNumbers (byName)
@@ -2133,7 +2364,7 @@ namespace re_bench::probe::r16a_load
             .byName = true,
             .description = "CRASHY, LAST, RESTART AFTER: the full reset at the main menu, watches written when it runs (none at load): ClearData once on "
                            "TESDataHandler, back with clearingData off and half the forms at most; ReleaseFormDataStructures noted; the data loads again. Skips "
-                           "while SPID-F4 is loaded (its reload handler calls null)" },
+                           "while SPID-F4 is loaded (its reload handler calls null). After 120 s without a step it logs the threads' stacks (hang trail)" },
         fullResetStep);
 
     REBENCH_PROBE("R16a", "load-save-convert", Safety::Mutating,

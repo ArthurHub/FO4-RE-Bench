@@ -164,6 +164,168 @@ namespace re_bench::probe::r15a_vrmods
         }
 
         // ---------------------------------------------------------------------------------------------------------
+        // Buffout 4 (VR)'s known writes, as its source (1.38.3) writes them: BakaMaxPapyrusOps.h,
+        // SmallBlockAllocatorPatch.h, CreateTexture2DWarning.cpp, FasterWorkshopPatch.cpp
+
+        std::uint64_t read64(const std::uintptr_t a_at)
+        {
+            std::uint64_t value = 0;
+            if (readable(a_at, sizeof(value))) {
+                std::memcpy(&value, reinterpret_cast<const void*>(a_at), sizeof(value));
+            }
+            return value;
+        }
+
+        std::int32_t read32(const std::uintptr_t a_at)
+        {
+            std::int32_t value = 0;
+            if (readable(a_at, sizeof(value))) {
+                std::memcpy(&value, reinterpret_cast<const void*>(a_at), sizeof(value));
+            }
+            return value;
+        }
+
+        /**
+         * Whether the bytes at a_at are a_pattern, where -1 matches any byte.
+         */
+        bool bytesAre(const std::uintptr_t a_at, const std::initializer_list<int> a_pattern)
+        {
+            if (!readable(a_at, a_pattern.size())) {
+                return false;
+            }
+            const auto* code = reinterpret_cast<const std::uint8_t*>(a_at);
+            std::size_t i = 0;
+            for (const auto expected : a_pattern) {
+                if (expected >= 0 && code[i] != expected) {
+                    return false;
+                }
+                ++i;
+            }
+            return true;
+        }
+
+        /**
+         * The code a branch at a_at ends in, through a trampoline's stubs (E9 rel32, FF 25 [rip] with its slot), at most
+         * four hops.
+         */
+        std::uintptr_t branchEnd(std::uintptr_t a_at)
+        {
+            for (int hop = 0; hop < 4 && readable(a_at, 6); ++hop) {
+                if (bytesAre(a_at, { 0xE9 })) {
+                    a_at = a_at + 5 + read32(a_at + 1);
+                } else if (bytesAre(a_at, { 0xFF, 0x25 })) {
+                    a_at = static_cast<std::uintptr_t>(read64(a_at + 6 + read32(a_at + 2)));
+                } else {
+                    break;
+                }
+            }
+            return a_at;
+        }
+
+        struct KnownWrite
+        {
+            // one of the seven sites, on VR with Buffout4.dll loaded
+            bool applies = false;
+            bool matches = false;
+            std::string what;
+        };
+
+        /**
+         * Buffout 4's MaxPapyrusOpsPerFrame at CodeTasklet::Process +0x4F0: 13 NOPs, a branch at their start to code of
+         * its own that counts the op (inc r14d), tests its budget and jumps back to the loop's start (+0xA0) or past the
+         * patch (+0x4FD). Gives the budget, or nothing when the shape isn't there.
+         */
+        std::optional<std::int32_t> papyrusOpsBudget(const std::uintptr_t a_at)
+        {
+            if (!bytesAre(a_at, { 0xE9, -1, -1, -1, -1, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90 })) {
+                return std::nullopt;
+            }
+            const auto code = branchEnd(a_at);
+            if (!readable(code, 48) || !bytesAre(code, { 0x41, 0xFF, 0xC6, 0x41 })) {
+                return std::nullopt;
+            }
+            std::int32_t budget = -1;
+            if (bytesAre(code + 4, { 0x83, 0xFE })) {
+                budget = static_cast<std::int8_t>(*reinterpret_cast<const std::uint8_t*>(code + 6));
+            } else if (bytesAre(code + 4, { 0x81, 0xFE })) {
+                budget = read32(code + 6);
+            } else {
+                return std::nullopt;
+            }
+            const auto loopStart = a_at - 0x4F0 + 0xA0;
+            const auto loopEnd = a_at + 0xD;
+            bool start = false;
+            bool end = false;
+            for (std::uintptr_t i = 0; i < 38; ++i) {
+                if (bytesAre(code + i, { 0x48, 0xB9 })) {
+                    const auto value = static_cast<std::uintptr_t>(read64(code + i + 2));
+                    start = start || value == loopStart;
+                    end = end || value == loopEnd;
+                }
+            }
+            return start && end ? std::optional(budget) : std::nullopt;
+        }
+
+        /**
+         * Buffout 4 (VR)'s own write at the seven sites only it patches on VR, in the shape its source writes there: a
+         * pass sees that mod's known write, not just any jump into a DLL.
+         */
+        KnownWrite buffoutWrite(const std::string_view a_name, const std::uintptr_t a_at)
+        {
+            constexpr std::string_view BUFFOUT = "Buffout4.dll";
+            KnownWrite known;
+            if (!REL::Module::IsVR() || !GetModuleHandleA("Buffout4.dll")) {
+                return known;
+            }
+            known.applies = true;
+            if (a_name == "GameResetEndSaveLoad" || a_name == "ReloadScriptsEndSaveLoad") {
+                // FixToggleScriptsCommand: write_call<5> to its own EndSaveLoad
+                known.matches = bytesAre(a_at, { 0xE8 }) && jumpModule(a_at) == BUFFOUT;
+                known.what = "FixToggleScriptsCommand's call into Buffout4.dll";
+            } else if (a_name == "UserPoolRegister") {
+                // SmallBlockAllocatorPatch: the RegisterUserPool call filled with five NOPs
+                known.matches = bytesAre(a_at, { 0x90, 0x90, 0x90, 0x90, 0x90 });
+                known.what = "SmallBlockAllocatorPatch's five NOPs";
+            } else if (a_name == "CodeTaskletOpsLimit") {
+                const auto budget = papyrusOpsBudget(a_at);
+                known.matches = budget.has_value();
+                known.what = budget ? std::format("MaxPapyrusOpsPerFrame's check, {} ops a frame, back into Process", *budget) : "MaxPapyrusOpsPerFrame's branch and check";
+            } else if (a_name == "CreateTextureRequestedCall") {
+                // CreateTexture2DWarning: 7 NOPs, call [rip] at their start to code that redoes lea r9, [rdi+8] and jumps
+                // (mov rax, imm64; jmp rax) to its CreateTexture2D check
+                const auto stub = bytesAre(a_at, { 0xFF, 0x15, -1, -1, -1, -1, 0x90 }) ? static_cast<std::uintptr_t>(read64(a_at + 6 + read32(a_at + 2))) : 0;
+                known.matches = stub && bytesAre(stub, { 0x4C, 0x8D, 0x4F, 0x08, 0x48, 0xB8 }) && bytesAre(stub + 14, { 0xFF, 0xE0 }) &&
+                                moduleName(static_cast<std::uintptr_t>(read64(stub + 6))) == BUFFOUT;
+                known.what = "CreateTexture2DWarning's call to lea r9, [rdi+8] and its check in Buffout4.dll";
+            } else if (a_name == "WorkshopMenuLeafNodeTest") {
+                // FasterWorkshopPatch: a branch to code that loads the context and the keyword, calls its handler and
+                // jumps on past the loop (+0x23), both through slots after the code
+                const auto code = branchEnd(a_at);
+                const bool shape =
+                    bytesAre(a_at, { 0xE9 }) && bytesAre(code, { 0x48, 0x8D, 0x4D, 0xD8, 0x48, 0x8B, 0x55, 0xD8, 0x48, 0x8B, 0x12, 0xFF, 0x15, -1, -1, -1, -1, 0xFF, 0x25 });
+                const auto handler = shape ? static_cast<std::uintptr_t>(read64(code + 17 + read32(code + 13))) : 0;
+                const auto resume = shape ? static_cast<std::uintptr_t>(read64(code + 23 + read32(code + 19))) : 0;
+                known.matches = shape && resume == a_at + 0x23 && moduleName(handler) == BUFFOUT;
+                known.what = "FasterWorkshopPatch's leaf-node code, its handler in Buffout4.dll, resuming at +0x23";
+            } else {
+                known.applies = false;
+            }
+            return known;
+        }
+
+        /**
+         * Notes a_name's known-write verdict; false (with the reason in a_wrong) when Buffout 4's write isn't there.
+         */
+        bool judgeKnown(Context& ctx, const char* a_name, const KnownWrite& a_known, const std::string& a_bytes, std::vector<std::string>& a_wrong)
+        {
+            ctx.note(a_name, std::format("{} -> {}{}", a_bytes, a_known.matches ? "Buffout 4's known write: " : "not Buffout 4's known write: ", a_known.what));
+            if (!a_known.matches) {
+                a_wrong.push_back(std::format("{}: Buffout4.dll is loaded but the site doesn't hold its known write ({})", a_name, a_bytes));
+            }
+            return a_known.matches;
+        }
+
+        // ---------------------------------------------------------------------------------------------------------
         // R15a/vrmods-sites
 
         struct CallEntry
@@ -223,7 +385,8 @@ namespace re_bench::probe::r15a_vrmods
 
         /**
          * Each site: the game's own call or bytes (the instruction read off this runtime's exe), or a change a mod made:
-         * a jump into the module that wrote it, or, for a patch site, bytes changed in place while that mod is loaded.
+         * a jump into the module that wrote it, or, for a patch site, bytes changed in place while that mod is loaded. On
+         * VR with Buffout4.dll loaded, the seven sites only it patches must hold its known write (buffoutWrite).
          */
         Step sitesStep(Context& ctx)
         {
@@ -239,6 +402,10 @@ namespace re_bench::probe::r15a_vrmods
                 }
                 if (site.Verify()) {
                     ++own;
+                    continue;
+                }
+                if (const auto known = buffoutWrite(name, site.address()); known.applies) {
+                    byMod += judgeKnown(ctx, name, known, hex(site.address(), 5), wrong) ? 1 : 0;
                     continue;
                 }
                 // a call a patcher removed: five NOPs in place of the call (Buffout 4's UserPoolRegister)
@@ -266,6 +433,10 @@ namespace re_bench::probe::r15a_vrmods
                     ++own;
                     continue;
                 }
+                if (const auto known = buffoutWrite(name, site.address()); known.applies) {
+                    byMod += judgeKnown(ctx, name, known, hex(site.address(), site.size()), wrong) ? 1 : 0;
+                    continue;
+                }
                 const auto module = jumpModule(site.address());
                 ctx.note(name, std::format("{} -> {}", hex(site.address(), site.size()), module.empty() ? "no jump" : module));
                 if (!module.empty() && module != "the exe") {
@@ -288,8 +459,10 @@ namespace re_bench::probe::r15a_vrmods
         // R15a/vrmods-drawworld
 
         /**
-         * Each DrawWorld global points at an object of the class it is named for (by its vtable's RTTI), or is null.
-         * Null is noted; at least the accumulator and the culling process must be set in a loaded world.
+         * Each DrawWorld global by its own identity in a loaded world: the accumulator, the first-person camera and the
+         * culling processes hold an object of exactly their class (RTTI), the two geometry-list ones two objects; the
+         * first-person root is the player's first-person 3D, the node Main's start-up hands DrawWorld (PlayerCharacter
+         * Get3D(true), VR 0xD893A7); the first-person camera, which DrawWorld makes and never attaches, isn't the world's.
          */
         Step drawWorldStep(Context& ctx)
         {
@@ -297,33 +470,52 @@ namespace re_bench::probe::r15a_vrmods
             {
                 const char* name;
                 const void* object;
-                const char* classPart;
-                bool required;
+                const char* className;
             };
 
-            const std::array<Global, 6> globals{ {
-                { "DrawWorld accumulator", RE::DrawWorld::GetDrawWorldAccumulator().get(), "Accumulator", true },
-                { "first-person camera", RE::DrawWorld::GetFirstPersonCamera(), "Camera", false },
-                { "culling process", RE::DrawWorld::GetCullingProcess(), "CullingProcess", true },
-                { "geometry-list culling process", RE::DrawWorld::GetGeometryListCullingProcess(), "CullingProcess", false },
-                { "geometry-list culling process 2", RE::DrawWorld::GetGeometryListCullingProcess2(), "CullingProcess", false },
-                { "first-person root", RE::DrawWorld::GetFirstPersonRoot(), "Node", false },
+            const std::array<Global, 5> globals{ {
+                { "DrawWorld accumulator", RE::DrawWorld::GetDrawWorldAccumulator().get(), "BSShaderAccumulator" },
+                { "first-person camera", RE::DrawWorld::GetFirstPersonCamera(), "NiCamera" },
+                { "culling process", RE::DrawWorld::GetCullingProcess(), "BSCullingProcess" },
+                { "geometry-list culling process", RE::DrawWorld::GetGeometryListCullingProcess(), "BSGeometryListCullingProcess" },
+                { "geometry-list culling process 2", RE::DrawWorld::GetGeometryListCullingProcess2(), "BSGeometryListCullingProcess" },
             } };
+            std::string wrong;
             for (const auto& global : globals) {
-                if (!global.object) {
-                    ctx.note(global.name, "null");
-                    if (global.required) {
-                        return Step::fail(std::string(global.name) + " is null in a loaded world");
-                    }
-                    continue;
-                }
                 const auto name = className(global.object);
-                ctx.note(global.name, name);
-                if (name.find(global.classPart) == std::string::npos) {
-                    return Step::fail(std::format("the {} is a {}, not a ...{}", global.name, name.empty() ? "pointer with no RTTI" : name, global.classPart));
+                ctx.note(global.name, std::format("{} at {:#x}", name, reinterpret_cast<std::uintptr_t>(global.object)));
+                if (name != global.className) {
+                    wrong += std::format(" the {} is a {}, not a {};", global.name, name, global.className);
                 }
             }
-            return Step::pass();
+            if (globals[3].object && globals[3].object == globals[4].object) {
+                wrong += " the two geometry-list culling processes are one object;";
+            }
+            const auto* player = RE::PlayerCharacter::GetSingleton();
+            const auto* root = RE::DrawWorld::GetFirstPersonRoot();
+            const auto* firstPerson = player ? player->Get3D(true) : nullptr;
+            ctx.note("first-person root",
+                std::format("{} at {:#x}; the player's first-person 3D {} at {:#x}",
+                    className(root),
+                    reinterpret_cast<std::uintptr_t>(root),
+                    className(firstPerson),
+                    reinterpret_cast<std::uintptr_t>(firstPerson)));
+            if (!root || root != firstPerson) {
+                wrong += " the first-person root isn't the player's first-person 3D;";
+            }
+            const auto* camera = RE::DrawWorld::GetFirstPersonCamera();
+            const auto* worldCamera = RE::Main::WorldRootCamera();
+            ctx.note("world camera", std::format("{} at {:#x}", className(worldCamera), reinterpret_cast<std::uintptr_t>(worldCamera)));
+            if (camera) {
+                ctx.note("first-person camera parent", className(camera->parent));
+                if (camera == worldCamera) {
+                    wrong += " the first-person camera is the world's camera;";
+                }
+            }
+            if (!wrong.empty()) {
+                return Step::fail("wrong:" + wrong);
+            }
+            return Step::pass("each global holds its class; the first-person root is the player's first-person 3D");
         }
 
         // ---------------------------------------------------------------------------------------------------------
@@ -456,11 +648,17 @@ namespace re_bench::probe::r15a_vrmods
     }
 
     REBENCH_PROBE("R15a", "vrmods-sites", Safety::Safe,
-        { .kind = Kind::Hook, .description = "Buffout 4's 27 hook and patch sites (8 absent on 1.10.984 and 1.11.x): the game's own call or bytes, or the mod's change" },
+        { .kind = Kind::Hook,
+            .description = "Buffout 4's 27 hook and patch sites (8 absent on 1.10.984 and 1.11.x): the game's own call or bytes, or the mod's change "
+                           "(on VR, Buffout 4's known write at the seven sites only it patches)" },
         sitesStep);
 
     REBENCH_PROBE("R15a", "vrmods-drawworld", Safety::Safe,
-        { .kind = Kind::Read, .needs = { "world" }, .description = "DrawWorld's globals point at objects of their classes (RTTI)" }, drawWorldStep);
+        { .kind = Kind::Read,
+            .needs = { "world" },
+            .description = "DrawWorld's globals hold their classes (RTTI); the first-person root is the player's first-person 3D, the camera "
+                           "not the world's" },
+        drawWorldStep);
 
     REBENCH_PROBE("R15a", "vrmods-autoscrap", Safety::Safe, { .kind = Kind::Call, .description = "AutoScrapBuffer(size, alignment): an aligned block of the thread's scrap heap" },
         autoScrapStep);

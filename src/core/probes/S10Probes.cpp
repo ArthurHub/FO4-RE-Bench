@@ -290,6 +290,32 @@ namespace re_bench::probe
             }
             return names.empty() ? "none" : names;
         }
+
+        // frames EquipObject gets to use the stimpak (flat's special idle used it after ~80), then DrinkPotion
+        constexpr std::uint32_t USE_FRAMES = 180;
+        constexpr std::uint32_t DRINK_FRAMES = 120;
+
+        /**
+         * What holds a stimpak's use back after EquipObject: UseObject (PlayAnimOnActivateKeyword_DO) parks it as the
+         * Pip-Boy manager's item for the close while the Pip-Boy is up, opening, closing or lowered, else hands it to a
+         * special idle (FindSpecialIdletoPlay, kActionActivate) that uses it when it plays.
+         */
+        std::string deferral(RE::AlchemyItem& a_stimpak)
+        {
+            auto& player = *RE::PlayerCharacter::GetSingleton();
+            const auto* pipboy = RE::PipboyManager::GetSingleton();
+            const RE::TESBoundObject* parked = pipboy ? pipboy->itemAnimOnClose : nullptr;
+            return std::format("stimpaks left {}; the Pip-Boy's item for its close {}, opening {}, closing {}, lowering {}; sit state {}, weapon drawn {}",
+                player.GetInventoryObjectCount(&a_stimpak),
+                parked == &a_stimpak ? std::string("the stimpak")
+                : parked             ? std::format("{:08X}", parked->GetFormID())
+                                     : std::string("none"),
+                pipboy && pipboy->pipboyOpening,
+                pipboy && pipboy->pipboyClosing,
+                pipboy ? std::to_underlying(pipboy->loweringReason.get()) : -1,
+                std::to_underlying(player.DoGetSitSleepState()),
+                player.GetWeaponMagicDrawn());
+        }
     }
 
     REBENCH_PROBE("S10", "event-sources", Safety::Safe,
@@ -357,9 +383,10 @@ namespace re_bench::probe
         {
             .kind = Kind::Event,
             .needs = { "world" },
-            .frameBudget = 1500,
+            .frameBudget = 1600,
             .description = "a weapon the probe gives the player and equips comes in ActorItemEquipped, a stimpak's effect in PlayerActiveEffectChanged; both are taken away "
-                           "again. Stimpak effects still on the player from before are waited out first",
+                           "again. Stimpak effects still on the player from before are waited out first; a use flat's UseObject defers (the Pip-Boy's "
+                           "close, a special idle) and never runs is noted and replaced by Actor::DrinkPotion",
         },
         [](Context& ctx) -> Step {
             struct State
@@ -373,6 +400,8 @@ namespace re_bench::probe
                 RE::TESBoundObject* heldObject = nullptr;
                 std::uint32_t waitFrom = 0;
                 std::uint32_t usedAt = 0;
+                std::uint32_t drankAt = 0;
+                RE::TESBoundObject* parkedBefore = nullptr;
             };
             auto& state = ctx.state<State>();
             auto& player = *RE::PlayerCharacter::GetSingleton();
@@ -441,23 +470,47 @@ namespace re_bench::probe
                     ctx.note("they ended after", std::format("{} frames", ctx.frame() - state.waitFrom));
                 }
                 state.stimpak = std::make_shared<GivenItem>(*stimpak, 1);
+                const auto* pipboy = RE::PipboyManager::GetSingleton();
+                state.parkedBefore = pipboy ? pipboy->itemAnimOnClose : nullptr;
                 equipFirst(*stimpak);
                 state.usedAt = ctx.frame();
                 return Step::next();
             }
             if (*state.effects == 0) {
-                if (ctx.frame() < state.usedAt + 300) {
+                auto* stimpak = RE::TESForm::GetFormByID<RE::AlchemyItem>(STIMPAK);
+                if (state.drankAt == 0) {
+                    if (ctx.frame() < state.usedAt + USE_FRAMES) {
+                        return Step::next();
+                    }
+                    ctx.note("after EquipObject", deferral(*stimpak));
+                    // a stimpak UseObject parked for the Pip-Boy's close is taken out again
+                    if (auto* pipboy = RE::PipboyManager::GetSingleton(); pipboy && pipboy->itemAnimOnClose == stimpak && state.parkedBefore != stimpak) {
+                        pipboy->itemAnimOnClose = state.parkedBefore;
+                    }
+                    if (player.GetInventoryObjectCount(stimpak) == 0) {
+                        ctx.note("after the use", std::format("its effects on the player {}; menus open: {}", effectsText(playerEffectsOf(stimpak)), openMenus()));
+                        return finish(Step::fail("the stimpak was used, but no event came for its effect"));
+                    }
+                    // the deferred use never ran: Actor::DrinkPotion, the drink a use ends in (QuickRelease on the player)
+                    player.DrinkPotion(stimpak, 0);
+                    state.drankAt = ctx.frame();
                     return Step::next();
                 }
-                auto* stimpak = RE::TESForm::GetFormByID<RE::AlchemyItem>(STIMPAK);
-                ctx.note("after the use",
+                if (ctx.frame() < state.drankAt + DRINK_FRAMES) {
+                    return Step::next();
+                }
+                ctx.note("after DrinkPotion",
                     std::format("stimpaks left {}; its effects on the player {}; menus open: {}",
                         player.GetInventoryObjectCount(stimpak),
                         effectsText(playerEffectsOf(stimpak)),
                         openMenus()));
-                return finish(Step::fail("the weapon's event came, but none for the stimpak's effect"));
+                return finish(Step::fail("the weapon's event came, but none for the stimpak's effect, also after DrinkPotion"));
             }
             ctx.note("events", std::format("{} of the weapon, {} of other items, {} effects added", state.equipped->load(), state.others->load(), state.effects->load()));
+            if (state.drankAt != 0) {
+                ctx.note("the stimpak's effect", std::format("after Actor::DrinkPotion: EquipObject had left the stimpak unused for {} frames", state.drankAt - state.usedAt));
+                return finish(Step::pass("both events came with the right payload (the stimpak drunk through DrinkPotion: EquipObject deferred its use)"));
+            }
             return finish(Step::pass("both events came with the right payload"));
         });
 

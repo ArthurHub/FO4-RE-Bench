@@ -9,6 +9,7 @@
 #include <array>
 #include <cmath>
 #include <cstdarg>
+#include <cstring>
 #include <format>
 #include <functional>
 #include <memory>
@@ -516,46 +517,175 @@ namespace re_bench::probe::r15a_f4se
         // ---------------------------------------------------------------------------------------------------------
         // R15a/f4se-dynamic-tri-shape
 
+        // vanilla meshes in every runtime's Fallout4 - Meshes.ba2 (the first two are R14's): the first that loads with a
+        // shape keeping its positions is used
+        constexpr std::array<const char*, 3> DYN_MESHES{
+            "Meshes\\SetDressing\\Park\\ChainHanging01.nif",
+            "Meshes\\Marker_Error.nif",
+            "Meshes\\Weapons\\10mmPistol\\10mmPistol.nif",
+        };
+
+        // the tri-shape stream flags BSModelDB::DBTraits::Create sets for a face-gen model: BSTriShape::LoadBinary then
+        // keeps each shape's positions in a "DynPosData" extra (BSDynPosData)
+        constexpr std::uint32_t KEEP_POSITIONS = 0x101;
+
         /**
-         * ConvertBSTriShapeToBSDynamicTriShape on the settler's shapes, face first: the first copy it makes is a
-         * BSDynamicTriShape by RTTI with the source's vertex count; released again.
+         * BSModelDB::DBTraits::Create (og 817372, ng/ae 2275145, vr 0x1D0D520 by 817372): loads a model from a_stream into
+         * a_model, outside the model database's cache (BSTerrainEffect::InitializeModel calls it the same way).
+         */
+        void createModel(RE::BSTSmartPointer<RE::BSResource::Stream>& a_stream, const char* a_name, RE::BSModelDB::DBTraits::ArgsType& a_args, RE::NiPointer<RE::NiNode>& a_model,
+            std::uint32_t& a_type)
+        {
+            using func_t = void (*)(RE::BSTSmartPointer<RE::BSResource::Stream>&, const char*, RE::BSModelDB::DBTraits::ArgsType&, RE::NiPointer<RE::NiNode>&, std::uint32_t&);
+            static REL::Relocation<func_t> func{ REL::RelocationID(817372, 2275145) };
+            func(a_stream, a_name, a_args, a_model, a_type);
+        }
+
+        /**
+         * a_shape's "DynPosData" extra when it is a BSDynPosData by RTTI, found by walking its extra list; else null.
+         */
+        RE::BSDynPosData* dynPosData(RE::NiAVObject& a_shape)
+        {
+            if (!a_shape.extra) {
+                return nullptr;
+            }
+            for (auto* extra : *a_shape.extra) {
+                const auto name = extra ? re::rttiName(extra) : std::nullopt;
+                if (name && name->name == "BSDynPosData" && extra->name == std::string_view("DynPosData")) {
+                    return static_cast<RE::BSDynPosData*>(extra);
+                }
+            }
+            return nullptr;
+        }
+
+        /**
+         * The model at a_path, loaded through DBTraits::Create with the stream flags that keep the shapes' positions;
+         * null when the archives have no such file or it doesn't load.
+         */
+        RE::NiPointer<RE::NiNode> loadKeepingPositions(Context& ctx, const char* a_path)
+        {
+            auto* location = RE::BSResource::GlobalLocations::GetSingleton();
+            RE::BSTSmartPointer<RE::BSResource::Stream> stream;
+            if (!location || RE::BSResource::IEntryDB::GetOrCreateStream(a_path, *location, stream) != RE::BSResource::ErrorCode::kNone || !stream) {
+                ctx.note(a_path, "no stream");
+                return nullptr;
+            }
+            auto* manager = RE::BSShaderResourceManager::GetSingleton();
+            if (!manager) {
+                ctx.note(a_path, "no BSShaderResourceManager");
+                return nullptr;
+            }
+            RE::BSModelDB::DBTraits::ArgsType args{};
+            RE::NiPointer<RE::NiNode> model;
+            std::uint32_t type = 0;
+            manager->SetTriShapeStreamDynamicFlags(KEEP_POSITIONS);
+            createModel(stream, a_path, args, model, type);
+            // Create clears them at its end too
+            manager->SetTriShapeStreamDynamicFlags(0);
+            ctx.note(a_path, model ? std::format("loaded, a {}", className(model.get())) : std::string("not loaded"));
+            return model;
+        }
+
+        /**
+         * ConvertBSTriShapeToBSDynamicTriShape on a plain BSTriShape of a vanilla mesh the probe loads itself with its
+         * positions kept: the copy is a BSDynamicTriShape by RTTI with the source's name, vertex and triangle counts,
+         * and its CPU vertex data (read under its read lock) is the source's kept positions; the source keeps its
+         * vertex count and loses its DynPosData, as the engine's converter removes it. The copy and the model are freed.
          */
         Step dynamicShapeStep(Context& ctx)
         {
-            return withSettler(
-                ctx,
-                [] {
-                },
-                [&](RE::Actor&, RE::NiAVObject& a_root) -> Step {
-                    for (auto* shape : settlerShapes(a_root)) {
-                        auto* copy = RE::BSGraphics::Utility::ConvertBSTriShapeToBSDynamicTriShape(shape, nullptr);
-                        if (!copy) {
-                            continue;
-                        }
-                        copy->IncRefCount();
-                        const auto name = re::rttiName(copy);
-                        const auto have = static_cast<RE::BSTriShape*>(static_cast<RE::NiAVObject*>(copy))->GetTriShapeRuntimeData().numVertices;
-                        const auto want = shape->GetTriShapeRuntimeData().numVertices;
-                        copy->DecRefCount();
-                        ctx.note("shape", std::format("{} ({} vertices)", shape->GetName(), want));
-                        if (!name || name->name != "BSDynamicTriShape") {
-                            return Step::fail(std::format("made a {}", name ? name->name : "nameless object"));
-                        }
-                        if (have != want) {
-                            return Step::fail(std::format("the copy has {} vertices, the source {}", have, want));
-                        }
-                        return Step::pass(std::format("a BSDynamicTriShape with the source's {} vertices", want));
+            for (const auto* path : DYN_MESHES) {
+                auto model = loadKeepingPositions(ctx, path);
+                if (!model) {
+                    continue;
+                }
+                std::vector<RE::BSTriShape*> shapes;
+                collectShapes(model.get(), shapes);
+                RE::BSTriShape* source = nullptr;
+                RE::BSDynPosData* kept = nullptr;
+                std::uint32_t plain = 0;
+                for (auto* shape : shapes) {
+                    const auto name = re::rttiName(shape);
+                    if (!name || name->name != "BSTriShape") {
+                        continue;
                     }
-                    return Step::skip("no shape of the settler converted (none keeps its vertex data)");
-                });
+                    ++plain;
+                    kept = dynPosData(*shape);
+                    if (kept && shape->GetRuntimeData().properties[1]) {
+                        source = shape;
+                        break;
+                    }
+                }
+                ctx.note(std::format("{}: shapes", path), std::format("{} in all, {} plain BSTriShapes", shapes.size(), plain));
+                if (!source) {
+                    continue;
+                }
+                const auto vertices = source->GetTriShapeRuntimeData().numVertices;
+                const auto triangles = source->GetTriShapeRuntimeData().numTriangles;
+                const std::string sourceName{ source->GetName() };
+                const auto* positions = static_cast<const std::byte*>(kept->positions);
+                if (!positions) {
+                    return Step::fail(std::format("{}'s DynPosData holds no positions", sourceName));
+                }
+                // the converter drops the extra (and with it these bytes): copied first
+                const std::vector<std::byte> want(positions, positions + std::size_t{ vertices } * 12);
+                const auto descBefore = source->GetVertexDesc().desc;
+                ctx.note("source", std::format("{} in {}: {} vertices, {} triangles, desc {:#x}", sourceName, path, vertices, triangles, descBefore));
+
+                RE::NiPointer<RE::BSDynamicTriShape> copy{ RE::BSGraphics::Utility::ConvertBSTriShapeToBSDynamicTriShape(source, nullptr) };
+                if (!copy) {
+                    return Step::fail(std::format("no copy of {} (it kept its positions)", sourceName));
+                }
+                const auto copyClass = re::rttiName(copy.get());
+                auto* copyShape = static_cast<RE::BSTriShape*>(copy.get());
+                const auto& dynamic = copy->GetDynamicRuntimeData();
+                const auto size = dynamic.dynamicDataSize;
+                const auto* have = static_cast<const std::byte*>(copy->LockDynamicDataForRead());
+                const bool same = have && size >= want.size() && std::memcmp(have, want.data(), want.size()) == 0;
+                copy->UnlockDynamicData();
+                ctx.note("copy",
+                    std::format("{} '{}': {} vertices, {} triangles, desc {:#x}, {} bytes of CPU data",
+                        copyClass ? copyClass->name : "nameless object",
+                        copyShape->GetName(),
+                        copyShape->GetTriShapeRuntimeData().numVertices,
+                        copyShape->GetTriShapeRuntimeData().numTriangles,
+                        copyShape->GetVertexDesc().desc,
+                        size));
+                ctx.note("source after",
+                    std::format("{} vertices, DynPosData {}, desc {:#x}",
+                        source->GetTriShapeRuntimeData().numVertices,
+                        dynPosData(*source) ? "kept" : "gone",
+                        source->GetVertexDesc().desc));
+
+                std::optional<std::string> why;
+                if (!copyClass || copyClass->name != "BSDynamicTriShape") {
+                    why = std::format("the copy is a {}", copyClass ? copyClass->name : "nameless object");
+                } else if (copyShape->GetName() != sourceName) {
+                    why = std::format("the copy is named '{}', the source '{}'", copyShape->GetName(), sourceName);
+                } else if (copyShape->GetTriShapeRuntimeData().numVertices != vertices || copyShape->GetTriShapeRuntimeData().numTriangles != triangles) {
+                    why = "the copy's vertex or triangle count isn't the source's";
+                } else if (size != want.size() || !same) {
+                    why = std::format("the copy's CPU data ({} bytes) isn't the source's {} kept position bytes", size, want.size());
+                } else if (source->GetTriShapeRuntimeData().numVertices != vertices || dynPosData(*source)) {
+                    why = "the source lost its vertex count or kept its DynPosData";
+                }
+                copy.reset();
+                model.reset();
+                if (why) {
+                    return Step::fail(*why);
+                }
+                return Step::pass(std::format("{} of {}: a BSDynamicTriShape with its {} vertices and its kept positions as CPU data", sourceName, path, vertices));
+            }
+            return Step::skip("none of the probe's meshes loaded with a plain BSTriShape keeping its positions");
         }
 
         // ---------------------------------------------------------------------------------------------------------
         // R15a/f4se-apply-material
 
         /**
-         * BSShaderData::ApplyMaterialData with a vanilla .bgsm (BSMaterialDB::Demand) on the settler's face shape: the
-         * shape's shader property gets another material, a lighting material by RTTI.
+         * BSShaderData::ApplyMaterialData with a vanilla .bgsm (BSMaterialDB::Demand) on a settler's shape whose lighting
+         * property names a material (the engine leaves a property without a name alone; the face's have none): the
+         * property gets a new lighting material by RTTI that holds the data's texture set.
          */
         Step applyMaterialStep(Context& ctx)
         {
@@ -567,16 +697,25 @@ namespace re_bench::probe::r15a_f4se
                     const auto shapes = settlerShapes(a_root);
                     RE::BSTriShape* shape = nullptr;
                     RE::BSShaderProperty* property = nullptr;
+                    std::uint32_t lit = 0;
                     for (auto* candidate : shapes) {
-                        property = static_cast<RE::BSShaderProperty*>(candidate->GetRuntimeData().properties[1].get());
-                        const auto name = property ? re::rttiName(property) : std::nullopt;
-                        if (name && name->name == "BSLightingShaderProperty") {
+                        auto* here = static_cast<RE::BSShaderProperty*>(candidate->GetRuntimeData().properties[1].get());
+                        const auto name = here ? re::rttiName(here) : std::nullopt;
+                        if (!name || name->name != "BSLightingShaderProperty") {
+                            continue;
+                        }
+                        if (lit++ == 0) {
+                            ctx.note("first lit shape / its property's name", std::format("{} / '{}'", candidate->GetName(), here->name.c_str() ? here->name.c_str() : ""));
+                        }
+                        if (!here->name.empty()) {
                             shape = candidate;
+                            property = here;
                             break;
                         }
                     }
                     if (!shape) {
-                        return Step::fail("no shape of the settler has a BSLightingShaderProperty");
+                        return lit == 0 ? Step::fail("no shape of the settler has a BSLightingShaderProperty")
+                                        : Step::skip(std::format("none of the settler's {} lit shapes names a material in its property", lit));
                     }
                     alignas(16) std::array<std::byte, sizeof(RE::BSShaderData)> buffer{};
                     auto* data = reinterpret_cast<RE::BSShaderData*>(buffer.data());
@@ -605,16 +744,21 @@ namespace re_bench::probe::r15a_f4se
                     data->dtor();
                     const auto name = after ? re::rttiName(after) : std::nullopt;
                     ctx.note("material", loaded);
-                    ctx.note("shape", std::string(shape->GetName()));
+                    ctx.note("shape / its property's name", std::format("{} / '{}'", shape->GetName(), property->name.c_str()));
                     ctx.note("after", name ? name->name : "null");
                     ctx.note("material object / its texture set the data's", std::format("{} / {}", after == before ? "the same" : "new", tookSet));
-                    if (after == before && !tookSet) {
-                        return Step::fail("the shape kept its material and texture set");
-                    }
+                    // the engine's SetupData* functions always set a material made from the data (unique, so never the old
+                    // object) and SetupTexturesLightingShader gives it the data's texture set
                     if (!name || name->name.find("BSLightingShaderMaterial") == std::string::npos) {
-                        return Step::fail(std::format("the new material is a {}", name ? name->name : "nameless object"));
+                        return Step::fail(std::format("the material after is a {}", name ? name->name : "nameless object"));
                     }
-                    return Step::pass(std::format("the face shape's property got the data's material ({}, {})", name->name, after == before ? "filled in place" : "new"));
+                    if (after == before) {
+                        return Step::fail("the property kept its material object");
+                    }
+                    if (!tookSet) {
+                        return Step::fail("the new material doesn't hold the data's texture set");
+                    }
+                    return Step::pass(std::format("the property of {} got a new {} holding the data's texture set", shape->GetName(), name->name));
                 });
         }
 
@@ -768,14 +912,17 @@ namespace re_bench::probe::r15a_f4se
         { .kind = Kind::Call,
             .needs = { "world" },
             .frameBudget = 1000,
-            .description = "BSGraphics::Utility::ConvertBSTriShapeToBSDynamicTriShape on a settler's shapes: a BSDynamicTriShape with the source's vertex count" },
+            .description = "BSGraphics::Utility::ConvertBSTriShapeToBSDynamicTriShape on a shape of a vanilla mesh the probe loads with its positions "
+                           "kept (BSModelDB::DBTraits::Create, the stream flags of a face-gen load): a BSDynamicTriShape with the source's counts and "
+                           "positions as CPU data; the source loses its DynPosData" },
         dynamicShapeStep);
 
     REBENCH_PROBE("R15a", "f4se-apply-material", Safety::Mutating,
         { .kind = Kind::Call,
             .needs = { "world" },
             .frameBudget = 1000,
-            .description = "BSShaderData::ApplyMaterialData with a vanilla .bgsm on a settler's face shape: its property gets a new lighting material" },
+            .description = "BSShaderData::ApplyMaterialData with a vanilla .bgsm on a settler's shape whose lighting property names a material: "
+                           "a new lighting material holding the data's texture set" },
         applyMaterialStep);
 
     REBENCH_PROBE("R15a", "f4se-biped-attach", Safety::Mutating,

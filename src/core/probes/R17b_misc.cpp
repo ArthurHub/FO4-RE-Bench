@@ -166,6 +166,47 @@ namespace re_bench::probe
             return std::nullopt;
         }
 
+        /**
+         * AlignHorizontal on a clip of the probe's own, for a panel without "_parent" (AS3 clips have "parent"; the
+         * engine's AlignHorizontal reads "_parent" unchecked): a dynamic flash.display.MovieClip with a 40 x 30 rectangle,
+         * added to the panel, whose "_parent" member is set to the panel. Judged as checkAlign judges, then removed.
+         */
+        std::optional<std::string> alignOwnClip(Context& ctx, RE::IMenu& a_menu, RE::BSGFxDisplayObject& a_panel)
+        {
+            using Value = RE::Scaleform::GFx::Value;
+            if (!a_menu.uiMovie) {
+                return "the menu has no movie for the probe's clip";
+            }
+            Value clip;
+            a_menu.uiMovie->CreateObject(&clip, "flash.display.MovieClip");
+            Value graphics;
+            if (!clip.IsDisplayObject() || !clip.GetMember("graphics", &graphics) || !graphics.IsObject()) {
+                return "CreateObject(flash.display.MovieClip) gave no clip with graphics";
+            }
+            const std::array<Value, 1> fill{ Value(0x808080u) };
+            const std::array<Value, 4> rect{ Value(0.0), Value(0.0), Value(40.0), Value(30.0) };
+            graphics.Invoke("beginFill", nullptr, fill.data(), fill.size());
+            graphics.Invoke("drawRect", nullptr, rect.data(), rect.size());
+            graphics.Invoke("endFill");
+            Value panelValue(static_cast<const Value&>(a_panel));
+            const bool added = panelValue.Invoke("addChild", nullptr, &clip, 1);
+            clip.SetMember("x", Value(10.0));
+            const bool named = clip.SetMember("_parent", panelValue);
+            std::optional<std::string> outcome;
+            {
+                RE::BSGFxDisplayObject own(clip);
+                const auto original = shown(own);
+                ctx.note("AlignHorizontal's clip", std::format("added {}, _parent set {}, has _parent {}", added, named, own.HasMember("_parent")));
+                if (!added || !named || !own.HasMember("_parent") || !original) {
+                    outcome = "the probe's clip wasn't added to the panel or took no _parent member";
+                } else {
+                    outcome = checkAlign(ctx, own, *original, true);
+                }
+            }
+            panelValue.Invoke("removeChild", nullptr, &clip, 1);
+            return outcome;
+        }
+
         Step checkScopedUpdate(Context& ctx)
         {
             const auto ui = RE::UI::GetSingleton();
@@ -264,6 +305,12 @@ namespace re_bench::probe
             }
 
             for (const bool horizontal : { true, false }) {
+                if (horizontal && !panel->HasMember("_parent")) {
+                    if (const auto why = alignOwnClip(ctx, *menu, *panel)) {
+                        return fail(*why);
+                    }
+                    continue;
+                }
                 if (const auto why = checkAlign(ctx, *panel, *original, horizontal)) {
                     return fail(*why);
                 }
@@ -589,7 +636,7 @@ namespace re_bench::probe
             .needs = { "world" },
             .frameBudget = re::MENU_SCENE_FRAMES + 10,
             .description = "BSGFxDisplayObjectScopedUpdate's setters on the pause menu's panel reach the Flash x, y, rotation, scales, visible and alpha; the alignments put the "
-                           "edge at the position by GetBounds" },
+                           "edge at the position by GetBounds (AlignHorizontal on a clip of the probe's own given a _parent when the panel has none)" },
         scopedUpdate);
 
     REBENCH_PROBE("R17b", "misc-formulas", Safety::Safe,
