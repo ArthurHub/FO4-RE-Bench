@@ -3164,107 +3164,12 @@ namespace re_bench::probe::r13_render_calls
 
         re::WatchSpec eventWait()
         {
-            static const REL::Relocation<std::uintptr_t> at{ REL::RelocationID(771663, 2284633) };
-            // as D/scaleform-tree's: 1.10.163 0x203E320, 1.10.984 0x19617E0, 1.11.240 0x1A7CAB0, VR 0x20C6CF0
-            return { .binding = "Scaleform::Event::Wait", .function = at.address(), .prologues = { "48895C2408", "48895C2408", "48895C2408", "48895C2408" } };
+            return d_watch::Scaleform__Event__Wait();
         }
 
-        /**
-         * Every E8 call of WaitCondition::Wait (its start is `mov rcx, [rcx]; jmp`: no room for a hook) but the two in
-         * Event::Wait, which D/scaleform-tree's watch holds: og 25 - 2, ng / ae 22 - 2, vr 25 - 2 (read off the exes).
-         */
         re::WatchSpec waitConditionEverywhere()
         {
-            static const REL::Relocation<std::uintptr_t> at{ REL::RelocationID(451792, 2284705) };
-            static const std::array<std::vector<std::uintptr_t>, 4> SITES{ {
-                { 0x203b96b,
-                    0x203ba9b,
-                    0x203c177,
-                    0x203c18e,
-                    0x203cab9,
-                    0x203cade,
-                    0x203cf6a,
-                    0x203cf8c,
-                    0x203d85b,
-                    0x203d884,
-                    0x203d8b3,
-                    0x203e505,
-                    0x203e520,
-                    0x213db20,
-                    0x213dc70,
-                    0x21f6c5d,
-                    0x21ff033,
-                    0x21ff0cb,
-                    0x21ff16e,
-                    0x21ff23c,
-                    0x21ff28d,
-                    0x23f5d0b,
-                    0x23f63c0 },
-                { 0x195f93d,
-                    0x195fa8d,
-                    0x19604ad,
-                    0x19604d0,
-                    0x1960f5d,
-                    0x1960f8b,
-                    0x1960fb7,
-                    0x19619c5,
-                    0x19619ee,
-                    0x1a24513,
-                    0x1a24662,
-                    0x1abe55d,
-                    0x1ac4795,
-                    0x1ac482d,
-                    0x1ac48c4,
-                    0x1ac4930,
-                    0x1ac49ce,
-                    0x1ac4a0f,
-                    0x1c6ba8d,
-                    0x1c6c1de },
-                { 0x1a7ac0d,
-                    0x1a7ad5d,
-                    0x1a7b77d,
-                    0x1a7b7a0,
-                    0x1a7c22d,
-                    0x1a7c25b,
-                    0x1a7c287,
-                    0x1a7cc95,
-                    0x1a7ccbe,
-                    0x1b3fc43,
-                    0x1b3fd92,
-                    0x1bd9c7d,
-                    0x1bdfeb5,
-                    0x1bdff4d,
-                    0x1bdffe4,
-                    0x1be0050,
-                    0x1be00ee,
-                    0x1be012f,
-                    0x1d9992d,
-                    0x1d9a07e },
-                { 0x20c433b,
-                    0x20c446b,
-                    0x20c4b47,
-                    0x20c4b5e,
-                    0x20c5489,
-                    0x20c54ae,
-                    0x20c593a,
-                    0x20c595c,
-                    0x20c622b,
-                    0x20c6254,
-                    0x20c6283,
-                    0x20c6ed5,
-                    0x20c6ef0,
-                    0x21c7c30,
-                    0x21c7d80,
-                    0x2280d6d,
-                    0x2289143,
-                    0x22891db,
-                    0x228927e,
-                    0x228934c,
-                    0x228939d,
-                    0x247fe1b,
-                    0x24804d0 },
-            } };
-            return { .binding = "Scaleform::WaitCondition::Wait (every call)", .function = at.address(), .sites = d_sites::absolute(SITES) };
+            return d_watch::Scaleform__WaitCondition__Wait_everywhere();
         }
 
         std::atomic<bool> g_waitArmed{ false };

@@ -1201,6 +1201,82 @@ namespace re_bench::probe::r13_ui_ws
         // a status no reason has: the next update sends whatever it computes
         constexpr std::uint8_t NO_STATUS = 0xFF;
 
+        /**
+         * The held item's distance (OG 1302358, NG 2689966, AE 4797254, VR 0x5941D24) and sideways offset (OG 401486,
+         * NG 2689965, AE 4797253, VR 0x5941D20) that UpdateItemHoldDistance / UpdateItemPanDistance step by a setting
+         * times the amount (negated when the bool is false), then put back when the item's update refuses the place.
+         */
+        float& itemHoldGlobal(const bool a_pan)
+        {
+            static const REL::Relocation<float*> hold{ REL::VariantID(1302358, 2689966, 0x5941D24, 4797254) };
+            static const REL::Relocation<float*> pan{ REL::VariantID(401486, 2689965, 0x5941D20, 4797253) };
+            return *(a_pan ? pan : hold).get();
+        }
+
+        /**
+         * The engine's calls of UpdateItemHoldDistance / UpdateItemPanDistance(ContextData&, bool, float): WorkshopMenu's
+         * input functions (og 119865, 881196, 853760; 1.10.984 / 1.11.240 2224981..2224983; VR four hold calls and one pan
+         * call, read off the exes). The float comes in xmm2, so the hooks take re::WatchShape::ThisIntFloat.
+         */
+        re::WatchSpec watchItemHold(const bool a_pan)
+        {
+            static const std::array<std::vector<std::uintptr_t>, 4> HOLD{
+                { { 0xbeff99, 0xbf16f0, 0xbf193a }, { 0xaba110, 0xabbdfd, 0xabc03a }, { 0xb2c230, 0xb2df1d, 0xb2e15a }, { 0xbffd4f, 0xc016d3, 0xc0177a, 0xc018a5 } }
+            };
+            static const std::array<std::vector<std::uintptr_t>, 4> PAN{ { { 0xbf170b, 0xbf1910 }, { 0xabbe18, 0xabc010 }, { 0xb2df38, 0xb2e130 }, { 0xc01750 } } };
+            static const REL::Relocation<std::uintptr_t> hold{ REL::RelocationID(604282, 2195139) };
+            static const REL::Relocation<std::uintptr_t> pan{ REL::RelocationID(949689, 2195140) };
+            return { .binding = a_pan ? "Workshop::UpdateItemPanDistance (every call)" : "Workshop::UpdateItemHoldDistance (every call)",
+                .function = (a_pan ? pan : hold).address(),
+                .shape = re::WatchShape::ThisIntFloat,
+                .sites = d_sites::absolute(a_pan ? PAN : HOLD) };
+        }
+
+        /**
+         * Steps one of the two globals through the binding: +1, +2, then -3 (a_away / a_positive true, true, false). The
+         * second step must be twice the first and the third bring it back, which a float not passed in xmm2 or a bool not
+         * in dl can't do. The global is put back after. Nothing to judge when the item's update refused every step.
+         */
+        std::optional<std::string> judgeItemStep(Context& a_ctx, const RE::Workshop::ContextData& a_context, const bool a_pan, const std::string_view a_when = "")
+        {
+            const auto name = std::string(a_pan ? "UpdateItemPanDistance" : "UpdateItemHoldDistance") + std::string(a_when);
+            auto call = [&](const bool a_sign, const float a_amount) {
+                if (a_pan) {
+                    RE::Workshop::UpdateItemPanDistance(a_context, a_sign, a_amount);
+                } else {
+                    RE::Workshop::UpdateItemHoldDistance(a_context, a_sign, a_amount);
+                }
+                return itemHoldGlobal(a_pan);
+            };
+            auto& global = itemHoldGlobal(a_pan);
+            const float v0 = global;
+            const float v1 = call(true, 1.0F);
+            const float v2 = call(true, 2.0F);
+            const float v3 = call(false, 3.0F);
+            global = v0;
+            a_ctx.note(name, std::format("{:.3f} -> +1 {:.3f} -> +2 {:.3f} -> -3 {:.3f} (put back)", v0, v1, v2, v3));
+            const float d1 = v1 - v0;
+            const float d2 = v2 - v1;
+            const float d3 = v3 - v2;
+            const auto near = [](const float a_a, const float a_b) {
+                return std::abs(a_a - a_b) <= 0.01F * std::max(1.0F, std::abs(a_b));
+            };
+            if (common::fEqual(d1, 0.0F) && common::fEqual(d2, 0.0F) && common::fEqual(d3, 0.0F)) {
+                a_ctx.note(name + " judged", "no: the item's update refused every step (the global was put back each time)");
+                return std::nullopt;
+            }
+            if (d1 > 0.0F && near(d2, 2.0F * d1) && near(d3, -3.0F * d1)) {
+                a_ctx.note(name + " judged", "yes: +1 +2 -3 in proportion");
+                return std::nullopt;
+            }
+            // the hold distance is clamped: a step that reached a bound is shorter, never of the other sign
+            if (!a_pan && d1 >= 0.0F && d2 >= 0.0F && d3 <= 0.0F && (d1 > 0.0F || d2 > 0.0F)) {
+                a_ctx.note(name + " judged", "signs only: a step reached the clamp");
+                return std::nullopt;
+            }
+            return std::format("{}: steps {:+.3f} {:+.3f} {:+.3f} don't follow the amounts +1 +2 -3", name, d1, d2, d3);
+        }
+
         std::vector<re::WatchSpec> modeSpecs()
         {
             return { watchCheckAndSet(), watchUpdateButtonText(), watchToggleEditMode(), watchInitializePlacement(), watchSetSelectedEditItem() };
@@ -1544,6 +1620,18 @@ namespace re_bench::probe::r13_ui_ws
                 });
                 ctx.note("ItemGrabbedEvent", std::format("{} events, the item's {}", grabbed.size(), sawGrab));
                 state.checks.push_back(sawGrab ? std::nullopt : std::optional<std::string>("no ItemGrabbedEvent for the item UpdateActiveEdit grabbed"));
+                // while the item is held: the hold and pan steps by their globals, and the engine's own calls (input only)
+                for (const bool pan : { false, true }) {
+                    auto& watch = re::installWatch(watchItemHold(pan));
+                    ctx.note(pan ? "pan watch" : "hold watch", watch.written() ? std::format("{} engine calls so far", watch.calls()) : watch.failure());
+                    for (const auto& seen : watch.recent()) {
+                        if (seen.args[1] > 1 || !std::isfinite(seen.floats[0])) {
+                            state.checks.push_back(
+                                std::format("an engine call reached the {} watch with bool {} and amount {}", pan ? "pan" : "hold", seen.args[1], seen.floats[0]));
+                        }
+                    }
+                    state.checks.push_back(judgeItemStep(ctx, context, pan));
+                }
                 // and drop it where the update moved it: UpdateActiveEdit again, ItemMovedEvent (0x21C595) when it is placed
                 RE::Workshop::UpdateActiveEdit(context, false);
                 advance(state, ctx, 7);
@@ -1559,6 +1647,13 @@ namespace re_bench::probe::r13_ui_ws
                     return a_event.movedItem.get() == item.get();
                 });
                 ctx.note("released", std::format("HasActiveEditItem {}, ItemMovedEvent for the item {}", hasActiveEditItem(), sawMove));
+                // with no item moving, CheckFreeMovePosition lets every step stand: the hold and pan steps judged again
+                if (!hasActiveEditItem()) {
+                    for (const bool pan : { false, true }) {
+                        ctx.note(pan ? "pan, released" : "hold, released", "steps below");
+                        state.checks.push_back(judgeItemStep(ctx, context, pan, " (released)"));
+                    }
+                }
                 // a drop the placement check refuses keeps the edit active: then the grab alone is judged
                 state.checks.push_back(
                     sawMove || hasActiveEditItem() ? std::nullopt : std::optional<std::string>("the second UpdateActiveEdit ended the edit without moving the item"));
@@ -1806,7 +1901,8 @@ namespace re_bench::probe::r13_ui_ws
             .frameBudget = 2400,
             .description = "enters workshop mode in the settlement around the player (coc SanctuaryExt): the two event sources by WorkshopMenu's own sinks, the menu's placement "
                            "path (CheckAndSetItemForPlacement, ToggleEditMode, InitializePlacementReference, UpdateButtonText, watched), SetSelectedEditItem and "
-                           "UpdateActiveEdit on an item of the probe's own (the grab and move events), RequestRepairItem before and after DamageObject destroys it" },
+                           "UpdateActiveEdit on an item of the probe's own (the grab and move events), UpdateItemHoldDistance / UpdateItemPanDistance on the grabbed item "
+                           "(their globals), RequestRepairItem before and after DamageObject destroys it" },
         modeStep);
 
     REBENCH_PROBE("R13", "ui-ws-buildabot", Safety::Mutating,
