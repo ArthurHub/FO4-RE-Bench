@@ -81,6 +81,18 @@ class Type:
 
 
 @dataclass
+class Variable:
+    """
+    An inline or static variable outside a function, such as a hook site's constant: its qualified name and its lines.
+    """
+
+    name: str
+    file: str
+    line: int
+    end: int
+
+
+@dataclass
 class Library:
     """
     Everything scanned from one library's files.
@@ -88,6 +100,7 @@ class Library:
 
     types: list[Type] = field(default_factory=list)
     functions: list[Function] = field(default_factory=list)
+    variables: list[Variable] = field(default_factory=list)
     sizes: list[tuple[str, int, str, int]] = field(default_factory=list)
 
 
@@ -404,6 +417,8 @@ class Scanner:
         if "(" in before and not re.search(r"\(\s*\*", before) or re.search(r"\boperator\b", text):
             self.function(text, start, at, None)
             return
+        if match := re.match(r"^(?:inline|static)\s.*?\b([A-Za-z_]\w*)\s*(?:\[[^\]]*\]\s*)?$", before, re.S):
+            self.library.variables.append(Variable(self.qualify(match.group(1)), self.path, self.line(start), self.line(at)))
         owner = next((scope.type for scope in reversed(self.scopes) if scope.kind == "type"), None)
         if owner is None or owner.kind.startswith("enum"):
             return

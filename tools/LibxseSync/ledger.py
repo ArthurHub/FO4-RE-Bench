@@ -134,6 +134,7 @@ class Findings:
     rows: dict[tuple, Row] = field(default_factory=dict)
     hashes: dict[tuple, str] = field(default_factory=dict)
     relocations: dict[str, list[compare.Relocation]] = field(default_factory=dict)
+    marked: list[compare.Marked] = field(default_factory=list)
 
 
 def digest(text: str) -> str:
@@ -244,6 +245,7 @@ def collect(libxse: Side, commonlib: Side, commits: list[Commit], names: dict[in
         if relocation.function:
             by_function[relocation.function.qualified()].append(relocation)
     found.relocations = dict(by_function)
+    found.marked = compare.marked_lines(commonlib)
     return found
 
 
@@ -283,6 +285,8 @@ def check(rows: list[Row], found: Findings) -> list[str]:
     wrong += [f"{row_key[1]} {row_key[3]}: no row, run update" for row_key in found.rows if row_key not in counted]
     for row in rows:
         label = f"{row['kind']} {row['name']}"
+        if row.get("marker") and not (row["kind"] == "fn" and row["status"] == "ported"):
+            wrong += [f"{label}: {problem}" for problem in check_marker(row, found)]
         if row["source"] == "libxse" and row["kind"] in DETECTED and row["status"] in OPEN and key(row) not in found.rows:
             wrong.append(f"{label}: {row['status']}, but FO4-CommonLib has it or libxse dropped it")
         if row["status"] != "ported":
@@ -292,6 +296,33 @@ def check(rows: list[Row], found: Findings) -> list[str]:
         if row["kind"] == "fn":
             wrong += [f"{label}: {problem}" for problem in check_relocation(row, found)]
     return wrong
+
+
+def wanted_numbers(row: Row) -> set[int]:
+    """
+    The numbers a row's binding holds: its Address Library IDs, and its VR address where the row gives one.
+    """
+    ids = row.get("ids", {})
+    wanted = {value for which, value in ids.items() if which != "vr" and isinstance(value, int) and value}
+    vr = ids.get("vr")
+    return wanted | ({int(vr, 16)} if isinstance(vr, str) and vr.startswith("0x") else set())
+
+
+def check_marker(row: Row, found: Findings) -> list[str]:
+    """
+    Whether a row that isn't a ported function has the marker of the line it names: of its global, hook site or
+    function, by name and then by the row's IDs; of a type, a line inside it that holds the row's IDs. A row that names
+    no marked line passes: its marker says how a type or a layout was proven, which no line of the header repeats.
+    """
+    name = re.sub(r"\(.*$", "", str(row.get("cl_name", ""))).removeprefix("RE::")
+    wanted = wanted_numbers(row)
+    here = [marked for marked in found.marked if name and marked.name == name]
+    holding = [marked for marked in here if wanted and wanted <= marked.values] or here
+    if not holding and name and wanted:
+        holding = [marked for marked in found.marked if marked.name.startswith(f"{name}::") and wanted <= marked.values]
+    if holding and row["marker"] not in {marked.marker for marked in holding}:
+        return [f"the marker is {holding[0].marker}, the ledger says {row['marker']}"]
+    return []
 
 
 def check_relocation(row: Row, found: Findings) -> list[str]:

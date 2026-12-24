@@ -63,6 +63,19 @@ class Relocation:
 
 
 @dataclass
+class Marked:
+    """
+    One `// VR:` marker in FO4-CommonLib: the function or variable it stands by, and the numbers it is about.
+    """
+
+    name: str
+    values: set[int]
+    marker: str
+    file: str
+    line: int
+
+
+@dataclass
 class Side:
     """
     One library, scanned, with the lookups the comparisons share.
@@ -166,6 +179,44 @@ def relocations(side: Side) -> list[Relocation]:
                 found.append(
                     Relocation(match.group(1), values, marker.group(1) if marker else "", path, number, around[-1] if around else None)
                 )
+    return found
+
+
+def marked_lines(side: Side) -> list[Marked]:
+    """
+    Every `// VR:` marker with what it marks: on a line of code, the function or variable the line is in, with the
+    numbers in its code; on a comment line, each variable declared below it, up to a blank line or another comment.
+    """
+    functions, variables, found = defaultdict(list), defaultdict(list), []
+    for function in side.library.functions:
+        functions[function.file].append((function.line, max(function.line, function.body_line + (function.body or "").count("\n")), function.qualified()))
+    for variable in side.library.variables:
+        variables[variable.file].append(variable)
+
+    def code_numbers(lines: list[str]) -> set[int]:
+        code = " ".join(line.partition("//")[0] for line in lines).replace("'", "")
+        return {int(number, 0) for number in re.findall(r"(?<![\w.])(?:0[xX][0-9A-Fa-f]+|[1-9]\d*)(?![\w.])", code)}
+
+    for path, text in side.tree.files.items():
+        if path.endswith(tuple(ours for _, ours in TABLES.values())):
+            continue
+        lines = text.splitlines()
+        for number, line in enumerate(lines, 1):
+            if not (marker := MARKER.search(line)):
+                continue
+            if line.partition("//")[0].strip():
+                # the innermost function or variable is the last to start
+                around = [(low, name) for low, high, name in functions[path] if low <= number <= high]
+                around += [(variable.line, variable.name) for variable in variables[path] if variable.line <= number <= variable.end]
+                if around:
+                    found.append(Marked(max(around)[1], code_numbers([line]), marker.group(1), path, number))
+                continue
+            below = number + 1
+            while below <= len(lines) and lines[below - 1].lstrip().startswith("//") and not MARKER.search(lines[below - 1]):
+                below += 1
+            while variable := next((item for item in variables[path] if item.line == below), None):
+                found.append(Marked(variable.name, code_numbers(lines[variable.line - 1 : variable.end]), marker.group(1), path, number))
+                below = variable.end + 1
     return found
 
 

@@ -56,9 +56,9 @@ decision changes one line. The plan's §7 is its spec. `sync.json` is the libxse
 
 - **`update`** never changes a decision: it adds rows for items that have none, as `pending`, and moves `sync.json`.
 - **`check`** fails on a malformed or repeated row, an item without a row, an open row whose item FO4-CommonLib now has,
-  a ported function whose header doesn't hold the row's IDs and marker, and a ported item libxse has changed since. It
-  also lists libxse's commits since `sync.json`. Only commits that read like a fix get a row; other changes show up as
-  new items.
+  a ported function whose header doesn't hold the row's IDs and marker, a row of any other kind (a global, a hook site,
+  a fix) whose marker isn't the one on the line it names, and a ported item libxse has changed since. It also lists
+  libxse's commits since `sync.json`. Only commits that read like a fix get a row; other changes show up as new items.
 - `fix` and `commit` rows are closed by hand: no comparison can tell that they are done.
 
 ## Files

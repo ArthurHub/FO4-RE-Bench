@@ -105,6 +105,56 @@ class LedgerTests(unittest.TestCase):
         self.assertEqual(check(bound(ids="56, 2267101")), ["fn A::Play: A::Play doesn't bind [55, 2267101]"])
         self.assertEqual(check(bound(), theirs="return func(this);"), ["fn A::Play: libxse changed it after it was ported"])
 
+    def test_check_holds_the_marker_of_every_kind_that_names_a_marked_line(self):
+        header = """
+            namespace RE::HookSites
+            {
+                inline constexpr CallSite Tick{
+                    REL::VariantID(633524, 0, 0xD83DE0),  // Main::OnIdle, VR: tested
+                    REL::VariantOffset(0, 0, 0x210),
+                    REL::VariantID(55, 0, 0)  // the callee, VR: broken (VR has none)
+                };
+
+                // A VR-only site.  // VR: tested
+                inline constexpr CallSite Wand{ 0xF0FF6A, 0x1C22FB0 };
+                inline constexpr CallSite Wand2{ 0xF0FF6B, 0x1C22FB0 };
+
+                inline constexpr CallSite Untagged{ 0xF0FF6C, 0x1C22FB0 };
+            }
+            class Quest
+            {
+                static constexpr REL::RelocationID LoadID{ 70, 71 };  // VR: tested
+                static Quest* Get()
+                {
+                    static REL::Relocation<Quest**> singleton{ REL::RelocationID(80, 81) };  // VR: checked
+                    return *singleton;
+                }
+            };
+            namespace Workshop { inline REL::Relocation<Node*> Wire{ REL::RelocationID(90, 91) }; }  // VR: tested
+        """
+        commonlib = side(CommonLibF4__A=header, **{f"CommonLibF4__{table}": "" for table in ("RTTI_IDs", "VTABLE_IDs", "NiRTTI_IDs")})
+        found = ledger.collect(libraries()[0], commonlib, [], {})
+
+        def check(kind: str, cl_name: str, marker: str, **more: object) -> list[str]:
+            return ledger.check_marker({"kind": kind, "cl_name": f"RE::{cl_name}", "marker": marker, **more}, found)
+
+        stale = ["the marker is tested, the ledger says checked"]
+        self.assertEqual(check("hook-site", "HookSites::Tick", "checked", ids={"og": 633524, "ng": 0, "vr": "0xd83de0"}), stale)
+        self.assertEqual(check("hook-site", "HookSites::Tick", "tested", ids={"og": 633524, "ng": None}), [])
+        self.assertEqual(check("hook-site", "HookSites::Tick", "broken", ids={"og": 55}), [])
+        self.assertEqual(check("hook-site", "HookSites::Wand", "checked", ids={"vr": "0xF0FF6A"}), stale)
+        self.assertEqual(check("hook-site", "HookSites::Wand2", "checked"), stale)
+        self.assertEqual(check("hook-site", "HookSites::Untagged", "checked"), [])
+        self.assertEqual(check("global", "Quest::LoadID", "checked", ids={"og": 70, "ng": 71}), stale)
+        self.assertEqual(check("global", "Workshop::Wire", "checked"), stale)
+        self.assertEqual(check("fix", "Quest::Get(int)", "tested"), ["the marker is checked, the ledger says tested"])
+        # a type goes by a line inside it only when the line holds the row's IDs
+        self.assertEqual(check("type", "Quest", "tested", ids={"og": 80}), ["the marker is checked, the ledger says tested"])
+        self.assertEqual(check("type", "Quest", "tested"), [])
+
+        rows = [*found.rows.values(), {"source": "mod:X", "kind": "global", "name": "Load", "slice": "S5", "status": "ported", "cl_name": "RE::Quest::LoadID", "marker": "checked", "evidence": [{"by": "exe", "result": "x"}]}]
+        self.assertEqual(ledger.check(rows, found), [f"global Load: {stale[0]}"])
+
     def test_slice_rules(self):
         rules = ledger.SliceRules()
         for name, slice_ in (
