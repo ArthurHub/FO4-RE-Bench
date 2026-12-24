@@ -237,6 +237,21 @@ namespace re_bench::probe::d_common
     }
 
     /**
+     * The text a_watch's keepText kept of a_call, or "(not kept)". For watches whose calls can share a key: a function
+     * the engine calls right after another with the same first two arguments, in the same frame.
+     */
+    inline std::string keptText(const re::Watch& a_watch, const re::WatchCall& a_call)
+    {
+        const std::scoped_lock lock(keptLock());
+        const auto kept = keptTexts().find(&a_watch);
+        if (kept == keptTexts().end()) {
+            return "(not kept)";
+        }
+        const auto found = kept->second.texts.find(callKey(a_call));
+        return found != kept->second.texts.end() ? found->second : "(not kept)";
+    }
+
+    /**
      * A settler (WorkshopNPC, 0x20593) of the probe's own, placed 250 units ahead of the player; an empty handle when
      * none was placed. removeSettler deletes it again: a settler left behind fights in later probes' alarms.
      */
