@@ -491,6 +491,31 @@ namespace re_bench::probe::r13_ui_ws
             return func();
         }
 
+        /**
+         * The current workshop's handle (OG 737927, VR 0x5941CD8, 1.10.984 2689952, 1.11.240 4797241): StartWorkshop sets
+         * it, leaving workshop mode clears it (OG 0x217EFA). A receiver's UpdateWirelessConnection looks for a radiator
+         * outside the grids among this workshop's linked items only, so outside workshop mode it finds none.
+         */
+        std::uint32_t& currentWorkshopHandle()
+        {
+            static REL::Relocation<std::uint32_t*> handle{ REL::VariantID(737927, 2689952, 0x5941CD8, 4797241) };
+            return *handle;
+        }
+
+        /**
+         * Runs a_call with a_workshop as the current workshop, as Workshop::GetLoadedCounts and ScrapAll set the handle
+         * around their own work, and puts the old handle back.
+         */
+        template <class F>
+        void asCurrentWorkshop(RE::TESObjectREFR& a_workshop, F&& a_call)
+        {
+            auto& handle = currentWorkshopHandle();
+            const auto before = handle;
+            handle = RE::ObjectRefHandle(&a_workshop).native_handle();
+            a_call();
+            handle = before;
+        }
+
         // ---- the watches: function-start hooks on the engine's own calls (each start has int3 padding before it)
 
         re::WatchSpec watchCheckAndSet()
@@ -600,7 +625,24 @@ namespace re_bench::probe::r13_ui_ws
             // generator, lamp, terminal, wire 1 (generator-lamp), wire 2 (lamp-terminal), radiator, receiver 1, receiver 2
             std::array<RE::ObjectRefHandle, 8> parts{};
             std::optional<Step> outcome;
+            // the wireless part: when the 3D was all there, the radiator's AddItem tries and what connected receiver 1
+            // (the radiator's physics query, else the receiver's own search); then the same for receiver 2
+            std::uint32_t loadedAt = 0;
+            std::uint32_t radiatorTries = 0;
+            bool radiatorDone = false;
+            bool near1Receives = false;
+            bool physicsSeen = false;
+            bool receiverReached = false;
+            std::uint32_t near2LoadedAt = 0;
+            std::uint32_t near2Tries = 0;
+            bool near2Before = false;
         };
+
+        // frames the wireless checks wait after the 3D for the physics world to take the bodies, frames between tries,
+        // and tries: a body the world doesn't have yet is no hit for the radiator's query
+        constexpr std::uint32_t kPhysicsSettle = 60;
+        constexpr std::uint32_t kRadiatorRetry = 60;
+        constexpr std::uint32_t kRadiatorTries = 4;
 
         enum Part : std::size_t
         {
@@ -629,7 +671,8 @@ namespace re_bench::probe::r13_ui_ws
             auto* root = a_reference.Get3D();
             auto* parents = root ? root->GetExtraData("CPA") : nullptr;
             if (!parents || className(parents) != "BSConnectPoint::Parents") {
-                a_ctx.note("connect points", parents ? "CPA isn't a BSConnectPoint::Parents: " + className(parents) : "no CPA extra data");
+                a_ctx.note(std::format("connect points of {}", formText(&a_reference)),
+                    parents ? "CPA isn't a BSConnectPoint::Parents: " + className(parents) : "no CPA extra data");
                 return std::nullopt;
             }
             const auto base = reinterpret_cast<std::uintptr_t>(parents);
@@ -644,7 +687,17 @@ namespace re_bench::probe::r13_ui_ws
                 if (!point || !x || !y || !z || !scale || !std::isfinite(*x) || std::fabs(*x) > 1000.0F || std::fabs(*y) > 1000.0F || std::fabs(*z) > 1000.0F) {
                     continue;
                 }
-                const std::string parentText = reinterpret_cast<const RE::BSFixedString*>(point)->c_str();
+                // the parent's name, read guarded: on VR the first field doesn't always hold a pool entry (a c_str() crashed)
+                std::string parentText;
+                if (const auto entry = REL::guarded_read<std::uintptr_t>(point).value_or(0)) {
+                    for (std::uintptr_t c = 0; c < 64; ++c) {
+                        const auto ch = REL::guarded_read<char>(entry + 0x18 + c);
+                        if (!ch || *ch == '\0' || *ch < 0x20 || *ch > 0x7E) {
+                            break;
+                        }
+                        parentText += *ch;
+                    }
+                }
                 RE::NiAVObject* parent = root;
                 if (!parentText.empty()) {
                     if (auto* child = root->GetObjectByName(RE::BSFixedString(parentText.c_str()))) {
@@ -653,33 +706,54 @@ namespace re_bench::probe::r13_ui_ws
                 }
                 const RE::NiPoint3 local{ *x, *y, *z };
                 const auto world = parent->world.rotate.Transpose() * local + parent->world.translate;
-                a_ctx.note("connect point", std::format("{} of {} under '{}': local ({:.1f}, {:.1f}, {:.1f})", i, count, parentText, local.x, local.y, local.z));
+                a_ctx.note(std::format("connect point of {}", formText(&a_reference)),
+                    std::format("{} of {} under '{}': local ({:.1f}, {:.1f}, {:.1f})", i, count, parentText, local.x, local.y, local.z));
                 return world;
             }
-            a_ctx.note("connect points", std::format("{} in CPA, none read as a point", count));
+            a_ctx.note(std::format("connect points of {}", formText(&a_reference)), std::format("{} in CPA, none read as a point", count));
             return std::nullopt;
         }
 
-        std::optional<std::string> checkSnapped(Context& a_ctx, RE::TESObjectREFR& a_generator, RE::TESObjectREFR& a_other)
+        /**
+         * Workshop::GetSnappedReference at a connect point of the first of a_owners whose model has one (the generator's
+         * CircuitBreaker01.nif has none; the radiator's has P-WS-Snap). It gives the first reference whose body is within
+         * a_distance of the point other than the asking one (OG 1069718: a sphere query); when the asking one has
+         * WorkshopSnapTransmitsPower, only one that has it too and a matching connect point. So asked for a_other, which
+         * doesn't transmit, it must give the owner, and asked for the owner itself, never the owner.
+         */
+        std::optional<std::string> checkSnapped(Context& a_ctx, const std::vector<RE::TESObjectREFR*>& a_owners, const std::vector<RE::TESObjectREFR*>& a_others)
         {
             if (REL::Module::IsNG()) {
                 a_ctx.note("Workshop::GetSnappedReference", "1.10.984 and 1.11.x inline it: not called");
                 return std::nullopt;
             }
-            auto* cell = a_generator.GetParentCell();
+            RE::TESObjectREFR* owner = nullptr;
+            std::optional<RE::NiPoint3> point;
+            for (auto* candidate : a_owners) {
+                if (candidate && (point = connectPoint(*candidate, a_ctx))) {
+                    owner = candidate;
+                    break;
+                }
+            }
+            if (!owner) {
+                return "GetSnappedReference: none of the probe's pieces has a connect point to ask at";
+            }
+            const auto other = std::ranges::find_if(a_others, [&](const RE::TESObjectREFR* a_other) {
+                return a_other && a_other != owner;
+            });
+            auto* cell = owner->GetParentCell();
             auto* world = cell ? cell->GetbhkWorld() : nullptr;
-            auto point = connectPoint(a_generator, a_ctx);
-            if (!world || !point) {
-                return "GetSnappedReference: no physics world or no connect point on the generator to ask at";
+            if (!world || other == a_others.end()) {
+                return "GetSnappedReference: no physics world at the piece with a connect point, or no other piece to ask for";
             }
-            auto* atOther = RE::Workshop::GetSnappedReference(a_other, *point, *world, 8.0F);
-            auto* atSelf = RE::Workshop::GetSnappedReference(a_generator, *point, *world, 8.0F);
+            auto* atOther = RE::Workshop::GetSnappedReference(**other, *point, *world, 8.0F);
+            auto* atSelf = RE::Workshop::GetSnappedReference(*owner, *point, *world, 8.0F);
             a_ctx.note("Workshop::GetSnappedReference",
-                std::format("at the generator's connect point: asked for the lamp {}, for the generator itself {}", formText(atOther), formText(atSelf)));
-            if (atOther != &a_generator) {
-                return std::format("GetSnappedReference at the generator's own connect point gave {}, not the generator", formText(atOther));
+                std::format("at {}'s connect point: asked for {} {}, for {} itself {}", formText(owner), formText(*other), formText(atOther), formText(owner), formText(atSelf)));
+            if (atOther != owner) {
+                return std::format("GetSnappedReference at {}'s own connect point gave {}, not {}", formText(owner), formText(atOther), formText(owner));
             }
-            return atSelf == &a_generator ? std::optional<std::string>("GetSnappedReference gave the asking reference itself") : std::nullopt;
+            return atSelf == owner ? std::optional<std::string>("GetSnappedReference gave the asking reference itself") : std::nullopt;
         }
 
         Step finishPower(Context& a_ctx, PowerState& a_state, RE::Workshop::ExtraData* a_extra)
@@ -849,16 +923,41 @@ namespace re_bench::probe::r13_ui_ws
                 auto terminal = part(state, kTerminal);
                 auto radiator = part(state, kRadiator);
                 auto near1 = part(state, kNear1);
+
+                // AddItem on a radiator connects it to each receiver its physics query finds in range
+                // (GatherPotentialConnectionsAroundRadiator, OG 668080, VR 0x210F20, 1.11.240 2195084: getClosestPoints with a
+                // capsule of PowerRadiation's radius at the radiator, each hit body's reference kept when ItemIsPowerReceiver
+                // holds). The query sees a body only once the physics world has it, which can be frames after Get3D: wait,
+                // and try again a few times
+                if (radiator && near1 && !state.radiatorDone) {
+                    if (!state.loadedAt) {
+                        state.loadedAt = ctx.frame();
+                        state.near1Receives = itemIsPowerReceiver(*near1);
+                        return Step::next();
+                    }
+                    if (ctx.frame() - state.loadedAt < kPhysicsSettle + state.radiatorTries * kRadiatorRetry) {
+                        return Step::next();
+                    }
+                    extra->AddItem(*radiator);
+                    ++state.radiatorTries;
+                    state.physicsSeen = connected(*extra, radiator->GetFormID(), near1->GetFormID());
+                    if (!state.physicsSeen && state.radiatorTries < kRadiatorTries) {
+                        return Step::next();
+                    }
+                    state.radiatorDone = true;
+                    if (!state.physicsSeen && state.near1Receives) {
+                        // AddItem's receiver branch, without physics: the receiver's UpdateWirelessConnection (OG 811213, VR
+                        // 0x2073A0, 1.11.240 2195004) takes a radiator outside the grids from the current workshop's linked
+                        // items by IsWithinRadiatorRange (the distance against PowerRadiation plus the receiver's bound)
+                        const bool before = !neighbours(*extra, near1->GetFormID()).empty();
+                        asCurrentWorkshop(*workshop, [&] {
+                            extra->AddItem(*near1);
+                        });
+                        state.receiverReached = !before && !neighbours(*extra, near1->GetFormID()).empty();
+                    }
+                }
                 const auto lampId = lamp->GetFormID();
                 const bool lampBefore = inGrid(*extra, lampId);
-
-                // AddItem on a radiator connects it to each receiver its shape query finds in range (AE 2195084: a physics
-                // query at the radiator, each hit's reference kept when ItemIsPowerReceiver holds): near1 is one
-                const bool near1Receives = near1 && itemIsPowerReceiver(*near1);
-                if (radiator) {
-                    extra->AddItem(*radiator);
-                }
-                const bool radiatorReached = radiator && near1 && connected(*extra, radiator->GetFormID(), near1->GetFormID());
 
                 const auto wire1 = attachWire(*extra, *part(state, kWire1), *generator, *lamp);
                 std::optional<WireResult> wire2;
@@ -872,7 +971,8 @@ namespace re_bench::probe::r13_ui_ws
                 }
                 RE::TerminalUtils::EstablishTerminalLinks(*part(state, kWire1));
 
-                // a second receiver placed in the radiator's range after it was added: only its own update connects it
+                // a second receiver placed in the radiator's range after it was added: the radiator's own moving update
+                // connects it (a receiver's own search takes a radiator in a grid only when the grid powers it)
                 if (radiator) {
                     if (const auto near2 = state.owned.place(ctx, *state.pieces.receiver, ahead(300.0F, -680.0F))) {
                         near2->SetLinkedRef(workshop.get(), state.keyword);
@@ -880,8 +980,17 @@ namespace re_bench::probe::r13_ui_ws
                     }
                 }
                 ctx.note("radiator",
-                    radiator ? std::format("AddItem connected the receiver in range: {} (ItemIsPowerReceiver on it {})", radiatorReached, near1Receives)
-                             : "no radiator or no wireless receiver base");
+                    radiator && near1 ? std::format("ItemIsPowerReceiver on the receiver {}; AddItem on the radiator connected it: {} ({} tries, the last {} frames after "
+                                                    "the 3D){}",
+                                            state.near1Receives,
+                                            state.physicsSeen,
+                                            state.radiatorTries,
+                                            ctx.frame() - state.loadedAt,
+                                            state.physicsSeen ? std::string()
+                                                              : std::format("; AddItem on the receiver as the current workshop connected it: {} (neighbours {})",
+                                                                    state.receiverReached,
+                                                                    neighboursText(*extra, near1->GetFormID())))
+                                      : "no radiator or no wireless receiver base");
                 ctx.note("lamp in a grid before", std::format("{}", lampBefore));
                 ctx.note("generator neighbours", neighboursText(*extra, generator->GetFormID()));
                 ctx.note("lamp neighbours", neighboursText(*extra, lampId));
@@ -895,10 +1004,13 @@ namespace re_bench::probe::r13_ui_ws
                                      : std::optional<std::string>("the workshop's grids don't connect the generator and the lamp after AddConnection"));
                 if (radiator && near1) {
                     checks.push_back(
-                        near1Receives || radiatorReached
+                        state.near1Receives || state.physicsSeen
                             ? std::nullopt
                             : std::optional<std::string>("the wireless receiver base isn't a power receiver by the engine's ItemIsPowerReceiver: the probe's pick is wrong"));
-                    checks.push_back(radiatorReached ? std::nullopt : std::optional<std::string>("AddItem on the radiator didn't connect the receiver in its range"));
+                    checks.push_back(state.physicsSeen || state.receiverReached
+                                         ? std::nullopt
+                                         : std::optional<std::string>("AddItem connected the receiver in the radiator's range by neither branch: the radiator's physics "
+                                                                      "query, the receiver's search as the current workshop"));
                 }
                 if (wire2) {
                     const auto lampLinks = linksOf(*lamp);
@@ -921,7 +1033,8 @@ namespace re_bench::probe::r13_ui_ws
                 } else {
                     ctx.note("TerminalUtils::EstablishTerminalLinks", "no terminal base: called on the wire only");
                 }
-                checks.push_back(checkSnapped(ctx, *generator, *lamp));
+                // asked for the generator (or the lamp), which has no WorkshopSnapTransmitsPower
+                checks.push_back(checkSnapped(ctx, { generator.get(), radiator.get(), terminal.get(), lamp.get() }, { generator.get(), lamp.get() }));
                 if (const auto why = firstOf(checks)) {
                     state.outcome = Step::fail(*why);
                     return Step::next();
@@ -945,12 +1058,59 @@ namespace re_bench::probe::r13_ui_ws
                     state.outcome = Step::fail("the second receiver's 3D never loaded");
                     return Step::next();
                 }
-                const bool before = connected(*extra, radiator->GetFormID(), near2->GetFormID());
-                RE::PowerUtils::UpdateMovingWirelessItem(*near2, *extra);
-                const bool after = connected(*extra, radiator->GetFormID(), near2->GetFormID());
-                ctx.note("UpdateMovingWirelessItem", std::format("receiver in the radiator's range: connected before {}, after {}", before, after));
-                state.outcome = !before && after ? Step::pass("wire, grid, terminal links and the radiator's wireless connections as the engine reads them")
-                                                 : Step::fail("UpdateMovingWirelessItem didn't connect a receiver in the radiator's range (or it was before)");
+                if (!extra) {
+                    state.outcome = Step::fail("the workshop's ExtraData is gone");
+                    return Step::next();
+                }
+                const auto radiatorId = radiator->GetFormID();
+                const auto near2Id = near2->GetFormID();
+                if (!state.near2LoadedAt) {
+                    state.near2LoadedAt = ctx.frame();
+                    state.near2Before = !neighbours(*extra, near2Id).empty();
+                    return Step::next();
+                }
+                if (ctx.frame() - state.near2LoadedAt < kPhysicsSettle + state.near2Tries * kRadiatorRetry) {
+                    return Step::next();
+                }
+                if (state.physicsSeen) {
+                    // the radiator is in a grid (with receiver 1): its moving update keeps the receivers still in range
+                    // and connects the new ones the same physics query finds (UpdateMovingWirelessItem's radiator branch)
+                    RE::PowerUtils::UpdateMovingWirelessItem(*radiator, *extra);
+                    ++state.near2Tries;
+                    const bool after = connected(*extra, radiatorId, near2Id);
+                    if (!after && state.near2Tries < kRadiatorTries) {
+                        return Step::next();
+                    }
+                    ctx.note("UpdateMovingWirelessItem",
+                        std::format("on the radiator, a receiver placed in its range after: connected before {}, after {} ({} tries)", state.near2Before, after, state.near2Tries));
+                    state.outcome =
+                        !state.near2Before && after
+                            ? Step::pass("wire, grid, terminal links and the radiator's wireless connections (AddItem, UpdateMovingWirelessItem) as the engine reads them")
+                            : Step::fail("UpdateMovingWirelessItem on the radiator didn't connect a receiver placed in its range (or it was before)");
+                    return Step::next();
+                }
+                // the physics query saw no receiver: the receiver's own branch, which takes a radiator in a grid only when
+                // the grid powers it (FindRadiatorToPowerItem reads its currentlyPowered) and one outside the grids from the
+                // current workshop's items: the radiator leaves the grids first (ExtraData::RemoveItem)
+                removeFromGrids(*extra, *radiator);
+                const bool ungridded = !inGrid(*extra, radiatorId);
+                asCurrentWorkshop(*workshop, [&] {
+                    RE::PowerUtils::UpdateMovingWirelessItem(*near2, *extra);
+                });
+                const bool after = !neighbours(*extra, near2Id).empty();
+                ctx.note("UpdateMovingWirelessItem",
+                    std::format("on a receiver in the radiator's range, the radiator out of the grids {}, as the current workshop: connected before {}, after {} "
+                                "(neighbours {}, the radiator {:08X})",
+                        ungridded,
+                        state.near2Before,
+                        after,
+                        neighboursText(*extra, near2Id),
+                        radiatorId));
+                state.outcome = !state.near2Before && after
+                                    ? Step::pass(
+                                          "wire, grid, terminal links and the receivers' wireless connections by their own search (AddItem, UpdateMovingWirelessItem); "
+                                          "the radiator's physics query saw no receiver")
+                                    : Step::fail("UpdateMovingWirelessItem on a receiver in an ungridded radiator's range didn't connect it (or it was before)");
                 return Step::next();
             }
             case 3:
@@ -1630,11 +1790,14 @@ namespace re_bench::probe::r13_ui_ws
     REBENCH_PROBE("R13", "ui-ws-power", Safety::Mutating,
         { .kind = Kind::Call,
             .needs = { "world", "exterior" },
-            .frameBudget = 2400,
-            .description = "in a settlement (coc SanctuaryExt): a generator, lamp, terminal and radiator of the probe's own wired as PlaceCurrentReference's wire branch does "
-                           "(UpdateSpline, AddItem, AddConnection, UpdateMovingWirelessItem, EstablishTerminalLinks), judged by the workshop's grids, the wire's extra data "
-                           "and the links; GetSnappedReference at the generator's connect point (1.10.163, VR); all deleted after. Moves the player to the workshop (and "
-                           "back) when FindNearestValidWorkshop reaches none; enters and leaves workshop mode when the workbench has no Workshop::ExtraData yet" },
+            .frameBudget = 3000,
+            .description =
+                "in a settlement (coc SanctuaryExt): a generator, lamp, terminal and radiator of the probe's own wired as PlaceCurrentReference's wire branch does "
+                "(UpdateSpline, AddItem, AddConnection, UpdateMovingWirelessItem, EstablishTerminalLinks), judged by the workshop's grids, the wire's extra data "
+                "and the links; a radiator's wireless receivers by AddItem and UpdateMovingWirelessItem on the radiator once the physics world has their bodies "
+                "(by the receivers' own search, as the current workshop, when its physics query sees none); GetSnappedReference at a connect point of the "
+                "probe's own pieces (1.10.163, VR); all deleted after. Moves the player to the workshop (and back) when FindNearestValidWorkshop reaches none; enters and "
+                "leaves workshop mode when the workbench has no Workshop::ExtraData yet" },
         powerStep);
 
     REBENCH_PROBE("R13", "ui-ws-mode", Safety::Mutating,
