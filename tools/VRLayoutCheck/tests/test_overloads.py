@@ -4,6 +4,8 @@ the headers of that commit; it is skipped until the cache has the exes, and take
 """
 
 import io
+import itertools
+import random
 import shutil
 import tarfile
 import unittest
@@ -106,6 +108,37 @@ class NiStreamLoad(unittest.TestCase):
     def test_declared_in_reverse_is_right(self):
         finding = evaluate(nistream(["path", "buffer", "stream"]))
         self.assertEqual((finding.wrong, finding.tied), ([], False))
+
+
+class OrderSearch(unittest.TestCase):
+    """
+    The search a set of more than eight overloads goes through, against the enumeration of every order.
+    """
+
+    def test_the_verdicts_of_the_full_enumeration(self):
+        # scores in the steps fit() gives, so that ties and near ties come up; half the tables favour the declared order
+        made, seen = random.Random(18), set()
+        for size in range(2, 7):
+            for _ in range(150):
+                bonus = made.choice((0.0, 1.0))
+                score = [[made.randrange(-8, 9) / 4 + (bonus if i == j else 0.0) for j in range(size)] for i in range(size)]
+                full = overloads.verdict(score, itertools.permutations(range(size)))
+                found = overloads.verdict(score, overloads.search_orders(score))
+                self.assertEqual((full[0] is None, full[1]), (found[0] is None, found[1]), score)
+                if full[0]:
+                    totals = [sum(score[i][column] for i, column in enumerate(order)) for order in (full[0], found[0])]
+                    self.assertAlmostEqual(totals[0], totals[1])
+                seen.add((full[0] is None, full[1]))
+        self.assertEqual(seen, {(False, False), (True, False), (True, True)})
+
+    def test_a_large_set_is_searched(self):
+        size = 14
+        right = [[1.0 if i == j else 0.0 for j in range(size)] for i in range(size)]
+        self.assertEqual(overloads.verdict(right), (None, False))
+        # two declarations that swapped their slots
+        swapped = [right[1], right[0], *right[2:]]
+        self.assertEqual(overloads.verdict(swapped), ((1, 0, *range(2, size)), False))
+        self.assertEqual(overloads.verdict([[0.0] * size for _ in range(size)]), (None, True))
 
 
 @unittest.skipUnless(shutil.which("git") and all((CACHE / f"{EXES[name].removesuffix('.exe')}.flow.pickle").is_file() for name in ("og", "vr")), "needs the exes' cache")

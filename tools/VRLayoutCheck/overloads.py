@@ -13,7 +13,9 @@ import re
 import shutil
 import subprocess
 from collections import Counter, defaultdict
+from collections.abc import Iterable
 from dataclasses import dataclass, field
+from functools import lru_cache
 from pathlib import Path
 
 from tools.IDMatch.functions import CACHE
@@ -34,6 +36,8 @@ FIRST_ON_STACK = 0x28
 SHARED = 64
 # how far an argument is followed into the functions it is handed to
 DEPTH = 2
+# a set of up to this many overloads is tried in every order; a larger one (14! orders) is searched
+ENUMERATED = 8
 THUNK = re.compile(r"\?\?_9(__ovl_(\d+))@[\w@]*?@@\$B(\d|[A-P]+@)A")
 GETTER = re.compile(r"^\?__ovl_get_(\d+)@@\S* PROC")
 WIDTHS = {"bool": 1, "float": 4, "double": 8, "size_t": 8, **{f"{sign}int{bits}_t": bits // 8 for sign in ("", "u") for bits in (8, 16, 32, 64)}}
@@ -408,6 +412,52 @@ def telling(binary: Binary, function: int) -> bool:
     return bool(flow and (flow.uses or flow.calls or flow.accesses or flow.hands))
 
 
+def best_order(score: list[list[float]], barred: int | None = None) -> tuple[int, ...]:
+    """
+    The order (member i takes slot column order[i]) with the highest total score, by dynamic programming over the sets of
+    used columns. `barred` is a member kept off its own column, the slot it is declared in.
+    """
+    count = len(score)
+
+    @lru_cache(maxsize=None)
+    def rest(i: int, used: int) -> tuple[float, tuple[int, ...]]:
+        if i == count:
+            return 0.0, ()
+        best = (float("-inf"), ())
+        for column in range(count):
+            if used >> column & 1 or i == barred == column:
+                continue
+            total, after = rest(i + 1, used | 1 << column)
+            if score[i][column] + total > best[0]:
+                best = (score[i][column] + total, (column, *after))
+        return best
+
+    return rest(0, 0)[1]
+
+
+def search_orders(score: list[list[float]]) -> list[tuple[int, ...]]:
+    """
+    The few orders the verdict can depend on: the declared one, the best one, and the best that moves each member off its
+    declared slot. Every order but the declared one moves some member, so the best of those is among them.
+    """
+    return [tuple(range(len(score))), best_order(score), *(best_order(score, member) for member in range(len(score)))]
+
+
+def verdict(score: list[list[float]], orders: Iterable[tuple[int, ...]] | None = None) -> tuple[tuple[int, ...] | None, bool]:
+    """
+    Whether another order of an overload set fits the game's functions better than the declared one, and which (score[i][j]:
+    declaration i against the function in declaration j's slot), and else whether another fits as well as it.
+    """
+    declared = tuple(range(len(score)))
+    if orders is None:
+        orders = itertools.permutations(declared) if len(score) <= ENUMERATED else search_orders(score)
+    totals = {order: sum(score[i][column] for i, column in enumerate(order)) for order in orders}
+    best = max(totals, key=totals.get)
+    if totals[best] > totals[declared] + 0.75:
+        return best, False
+    return None, sum(1 for total in totals.values() if total >= totals[declared] - 0.25) > 1
+
+
 def evaluate(overloads: list[Overload], slots: dict[str, dict[int, int]], layouts: dict, binaries: dict[str, Binary], wanted=None) -> list[Finding]:
     """
     Each overload set of each class on each runtime: the declared order against the order the game's functions fit best.
@@ -438,20 +488,14 @@ def evaluate(overloads: list[Overload], slots: dict[str, dict[int, int]], layout
                 finding.note = "no game function in a slot"
                 findings.append(finding)
                 continue
-            score = {}
+            score = []
             for overload, _ in members:
-                for _, slot in members:
-                    fits = [fit(overload, binary, function, layouts[configuration]).score for function in there[slot]]
-                    score[(overload.where, slot)] = sum(fits) / len(fits)
-            order = [slot for _, slot in members]
-            totals = {perm: sum(score[(overload.where, slot)] for (overload, _), slot in zip(members, perm)) for perm in itertools.permutations(order)}
-            best = max(totals, key=totals.get)
-            mine = totals[tuple(order)]
-            if totals[best] > mine + 0.75:
-                fitting = {slot: overload for (overload, _), slot in zip(members, best)}
-                finding.wrong = [(overload, fitting[slot]) for overload, slot in members if fitting[slot] is not overload]
-            elif sum(1 for total in totals.values() if total >= mine - 0.25) > 1:
-                finding.tied = True
+                fits = [[fit(overload, binary, function, layouts[configuration]).score for function in there[slot]] for _, slot in members]
+                score.append([sum(some) / len(some) for some in fits])
+            better, finding.tied = verdict(score)
+            if better:
+                fitting = {column: overload for (overload, _), column in zip(members, better)}
+                finding.wrong = [(overload, fitting[i]) for i, (overload, _) in enumerate(members) if fitting[i] is not overload]
             findings.append(finding)
     return findings
 

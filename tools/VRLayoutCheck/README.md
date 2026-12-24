@@ -89,7 +89,8 @@ integer registers, then what the function does through an argument (a string rea
 out reference written at its width, a pointer read narrower than 8 bytes), followed into the functions it hands it to.
 A class's own stub that reads nothing gives way to the overrides of the classes derived from it. It exits 1 when another
 order of the set fits the game's functions clearly better than the declared one; a set whose functions the code can't
-tell apart (identical bodies, no vtable without RTTI, as Scaleform's) is listed, not failed. `--all` lists every set.
+tell apart (identical bodies, no vtable without RTTI, as Scaleform's) is listed, not failed. `--all` lists every set. A set of up to eight
+overloads is tried in every order; a larger one goes through a search that gives the same verdicts.
 
 ## The plan's known cases
 
