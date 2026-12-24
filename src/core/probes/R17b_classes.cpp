@@ -167,6 +167,8 @@ namespace re_bench::probe::r17b_classes
             checked.entry(".?AVQueuedTree@@", RE::VTABLE::QueuedTree);
             checked.type(".?AVStationaryCameraState@VATSCamera@@", RE::RTTI::VATSCamera__StationaryCameraState);
             checked.entry(".?AVStationaryCameraState@VATSCamera@@", RE::VTABLE::VATSCamera__StationaryCameraState);
+            checked.type(".?AVMenuEventHandler@GameScript@@", RE::RTTI::GameScript__MenuEventHandler);
+            checked.entry(".?AVMenuEventHandler@GameScript@@", RE::VTABLE::GameScript__MenuEventHandler);
             checked.type(".?AVhkDefaultError@@", RE::RTTI::hkDefaultError);
             checked.entry(".?AVhkDefaultError@@", RE::VTABLE::hkDefaultError);
             checked.type(".?AVhkError@@", RE::RTTI::hkError);
