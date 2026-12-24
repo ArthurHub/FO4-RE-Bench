@@ -1834,8 +1834,6 @@ namespace re_bench::probe::r16a_worlda
         constexpr std::size_t PATROL_RESERVE = 0x34;
         constexpr std::size_t PATROL_FORWARD = 0x35;
         constexpr std::size_t PATROL_CURRENT = 0x38;
-        // ExtraPatrolRefInUseData: the user's form ID (ExtraPatrolRefInUseData::GetCanBeUsedBy reads it)
-        constexpr std::size_t IN_USE_USER = 0x18;
 
         struct PatrolRun
         {
@@ -1855,7 +1853,7 @@ namespace re_bench::probe::r16a_worlda
 
         std::uint32_t& inUseUser(RE::BSExtraData& a_extra)
         {
-            return *reinterpret_cast<std::uint32_t*>(reinterpret_cast<std::byte*>(&a_extra) + IN_USE_USER);
+            return static_cast<RE::ExtraPatrolRefInUseData&>(a_extra).userID;
         }
 
         /**
