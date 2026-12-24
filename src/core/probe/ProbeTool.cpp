@@ -89,9 +89,13 @@ namespace
         return json;
     }
 
+    /**
+     * A probe's outcome as JSON. Text a probe read from the game may not be UTF-8, which the JSON writer refuses: the
+     * round trip replaces such bytes, or one note would stop every later write of the results file.
+     */
     nlohmann::json resultJson(const ProbeResult& result)
     {
-        return {
+        const nlohmann::json json = {
             { "slice", result.slice },
             { "name", result.name },
             { "safety", toString(result.safety) },
@@ -101,6 +105,7 @@ namespace
             { "frames", result.frames },
             { "notes", notesJson(result.notes) },
         };
+        return nlohmann::json::parse(json.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace));
     }
 
     nlohmann::json runJson(const Run& run)
