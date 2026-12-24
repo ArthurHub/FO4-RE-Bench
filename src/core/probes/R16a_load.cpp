@@ -490,6 +490,13 @@ namespace re_bench::probe::r16a_load
                         return Step::skip(std::format("SpecifyMemoryLayout jumps into {} (a memory-manager patch): run with it off", module));
                     }
                 }
+                // a patch that leaves the start alone but still makes no heaps (Addictol on 1.11.240, with the game's 3)
+                for (const auto* patcher : { "Addictol.dll", "Buffout4.dll" }) {
+                    if (GetModuleHandleA(patcher)) {
+                        ctx.note("first bytes", std::format("{:02X} {:02X} {:02X} {:02X} {:02X}", code[0], code[1], code[2], code[3], code[4]));
+                        return Step::skip(std::format("SpecifyMemoryLayout made no heaps while {} (a memory-manager patch) is loaded: run with it off", patcher));
+                    }
+                }
             }
             if (own.numHeaps == 0 || !own.heaps || game.numHeaps < own.numHeaps) {
                 return Step::fail("SpecifyMemoryLayout didn't make the heaps the game's start-up made");
