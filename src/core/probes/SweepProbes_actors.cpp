@@ -801,7 +801,7 @@ namespace re_bench::probe::sweep_actors
                 if (state.frames % RETRY_FRAMES == 1) {
                     auto* high = actor.currentProcess ? actor.currentProcess->high : nullptr;
                     const bool voice = high && high->soundHandle[0].IsValid();
-                    const bool result = actor.currentProcess->ProcessGreet(&actor, state.topic, state.info, seen.flags[0], seen.flags[1], seen.flags[2], seen.flags[3]);
+                    const bool result = actor.currentProcess->ProcessGreetTopic(&actor, state.topic, state.info, seen.flags[0], seen.flags[1], seen.flags[2], seen.flags[3]);
                     ++state.bindingCalls;
                     ctx.note("the binding's last call: result, voice handle valid before it", std::format("{}, {}", yesNo(result), voice));
                 }
