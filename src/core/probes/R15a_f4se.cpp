@@ -335,15 +335,38 @@ namespace re_bench::probe::r15a_f4se
         }
 
         /**
-         * BipedAnim::AttachSkinnedObject watched while a settler of the probe's own loads its gear: called on the game
-         * thread for the settler's biped, with two nodes (the model's root and its parent).
+         * The RTTI class of an attach's node argument, "null" for none.
+         */
+        std::string attachArgClass(const std::uint64_t a_value)
+        {
+            if (a_value == 0) {
+                return "null";
+            }
+            const auto name = re::rttiName(reinterpret_cast<const void*>(a_value));
+            return name ? name->name : "nameless object";
+        }
+
+        bool isNodeClass(const std::string_view a_name)
+        {
+            return a_name.find("Node") != std::string_view::npos;
+        }
+
+        /**
+         * BipedAnim::AttachSkinnedObject watched while a settler of the probe's own loads its gear: for the settler's biped,
+         * argument 1 a node (the loaded root, or each child of a fade node root) and argument 2 its parent node, or null
+         * when a fade node's children are attached (VR 0x1CE66E, 0x1CD16E: xor r8d, r8d). Both are read at the call, on
+         * the attaching thread (often not the game thread): the loaded root can be freed once its clone is attached.
          */
         Step bipedAttachStep(Context& ctx)
         {
             return withSettler(
                 ctx,
                 [] {
-                    re::installWatch(attachSpec()).clear();
+                    auto& watch = re::installWatch(attachSpec());
+                    watch.clear();
+                    keepText(watch, [](const re::WatchCall& a_call) {
+                        return attachArgClass(a_call.args[1]) + "|" + attachArgClass(a_call.args[2]);
+                    });
                 },
                 [&](RE::Actor& a_actor, RE::NiAVObject&) -> Step {
                     const auto spec = attachSpec();
@@ -354,26 +377,39 @@ namespace re_bench::probe::r15a_f4se
                     const auto* biped = a_actor.biped.get();
                     std::size_t mine = 0;
                     std::size_t offThread = 0;
+                    std::size_t noParent = 0;
+                    std::string classes;
                     for (const auto& call : watch.recent()) {
                         if (call.args[0] != reinterpret_cast<std::uint64_t>(biped)) {
                             continue;
                         }
                         ++mine;
-                        for (const std::size_t i : { 1u, 2u }) {
-                            const auto name = re::rttiName(reinterpret_cast<const void*>(call.args[i]));
-                            if (!name || name->name.find("Node") == std::string::npos) {
-                                return Step::fail(std::format("argument {} is a {}, not a node", i, name ? name->name : "nameless object"));
-                            }
+                        const auto kept = keptText(watch, call);
+                        classes += (classes.empty() ? "" : ", ") + kept;
+                        const auto bar = kept.find('|');
+                        if (bar == std::string::npos) {
+                            return Step::fail(std::format("an attach's arguments weren't read at the call: {}", kept));
+                        }
+                        const auto root = kept.substr(0, bar);
+                        const auto parent = kept.substr(bar + 1);
+                        if (!isNodeClass(root)) {
+                            return Step::fail(std::format("argument 1 is a {} at the call, not a node", root));
+                        }
+                        if (parent == "null") {
+                            ++noParent;
+                        } else if (!isNodeClass(parent)) {
+                            return Step::fail(std::format("argument 2 is a {} at the call, not a node or null", parent));
                         }
                         if (call.thread != ctx.state<SettlerState>().thread) {
                             ++offThread;
                         }
                     }
-                    ctx.note("calls", std::format("{} in all, {} for the settler, {} of them off the game thread", watch.calls(), mine, offThread));
+                    ctx.note("calls", std::format("{} in all, {} for the settler, {} of them off the game thread, {} with no parent", watch.calls(), mine, offThread, noParent));
+                    ctx.note("node | parent at the call", classes.empty() ? "-" : classes);
                     if (mine == 0) {
                         return Step::skip("the engine attached no skinned object to the settler's biped in this session");
                     }
-                    return Step::pass(std::format("{} attaches on the settler's biped, each with two nodes", mine));
+                    return Step::pass(std::format("{} attaches on the settler's biped, each with a node and its parent node or none", mine));
                 },
                 60);
         }
@@ -411,6 +447,7 @@ namespace re_bench::probe::r15a_f4se
         { .kind = Kind::Hook,
             .needs = { "world" },
             .frameBudget = 1000,
-            .description = "BipedAnim::AttachSkinnedObject watched while a settler loads its gear: on its biped, two nodes, the game thread" },
+            .description = "BipedAnim::AttachSkinnedObject watched while a settler loads its gear: on its biped, a node and its parent node "
+                           "(or none, for a fade node's children), read at the call on the attaching thread" },
         bipedAttachStep);
 }

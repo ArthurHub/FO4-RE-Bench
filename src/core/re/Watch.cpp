@@ -2,6 +2,7 @@
 
 #include <Windows.h>
 
+#include <bit>
 #include <format>
 #include <map>
 #include <utility>
@@ -31,6 +32,8 @@ namespace re_bench::re
         using FloatsFn = std::uint64_t (*)(std::uint64_t, float, float, float, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
         using FloatIntsFn = std::uint64_t (*)(std::uint64_t, float, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
         using IntFloatFn = std::uint64_t (*)(std::uint64_t, std::uint64_t, float, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
+        using IntTwoFloatsFn = std::uint64_t (*)(std::uint64_t, std::uint64_t, float, float, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
+        using FloatResultFn = float (*)(std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
 
         /**
          * Slot I's hook for WatchShape::Ints: calls on with every argument as it came (up to twelve), then records the
@@ -89,6 +92,39 @@ namespace re_bench::re
             return result;
         }
 
+        /**
+         * Slot I's hook for WatchShape::ThisIntTwoFloats: the floats (xmm2, xmm3) are recorded in floats[0] and [1].
+         */
+        template <std::size_t I>
+        std::uint64_t hookIntTwoFloats(const std::uint64_t a, const std::uint64_t b, const float c, const float d, const std::uint64_t e, const std::uint64_t f,
+            const std::uint64_t g, const std::uint64_t h)
+        {
+            auto& watch = slots()[I];
+            const auto result = reinterpret_cast<IntTwoFloatsFn>(watch.original)(a, b, c, d, e, f, g, h);
+            WatchCall call{ .args = { a, b, 0, 0, e, f, g, h }, .floats = { c, d, 0.0F }, .result = result, .thread = GetCurrentThreadId(), .frame = frameCount() };
+            watch.record(call);
+            return result;
+        }
+
+        /**
+         * Slot I's hook for WatchShape::FloatResult: the original's float result goes back in xmm0, and into floats[0]
+         * (its bits also in result).
+         */
+        template <std::size_t I>
+        float hookFloatResult(const std::uint64_t a, const std::uint64_t b, const std::uint64_t c, const std::uint64_t d, const std::uint64_t e, const std::uint64_t f,
+            const std::uint64_t g, const std::uint64_t h)
+        {
+            auto& watch = slots()[I];
+            const auto result = reinterpret_cast<FloatResultFn>(watch.original)(a, b, c, d, e, f, g, h);
+            WatchCall call{ .args = { a, b, c, d, e, f, g, h },
+                .floats = { result, 0.0F, 0.0F },
+                .result = std::bit_cast<std::uint32_t>(result),
+                .thread = GetCurrentThreadId(),
+                .frame = frameCount() };
+            watch.record(call);
+            return result;
+        }
+
         template <std::size_t... I>
         constexpr std::array<IntsFn, SLOTS> intsTable(std::index_sequence<I...>)
         {
@@ -119,6 +155,22 @@ namespace re_bench::re
         }
 
         constexpr auto INT_FLOAT = intFloatTable(std::make_index_sequence<SLOTS>{});
+
+        template <std::size_t... I>
+        constexpr std::array<IntTwoFloatsFn, SLOTS> intTwoFloatsTable(std::index_sequence<I...>)
+        {
+            return { &hookIntTwoFloats<I>... };
+        }
+
+        constexpr auto INT_TWO_FLOATS = intTwoFloatsTable(std::make_index_sequence<SLOTS>{});
+
+        template <std::size_t... I>
+        constexpr std::array<FloatResultFn, SLOTS> floatResultTable(std::index_sequence<I...>)
+        {
+            return { &hookFloatResult<I>... };
+        }
+
+        constexpr auto FLOAT_RESULT = floatResultTable(std::make_index_sequence<SLOTS>{});
 
         // each call site a watch was written on, and what its hook calls on to
         std::map<std::uintptr_t, std::uintptr_t>& chained()
@@ -247,10 +299,27 @@ namespace re_bench::re
             return watch;
         }
         watch._tried = true;
-        const auto hook = spec.shape == WatchShape::Ints            ? reinterpret_cast<std::uintptr_t>(INTS[index])
-                          : spec.shape == WatchShape::ThisFloats    ? reinterpret_cast<std::uintptr_t>(FLOATS[index])
-                          : spec.shape == WatchShape::ThisFloatInts ? reinterpret_cast<std::uintptr_t>(FLOAT_INTS[index])
-                                                                    : reinterpret_cast<std::uintptr_t>(INT_FLOAT[index]);
+        std::uintptr_t hook = 0;
+        switch (spec.shape) {
+        case WatchShape::Ints:
+            hook = reinterpret_cast<std::uintptr_t>(INTS[index]);
+            break;
+        case WatchShape::ThisFloats:
+            hook = reinterpret_cast<std::uintptr_t>(FLOATS[index]);
+            break;
+        case WatchShape::ThisFloatInts:
+            hook = reinterpret_cast<std::uintptr_t>(FLOAT_INTS[index]);
+            break;
+        case WatchShape::ThisIntFloat:
+            hook = reinterpret_cast<std::uintptr_t>(INT_FLOAT[index]);
+            break;
+        case WatchShape::ThisIntTwoFloats:
+            hook = reinterpret_cast<std::uintptr_t>(INT_TWO_FLOATS[index]);
+            break;
+        case WatchShape::FloatResult:
+            hook = reinterpret_cast<std::uintptr_t>(FLOAT_RESULT[index]);
+            break;
+        }
         if (spec.site) {
             watch.original = common::writeCallHook(spec.site, spec.function, hook, spec.binding);
             watch._written = watch.original != 0;

@@ -400,7 +400,8 @@ namespace re_bench::probe::r16a_workshop
                 if (!pieces.conduit && propertyOf(*object, values->workshopSnapTransmitsPower) > 0.0F && propertyOf(*object, values->powerGenerated) <= 0.0F) {
                     pieces.conduit = object;
                 }
-                if (propertyOf(*object, values->powerRequired) > 0.0F) {
+                // a turret needs power too, but its NPC_ record is placed as an Actor: the lamp is a plain reference
+                if (propertyOf(*object, values->powerRequired) > 0.0F && object->GetFormType() != RE::ENUM_FORM_ID::kNPC_) {
                     anyLamp = anyLamp ? anyLamp : object;
                     if (!pieces.lamp && hasTerminalLinkKeyword(*object)) {
                         pieces.lamp = object;
@@ -574,9 +575,14 @@ namespace re_bench::probe::r16a_workshop
             kSnapped,
         };
 
+        /**
+         * Whether an argument is a reference by its RTTI: a TESObjectREFR, or an Actor (a workshop turret, an engine call
+         * on a settler).
+         */
         bool isRef(const std::uint64_t a_arg)
         {
-            return className(reinterpret_cast<const void*>(a_arg)) == "TESObjectREFR";
+            const auto name = className(reinterpret_cast<const void*>(a_arg));
+            return name == "TESObjectREFR" || name == "Actor";
         }
 
         std::uint32_t refId(const std::uint64_t a_arg)
@@ -1278,7 +1284,68 @@ namespace re_bench::probe::r16a_workshop
             RE::BGSObjectInstance before{ nullptr, nullptr };
             bool wasDrawn = false;
             std::array<std::uint32_t, 4> engineCalls{};
+            // per site: whether the gun (its held instance, else its record) had the site's sound during the probe's calls
+            std::array<bool, 4> hadSound{};
             std::optional<Step> outcome;
+        };
+
+        /**
+         * The first weapon record other than a_gun with the a_member sound, null when none has it.
+         */
+        RE::BGSSoundDescriptorForm* soundOfAnother(const RE::TESObjectWEAP* a_gun, SoundMember a_member)
+        {
+            for (auto* weapon : RE::TESDataHandler::GetSingleton()->GetFormArray<RE::TESObjectWEAP>()) {
+                if (weapon && weapon != a_gun && weapon->weaponData.*a_member) {
+                    return weapon->weaponData.*a_member;
+                }
+            }
+            return nullptr;
+        }
+
+        /**
+         * Sounds the probe lent the gun (its record's and its held instance's empty fields, from other weapons), so each
+         * site's code reaches its sound call; the destructor puts the fields back.
+         */
+        class LentSounds
+        {
+        public:
+            LentSounds(RE::TESObjectWEAP* a_gun, RE::TESObjectWEAP::InstanceData* a_instance)
+            {
+                using Data = RE::TESObjectWEAP::InstanceData;
+                for (const SoundMember member : { &Data::equipSound, &Data::unEquipSound, &Data::fastEquipSound }) {
+                    auto* sound = a_gun->weaponData.*member ? a_gun->weaponData.*member : a_instance && a_instance->*member ? a_instance->*member : soundOfAnother(a_gun, member);
+                    lend(a_gun->weaponData.*member, sound);
+                    if (a_instance) {
+                        lend(a_instance->*member, sound);
+                    }
+                }
+            }
+
+            LentSounds(const LentSounds&) = delete;
+            LentSounds& operator=(const LentSounds&) = delete;
+
+            ~LentSounds()
+            {
+                for (const auto& [field, before] : _lent) {
+                    *field = before;
+                }
+            }
+
+            [[nodiscard]] std::size_t count() const
+            {
+                return _lent.size();
+            }
+
+        private:
+            void lend(RE::BGSSoundDescriptorForm*& a_field, RE::BGSSoundDescriptorForm* a_sound)
+            {
+                if (!a_field && a_sound) {
+                    _lent.emplace_back(&a_field, a_field);
+                    a_field = a_sound;
+                }
+            }
+
+            std::vector<std::pair<RE::BGSSoundDescriptorForm**, RE::BGSSoundDescriptorForm*>> _lent;
         };
 
         /**
@@ -1385,6 +1452,16 @@ namespace re_bench::probe::r16a_workshop
                 for (std::size_t i = 0; i < watches.size(); ++i) {
                     state.engineCalls[i] = watches[i]->calls();
                 }
+                // the sites' code skips the sound call for a sound the gun lacks: lent for these calls, back when the step ends
+                const auto lentFor = game::getHeldWeapon(player());
+                auto* lentInstance = lentFor ? static_cast<RE::TESObjectWEAP::InstanceData*>(lentFor->instance.get()) : nullptr;
+                const LentSounds lent(state.weapon, lentInstance);
+                using Data = RE::TESObjectWEAP::InstanceData;
+                const auto has = [&](const SoundMember a_member) {
+                    return lentInstance ? lentInstance->*a_member != nullptr : state.weapon->weaponData.*a_member != nullptr;
+                };
+                state.hadSound = { has(&Data::equipSound), has(&Data::equipSound), has(&Data::unEquipSound), has(&Data::fastEquipSound) };
+                ctx.note("lent sounds", std::format("{} fields (record and held instance {})", lent.count(), lentInstance != nullptr));
                 static const REL::Relocation<std::uintptr_t> fastEquipVtable{ RE::VTABLE::PlayerFastEquipSoundHandler[0] };
                 static const REL::Relocation<std::uintptr_t> beginDrawVtable{ RE::VTABLE::WeaponBeginDrawHandler[0] };
                 const bool fast = runHandler<RE::PlayerFastEquipSoundHandler>(fastEquipVtable, "PlayerFastEquipSound");
@@ -1412,13 +1489,11 @@ namespace re_bench::probe::r16a_workshop
                 return Step::next();
             }
             std::vector<std::optional<std::string>> checks;
-            const auto& data = state.weapon->weaponData;
-            const std::array<bool, 4> hasSound{ data.equipSound != nullptr, data.equipSound != nullptr, data.unEquipSound != nullptr, data.fastEquipSound != nullptr };
             std::size_t judged = 0;
             for (std::size_t i = 0; i < specs.size(); ++i) {
                 ctx.note(std::string(specs[i].binding) + " before the probe's calls", std::format("{} engine calls", state.engineCalls[i]));
-                if (!hasSound[i] && watches[i]->calls() == 0) {
-                    ctx.note(std::string(specs[i].binding), "the gun's record has no such sound: the code skips the call");
+                if (!state.hadSound[i] && watches[i]->calls() == 0) {
+                    ctx.note(std::string(specs[i].binding), "no weapon record has such a sound to lend: the code skips the call");
                     continue;
                 }
                 bool mine = false;
@@ -1496,6 +1571,8 @@ namespace re_bench::probe::r16a_workshop
             RE::BGSEquipSlot* two = nullptr;
             RE::BGSEquipSlot* p1 = nullptr;
             RE::BGSEquipSlot* p2 = nullptr;
+            // the base slot the unequip-stack functor's bit stands for: what its GetEquipSlot call must answer
+            const RE::BGSEquipSlot* stackSlot = nullptr;
             bool gunIsTwo = false;
             bool stackLeft = false;
             bool restored = false;
@@ -1506,6 +1583,26 @@ namespace re_bench::probe::r16a_workshop
         };
 
         using SpellFn = void (*)(RE::ActorEquipManager*, RE::Actor*, RE::SpellItem*, const RE::BGSEquipSlot*);
+
+        /**
+         * The a_index-th slot with no parents under a_slot, depth first (a_slot itself when it has none), read from the
+         * slots' parent lists: the base slot a bit of an item's slot mask stands for. a_index counts down as leaves pass.
+         */
+        const RE::BGSEquipSlot* baseSlot(const RE::BGSEquipSlot* a_slot, std::uint32_t& a_index, const int a_depth = 0)
+        {
+            if (!a_slot || a_depth > 8) {
+                return nullptr;
+            }
+            if (a_slot->parentSlots.size() == 0) {
+                return a_index-- == 0 ? a_slot : nullptr;
+            }
+            for (const auto* parent : a_slot->parentSlots) {
+                if (const auto* found = baseSlot(parent, a_index, a_depth + 1)) {
+                    return found;
+                }
+            }
+            return nullptr;
+        }
 
         void equipSpell(RE::SpellItem* a_spell)
         {
@@ -1793,7 +1890,9 @@ namespace re_bench::probe::r16a_workshop
                     return waited < 400 ? Step::next() : fail("the gun never got into the player's hand");
                 }
                 // UnequipStackGetSlot's functor (0xE202E0, capture {Actor**, instance*}, the slot bit): no code reaches it in
-                // the exe, so the probe runs it as its caller would; it asks GetEquipSlot at the site, then unequips
+                // the exe, so the probe runs it as its caller would; it asks GetEquipSlot(instance, bit) at the site, which
+                // answers the bit's base slot (0x54EED0: the bit-th slot with no parents under the item's), then unequips
+                // the item from that slot
                 const auto held = game::getHeldWeapon(player());
                 const RE::BGSObjectInstance instance{ state.weapon, held ? held->instance.get() : nullptr };
                 const auto heldSlot = RE::BGSEquipType::GetEquipSlotForForm(state.weapon, instance.instanceData.get());
@@ -1808,9 +1907,12 @@ namespace re_bench::probe::r16a_workshop
 
                 using StackFn = bool (*)(Capture*, std::uint32_t);
                 static const REL::Relocation<StackFn> unequipStack{ REL::VariantID(0, 0, 0xE202E0) };
-                ctx.note("held slot", std::format("{} (bit {})", formText(heldSlot), bit));
                 state.gunSlot = heldSlot ? heldSlot : state.gunSlot;
-                unequipStack(&capture, bit);
+                auto countdown = bit;
+                state.stackSlot = baseSlot(state.gunSlot, countdown);
+                ctx.note("held slot", std::format("{} (bit {}, its base slot {})", formText(heldSlot), bit, formText(state.stackSlot)));
+                const bool answered = unequipStack(&capture, bit);
+                ctx.note("the unequip-stack functor", std::format("answered {}", answered));
                 return advance(2);
             }
             case 2:
@@ -1930,9 +2032,10 @@ namespace re_bench::probe::r16a_workshop
                 }
             }
             bool stackSeen = false;
-            checks.push_back(sawKept(ctx, specs[kUnequipStackGetSlot], *watches[kUnequipStackGetSlot], state.startFrame, formText(state.gunSlot), stackSeen));
-            checks.push_back(
-                stackSeen && state.stackLeft ? std::nullopt : std::optional<std::string>("UnequipStackGetSlot: no call with the gun's slot, or the gun stayed in the hand"));
+            checks.push_back(sawKept(ctx, specs[kUnequipStackGetSlot], *watches[kUnequipStackGetSlot], state.startFrame, formText(state.stackSlot), stackSeen));
+            checks.push_back(stackSeen && state.stackLeft
+                                 ? std::nullopt
+                                 : std::optional<std::string>("UnequipStackGetSlot: no call with the base slot of the gun's slot bit, or the gun stayed in the hand"));
             bool itemsSeen = false;
             bool indexSeen = false;
             checks.push_back(sawKept(ctx, specs[kGetItemsInSlot], *watches[kGetItemsInSlot], state.startFrame, formText(state.gunSlot), itemsSeen));
@@ -1946,7 +2049,9 @@ namespace re_bench::probe::r16a_workshop
                 return fail(*why);
             }
             state.outcome =
-                Step::pass(std::format("{} of the 4 restore sites restored the displaced spell; UnequipStackGetSlot and EquipItemGetSlot's slot are the gun's", reached));
+                Step::pass(std::format("{} of the 4 restore sites restored the displaced spell; UnequipStackGetSlot's slot is the base slot of the gun's slot bit, "
+                                       "EquipItemGetSlot's the gun's",
+                    reached));
             return Step::next();
         }
 #endif
@@ -1984,9 +2089,9 @@ namespace re_bench::probe::r16a_workshop
             .kind = Kind::Hook,
             .needs = { "world" },
             .frameBudget = 1500,
-            .description = "a gun of the probe's own drawn; PlayerFastEquipSoundHandler and WeaponBeginDrawHandler run through their vtables, the equip and "
-                           "unequip lambdas (no caller in the exe) run directly: FastEquipSound, EquipSound2, EquipSound1, UnequipSound1 watched carry the "
-                           "gun's sound, the player's position and 3D",
+            .description = "a gun of the probe's own drawn, lent the sounds its record lacks (put back in the same step); PlayerFastEquipSoundHandler and "
+                           "WeaponBeginDrawHandler run through their vtables, the equip and unequip lambdas (no caller in the exe) run directly: "
+                           "FastEquipSound, EquipSound2, EquipSound1, UnequipSound1 watched carry the gun's sound, the player's position and 3D",
         },
         soundsStep);
 
@@ -1998,8 +2103,8 @@ namespace re_bench::probe::r16a_workshop
             .frameBudget = 3000,
             .byName = true,
             .description = "spells set (in memory, put back) to a two-parent item slot and two of its one-parent children, and a gun of the probe's own: each "
-                           "RestoreOneHand site restores the displaced spell; the unequip-stack functor asks the gun's slot at UnequipStackGetSlot; the slot "
-                           "EquipItemGetSlot's call gives reaches GetItemsInSlot / GetEquipIndex",
+                           "RestoreOneHand site restores the displaced spell; the unequip-stack functor's UnequipStackGetSlot call answers the base slot of "
+                           "the gun's slot bit (by the slots' parent lists); the slot EquipItemGetSlot's call gives reaches GetItemsInSlot / GetEquipIndex",
         },
         slotsStep);
 #endif

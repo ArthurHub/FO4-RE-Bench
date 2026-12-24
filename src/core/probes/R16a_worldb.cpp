@@ -1087,7 +1087,8 @@ namespace re_bench::probe::r16a_worldb
         wornKeywordStep);
 
     // ------------------------------------------------------------------------------------------------------------------
-    // worldb-marker-user: GetMarkerUser on a chair of the probe's own, before, while and after the player sits in it
+    // worldb-marker-user: GetMarkerUser on a chair of the probe's own, before, while and after the player sits in it,
+    // then with the player's reservation
 
     namespace
     {
@@ -1099,6 +1100,8 @@ namespace re_bench::probe::r16a_worldb
             std::uint32_t phase = 0;
             std::uint32_t since = 0;
             std::string seen;
+            // the marker the player took, for the reservation round
+            std::uint32_t marker = NONE;
             // the weapon drawn before the sit (which holsters it), read from a settled state
             bool wasDrawn = false;
             bool started = false;
@@ -1133,6 +1136,27 @@ namespace re_bench::probe::r16a_worldb
             return found;
         }
 
+        /**
+         * The engine's AIProcess::InitLoadGameFurniture (not bound in CL), which a loaded game runs to put an actor back
+         * on its furniture: SetMarkerUsed(a_marker, actor) when the actor's process occupies a_furniture, else
+         * SetMarkerReserved. The smart pointer goes by value (a temporary's address): the callee releases it.
+         */
+        void initLoadGameFurniture(RE::Actor& a_actor, RE::TESObjectREFR& a_furniture, const std::uint32_t a_marker)
+        {
+            using func_t = void(RE::AIProcess*, RE::Actor*, RE::NiPointer<RE::TESObjectREFR>, std::uint32_t);
+            static REL::Relocation<func_t*> func{ REL::RelocationID(609919, 2231914) };
+            func(a_actor.currentProcess, &a_actor, RE::NiPointer<RE::TESObjectREFR>(&a_furniture), a_marker);
+        }
+
+        /**
+         * The furniture markers the player's middle-high process keeps (current, occupied), NONE without one.
+         */
+        std::pair<std::uint32_t, std::uint32_t> processMarkers(RE::Actor& a_actor)
+        {
+            const auto* middle = a_actor.currentProcess ? a_actor.currentProcess->middleHigh : nullptr;
+            return middle ? std::pair{ middle->currentFurnitureMarkerID, middle->occupiedFurnitureMarkerID } : std::pair{ NONE, NONE };
+        }
+
         Step finishChair(Context& ctx, Chair& a_run, Step a_answer)
         {
             auto& me = player();
@@ -1143,8 +1167,85 @@ namespace re_bench::probe::r16a_worldb
             if (a_run.wasDrawn && !me.GetWeaponMagicDrawn()) {
                 me.DrawWeaponMagicHands(true);
             }
+            // the reservation lives in the chair's own extra data and goes with it
             remove(ctx, a_run.chair);
             return a_answer;
+        }
+
+        /**
+         * The sitting player at exactly one marker, the one its process keeps. VR's TESFurniture::Activate seats the
+         * player by the quick path (PlayerCharacter's virtual 0xCD, Actor::InitializeChairBedQuickAnim), which marks no
+         * marker: there the engine's load-game restore marks it first, as a loaded save would.
+         */
+        std::optional<std::string> checkSitting(Context& ctx, Chair& a_run)
+        {
+            auto& me = player();
+            const auto playerHandle = me.GetHandle();
+            const auto [current, occupied] = processMarkers(me);
+            std::uint32_t users = 0;
+            auto taken = markersOf(*a_run.chair, playerHandle, false, users);
+            a_run.seen += std::format(" sitting: the player's markers {} ({} users), the process's markers current {} occupied {};",
+                taken.size(),
+                users,
+                static_cast<std::int32_t>(current),
+                static_cast<std::int32_t>(occupied));
+            if (users == 0 && REL::Module::IsVR()) {
+                a_run.marker = occupied != NONE ? occupied : current;
+                if (a_run.marker == NONE) {
+                    return "VR's quick sit left the player's process without a furniture marker";
+                }
+                initLoadGameFurniture(me, *a_run.chair, a_run.marker);
+                taken = markersOf(*a_run.chair, playerHandle, false, users);
+                a_run.seen +=
+                    std::format(" VR's quick sit took no marker; after InitLoadGameFurniture({}): the player's markers {} ({} users);", a_run.marker, taken.size(), users);
+            }
+            std::uint32_t usersIgnoring = 0;
+            const auto takenIgnoring = markersOf(*a_run.chair, playerHandle, true, usersIgnoring);
+            a_run.seen += std::format(" ignoring reservations {};", takenIgnoring.size());
+            ctx.note("marker users", a_run.seen);
+            if (taken.size() != 1 || users != 1 || takenIgnoring != taken) {
+                return "GetMarkerUser doesn't name the player at exactly one marker of the chair it sits in";
+            }
+            if (taken[0] != current && taken[0] != occupied) {
+                return std::format("GetMarkerUser names the player at marker {}, not the one its process keeps", taken[0]);
+            }
+            a_run.marker = taken[0];
+            return std::nullopt;
+        }
+
+        /**
+         * After the player stood up: no user; then InitLoadGameFurniture on a chair the player no longer occupies
+         * reserves the marker, which GetMarkerUser names unless a_ignoreReserved.
+         */
+        std::optional<std::string> checkReserved(Context& ctx, Chair& a_run)
+        {
+            auto& me = player();
+            const auto playerHandle = me.GetHandle();
+            std::uint32_t users = 0;
+            const auto after = markersOf(*a_run.chair, playerHandle, false, users);
+            a_run.seen += std::format(" stood up: {} users;", users);
+            if (!after.empty() || users != 0) {
+                ctx.note("marker users", a_run.seen);
+                return "GetMarkerUser still names a user after the player stood up";
+            }
+            if (me.currentProcess->GetOccupiedFurniture() == a_run.chair->GetHandle()) {
+                ctx.note("marker users", a_run.seen);
+                return "the player still occupies the chair after StopInteractingQuick: the reservation round can't run";
+            }
+            initLoadGameFurniture(me, *a_run.chair, a_run.marker);
+            const auto reserved = markersOf(*a_run.chair, playerHandle, false, users);
+            std::uint32_t usersIgnoring = 0;
+            const auto reservedIgnoring = markersOf(*a_run.chair, playerHandle, true, usersIgnoring);
+            a_run.seen +=
+                std::format(" reserved: the player's markers {} ({} users), ignoring reservations {} ({} users)", reserved.size(), users, reservedIgnoring.size(), usersIgnoring);
+            ctx.note("marker users", a_run.seen);
+            if (reserved.size() != 1 || reserved[0] != a_run.marker || users != 1) {
+                return "GetMarkerUser doesn't name the player at the marker reserved for it";
+            }
+            if (usersIgnoring != 0) {
+                return "GetMarkerUser with a_ignoreReserved names the reserving player";
+            }
+            return std::nullopt;
         }
 
         Step chairStep(Context& ctx)
@@ -1199,13 +1300,8 @@ namespace re_bench::probe::r16a_worldb
                 if (ctx.frame() < run.since + 30) {
                     return Step::next();
                 }
-                const auto taken = markersOf(*run.chair, playerHandle, false, users);
-                std::uint32_t usersIgnoring = 0;
-                const auto takenIgnoring = markersOf(*run.chair, playerHandle, true, usersIgnoring);
-                run.seen += std::format(" sitting: the player's markers {} ({} users), ignoring reservations {};", taken.size(), users, takenIgnoring.size());
-                ctx.note("marker users", run.seen);
-                if (taken.size() != 1 || users != 1 || takenIgnoring != taken) {
-                    return finishChair(ctx, run, Step::fail("GetMarkerUser doesn't name the player at exactly one marker of the chair it sits in"));
+                if (const auto why = checkSitting(ctx, run)) {
+                    return finishChair(ctx, run, Step::fail(*why));
                 }
                 me.currentProcess->SetSitSleepState(&me, RE::SIT_SLEEP_STATE::kWantToStand);
                 me.StopInteractingQuick(true, true, true);
@@ -1217,11 +1313,9 @@ namespace re_bench::probe::r16a_worldb
                 if (ctx.frame() < run.since + 30) {
                     return Step::next();
                 }
-                const auto after = markersOf(*run.chair, playerHandle, false, users);
-                run.seen += std::format(" stood up: {} users", users);
-                ctx.note("marker users", run.seen);
-                run.passed = after.empty();
-                run.answer = run.passed ? "no user, then the player at one marker while it sits, then none" : "GetMarkerUser still names the player after it stood up";
+                const auto why = checkReserved(ctx, run);
+                run.passed = !why;
+                run.answer = why ? *why : "no user, the player at the marker its process keeps while it sits, none after, then its reservation unless ignored";
                 run.since = ctx.frame();
                 run.phase = 4;
                 return Step::next();
@@ -1248,8 +1342,9 @@ namespace re_bench::probe::r16a_worldb
             .kind = Kind::Call,
             .needs = { "world" },
             .frameBudget = 2100,
-            .description = "TESObjectREFR::GetMarkerUser on a chair of the probe's own: no user, then the player at exactly one marker while "
-                           "AIProcess::GetOccupiedFurniture (tested) says it sits there, then none after StopInteractingQuick",
+            .description = "TESObjectREFR::GetMarkerUser on a chair of the probe's own: no user; the player at exactly the marker its process keeps while "
+                           "AIProcess::GetOccupiedFurniture (tested) says it sits there (VR: after the engine's InitLoadGameFurniture, as VR's quick sit marks "
+                           "none); none after StopInteractingQuick; then the player's reservation by InitLoadGameFurniture, unless a_ignoreReserved",
         },
         chairStep);
 
@@ -1370,69 +1465,94 @@ namespace re_bench::probe::r16a_worldb
         materialsStep);
 
     // ------------------------------------------------------------------------------------------------------------------
-    // worldb-inventory-add: BGSInventoryList::AddItem watched while a container of the probe's own builds its inventory
+    // worldb-inventory-add: BGSInventoryList::AddItem watched while one toolbox of the probe's own copies its inventory
+    // into another
 
     namespace
     {
+        // bobby pins: an item every runtime has, which stacks
+        constexpr RE::TESFormID BOBBY_PIN = 0xA;
+
         re::WatchSpec addItemSpec()
         {
             static const REL::Relocation<std::uintptr_t> at{ REL::RelocationID(29892, 2194161) };
             return { .binding = "BGSInventoryList::AddItem", .function = at.address(), .prologues = { "48895C2408", "48895C2408", "48895C2408", "48895C2408" } };
         }
 
-        /**
-         * A container whose base holds a leveled list: InitInventoryIfRequired makes its inventory list from the base.
-         */
-        RE::TESObjectCONT* leveledContainer()
-        {
-            for (auto* container : RE::TESDataHandler::GetSingleton()->GetFormArray<RE::TESObjectCONT>()) {
-                if (!container || !container->GetModel() || !*container->GetModel()) {
-                    continue;
-                }
-                bool leveled = false;
-                container->ForEachContainerObject([&](RE::ContainerObject& a_object) {
-                    leveled = a_object.obj && a_object.obj->GetFormType() == RE::ENUM_FORM_ID::kLVLI;
-                    return !leveled;
-                });
-                if (leveled) {
-                    return container;
-                }
-            }
-            return nullptr;
-        }
-
         struct Added
         {
             const void* list = nullptr;
             const RE::TESBoundObject* object = nullptr;
+            std::uint32_t thread = 0;
         };
 
         struct Inventory
         {
-            RE::NiPointer<RE::TESObjectREFR> box;
+            RE::NiPointer<RE::TESObjectREFR> source;
+            RE::NiPointer<RE::TESObjectREFR> target;
             std::shared_ptr<std::mutex> lock = std::make_shared<std::mutex>();
             std::shared_ptr<std::vector<Added>> added = std::make_shared<std::vector<Added>>();
             std::uint32_t phase = 0;
             std::uint32_t since = 0;
         };
 
+        /**
+         * The objects of a_reference's inventory list (none without one).
+         */
+        std::vector<const RE::TESBoundObject*> objectsOf(const RE::TESObjectREFR& a_reference)
+        {
+            std::vector<const RE::TESBoundObject*> objects;
+            if (const auto* list = a_reference.inventoryList) {
+                for (const auto& item : list->data) {
+                    objects.push_back(item.object);
+                }
+            }
+            return objects;
+        }
+
+        /**
+         * TESObjectREFR::CopyInventoryList (tested) hands each item of the source's list to the target list's
+         * AddItem(BGSInventoryItem&) (VR 0x3E4D74 in CopyInventoryList(BGSInventoryList&, bool)): with a pistol and bobby
+         * pins in the source, the watch sees two calls on the target's list, each object then in it. A container
+         * building its list from its base doesn't call it (no call seen in a full run).
+         */
         Step inventoryStep(Context& ctx)
         {
             auto& run = ctx.state<Inventory>();
             const auto finish = [&](Step a_answer) {
-                remove(ctx, run.box);
+                remove(ctx, run.target);
+                remove(ctx, run.source);
                 return a_answer;
             };
             switch (run.phase) {
-            case 0: {
-                auto* base = leveledContainer();
-                if (!base) {
-                    return Step::skip("no container with a leveled list in its base");
+            case 0:
+                run.source = placeForm(ctx, TOOLBOX, -60.0f);
+                run.target = placeForm(ctx, TOOLBOX, 60.0f);
+                if (!run.source || !run.target) {
+                    return finish(Step::fail("the toolboxes weren't placed"));
                 }
-                ctx.note("container", formText(base));
+                run.since = ctx.frame();
+                run.phase = 1;
+                return Step::next();
+            case 1: {
+                if (!run.source->extraList || !run.target->extraList) {
+                    return ctx.frame() < run.since + PLACING_FRAMES ? Step::next() : finish(Step::fail("the toolboxes got no extra data"));
+                }
+                auto* pistol = RE::TESForm::GetFormByID<RE::TESBoundObject>(PISTOL);
+                auto* pins = RE::TESForm::GetFormByID<RE::TESBoundObject>(BOBBY_PIN);
+                if (!pistol || !pins) {
+                    return finish(Step::fail("no 10mm pistol or bobby pin form"));
+                }
+                run.source->AddObjectToContainer(pistol, nullptr, 1, nullptr, RE::ITEM_REMOVE_REASON::kNone);
+                run.source->AddObjectToContainer(pins, nullptr, 3, nullptr, RE::ITEM_REMOVE_REASON::kNone);
+                const auto given = objectsOf(*run.source);
+                ctx.note("source's objects", std::to_string(given.size()));
+                if (given.size() != 2) {
+                    return finish(Step::fail("AddObjectToContainer didn't give the source toolbox its two items"));
+                }
                 auto& watch = *installAll(ctx, { addItemSpec() })[0];
                 if (!watch.written()) {
-                    return Step::fail("no AddItem watch: " + watch.failure());
+                    return finish(Step::fail("no AddItem watch: " + watch.failure()));
                 }
                 watch.clear();
                 auto lock = run.lock;
@@ -1441,66 +1561,47 @@ namespace re_bench::probe::r16a_worldb
                 watch.setAfter([lock, added](const re::WatchCall& a_call) {
                     const auto* item = reinterpret_cast<const RE::BGSInventoryItem*>(a_call.args[1]);
                     const std::scoped_lock hold(*lock);
-                    added->push_back({ reinterpret_cast<const void*>(a_call.args[0]), item ? item->object : nullptr });
+                    added->push_back({ reinterpret_cast<const void*>(a_call.args[0]), item ? item->object : nullptr, a_call.thread });
                 });
-                run.box = place(ctx, *base, 0.0f);
-                if (!run.box) {
-                    return Step::fail("the container wasn't placed");
-                }
-                run.since = ctx.frame();
-                run.phase = 1;
-                return Step::next();
-            }
-            case 1: {
-                if (!run.box->extraList) {
-                    return ctx.frame() < run.since + PLACING_FRAMES ? Step::next() : finish(Step::fail("the container got no extra data"));
-                }
-                const bool had = run.box->inventoryList != nullptr;
-                const bool made = run.box->InitInventoryIfRequired(false);
-                ctx.note("inventory list before / InitInventoryIfRequired", std::format("{} / {}", had, made));
-                run.since = ctx.frame();
-                run.phase = 2;
-                return Step::next();
-            }
-            default: {
-                if (ctx.frame() < run.since + 10) {
-                    return Step::next();
-                }
-                std::vector<Added> added;
+                const auto thread = GetCurrentThreadId();
+                run.source->CopyInventoryList(run.target.get(), true, false);
+                watch.setAfter({});
+                std::vector<Added> calls;
                 {
                     const std::scoped_lock hold(*run.lock);
-                    added = *run.added;
+                    calls = *run.added;
+                    run.added->clear();
                 }
-                const auto* list = run.box->inventoryList;
+                const auto* list = run.target->inventoryList;
+                const auto copied = objectsOf(*run.target);
                 std::uint32_t ours = 0;
                 std::uint32_t found = 0;
-                for (const auto& entry : added) {
-                    if (!entry.object) {
-                        return finish(Step::fail("AddItem got an item with no object"));
-                    }
-                    if (entry.list != list || !list) {
+                std::uint32_t fromSource = 0;
+                for (const auto& call : calls) {
+                    if (call.thread != thread || !list || call.list != list) {
                         continue;
                     }
-                    ++ours;
-                    if (std::ranges::any_of(list->data, [&](const RE::BGSInventoryItem& a_item) {
-                            return a_item.object == entry.object;
-                        })) {
-                        ++found;
+                    if (!call.object) {
+                        return finish(Step::fail("AddItem got an item with no object"));
                     }
+                    ++ours;
+                    found += std::ranges::find(copied, call.object) != copied.end() ? 1 : 0;
+                    fromSource += std::ranges::find(given, call.object) != given.end() ? 1 : 0;
                 }
-                ctx.note("AddItem calls / on the container's list / their objects in it", std::format("{} / {} / {}", added.size(), ours, found));
-                run.added->clear();
-                if (added.empty()) {
-                    return finish(Step::skip("the engine added no whole item while the container built its inventory"));
+                ctx.note("AddItem calls / on the target's list / their objects in it / from the source", std::format("{} / {} / {} / {}", calls.size(), ours, found, fromSource));
+                if (!list) {
+                    return finish(Step::fail("CopyInventoryList left the target without an inventory list"));
                 }
-                if (ours == 0) {
-                    return finish(Step::skip("AddItem ran only on other lists: not judged on the container's"));
+                if (ours != given.size()) {
+                    return finish(Step::fail(std::format("CopyInventoryList of {} items made {} AddItem calls on the target's list", given.size(), ours)));
                 }
-                if (found != ours) {
-                    return finish(Step::fail("an object AddItem added isn't in the container's inventory list"));
+                if (found != ours || fromSource != ours) {
+                    return finish(Step::fail("an object AddItem added isn't in the target's list, or isn't one of the source's"));
                 }
-                return finish(Step::pass(std::format("{} AddItem calls on the container's list, each object in it", ours)));
+                return finish(Step::pass(std::format("{} AddItem calls on the target's list, each a source object now in it", ours)));
             }
+            default:
+                return finish(Step::fail("no such phase"));
             }
         }
     }
@@ -1509,43 +1610,65 @@ namespace re_bench::probe::r16a_worldb
         {
             .kind = Kind::Hook,
             .needs = { "world" },
-            .frameBudget = PLACING_FRAMES + 40,
-            .description = "a watch on BGSInventoryList::AddItem while a container of the probe's own (a leveled list in its base) builds its "
-                           "inventory through the tested InitInventoryIfRequired: each call's list is the container's and its object is in it",
+            .frameBudget = PLACING_FRAMES + 20,
+            .description = "a watch on BGSInventoryList::AddItem(BGSInventoryItem&) while TESObjectREFR::CopyInventoryList (tested) copies a toolbox of the "
+                           "probe's own (a pistol, bobby pins) into another: one call per item on the target's list, each a source object then in it",
         },
         inventoryStep);
 
     // ------------------------------------------------------------------------------------------------------------------
-    // worldb-cloth: BSClothExtraData::SetWorld watched while flags of the probe's own load their 3D
+    // worldb-cloth: BSClothExtraData::SetWorld and ProcessLists::UpdateClothLOD watched while a settler of the probe's
+    // own wears an outfit with Havok cloth
 
     namespace
     {
+        // Fallout4.esm outfits whose male and female meshes both hold BSClothExtraData (read off the meshes archive):
+        // ArmorPrestonGarveyOutfit, Clothes_InstituteLabCoat_yellowsleeves, ClothesValentineCoat. No static in
+        // Fallout4.esm has cloth: its flags are animated, not cloth.
+        constexpr std::array<RE::TESFormID, 3> CLOTH_OUTFITS{ 0x1F17B, 0x1B350A, 0xE2E2C };
+        constexpr std::uint32_t OUTFIT_FRAMES = 300;
+        constexpr std::size_t LOD_KEPT = 64;
+
         re::WatchSpec setWorldSpec()
         {
             static const REL::Relocation<std::uintptr_t> at{ REL::RelocationID(19064, 2278307) };
             return { .binding = "BSClothExtraData::SetWorld", .function = at.address(), .prologues = { "405356574155", "405356574154", "405356574154", "405356574155" } };
         }
 
-        struct Cloth
+        /**
+         * UpdateClothLOD(this, Actor&, float distSq, float, uint32_t& count, float& timing): the floats in xmm2 and
+         * xmm3, the references in the fifth and sixth slots (on the stack). JobListManager's actor update calls it for
+         * each high actor with distSq = |camera position - actor's location|^2 (PlayerCamera::GetCameraPosition).
+         */
+        re::WatchSpec clothLodSpec()
         {
-            std::vector<RE::NiPointer<RE::TESObjectREFR>> placed;
-            std::uint32_t phase = 0;
-            std::uint32_t since = 0;
+            static const REL::Relocation<std::uintptr_t> at{ REL::RelocationID(440241, 2234079) };
+            return { .binding = "ProcessLists::UpdateClothLOD",
+                .function = at.address(),
+                .prologues = { "4053554883EC68", "4055574883EC68", "4055574883EC68", "4053564883EC68" },
+                .shape = re::WatchShape::ThisIntTwoFloats };
+        }
+
+        // one UpdateClothLOD call on the probe's settler, copied while the call ran
+        struct LodCall
+        {
+            std::uint64_t self = 0;
+            float distSq = 0.0f;
+            float scale = 0.0f;
+            bool references = false;
+            std::uint32_t countAfter = 0;
+            std::uint32_t thread = 0;
         };
 
-        /**
-         * Up to three statics whose model path names a flag: FO4's flags hang as Havok cloth.
-         */
-        std::vector<RE::TESBoundObject*> flagForms()
+        struct Cloth
         {
-            std::vector<RE::TESBoundObject*> found;
-            for (auto* form : RE::TESDataHandler::GetSingleton()->GetFormArray<RE::TESObjectSTAT>()) {
-                if (found.size() < 3 && form && form->GetModel() && containsNoCase(form->GetModel(), "flag")) {
-                    found.push_back(form);
-                }
-            }
-            return found;
-        }
+            RE::ObjectRefHandle settler;
+            std::size_t outfit = 0;
+            std::uint32_t phase = 0;
+            std::uint32_t since = 0;
+            std::shared_ptr<std::mutex> lock = std::make_shared<std::mutex>();
+            std::shared_ptr<std::vector<LodCall>> lod = std::make_shared<std::vector<LodCall>>();
+        };
 
         /**
          * The BSClothExtraData objects in a_root's subtree (by RTTI).
@@ -1566,73 +1689,183 @@ namespace re_bench::probe::r16a_worldb
             return found;
         }
 
-        Step clothStep(Context& ctx)
+        /**
+         * Gives a_actor outfit a_index of CLOTH_OUTFITS and equips it; false when the form is missing.
+         */
+        bool wearOutfit(Context& ctx, RE::Actor& a_actor, const std::size_t a_index)
         {
-            auto& run = ctx.state<Cloth>();
-            const auto finish = [&](Step a_answer) {
-                for (auto& reference : run.placed) {
-                    remove(ctx, reference);
-                }
-                run.placed.clear();
-                return a_answer;
-            };
-            auto& watch = *installAll(ctx, { setWorldSpec() })[0];
-            if (run.phase == 0) {
-                if (!watch.written()) {
-                    return Step::fail("no SetWorld watch: " + watch.failure());
-                }
-                watch.clear();
-                // each call while it runs: the extra's class, and the world's (null when the cloth leaves its world)
-                keepText(watch, [](const re::WatchCall& a_call) {
-                    const auto* world = reinterpret_cast<const void*>(a_call.args[1]);
-                    return std::format("{} -> {}", className(reinterpret_cast<const void*>(a_call.args[0])), world ? className(world) : "null");
-                });
-                float side = -120.0f;
-                for (auto* form : flagForms()) {
-                    if (auto reference = place(ctx, *form, side, 300.0f)) {
-                        run.placed.push_back(reference);
-                    }
-                    side += 120.0f;
-                }
-                ctx.note("flags placed", std::to_string(run.placed.size()));
-                run.since = ctx.frame();
-                run.phase = 1;
-                return Step::next();
+            auto* outfit = RE::TESForm::GetFormByID<RE::TESObjectARMO>(CLOTH_OUTFITS[a_index]);
+            if (!outfit) {
+                return false;
             }
-            const bool loaded = std::ranges::all_of(run.placed, [](const auto& a_reference) {
-                return a_reference->Get3D() != nullptr;
-            });
-            if ((!loaded && ctx.frame() < run.since + PLACING_FRAMES) || ctx.frame() < run.since + 60) {
-                return Step::next();
-            }
-            std::vector<const void*> ours;
-            for (const auto& reference : run.placed) {
-                for (const auto* cloth : clothIn(reference->Get3D())) {
-                    ours.push_back(cloth);
-                }
-            }
+            a_actor.AddObjectToContainer(outfit, nullptr, 1, nullptr, RE::ITEM_REMOVE_REASON::kNone);
+            RE::ActorEquipManager::GetSingleton()->EquipObject(&a_actor, RE::BGSObjectInstance{ outfit, nullptr }, 0, 1, nullptr, false, false, false, true, false);
+            ctx.note("outfit", formText(outfit));
+            return true;
+        }
+
+        /**
+         * SetWorld: every call a cloth extra into an hclBSWorld or out (null), the settler's cloth among them.
+         */
+        std::optional<std::string> judgeSetWorld(Context& ctx, const re::Watch& a_watch, const std::vector<const void*>& a_ours)
+        {
             std::uint32_t onOurs = 0;
             std::string seen;
-            for (const auto& call : watch.recent()) {
-                const auto text = keptText(watch, call);
-                seen += " " + text;
+            for (const auto& call : a_watch.recent()) {
+                const auto text = keptText(a_watch, call);
+                if (seen.size() < 600) {
+                    seen += " " + text;
+                }
                 if (!text.starts_with("BSClothExtraData -> ") || !(text.ends_with("-> null") || text.find("hclBSWorld") != std::string::npos)) {
                     ctx.note("SetWorld calls", seen);
-                    return finish(Step::fail("SetWorld ran on something other than a cloth extra and a cloth world: " + text));
+                    return "SetWorld ran on something other than a cloth extra and a cloth world: " + text;
                 }
-                if (std::ranges::find(ours, reinterpret_cast<const void*>(call.args[0])) != ours.end()) {
+                if (std::ranges::find(a_ours, reinterpret_cast<const void*>(call.args[0])) != a_ours.end()) {
                     ++onOurs;
                 }
             }
             ctx.note("SetWorld calls", seen);
-            ctx.note("calls / cloth extras in the flags / calls on them", std::format("{} / {} / {}", watch.calls(), ours.size(), onOurs));
-            if (watch.calls() == 0) {
-                return finish(Step::skip(ours.empty() ? "no flag with cloth was placed and no cloth moved: not judged" : "the flags' cloth never entered a world"));
+            ctx.note("SetWorld calls / the settler's cloth extras / recent calls on them", std::format("{} / {} / {}", a_watch.calls(), a_ours.size(), onOurs));
+            if (onOurs == 0) {
+                return "the settler's cloth got no SetWorld call";
             }
-            if (!ours.empty() && onOurs == 0) {
-                return finish(Step::fail("the flags' cloth loaded without a SetWorld call on it"));
+            return std::nullopt;
+        }
+
+        /**
+         * UpdateClothLOD: on ProcessLists' singleton, for the settler, with distSq the square of its distance to the
+         * camera (now, within 10% or 40 units) and both references given.
+         */
+        std::optional<std::string> judgeClothLod(Context& ctx, const std::vector<LodCall>& a_calls, RE::Actor& a_actor)
+        {
+            if (a_calls.empty()) {
+                return "UpdateClothLOD never ran for the settler that wears cloth";
             }
-            return finish(Step::pass(std::format("{} SetWorld calls, each a cloth extra into a cloth world or out", watch.calls())));
+            RE::NiPoint3 camera;
+            RE::PlayerCamera::GetSingleton()->GetCameraPosition(camera, true);
+            const auto offset = a_actor.data.location - camera;
+            const float expected = std::sqrt(offset.x * offset.x + offset.y * offset.y + offset.z * offset.z);
+            const auto& last = a_calls.back();
+            const float given = std::sqrt((std::max)(last.distSq, 0.0f));
+            ctx.note("UpdateClothLOD",
+                std::format("{} calls for the settler; last: distance {:.1f} (camera to settler now {:.1f}), scale {:.4f}, count after {}, on the game thread {}",
+                    a_calls.size(),
+                    given,
+                    expected,
+                    last.scale,
+                    last.countAfter,
+                    last.thread == GetCurrentThreadId()));
+            const auto singleton = reinterpret_cast<std::uint64_t>(RE::ProcessLists::GetSingleton());
+            for (const auto& call : a_calls) {
+                if (call.self != singleton) {
+                    return "UpdateClothLOD was called on something other than ProcessLists' singleton";
+                }
+                if (!call.references) {
+                    return "UpdateClothLOD got a null count or timing reference";
+                }
+            }
+            if (std::abs(given - expected) > (std::max)(40.0f, expected * 0.1f)) {
+                return std::format("UpdateClothLOD's distance {:.1f} isn't the settler's distance to the camera ({:.1f})", given, expected);
+            }
+            return std::nullopt;
+        }
+
+        Step clothStep(Context& ctx)
+        {
+            auto& run = ctx.state<Cloth>();
+            auto& setWorld = *installAll(ctx, { setWorldSpec() })[0];
+            auto& clothLod = *installAll(ctx, { clothLodSpec() })[0];
+            const auto finish = [&](Step a_answer) {
+                clothLod.setAfter({});
+                removeSettler(ctx, run.settler);
+                return a_answer;
+            };
+            if (!setWorld.written() || !clothLod.written()) {
+                return finish(Step::fail("no watch: SetWorld " + setWorld.failure() + "; UpdateClothLOD " + clothLod.failure()));
+            }
+            if (run.phase == 0) {
+                run.settler = placeSettler(ctx);
+                if (!run.settler) {
+                    return Step::fail("the settler wasn't placed");
+                }
+                run.since = ctx.frame();
+                run.phase = 1;
+                return Step::next();
+            }
+            const auto reference = run.settler.get();
+            auto* actor = reference ? reference->As<RE::Actor>() : nullptr;
+            if (!actor) {
+                return finish(Step::fail("the settler is gone"));
+            }
+            if (run.phase == 1) {
+                if (!actor->Get3D() || !actor->currentProcess || !actor->currentProcess->middleHigh) {
+                    return ctx.frame() < run.since + PLACING_FRAMES ? Step::next() : finish(Step::fail("the settler got no 3D or high process"));
+                }
+                setWorld.clear();
+                // each call while it runs: the extra's class, and the world's (null when the cloth leaves its world)
+                keepText(setWorld, [](const re::WatchCall& a_call) {
+                    const auto* world = reinterpret_cast<const void*>(a_call.args[1]);
+                    return std::format("{} -> {}", className(reinterpret_cast<const void*>(a_call.args[0])), world ? className(world) : "null");
+                });
+                clothLod.clear();
+                {
+                    const std::scoped_lock hold(*run.lock);
+                    run.lod->clear();
+                }
+                const auto mine = reinterpret_cast<std::uint64_t>(actor);
+                auto lock = run.lock;
+                auto lod = run.lod;
+                // the count and timing are the caller's locals: read while the call runs
+                clothLod.setAfter([mine, lock, lod](const re::WatchCall& a_call) {
+                    if (a_call.args[1] != mine) {
+                        return;
+                    }
+                    const auto* count = reinterpret_cast<const std::uint32_t*>(a_call.args[4]);
+                    LodCall call{ .self = a_call.args[0],
+                        .distSq = a_call.floats[0],
+                        .scale = a_call.floats[1],
+                        .references = count && a_call.args[5],
+                        .countAfter = count ? *count : 0,
+                        .thread = a_call.thread };
+                    const std::scoped_lock hold(*lock);
+                    if (lod->size() >= LOD_KEPT) {
+                        lod->erase(lod->begin());
+                    }
+                    lod->push_back(call);
+                });
+                if (!wearOutfit(ctx, *actor, run.outfit)) {
+                    return finish(Step::fail(std::format("no outfit form {:08X}", CLOTH_OUTFITS[run.outfit])));
+                }
+                run.since = ctx.frame();
+                run.phase = 2;
+                return Step::next();
+            }
+            // the outfit's cloth in the settler's 3D, and the engine's calls on it for a while
+            const auto ours = clothIn(actor->Get3D());
+            std::vector<LodCall> lod;
+            {
+                const std::scoped_lock hold(*run.lock);
+                lod = *run.lod;
+            }
+            if (ours.empty() || lod.size() < 3) {
+                if (ctx.frame() < run.since + OUTFIT_FRAMES) {
+                    return Step::next();
+                }
+                if (ours.empty() && run.outfit + 1 < CLOTH_OUTFITS.size()) {
+                    ctx.note(std::format("outfit {:08X}", CLOTH_OUTFITS[run.outfit]), "no BSClothExtraData in the settler's 3D");
+                    ++run.outfit;
+                    run.phase = 1;
+                    return Step::next();
+                }
+                if (ours.empty()) {
+                    return finish(Step::skip("none of the cloth outfits put a BSClothExtraData in the settler's 3D (a mesh replaced?): not judged"));
+                }
+            }
+            if (const auto why = firstOf({ judgeSetWorld(ctx, setWorld, ours), judgeClothLod(ctx, lod, *actor) })) {
+                return finish(Step::fail(*why));
+            }
+            return finish(
+                Step::pass(std::format("the settler's cloth into a cloth world by SetWorld; UpdateClothLOD on ProcessLists for it at its camera distance ({} calls)", lod.size())));
         }
     }
 
@@ -1640,9 +1873,10 @@ namespace re_bench::probe::r16a_worldb
         {
             .kind = Kind::Hook,
             .needs = { "world" },
-            .frameBudget = PLACING_FRAMES + 80,
-            .description = "a watch on BSClothExtraData::SetWorld while flags of the probe's own load: each call a BSClothExtraData (RTTI) "
-                           "into an hclBSWorld or out (null), and the flags' cloth extras among them",
+            .frameBudget = PLACING_FRAMES + 3 * OUTFIT_FRAMES + 60,
+            .description = "a settler of the probe's own in an outfit with Havok cloth (Preston's, by form ID): watches see BSClothExtraData::SetWorld on its "
+                           "cloth extras (RTTI) into an hclBSWorld or out, and ProcessLists::UpdateClothLOD on the singleton for it with distSq its squared "
+                           "distance to PlayerCamera::GetCameraPosition (tested)",
         },
         clothStep);
 

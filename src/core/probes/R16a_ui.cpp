@@ -980,14 +980,18 @@ namespace re_bench::probe::r16a_ui
             return startSpec("PipboyInventoryData::InitializeItem", REL::RelocationID(482276, 2225264), { "48895C2418", "48895C2418", "48895C2418", "48895C2418" });
         }
 
+        // the caps (Caps001)
+        constexpr std::uint32_t CAPS = 0xF;
+
         /**
-         * A misc item the player has none of, with a name.
+         * A misc item the player has none of that the Pip-Boy lists: named, playable, and not the caps, which
+         * InventoryUserUIUtils::IsValidItem leaves out of the rows (TESContainer::IsGold), so InitializeItem never runs for them.
          */
         RE::TESObjectMISC* missingMisc()
         {
             auto* player = RE::PlayerCharacter::GetSingleton();
             for (auto* misc : RE::TESDataHandler::GetSingleton()->GetFormArray<RE::TESObjectMISC>()) {
-                if (misc && !RE::TESFullName::GetFullName(*misc).empty() && player->GetInventoryObjectCount(misc) == 0) {
+                if (misc && misc->GetFormID() != CAPS && misc->GetPlayable(nullptr) && !RE::TESFullName::GetFullName(*misc).empty() && player->GetInventoryObjectCount(misc) == 0) {
                     return misc;
                 }
             }
@@ -1148,7 +1152,8 @@ namespace re_bench::probe::r16a_ui
             .kind = Kind::Hook,
             .needs = { "world" },
             .frameBudget = 1500,
-            .description = "PipboyInventoryData::InitializeItem watched while the player gets a misc item (the Pip-Boy opened if its data waits for it): "
+            .description = "PipboyInventoryData::InitializeItem watched while the player gets a misc item the Pip-Boy lists (not the caps; the Pip-Boy "
+                           "opened if its data waits for it): "
                            "`this` is the manager's inventoryData, the stack the item's, the row a PipboyObject the data model lists for the item; the item "
                            "is taken again",
         },

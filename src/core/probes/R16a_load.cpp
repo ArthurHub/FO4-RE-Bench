@@ -891,17 +891,13 @@ namespace re_bench::probe::r16a_load
 
         /**
          * Stack::InitLoadGame on a stack of the probe's own whose extra data names a reference of the probe's own as its
-         * original (SetOriginalReferenceExtra, tested): that branch reads no buffer and makes the stack share the
-         * reference's extra data list. The engine never calls it (BGSInventoryItem::InitLoadGame inlines it).
+         * original. The function tests GetOriginalReferenceHandle (tested), which reads ExtraReferenceHandles (0x1C), not
+         * ExtraOriginalReference: with a valid handle it reads no buffer and makes the stack share the reference's extra
+         * data list; without one it reads the buffer (a null one crashes). The engine never calls it (BGSInventoryItem::
+         * InitLoadGame inlines it), so the buffer branch can't be watched.
          */
         Step stackInitStep(Context& ctx)
         {
-            // VR's Stack::InitLoadGame reads the buffer on every path (a stack with no extra list makes one and reads it in;
-            // one with a list runs ExtraDataList::InitLoadGame, which asks the buffer for its reference): a null buffer
-            // crashes in BGSLoadFormData::GetReference. Judging it needs a real BGSLoadFormBuffer from a load
-            if constexpr (true) {
-                return Step::skip("needs a real BGSLoadFormBuffer: every path reads the buffer (a null one crashes VR in BGSLoadFormData::GetReference)");
-            }
             auto* form = RE::TESForm::GetFormByID(0xF);
             auto* object = form ? form->As<RE::TESBoundObject>() : nullptr;
             const auto* player = RE::PlayerCharacter::GetSingleton();
@@ -926,19 +922,33 @@ namespace re_bench::probe::r16a_load
             if (!shared) {
                 return destroy(Step::fail("the placed reference has no extra data list"));
             }
+            // an ExtraReferenceHandles of the probe's own on the game heap (the list frees it), naming the reference as original
+            auto* memory = static_cast<std::byte*>(RE::malloc(sizeof(RE::ExtraReferenceHandles)));
+            if (!memory) {
+                return destroy(Step::fail("no memory for an ExtraReferenceHandles"));
+            }
+            std::memset(memory, 0, sizeof(RE::ExtraReferenceHandles));
+            auto* handles = reinterpret_cast<RE::ExtraReferenceHandles*>(memory);
+            RE::stl::emplace_vtable(handles);
+            memory[0x12] = static_cast<std::byte>(RE::EXTRA_DATA_TYPE::kReferenceHandle);
+            handles->originalRef = handle;
             auto* extra = new RE::ExtraDataList();
-            extra->SetOriginalReferenceExtra(handle);
+            RE::BSTSmartPointer<RE::ExtraDataList> owner(extra);
+            extra->AddExtra(handles);
             const bool named = extra->GetOriginalReferenceHandle() == handle;
+            if (!named) {
+                // a stack without a valid original reference takes the buffer branch: no call
+                owner.reset();
+                return destroy(Step::fail("ExtraReferenceHandles didn't name the reference as original (GetOriginalReferenceHandle, tested)"));
+            }
             alignas(16) std::array<std::byte, sizeof(RE::BGSInventoryItem::Stack)> storage{};
             auto* stack = reinterpret_cast<RE::BGSInventoryItem::Stack*>(storage.data());
-            stack->extra = RE::BSTSmartPointer<RE::ExtraDataList>(extra);
+            stack->extra = owner;
+            owner.reset();
             stack->InitLoadGame(nullptr);
             const auto* after = stack->extra.get();
             stack->extra.reset();
             ctx.note("stack", std::format("original reference named {}; the stack's extra data {} (the reference's {})", named, hex(after), hex(shared)));
-            if (!named) {
-                return destroy(Step::fail("SetOriginalReferenceExtra didn't name the reference"));
-            }
             if (after != shared) {
                 return destroy(Step::fail("InitLoadGame didn't make the stack share its original reference's extra data list"));
             }
@@ -1424,9 +1434,23 @@ namespace re_bench::probe::r16a_load
         Step fullResetStep(Context& ctx)
         {
             ctx.note("RESTART", "Crashy: restart the game after this probe");
+            auto& state = ctx.state<ResetState>();
+            if (!state.armed) {
+                std::string loaded;
+                for (const auto* module : { L"po3_SpellPerkItemDistributorF4.dll", L"Buffout4.dll", L"Addictol.dll", L"FusionFramework.dll" }) {
+                    if (GetModuleHandleW(module)) {
+                        loaded += std::filesystem::path(module).string() + " ";
+                    }
+                }
+                ctx.note("hooking mods loaded", loaded.empty() ? std::string("none of SPID-F4, Buffout4, Addictol, FusionFramework") : loaded);
+                if (GetModuleHandleW(L"po3_SpellPerkItemDistributorF4.dll")) {
+                    return Step::skip(
+                        "SPID-F4 (po3_SpellPerkItemDistributorF4.dll) is loaded: its GameDataReady handler calls null when the reset's reload ends "
+                        "(VR crash-2026-12-24-12-26-30); run in a session without it");
+                }
+            }
             const std::vector<re::WatchSpec> specs{ d_watch::TESDataHandler__ClearData(), d_watch::TESDataHandler__CompileFiles(), releaseStructuresSpec() };
             const auto watches = installAll(ctx, specs);
-            auto& state = ctx.state<ResetState>();
             auto* handler = RE::TESDataHandler::GetSingleton();
             if (!state.armed) {
                 for (std::size_t i = 0; i < specs.size(); ++i) {
@@ -1504,6 +1528,36 @@ namespace re_bench::probe::r16a_load
             return kept;
         }
 
+        // ConvertSaveGames' Xbox layout (VR 0xD37D50, AE 2228049): a 0xD000-byte header, then chunks of 0xA9000 (the first)
+        // and 0xAA000 bytes, each followed by a gap of 0x4000 (the first) or 0x2000. Its copy loop subtracts each chunk read
+        // and its gap from the size left and stops only at exactly 0: a file of any other size never ends it
+        constexpr std::size_t XBOX_HEADER = 0xD000;
+
+        /**
+         * a_save laid out as the Xbox save ConvertSaveGames converts: the header, then the save in chunks with their gaps,
+         * the last chunk padded with zeros to its full size, so every pass of the engine's loop reads a whole chunk and the
+         * loop ends at the file's end. a_converted gets what the engine writes: the save and the padding.
+         */
+        std::string xboxLayout(const std::string& a_save, std::string& a_converted)
+        {
+            std::string file(XBOX_HEADER, '\xEE');
+            a_converted.clear();
+            std::size_t at = 0;
+            bool first = true;
+            do {
+                const std::size_t chunk = first ? 0xA9000 : 0xAA000;
+                const std::size_t gap = first ? 0x4000 : 0x2000;
+                std::string piece = a_save.substr(at, chunk);
+                piece.resize(chunk, '\0');
+                file += piece;
+                a_converted += piece;
+                file.append(gap, '\xDD');
+                at += chunk;
+                first = false;
+            } while (at < a_save.size());
+            return file;
+        }
+
         struct ConvertState
         {
             int phase = 0;
@@ -1530,12 +1584,12 @@ namespace re_bench::probe::r16a_load
         }
 
         /**
-         * The engine's own save, copied into <game>\XBoxSaves (refused when that folder holds anything); sLocalSavePath
-         * pointed at a folder of the probe's own under the saves folder, so neither call can reach the user's saves.
-         * ConvertSaveGames moves the copy into the probe's folder byte for byte and deletes it from XBoxSaves;
-         * CalculateSaveGameNumbers builds the list there (BuildSaveGameList, tested, watched: the one save, for the
-         * player's ID) and frees it again. Then the setting is put back, the folders and the save deleted, the list rebuilt
-         * from the user's folder (read only).
+         * The probe's own save, laid out as an Xbox save in <game>\XBoxSaves (refused when that folder holds anything);
+         * sLocalSavePath pointed at My Games\<game>\REBenchProbeLoad\ (the engine prefixes the My Games folder), outside
+         * the user's saves and MO2's saves mapping. ConvertSaveGames writes the save (and the last chunk's padding) there
+         * and deletes the Xbox file; CalculateSaveGameNumbers builds the list there (BuildSaveGameList, tested, watched: the
+         * one save, for the player's ID) and frees it again. Then the setting is put back, the folders and the save
+         * deleted, the list rebuilt from the user's folder (read only).
          */
         Step saveConvertStep(Context& ctx)
         {
@@ -1584,24 +1638,38 @@ namespace re_bench::probe::r16a_load
                 deleteSave();
                 return Step::fail("the probe's save isn't in the saves folder: " + source.string());
             }
+            const auto original = readBytes(source);
+            if (original.empty()) {
+                deleteSave();
+                return Step::fail("the probe's save reads empty: " + source.string());
+            }
+            std::string converted;
+            const auto layout = xboxLayout(original, converted);
             const auto copyName = std::format("REBenchConvert-{}.fos", ctx.frame());
             state.madeXbox = !std::filesystem::exists(state.xboxFolder, error);
             std::filesystem::create_directories(state.xboxFolder, error);
             const auto copy = state.xboxFolder / copyName;
-            std::filesystem::copy_file(source, copy, std::filesystem::copy_options::overwrite_existing, error);
-            const auto original = readBytes(copy);
+            writeBytes(copy, layout);
+            ctx.note("usvfs (MO2)", GetModuleHandleW(L"usvfs_x64.dll") ? "loaded: XBoxSaves is the overwrite folder's" : "not loaded");
+            ctx.note("Xbox layout", std::format("the {}-byte save in {} bytes ({} converted)", original.size(), layout.size(), converted.size()));
 
-            // sLocalSavePath -> Saves\REBenchProbeLoad\ (a string of the probe's, live while swapped)
+            // sLocalSavePath -> REBenchProbeLoad\ under the My Games folder (a string of the probe's, live while swapped)
             auto* const savedPath = const_cast<char*>(setting->GetString().data());
             static std::string probePath;
-            probePath = std::format("{}REBenchProbeLoad\\", savedPath);
+            probePath = "REBenchProbeLoad\\";
             setting->SetString(probePath.data());
             char folder[260]{};
             manager->GetSaveDirectoryPath(folder);
             state.probeFolder = folder;
+            if (!state.probeFolder.has_filename()) {
+                state.probeFolder = state.probeFolder.parent_path();
+            }
+            const bool ownFolder = state.probeFolder.filename() == "REBenchProbeLoad";
             const auto restore = [&] {
                 setting->SetString(savedPath);
-                std::filesystem::remove_all(state.probeFolder, error);
+                if (ownFolder) {
+                    std::filesystem::remove_all(state.probeFolder, error);
+                }
                 std::filesystem::remove(copy, error);
                 if (state.madeXbox) {
                     std::filesystem::remove(state.xboxFolder, error);
@@ -1609,16 +1677,16 @@ namespace re_bench::probe::r16a_load
                 deleteSave();
                 manager->BuildSaveGameList(manager->currentPlayerID);
             };
-            if (!std::string_view(folder).contains("REBenchProbeLoad")) {
+            if (!ownFolder) {
                 restore();
                 return Step::fail(std::format("the swapped sLocalSavePath didn't move the saves folder: {}", folder));
             }
 
             manager->ConvertSaveGames();
             const auto moved = state.probeFolder / copyName;
-            const bool arrived = readBytes(moved) == original && !original.empty();
+            const bool arrived = readBytes(moved) == converted;
             const bool left = !std::filesystem::exists(copy, error);
-            ctx.note("ConvertSaveGames", std::format("{} bytes to {}: arrived as copied {}, gone from XBoxSaves {}", original.size(), moved.string(), arrived, left));
+            ctx.note("ConvertSaveGames", std::format("{} bytes to {}: arrived as converted {}, gone from XBoxSaves {}", layout.size(), moved.string(), arrived, left));
 
             const auto spec = buildSaveListSpec();
             auto& watch = re::installWatch(spec);
@@ -1649,7 +1717,7 @@ namespace re_bench::probe::r16a_load
                 std::format("BuildSaveGameList {} calls: (manager|player|count|files) {}; after: list empty, unbuilt, count 0 {}", calls, built, freed));
             restore();
             if (!arrived || !left) {
-                return Step::fail("ConvertSaveGames didn't move the XBoxSaves file into the saves folder");
+                return Step::fail("ConvertSaveGames didn't convert the XBoxSaves file into the saves folder (header and gaps dropped) and delete it");
             }
             if (!watch.written()) {
                 return Step::fail("no hook on BuildSaveGameList: " + watch.failure());
@@ -1661,7 +1729,9 @@ namespace re_bench::probe::r16a_load
             if (!freed) {
                 return Step::fail("CalculateSaveGameNumbers left the save list built");
             }
-            return Step::pass("the XBoxSaves file moved into the (probe's) saves folder; the numbers' list held it alone and was freed again");
+            return Step::pass(
+                "the Xbox save became the save in the (probe's) saves folder, header and gaps dropped, and left XBoxSaves; the numbers' list held it "
+                "alone and was freed again");
         }
 
         // ================================================================ load-save-instances: BGSObjectInstance::LoadGame(BGSLoadFormBuffer*) (byName)
@@ -2005,7 +2075,8 @@ namespace re_bench::probe::r16a_load
             .needs = { "world" },
             .frameBudget = 5,
             .description = "BGSInventoryItem::Stack::InitLoadGame on a stack of the probe's own whose extra data names a placed reference of its own as original "
-                           "(SetOriginalReferenceExtra, tested): no buffer read, the stack shares the reference's extra data list" },
+                           "(an ExtraReferenceHandles of its own; GetOriginalReferenceHandle, tested, gives it back): no buffer read, the stack shares the "
+                           "reference's extra data list" },
         stackInitStep);
 
     REBENCH_PROBE("R16a", "load-nistream-sdm-startup", Safety::Safe,
@@ -2054,7 +2125,8 @@ namespace re_bench::probe::r16a_load
             .frameBudget = 18100,
             .byName = true,
             .description = "CRASHY, LAST, RESTART AFTER: the full reset at the main menu, watches written when it runs (none at load): ClearData once on "
-                           "TESDataHandler, back with clearingData off and half the forms at most; ReleaseFormDataStructures noted; the data loads again" },
+                           "TESDataHandler, back with clearingData off and half the forms at most; ReleaseFormDataStructures noted; the data loads again. Skips "
+                           "while SPID-F4 is loaded (its reload handler calls null)" },
         fullResetStep);
 
     REBENCH_PROBE("R16a", "load-save-convert", Safety::Mutating,
@@ -2062,8 +2134,9 @@ namespace re_bench::probe::r16a_load
             .needs = { "world" },
             .frameBudget = 2400,
             .byName = true,
-            .description = "SAVES: BGSSaveLoadManager::ConvertSaveGames and CalculateSaveGameNumbers with sLocalSavePath on a folder of the probe's own: a copy "
-                           "of the probe's save in <game>\\XBoxSaves moves there byte for byte; the numbers' list (BuildSaveGameList watched) holds it alone, freed after" },
+            .description = "SAVES: BGSSaveLoadManager::ConvertSaveGames and CalculateSaveGameNumbers with sLocalSavePath on My Games\\<game>\\REBenchProbeLoad: "
+                           "the probe's save laid out as an Xbox save in <game>\\XBoxSaves arrives there as the save, header and gaps dropped; the numbers' list "
+                           "(BuildSaveGameList watched) holds it alone, freed after" },
         saveConvertStep);
 
     REBENCH_PROBE("R16a", "load-save-instances", Safety::Mutating,

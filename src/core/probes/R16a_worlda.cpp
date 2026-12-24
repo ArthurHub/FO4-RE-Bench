@@ -688,10 +688,13 @@ namespace re_bench::probe::r16a_worlda
         {
             std::mutex lock;
             std::uint32_t wornCalls = 0;
-            // the last call's item handle and stack index: values, resolved after the unequip
+            // the last call's item handle and the two unnamed arguments, with the object GetEquippedItemData gave for
+            // each read as the stack index, resolved at the call (0: none)
             std::uint32_t wornHandle = 0;
             std::uint32_t wornStack = 0;
             std::uint32_t wornArg2 = 0;
+            RE::TESFormID objectByStack = 0;
+            RE::TESFormID objectByArg2 = 0;
             std::uint32_t removals = 0;
             std::uint64_t removalThis = 0;
             std::uint32_t removed = 0;
@@ -747,9 +750,20 @@ namespace re_bench::probe::r16a_worlda
         }
 
         /**
-         * Hooks RemoveActorWornItem and HandleItemRemoval. The after-checks keep the worn item's handle and stack index
-         * (values: the item stays in the inventory, GetEquippedItemData resolves them later), and resolve the removal's
-         * owner and the owner's list size while the call runs.
+         * The form GetEquippedItemData (tested) gives for a_handle's stack a_stack, 0 for none.
+         */
+        RE::TESFormID objectOfStack(const std::uint32_t a_handle, const std::uint32_t a_stack)
+        {
+            RE::BGSInventoryInterface::EquippedItemData data;
+            RE::BGSInventoryInterface::GetSingleton()->GetEquippedItemData(a_handle, a_stack, data);
+            return data.item.object ? data.item.object->GetFormID() : 0;
+        }
+
+        /**
+         * Hooks RemoveActorWornItem and HandleItemRemoval. The worn item's handle is resolved in the after-check, on the
+         * calling thread: Actor::UnequipObject builds that InventoryInterface::Handle on its stack (og 0xDBF949) and its
+         * destructor (og 0xDBFAAE) releases the ID before UnequipObject returns, so a later lookup finds nothing. The
+         * removal's owner and the owner's list size are also read while the call runs.
          */
         void watchWorn(Context& ctx, RE::Actor& a_settler)
         {
@@ -770,12 +784,16 @@ namespace re_bench::probe::r16a_worlda
                     return;
                 }
                 const auto handle = *reinterpret_cast<const std::uint32_t*>(a_call.args[1]);
+                const auto byStack = objectOfStack(handle, static_cast<std::uint32_t>(a_call.args[3]));
+                const auto byArg2 = objectOfStack(handle, static_cast<std::uint32_t>(a_call.args[2]));
                 auto& s = wornSeen();
                 const std::scoped_lock lock(s.lock);
                 ++s.wornCalls;
                 s.wornHandle = handle;
                 s.wornStack = static_cast<std::uint32_t>(a_call.args[3]);
                 s.wornArg2 = static_cast<std::uint32_t>(a_call.args[2]);
+                s.objectByStack = byStack;
+                s.objectByArg2 = byArg2;
             });
             watches[1]->setAfter([settler](const re::WatchCall& a_call) {
                 const auto* owner = reinterpret_cast<const RE::ObjectRefHandle*>(a_call.args[1]);
@@ -838,6 +856,8 @@ namespace re_bench::probe::r16a_worlda
                 std::uint32_t handle = 0;
                 std::uint32_t stack = 0;
                 std::uint32_t arg2 = 0;
+                RE::TESFormID byStack = 0;
+                RE::TESFormID byArg2 = 0;
                 {
                     auto& seen = wornSeen();
                     const std::scoped_lock lock(seen.lock);
@@ -845,31 +865,27 @@ namespace re_bench::probe::r16a_worlda
                     handle = seen.wornHandle;
                     stack = seen.wornStack;
                     arg2 = seen.wornArg2;
+                    byStack = seen.objectByStack;
+                    byArg2 = seen.objectByArg2;
                 }
                 if (calls == 0) {
                     return ++run.frames < 30 ? Step::next() : finish(Step::fail("the unequip ran no RemoveActorWornItem on the settler"));
                 }
-                // which unnamed argument is the stack index isn't proven: argument 3 first, then argument 2
-                RE::BGSInventoryInterface::EquippedItemData data;
-                RE::BGSInventoryInterface::GetSingleton()->GetEquippedItemData(handle, stack, data);
-                const RE::TESForm* object = data.item.object;
-                RE::BGSInventoryInterface::EquippedItemData data2;
-                RE::BGSInventoryInterface::GetSingleton()->GetEquippedItemData(handle, arg2, data2);
+                // which unnamed argument is the stack index isn't proven: argument 3 first, then argument 2 (r16a: r9)
                 ctx.note("RemoveActorWornItem",
-                    std::format("{} calls on the settler; handle {:#x}, argument 3 {} gives {}, argument 2 {} gives {} (unequipped {})",
+                    std::format("{} calls on the settler; handle {:#x}, at the call argument 3 {} gives {:08X}, argument 2 {} gives {:08X} (unequipped {})",
                         calls,
                         handle,
                         stack,
-                        formText(object),
+                        byStack,
                         arg2,
-                        formText(data2.item.object),
+                        byArg2,
                         formText(run.armor)));
-                if (object != run.armor && data2.item.object == run.armor) {
-                    object = data2.item.object;
-                }
-                if (object != run.armor) {
+                const auto armorID = run.armor->GetFormID();
+                if (byStack != armorID && byArg2 != armorID) {
                     return finish(Step::fail("RemoveActorWornItem's handle and stack aren't the armor taken off"));
                 }
+                ctx.note("the stack index", byStack == armorID ? "argument 3" : "argument 2");
                 std::uint32_t size = 0;
                 const auto index = indexOf(*settler, run.armor, size);
                 if (index < 0) {
@@ -1037,28 +1053,45 @@ namespace re_bench::probe::r16a_worlda
             return refOf(handle);
         }
 
+        // MS07cPostQuestTapes (Fallout4.esm 00246ECC, the same record in VR's and 1.11.240's Fallout4.esm): stopped in a new
+        // game, no story event, no scenes, no scripts (no VMAD), a start-up stage 10 with no fragment, and two optional
+        // reference aliases with no fill data (kConditions), which the start's FillAliases searches with FindRefsForAlias.
+        // No other vanilla quest is stopped, event-less and scene-less with only optional aliases and a condition alias.
+        constexpr RE::TESFormID SPARE_QUEST = 0x246ECC;
+
+        // the quest is run-once: a second start in the same session isn't promised
+        std::atomic<bool> spareQuestStarted{ false };
+
         /**
-         * A quest the probe may start and stop: not running, not started by an event or at game start, no scenes, every
-         * alias optional (so the start can't fail on a fill) and one reference alias filled by conditions.
+         * The spare quest when it is as the probe needs it: stopped, no story event, no scenes, every alias optional (so the
+         * start can't fail on a fill) and a reference alias filled by conditions. Null with a_why otherwise.
          */
-        RE::TESQuest* startableQuest()
+        RE::TESQuest* startableQuest(std::string& a_why)
         {
-            for (auto* quest : RE::TESDataHandler::GetSingleton()->GetFormArray<RE::TESQuest>()) {
-                if (!quest || quest->HasFlag(RE::QuestFlag::kEnabled) || quest->HasFlag(RE::QuestFlag::kStartsEnabled) || quest->HasFlag(RE::QuestFlag::kRunOnce) ||
-                    quest->eventID != static_cast<std::uint32_t>(-1) || quest->aliases.empty() || !quest->scenes.empty() || hasPromoteTask(*quest)) {
-                    continue;
-                }
-                bool optional = true;
-                bool searches = false;
-                for (const auto* alias : quest->aliases) {
-                    optional = optional && alias && alias->flags.all(RE::BGSBaseAlias::FLAGS::kOptional);
-                    searches = searches || (isRefAlias(alias) && alias->fillType == static_cast<std::uint16_t>(RE::BGSRefAlias::FILL_TYPE::kConditions));
-                }
-                if (optional && searches) {
-                    return quest;
-                }
+            auto* quest = RE::TESForm::GetFormByID<RE::TESQuest>(SPARE_QUEST);
+            if (!quest) {
+                a_why = "MS07cPostQuestTapes (00246ECC) isn't loaded";
+                return nullptr;
             }
-            return nullptr;
+            if (quest->HasFlag(RE::QuestFlag::kEnabled) || quest->HasFlag(RE::QuestFlag::kStartsEnabled) || hasPromoteTask(*quest)) {
+                a_why = "MS07cPostQuestTapes (00246ECC) runs already";
+                return nullptr;
+            }
+            if (quest->eventID != static_cast<std::uint32_t>(-1) || quest->aliases.empty() || !quest->scenes.empty()) {
+                a_why = "MS07cPostQuestTapes (00246ECC) has a story event, scenes or no aliases here: a plugin changed it";
+                return nullptr;
+            }
+            bool optional = true;
+            bool searches = false;
+            for (const auto* alias : quest->aliases) {
+                optional = optional && alias && alias->flags.all(RE::BGSBaseAlias::FLAGS::kOptional);
+                searches = searches || (isRefAlias(alias) && alias->fillType == static_cast<std::uint16_t>(RE::BGSRefAlias::FILL_TYPE::kConditions));
+            }
+            if (!optional || !searches) {
+                a_why = "MS07cPostQuestTapes (00246ECC) has a required alias or no condition alias here: a plugin changed it";
+                return nullptr;
+            }
+            return quest;
         }
 
         struct QuestSeen
@@ -1207,7 +1240,7 @@ namespace re_bench::probe::r16a_worlda
         }
 
         /**
-         * Starts a spare quest of the game's (BGSStoryTeller, tested) with its hooks on, judges the start, shuts it down
+         * Starts the spare quest (BGSStoryTeller, tested) with its hooks on, judges the start, shuts it down
          * (ReserveAliasedForms(false) from ClearAliases) and resets it.
          */
         Step questStartStep(Context& ctx)
@@ -1215,14 +1248,19 @@ namespace re_bench::probe::r16a_worlda
             auto& run = ctx.state<QuestRun>();
             auto* teller = RE::BGSStoryTeller::GetSingleton();
             if (run.phase == 0) {
-                run.quest = startableQuest();
+                if (spareQuestStarted.load()) {
+                    return Step::skip("MS07cPostQuestTapes is run-once and this session started it already: run the probe in a new session");
+                }
+                std::string why;
+                run.quest = startableQuest(why);
                 if (!run.quest) {
-                    return Step::skip("no stopped quest with only optional aliases and a condition alias");
+                    return Step::fail("set up: " + why);
                 }
                 ctx.note("quest", std::format("{:08X} {}", run.quest->GetFormID(), run.quest->GetFormEditorID()));
                 if (!watchQuestStart(ctx, run.quest)) {
                     return Step::fail("the quest start's hooks couldn't be written");
                 }
+                spareQuestStarted.store(true);
                 teller->BeginStartUpQuest(run.quest);
                 run.phase = 1;
                 return Step::next();

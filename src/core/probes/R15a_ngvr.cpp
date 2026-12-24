@@ -4,12 +4,15 @@
 // ActionPoints::AdjustActionPoints against the flag and the actor value they must leave.
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <chrono>
 #include <cmath>
 #include <format>
 #include <functional>
 #include <memory>
+#include <mutex>
+#include <numbers>
 #include <optional>
 #include <string>
 #include <vector>
@@ -458,19 +461,202 @@ namespace re_bench::probe::r15a_ngvr
             return Step::pass(std::format("{} calls as expected", watch.calls()));
         }
 
+        // Fallout4.esm paired idles (an ENAM "pa_..." on the human behavior graph), tried in turn until one starts a
+        // synchronized scene: PairedKillMQ302DanseDeath and PairedKillPistolBash (no conditions), PairedKillRifleGunButt,
+        // PairedH2HLegKick_Human, PairedMS13PaulAndCookFight. Papyrus' PlayIdleWithTarget plays such an idle through
+        // AIProcess::SetupSpecialIdle(kActionIdle, idle, target); ActorMediator::DoActionRunEvent then has
+        // BGSSynchronizedAnimationManager::EvaluateAction make the scene.
+        constexpr std::array<RE::TESFormID, 5> PAIRED_IDLES{ 0x1D5551, 0x1EF20D, 0x1C5E71, 0x1D554F, 0x1D1EA2 };
+        constexpr std::uint32_t IDLE_FRAMES = 240;
+        constexpr std::size_t CONTAINS_KEPT = 256;
+
+        // one ContainsCharacterRefr call, read while it ran (the handle is the caller's)
+        struct ContainsCall
+        {
+            std::uint32_t handle = 0;
+            std::uint8_t answer = 0;
+            bool instance = false;
+            bool revert = false;
+        };
+
+        struct ContainsRun
+        {
+            RE::ObjectRefHandle first;
+            RE::ObjectRefHandle second;
+            std::size_t idle = 0;
+            std::uint32_t phase = 0;
+            std::uint32_t since = 0;
+            std::string tried;
+            std::shared_ptr<std::mutex> lock = std::make_shared<std::mutex>();
+            std::shared_ptr<std::vector<ContainsCall>> calls = std::make_shared<std::vector<ContainsCall>>();
+        };
+
+        /**
+         * A settler (WorkshopNPC) of the probe's own a_ahead units in front of the player, turned by a_turn from the
+         * player's heading.
+         */
+        RE::ObjectRefHandle placePairActor(Context& ctx, const float a_ahead, const float a_turn)
+        {
+            auto* base = RE::TESForm::GetFormByID<RE::TESBoundObject>(0x20593);
+            const auto* player = RE::PlayerCharacter::GetSingleton();
+            if (!base || !player) {
+                return {};
+            }
+            auto position = player->data.location;
+            position.x += std::sin(player->data.angle.z) * a_ahead;
+            position.y += std::cos(player->data.angle.z) * a_ahead;
+            const auto handle = f4cf::game::placeInWorld(*base, position, player->data.angle.z + a_turn);
+            if (const auto reference = handle ? handle.get() : RE::NiPointer<RE::TESObjectREFR>()) {
+                ctx.ownRef(reference->GetFormID());
+            }
+            return handle;
+        }
+
+        RE::Actor* actorOf(const RE::ObjectRefHandle& a_handle)
+        {
+            const auto reference = a_handle ? a_handle.get() : RE::NiPointer<RE::TESObjectREFR>();
+            return reference ? reference->As<RE::Actor>() : nullptr;
+        }
+
+        bool readyForIdle(RE::Actor* a_actor)
+        {
+            return a_actor && a_actor->Get3D() && a_actor->currentProcess && a_actor->currentProcess->middleHigh && !a_actor->IsDead(false);
+        }
+
+        /**
+         * Two settlers of the probe's own face each other; the first plays a paired idle with the second as its target
+         * (SetupSpecialIdle, conditions not tested), which starts a synchronized scene. The engine then asks the scene
+         * ContainsCharacterRefr from its own paths (IsReferenceInSynchronizedScene, EvaluateAction ...): the watch must
+         * see the scene's two actors answered true, and every call on a BGSSynchronizedAnimationInstance (RTTI) with a
+         * bool answer, false for the player.
+         */
         Step containsStep(Context& ctx)
         {
-            return watchFor(
-                ctx,
-                containsSpec(),
-                [](const re::WatchCall& a_call) -> std::optional<std::string> {
+            auto& run = ctx.state<ContainsRun>();
+            const auto spec = containsSpec();
+            auto& watch = re::installWatch(spec);
+            const auto finish = [&](Step a_answer) {
+                watch.setAfter(nullptr);
+                removeSettler(ctx, run.first);
+                removeSettler(ctx, run.second);
+                return a_answer;
+            };
+            if (const auto bad = unwritten(watch, spec)) {
+                return *bad;
+            }
+            auto* first = actorOf(run.first);
+            auto* second = actorOf(run.second);
+            switch (run.phase) {
+            case 0: {
+                watch.clear();
+                auto lock = run.lock;
+                auto calls = run.calls;
+                watch.setAfter([lock, calls](const re::WatchCall& a_call) {
+                    const auto* handle = reinterpret_cast<const std::uint32_t*>(a_call.args[1]);
                     const auto name = re::rttiName(reinterpret_cast<const void*>(a_call.args[0]));
-                    if (!name || name->name.find("BGSSynchronizedAnimationInstance") == std::string::npos) {
-                        return std::format("called on a {}", name ? name->name : "object with no RTTI");
+                    const ContainsCall call{ .handle = handle ? *handle : 0,
+                        .answer = static_cast<std::uint8_t>(a_call.result & 0xFF),
+                        .instance = name && name->name.find("BGSSynchronizedAnimationInstance") != std::string::npos,
+                        .revert = (a_call.args[2] & 0xFF) != 0 };
+                    const std::scoped_lock hold(*lock);
+                    if (calls->size() < CONTAINS_KEPT) {
+                        calls->push_back(call);
                     }
-                    return (a_call.result & 0xFF) <= 1 ? std::nullopt : std::optional<std::string>("an answer that isn't a bool");
-                },
-                "it runs during a synchronized (paired) animation");
+                });
+                run.first = placePairActor(ctx, 220.0f, 0.0f);
+                run.second = placePairActor(ctx, 300.0f, std::numbers::pi_v<float>);
+                if (!run.first || !run.second) {
+                    return finish(Step::fail("the two settlers weren't placed"));
+                }
+                run.since = ctx.frame();
+                run.phase = 1;
+                return Step::next();
+            }
+            case 1: {
+                if (!readyForIdle(first) || !readyForIdle(second)) {
+                    return ctx.frame() < run.since + 900 ? Step::next() : finish(Step::fail("the settlers got no 3D or high process"));
+                }
+                // the pistol idles start from a drawn pistol
+                if (auto* pistol = RE::TESForm::GetFormByID<RE::TESObjectWEAP>(0x4822); pistol && !first->GetWeaponMagicDrawn()) {
+                    first->AddObjectToContainer(pistol, nullptr, 1, nullptr, RE::ITEM_REMOVE_REASON::kNone);
+                    RE::ActorEquipManager::GetSingleton()->EquipObject(first, RE::BGSObjectInstance{ pistol, nullptr }, 0, 1, nullptr, false, false, false, true, false);
+                    first->DrawWeaponMagicHands(true);
+                }
+                run.since = ctx.frame();
+                run.phase = 2;
+                return Step::next();
+            }
+            case 2: {
+                if (ctx.frame() < run.since + 60) {
+                    return Step::next();
+                }
+                if (run.idle >= PAIRED_IDLES.size()) {
+                    ctx.note("idles tried", run.tried);
+                    return finish(Step::skip("no paired idle started a synchronized scene between the settlers: ContainsCharacterRefr not judged"));
+                }
+                auto* form = RE::TESForm::GetFormByID(PAIRED_IDLES[run.idle]);
+                const bool isIdle = form && form->GetFormType() == RE::ENUM_FORM_ID::kIDLE;
+                const bool started = isIdle && readyForIdle(first) && readyForIdle(second) &&
+                                     first->currentProcess->SetupSpecialIdle(*first, RE::DEFAULT_OBJECT::kActionIdle, reinterpret_cast<RE::TESIdleForm*>(form), false, second);
+                run.tried += std::format(" {:08X}:{}", PAIRED_IDLES[run.idle], !isIdle ? "no idle" : started ? "accepted" : "refused");
+                {
+                    const std::scoped_lock hold(*run.lock);
+                    run.calls->clear();
+                }
+                run.since = ctx.frame();
+                run.phase = 3;
+                return Step::next();
+            }
+            default: {
+                std::vector<ContainsCall> calls;
+                {
+                    const std::scoped_lock hold(*run.lock);
+                    calls = *run.calls;
+                }
+                const auto pair = std::array{ run.first.native_handle(), run.second.native_handle() };
+                const auto inScene = [&](const ContainsCall& a_call) {
+                    return std::ranges::find(pair, a_call.handle) != pair.end();
+                };
+                const bool seen = std::ranges::any_of(calls, [&](const ContainsCall& a_call) {
+                    return inScene(a_call) && a_call.answer == 1;
+                });
+                if (!seen) {
+                    if (ctx.frame() < run.since + IDLE_FRAMES) {
+                        return Step::next();
+                    }
+                    // the next idle; a settler a paired kill left dead is placed again
+                    if (!readyForIdle(first) || !readyForIdle(second)) {
+                        removeSettler(ctx, run.first);
+                        removeSettler(ctx, run.second);
+                        run.phase = 0;
+                    } else {
+                        run.phase = 2;
+                    }
+                    ++run.idle;
+                    run.since = ctx.frame();
+                    return Step::next();
+                }
+                const auto playerHandle = RE::PlayerCharacter::GetSingleton()->GetHandle().native_handle();
+                std::uint32_t trueForPair = 0;
+                std::uint32_t others = 0;
+                for (const auto& call : calls) {
+                    if (!call.instance) {
+                        return finish(Step::fail("ContainsCharacterRefr was called on something other than a BGSSynchronizedAnimationInstance"));
+                    }
+                    if (call.answer > 1) {
+                        return finish(Step::fail("ContainsCharacterRefr gave an answer that isn't a bool"));
+                    }
+                    if (call.handle == playerHandle && call.answer == 1) {
+                        return finish(Step::fail("ContainsCharacterRefr says the player is in the settlers' scene"));
+                    }
+                    trueForPair += inScene(call) && call.answer == 1 ? 1 : 0;
+                    others += inScene(call) ? 0 : 1;
+                }
+                ctx.note("idles tried", run.tried);
+                ctx.note("calls / true for the pair / on other references", std::format("{} / {} / {}", calls.size(), trueForPair, others));
+                return finish(Step::pass(std::format("the scene's settlers in it ({} true answers), on the instance by RTTI, bool answers", trueForPair)));
+            }
+            }
         }
 
         Step speakerStep(Context& ctx)
@@ -688,12 +874,13 @@ namespace re_bench::probe::r15a_ngvr
             .description = "Actor::HitMe queues a 10-point hit of the player's on a settler of the probe's: its health drops within 120 frames" },
         hitMeStep);
 
-    REBENCH_PROBE("R15a", "ngvr-contains-character", Safety::Safe,
+    REBENCH_PROBE("R15a", "ngvr-contains-character", Safety::Mutating,
         { .kind = Kind::Hook,
             .needs = { "world" },
-            .frameBudget = 700,
-            .description = "BGSSynchronizedAnimationInstance::ContainsCharacterRefr, watched: on an instance by RTTI, a bool answer; "
-                           "skipped when no paired animation runs" },
+            .frameBudget = 900 + 5 * (60 + IDLE_FRAMES) + 900,
+            .description = "BGSSynchronizedAnimationInstance::ContainsCharacterRefr, watched while a settler of the probe's own plays a paired idle "
+                           "(Fallout4.esm, by form ID) with another as its target: the scene's two settlers answered true, every call on an instance "
+                           "by RTTI with a bool answer, the player never in it" },
         containsStep);
 
     REBENCH_PROBE("R15a", "ngvr-update-speaker", Safety::Safe,

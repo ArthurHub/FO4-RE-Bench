@@ -239,6 +239,57 @@ namespace re_bench::probe
         {
             RE::Console::ExecuteCommand(command.c_str());
         }
+
+        /**
+         * The player's active effects of a_spell that aren't dispelled.
+         */
+        std::vector<const RE::ActiveEffect*> playerEffectsOf(const RE::MagicItem* a_spell)
+        {
+            std::vector<const RE::ActiveEffect*> found;
+            auto* list = static_cast<RE::MagicTarget*>(RE::PlayerCharacter::GetSingleton())->GetActiveEffectList();
+            if (!list) {
+                return found;
+            }
+            for (const auto& pointer : list->data) {
+                const auto* effect = pointer.get();
+                if (effect && effect->spell == a_spell && !effect->flags.any(RE::ActiveEffect::Flags::kDispelled)) {
+                    found.push_back(effect);
+                }
+            }
+            return found;
+        }
+
+        /**
+         * a_effects' count and the first one's elapsed time, duration, flags and caster handle.
+         */
+        std::string effectsText(const std::vector<const RE::ActiveEffect*>& a_effects)
+        {
+            if (a_effects.empty()) {
+                return "none";
+            }
+            const auto& first = *a_effects.front();
+            return std::format("{}; the first {:.1f} of {:.1f} s, flags {:#x}, caster {:#x}",
+                a_effects.size(),
+                first.elapsedSeconds,
+                first.duration,
+                first.flags.underlying(),
+                first.caster.native_handle());
+        }
+
+        /**
+         * The classes of the menus open now, by RTTI.
+         */
+        std::string openMenus()
+        {
+            std::string names;
+            if (const auto* ui = RE::UI::GetSingleton()) {
+                for (const auto& menu : ui->GetMember(&RE::UI::menuStack)) {
+                    const auto name = re::rttiName(menu.get());
+                    names += (names.empty() ? "" : ", ") + (name ? name->name : std::string("?"));
+                }
+            }
+            return names.empty() ? "none" : names;
+        }
     }
 
     REBENCH_PROBE("S10", "event-sources", Safety::Safe,
@@ -306,8 +357,9 @@ namespace re_bench::probe
         {
             .kind = Kind::Event,
             .needs = { "world" },
-            .frameBudget = 600,
-            .description = "a weapon the probe gives the player and equips comes in ActorItemEquipped, a stimpak's effect in PlayerActiveEffectChanged; both are taken away again",
+            .frameBudget = 1500,
+            .description = "a weapon the probe gives the player and equips comes in ActorItemEquipped, a stimpak's effect in PlayerActiveEffectChanged; both are taken away "
+                           "again. Stimpak effects still on the player from before are waited out first",
         },
         [](Context& ctx) -> Step {
             struct State
@@ -319,6 +371,8 @@ namespace re_bench::probe
                 std::shared_ptr<std::atomic<int>> effects = std::make_shared<std::atomic<int>>(0);
                 std::vector<std::shared_ptr<void>> sinks;
                 RE::TESBoundObject* heldObject = nullptr;
+                std::uint32_t waitFrom = 0;
+                std::uint32_t usedAt = 0;
             };
             auto& state = ctx.state<State>();
             auto& player = *RE::PlayerCharacter::GetSingleton();
@@ -372,12 +426,36 @@ namespace re_bench::probe
                     ctx.note("stimpak", "the player has some of his own, so it isn't used");
                     return finish(Step::pass("the weapon's event came"));
                 }
+                // stimpak effects still on the player (another probe's cast) can keep a new use from adding its own
+                if (const auto before = playerEffectsOf(stimpak); !before.empty()) {
+                    if (state.waitFrom == 0) {
+                        state.waitFrom = ctx.frame();
+                        ctx.note("the player's stimpak effects from before", effectsText(before));
+                    }
+                    if (ctx.frame() < state.waitFrom + 600) {
+                        return Step::next();
+                    }
+                    return finish(Step::fail(std::format("set up: the player still has stimpak effects from before after 600 frames: {}", effectsText(before))));
+                }
+                if (state.waitFrom != 0) {
+                    ctx.note("they ended after", std::format("{} frames", ctx.frame() - state.waitFrom));
+                }
                 state.stimpak = std::make_shared<GivenItem>(*stimpak, 1);
                 equipFirst(*stimpak);
+                state.usedAt = ctx.frame();
                 return Step::next();
             }
             if (*state.effects == 0) {
-                return ctx.frame() < 560 ? Step::next() : finish(Step::fail("the weapon's event came, but none for the stimpak's effect"));
+                if (ctx.frame() < state.usedAt + 300) {
+                    return Step::next();
+                }
+                auto* stimpak = RE::TESForm::GetFormByID<RE::AlchemyItem>(STIMPAK);
+                ctx.note("after the use",
+                    std::format("stimpaks left {}; its effects on the player {}; menus open: {}",
+                        player.GetInventoryObjectCount(stimpak),
+                        effectsText(playerEffectsOf(stimpak)),
+                        openMenus()));
+                return finish(Step::fail("the weapon's event came, but none for the stimpak's effect"));
             }
             ctx.note("events", std::format("{} of the weapon, {} of other items, {} effects added", state.equipped->load(), state.others->load(), state.effects->load()));
             return finish(Step::pass("both events came with the right payload"));

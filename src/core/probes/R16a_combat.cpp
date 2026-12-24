@@ -1094,7 +1094,23 @@ namespace re_bench::probe::r16a_combat
             std::uint32_t since = 0;
             bool drove = false;
             std::uint32_t startsBefore = 0;
+            std::uint32_t effectsBefore = 0;
+            std::optional<Step> outcome;
         };
+
+        /**
+         * The player's active effects of a_spell that aren't dispelled.
+         */
+        std::uint32_t playerEffectsOf(const RE::MagicItem* a_spell)
+        {
+            auto* list = static_cast<RE::MagicTarget*>(&player())->GetActiveEffectList();
+            if (!list) {
+                return 0;
+            }
+            return static_cast<std::uint32_t>(std::ranges::count_if(list->data, [&](const RE::BSTSmartPointer<RE::ActiveEffect>& a_effect) {
+                return a_effect && a_effect->spell == a_spell && !a_effect->flags.any(RE::ActiveEffect::Flags::kDispelled);
+            }));
+        }
 
         RE::ObjectRefHandle placePin(Context& ctx)
         {
@@ -1159,6 +1175,18 @@ namespace re_bench::probe::r16a_combat
                 run.phase = 1;
                 return run.pin ? Step::next() : Step::fail("no bobby pin was placed");
             }
+            if (run.phase == 2) {
+                // the pin, the cast's caster, stays until the stimpak effects the cast put on the player have ended
+                const auto* spell = RE::TESForm::GetFormByID<RE::AlchemyItem>(STIMPAK);
+                const auto left = spell ? playerEffectsOf(spell) : 0;
+                if (left > run.effectsBefore && ctx.frame() < run.since + 900) {
+                    return Step::next();
+                }
+                ctx.note("the cast's stimpak effects on the player",
+                    left > run.effectsBefore ? std::format("{} still there after 900 frames", left - run.effectsBefore)
+                                             : std::format("ended after {} frames", ctx.frame() - run.since));
+                return finish(std::move(*run.outcome));
+            }
             std::string why;
             auto* caster = pinCaster(ctx, run, why);
             if (!caster) {
@@ -1171,6 +1199,7 @@ namespace re_bench::probe::r16a_combat
             for (auto* watch : watches) {
                 watch->clear();
             }
+            run.effectsBefore = playerEffectsOf(stimpak);
             // NonActorMagicCaster::CastSpellImmediate (vtable slot 2, OG 0xC773A0): the base's (SetDesiredTarget, OG 0xC633B6),
             // then PrepareCastingSounds and PlayReleaseSound of the spell (OG 0xC7744E / 0xC77459)
             caster->CastSpellImmediate(stimpak, false, &player(), 1.0f, false, 0.0f, nullptr);
@@ -1208,7 +1237,11 @@ namespace re_bench::probe::r16a_combat
                 return finish(Step::fail("SetDesiredTarget doesn't write the caster's desired target"));
             }
             caster->SetDesiredTarget(nullptr);
-            return finish(Step::pass("a non-actor's CastSpellImmediate calls SetDesiredTarget, PrepareCastingSounds and PlayReleaseSound on its caster"));
+            ctx.note("the player's stimpak effects before / after the cast", std::format("{} / {}", run.effectsBefore, playerEffectsOf(stimpak)));
+            run.outcome = Step::pass("a non-actor's CastSpellImmediate calls SetDesiredTarget, PrepareCastingSounds and PlayReleaseSound on its caster");
+            run.since = ctx.frame();
+            run.phase = 2;
+            return Step::next();
         }
 
         Step castCycleStep(Context& ctx)
@@ -1376,9 +1409,10 @@ namespace re_bench::probe::r16a_combat
         {
             .kind = Kind::Hook,
             .needs = { "world" },
-            .frameBudget = 80,
+            .frameBudget = 1000,
             .description = "a bobby pin's NonActorMagicCaster casts a Stimpak at the player (CastSpellImmediate): SetDesiredTarget, PrepareCastingSounds and "
-                           "PlayReleaseSound as the cast calls them; SetDesiredTarget writes where the cast put the target",
+                           "PlayReleaseSound as the cast calls them; SetDesiredTarget writes where the cast put the target. The pin stays until the "
+                           "cast's effects on the player have ended",
         },
         castImmediateStep);
 

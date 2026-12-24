@@ -569,15 +569,46 @@ namespace re_bench::probe
             std::uint32_t phase = 0;
             std::uint32_t frames = 0;
             float height = 0.0f;
+            std::uint32_t jumps = 0;
+            std::uint32_t stoodUp = 0;
         };
 
         /**
-         * The settler jumps and gets a goal, each seen in its place or its mover; StopMoving is only called.
+         * What Actor::Jump (VR 0xDC4050) reads before it jumps, and the player's place: the jump needs uncrippled legs and
+         * the jump action taken by the actor's graph (refused in furniture, a scene or a knock-down) unless the actor is
+         * in combat or in the air already.
+         */
+        std::string jumpState(RE::Actor& a_actor)
+        {
+            auto* process = a_actor.currentProcess;
+            const bool inFurniture = process && static_cast<bool>(process->GetOccupiedFurniture());
+            const auto& player = *RE::PlayerCharacter::GetSingleton();
+            const auto* cell = player.parentCell;
+            return std::format(
+                "legs crippled {}, sit state {}, in furniture {}, in a scene {}, life state {}, in combat {}, controller {}, z {:.1f}; "
+                "the player's sit state {}, cell {}",
+                a_actor.GetMobilityCrippled(),
+                std::to_underlying(a_actor.DoGetSitSleepState()),
+                inFurniture,
+                a_actor.GetCurrentScene() != nullptr,
+                std::to_underlying(a_actor.GetLifeState()),
+                a_actor.IsInActiveCombat(),
+                process && process->GetCharController() ? "yes" : "none",
+                a_actor.data.location.z,
+                std::to_underlying(player.DoGetSitSleepState()),
+                cell && cell->GetFormEditorID() ? cell->GetFormEditorID() : "none");
+        }
+
+        /**
+         * The settler jumps and gets a goal, each seen in its place or its mover; StopMoving is only called. The jump is
+         * asked again every 45 frames while the settler stays down (its graph refuses it in some states), and a settler
+         * its package sat down is taken out of the furniture first.
          */
         Step checkMoving(Context& ctx, MovingState& state)
         {
             constexpr std::uint32_t SETTLING_FRAMES = 90;
             constexpr std::uint32_t MOST_FRAMES = 200;
+            constexpr std::uint32_t JUMP_AGAIN = 45;
             auto& actor = *state.placed.actor;
             ++state.frames;
             switch (state.phase) {
@@ -585,13 +616,35 @@ namespace re_bench::probe
                 if (state.placed.since < SETTLING_FRAMES) {
                     return Step::next();
                 }
+                if (actor.currentProcess && actor.currentProcess->GetOccupiedFurniture() && state.stoodUp < 3) {
+                    ++state.stoodUp;
+                    actor.StopInteractingQuick(true, true, true);
+                    state.placed.since = SETTLING_FRAMES - 30;
+                    return Step::next();
+                }
+                if (state.stoodUp != 0) {
+                    ctx.note("stood up from furniture", std::to_string(state.stoodUp));
+                }
                 state.height = actor.data.location.z;
                 actor.ForceUpdateCachedMovementType();
                 actor.Jump(100.0f);
+                state.jumps = 1;
                 break;
             case 1:
                 if (actor.data.location.z < state.height + 15.0f) {
-                    return state.frames > MOST_FRAMES ? Step::fail("Jump leaves the settler on the ground") : Step::next();
+                    if (state.frames > MOST_FRAMES) {
+                        ctx.note("the settler after the jumps", jumpState(actor));
+                        return Step::fail(std::format("Jump leaves the settler on the ground ({} jumps asked)", state.jumps));
+                    }
+                    if (state.frames % JUMP_AGAIN == 0) {
+                        ++state.jumps;
+                        actor.Jump(100.0f);
+                    }
+                    return Step::next();
+                }
+                ctx.note("jumps asked", std::to_string(state.jumps));
+                if (state.jumps > 1) {
+                    ctx.note("the settler once it left the ground", jumpState(actor));
                 }
                 break;
             case 2:

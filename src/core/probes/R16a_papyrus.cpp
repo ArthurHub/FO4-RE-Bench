@@ -629,6 +629,28 @@ namespace re_bench::probe::r16a_papyrus
             });
         }
 
+        /**
+         * Plugin load, when the config's aLoadTimeProbes names R16a/papyrus-gc-save: writes the object writer's watch
+         * where the 5 bytes before the function aren't int3 padding (1.11.240: C3 CC CC CC CC), since the framework writes
+         * such a start hook only at load. Elsewhere the step writes it while running.
+         */
+        void gcSaveAtLoad()
+        {
+            const auto spec = writeObjectSpec();
+            if (!spec.function) {
+                return;
+            }
+            const auto* before = reinterpret_cast<const std::uint8_t*>(spec.function - 5);
+            if (std::all_of(before, before + 5, [](const std::uint8_t a_byte) {
+                    return a_byte == 0xCC;
+                })) {
+                return;
+            }
+            if (auto& watch = re::installWatch(spec, true); !watch.written()) {
+                logger::warn("REBench load watch {}: {}", spec.binding, watch.failure());
+            }
+        }
+
         struct GcRun
         {
             int phase = 0;
@@ -648,6 +670,10 @@ namespace re_bench::probe::r16a_papyrus
             const auto watches = installAll(ctx, specs);
             if (run.phase == 0) {
                 for (const auto* watch : watches) {
+                    if (!watch->written() && watch->failure().contains("only at game load")) {
+                        return Step::skip(
+                            "this runtime takes the object writer's hook only at plugin load: name R16a/papyrus-gc-save in [Main] aLoadTimeProbes (" + watch->failure() + ")");
+                    }
                     if (!watch->written()) {
                         return Step::fail("no hook: " + watch->failure());
                     }
@@ -1051,7 +1077,10 @@ namespace re_bench::probe::r16a_papyrus
             .needs = { "world" },
             .frameBudget = SAVING_FRAMES + 30,
             .description = "a save of the probe's own (deleted): ForceFullGarbageCollection on the VM and its own call of ProcessArrayCleanup with budget 0, watched; "
-                           "SaveEmptyObject called in the save's object writer with its IVMSaveLoadInterface, into a storage of the probe's own",
+                           "SaveEmptyObject called in the save's object writer with its IVMSaveLoadInterface, into a storage of the probe's own. Where the "
+                           "writer's hook goes in only at plugin load (1.11.240), name the probe in [Main] aLoadTimeProbes",
+            .atLoad = gcSaveAtLoad,
+            .atLoadOptIn = true,
         },
         gcSaveStep);
 

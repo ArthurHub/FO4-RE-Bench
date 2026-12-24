@@ -22,7 +22,10 @@ namespace re_bench::re
      * declared with integers would drop. ThisFloatInts: `this`, one float (xmm1), then integers (r8, r9, the stack), for
      * a function such as UpdateVRUI(this, float, bool), whose third argument ThisFloats would not pass on.
      * ThisIntFloat: a pointer, an integer (rdx), one float (xmm2), then integers (r9, the stack), for a function such as
-     * Workshop::UpdateItemHoldDistance(ContextData&, bool, float).
+     * Workshop::UpdateItemHoldDistance(ContextData&, bool, float). ThisIntTwoFloats: two integers (rcx, rdx), two floats
+     * (xmm2, xmm3), then four stack slots, for ProcessLists::UpdateClothLOD(Actor&, float, float, uint32_t&, float&).
+     * FloatResult: Ints' eight arguments, for a function that returns a float: the result (xmm0) is recorded in
+     * floats[0] and handed back. Ints on a float-returning function hands its callers whatever xmm0 the hook left.
      */
     enum class WatchShape : std::uint8_t
     {
@@ -30,6 +33,8 @@ namespace re_bench::re
         ThisFloats,
         ThisFloatInts,
         ThisIntFloat,
+        ThisIntTwoFloats,
+        FloatResult,
     };
 
     /**
