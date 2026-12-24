@@ -530,18 +530,6 @@ namespace re_bench::probe::r15a_f4se
         constexpr std::uint32_t KEEP_POSITIONS = 0x101;
 
         /**
-         * BSModelDB::DBTraits::Create (og 817372, ng/ae 2275145, vr 0x1D0D520 by 817372): loads a model from a_stream into
-         * a_model, outside the model database's cache (BSTerrainEffect::InitializeModel calls it the same way).
-         */
-        void createModel(RE::BSTSmartPointer<RE::BSResource::Stream>& a_stream, const char* a_name, RE::BSModelDB::DBTraits::ArgsType& a_args, RE::NiPointer<RE::NiNode>& a_model,
-            std::uint32_t& a_type)
-        {
-            using func_t = void (*)(RE::BSTSmartPointer<RE::BSResource::Stream>&, const char*, RE::BSModelDB::DBTraits::ArgsType&, RE::NiPointer<RE::NiNode>&, std::uint32_t&);
-            static REL::Relocation<func_t> func{ REL::RelocationID(817372, 2275145) };
-            func(a_stream, a_name, a_args, a_model, a_type);
-        }
-
-        /**
          * a_shape's "DynPosData" extra when it is a BSDynPosData by RTTI, found by walking its extra list; else null.
          */
         RE::BSDynPosData* dynPosData(RE::NiAVObject& a_shape)
@@ -579,7 +567,7 @@ namespace re_bench::probe::r15a_f4se
             RE::NiPointer<RE::NiNode> model;
             std::uint32_t type = 0;
             manager->SetTriShapeStreamDynamicFlags(KEEP_POSITIONS);
-            createModel(stream, a_path, args, model, type);
+            RE::BSModelDB::DBTraits::Create(stream, a_path, args, model, type);
             // Create clears them at its end too
             manager->SetTriShapeStreamDynamicFlags(0);
             ctx.note(a_path, model ? std::format("loaded, a {}", className(model.get())) : std::string("not loaded"));
