@@ -71,8 +71,9 @@ written in that FO4-CommonLib copy, so what is ported is what the bench builds a
   the load order must have (`plugin:DLCRobot.esm`). A new need goes in `unmetNeed` in `ProbeTool.cpp`.
 - **byName:** a probe that leaves the cell or loads a save sets `.byName = true`, and runs only when `run` names it.
 - **Hooks:** a probe may install a recording hook (`re::Watch`) to see the engine call a binding on its own thread (draw,
-  load, save paths). The hooks stay for the session, so the mod asks for an 8192-byte trampoline in `REBench.h`.
-  A hook site a mod has already patched gets a note naming the mod, not a failure.
+  load, save paths). The hooks stay for the session, so the mod asks for a 128 KB trampoline in `REBench.h`; a full run
+  writes more than 512 watches of the 1024 slots `Watch.cpp` serves. A hook site a mod has already patched gets a note
+  naming the mod, not a failure.
 - **Load time:** a probe of `Kind::Load` writes its hooks in `.atLoad`, which the bench runs at plugin load, before the
   renderer starts and the data loads (F4SE loads plugins before WinMain). It is judged in a later run of the same session.
   Heavy or crashy load-time work sets `.atLoadOptIn = true` and runs only in a session whose config lists the probe in
