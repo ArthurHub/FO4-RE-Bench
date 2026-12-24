@@ -21,12 +21,15 @@ namespace re_bench::re
      * then three floats (xmm1-xmm3), then four stack slots, for a function such as SetClearColor whose floats a hook
      * declared with integers would drop. ThisFloatInts: `this`, one float (xmm1), then integers (r8, r9, the stack), for
      * a function such as UpdateVRUI(this, float, bool), whose third argument ThisFloats would not pass on.
+     * ThisIntFloat: a pointer, an integer (rdx), one float (xmm2), then integers (r9, the stack), for a function such as
+     * Workshop::UpdateItemHoldDistance(ContextData&, bool, float).
      */
     enum class WatchShape : std::uint8_t
     {
         Ints,
         ThisFloats,
         ThisFloatInts,
+        ThisIntFloat,
     };
 
     /**
