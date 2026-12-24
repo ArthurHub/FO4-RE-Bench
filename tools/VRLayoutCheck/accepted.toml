@@ -4075,6 +4075,18 @@ writes = [[0x30, 8], [0x38, 4], [0x40, 8], [0x48, 8], [0x50, 8], [0x58, 2]]
 reason = "Not hkbHandle's own writes: og 0x18C8650 (875638, VR 0x194A900) builds two hkbHandles one after the other (at +0 and +0x30) and VRLayoutCheck counts the second's writes against the first. hkbHandle's Havok sized delete is 0x30 on all four runtimes and R16a/types-alloc-tour saw it allocated with 0x30 on VR (x4)."
 
 [[accepted]]
+class = "BSPathingStreamRead"
+runtimes = ["VR 1.2.72"]
+kind = "overloads"
+name = "DoRead"
+better = [
+    ["DoRead(std::uint64_t&)", "DoRead(float&)"],
+    ["DoRead(float&)", "DoRead(BSFixedString&)"],
+    ["DoRead(BSFixedString&)", "DoRead(std::uint64_t&)"],
+]
+reason = "A false positive: each reader hands the out reference on to memcpy_s, so the fit sees no write in it (+0.0). The declared order is the game's: from slot 0A down to 01 the functions copy the declared widths (1, 1, 1, 2, 2, 4, 4, 8, 8, 4; VR 0x76A1F0 .. 0x76A430), and slot 00 (0x76A4D0) reads a length through slot 04, then the characters into a BSFixedString."
+
+[[accepted]]
 class = "IAnimationStreamRead"
 runtimes = ["VR 1.2.72", "1.10.163"]
 kind = "overloads"
