@@ -261,10 +261,13 @@ namespace re_bench::probe
             if (const auto* links = extra ? extra->GetByType<RE::ExtraLinkedRef>() : nullptr) {
                 std::set<RE::BGSKeyword*> keywords;
                 for (const auto& link : links->linkedRefs) {
-                    // the first one of a keyword is the one the engine finds; a deleted one isn't given
-                    if (keywords.insert(link.keyword).second && link.ref && !link.ref->IsDeleted()) {
-                        ++seen["links"];
-                        if (reference.GetLinkedRef(link.keyword) != link.ref) {
+                    // the first one of a keyword is the one the engine finds; a deleted one isn't given. A link kept by form
+                    // ID leaves the pointer's upper half zero, and its reference may not be loaded.
+                    const bool keptByID = links->transientRefs || (reinterpret_cast<std::uintptr_t>(link.ref) >> 32) == 0;
+                    auto* target = keptByID ? RE::TESForm::GetFormByID<RE::TESObjectREFR>(link.refID) : link.ref;
+                    if (keywords.insert(link.keyword).second && target && !target->IsDeleted()) {
+                        ++seen[keptByID ? "links kept by ID" : "links"];
+                        if (reference.GetLinkedRef(link.keyword) != target) {
                             return "ExtraLinkedRef names another reference than GetLinkedRef";
                         }
                     }

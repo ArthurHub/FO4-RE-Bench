@@ -1179,7 +1179,8 @@ namespace re_bench::probe::sweep_worldforms
                 }
                 auto* info = topic->topicInfos[0];
                 const auto* file = info ? info->GetFile(0) : nullptr;
-                if (!info || info->dataInfo || (info->GetFormID() >> 24) != 0 || !file) {
+                // the path names the file whose index the form ID has: one whose first file is another (an override) tells nothing
+                if (!info || info->dataInfo || (info->GetFormID() >> 24) != 0 || !file || file->GetCompileIndex() != 0) {
                     continue;
                 }
                 char name[260] = {};

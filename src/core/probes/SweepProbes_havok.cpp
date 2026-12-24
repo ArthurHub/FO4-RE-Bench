@@ -175,6 +175,23 @@ namespace re_bench::probe::sweep_havok
         }
 
         /**
+         * The motion's angular velocity turned into world space: the motion keeps it in the body's own axes, the setters
+         * take it in the world's.
+         */
+        RE::hkVector4f worldAngularVelocity(const RE::hknpMotion& motion)
+        {
+            const auto& q = motion.orientation;
+            const auto& v = motion.angularVelocity;
+            const auto cross = [](const RE::hkVector4f& a, const RE::hkVector4f& b) {
+                return RE::hkVector4f{ a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x, 0.0f };
+            };
+            const RE::hkVector4f axis{ q.x, q.y, q.z, 0.0f };
+            const auto once = cross(axis, v);
+            const auto twice = cross(axis, once);
+            return { v.x + 2.0f * (q.w * once.x + twice.x), v.y + 2.0f * (q.w * once.y + twice.y), v.z + 2.0f * (q.w * once.z + twice.z), 0.0f };
+        }
+
+        /**
          * The collision object's own setters and getters, which take the world's lock themselves: each is read back
          * from the motion. Gives what is wrong, nothing when all is right; the mass ends as it was.
          */
@@ -190,14 +207,14 @@ namespace re_bench::probe::sweep_havok
             }
             RE::hkVector4f angular{ 0.0f, 0.0f, 0.75f, 0.0f };
             collision->SetAngularVelocity(angular);
-            if (const auto motion = motionOf(placed); !isClose(motion.angularVelocity, angular, 0.01f) || !isClose(motion.linearVelocity, linear, 0.01f)) {
-                return std::format("SetAngularVelocity({}) reads back {}, linear {}", text(angular), text(motion.angularVelocity), text(motion.linearVelocity));
+            if (const auto motion = motionOf(placed); !isClose(worldAngularVelocity(motion), angular, 0.01f) || !isClose(motion.linearVelocity, linear, 0.01f)) {
+                return std::format("SetAngularVelocity({}) reads back {}, linear {}", text(angular), text(worldAngularVelocity(motion)), text(motion.linearVelocity));
             }
             RE::hkVector4f bothLinear{ -0.3f, 0.4f, 1.0f, 0.0f };
             RE::hkVector4f bothAngular{ 0.5f, 0.0f, 0.0f, 0.0f };
             collision->SetVelocity(bothLinear, bothAngular);
-            if (const auto motion = motionOf(placed); !isClose(motion.linearVelocity, bothLinear, 0.01f) || !isClose(motion.angularVelocity, bothAngular, 0.01f)) {
-                return std::format("SetVelocity reads back {}, {}", text(motion.linearVelocity), text(motion.angularVelocity));
+            if (const auto motion = motionOf(placed); !isClose(motion.linearVelocity, bothLinear, 0.01f) || !isClose(worldAngularVelocity(motion), bothAngular, 0.01f)) {
+                return std::format("SetVelocity reads back {}, {}", text(motion.linearVelocity), text(worldAngularVelocity(motion)));
             }
 
             const auto motion = motionOf(placed);
@@ -659,7 +676,12 @@ namespace re_bench::probe::sweep_havok
                     base.ActivateBody(placed.id);
                     return Step::next();
                 }
-                ctx.note("a frame after ActivateBody", isActive(body) ? "active" : "asleep");
+                // the body wakes in the world's next step, which a high frame rate can leave some frames away
+                const auto waited = placed.since - placed.asleepAt;
+                if (!isActive(body) && waited < 30) {
+                    return Step::next();
+                }
+                ctx.note("after ActivateBody", std::format("{}, {} frame(s) on", isActive(body) ? "active" : "asleep", waited));
                 return isActive(body) ? Step::pass() : Step::fail("ActivateBody left the resting stimpak asleep");
             });
         });
