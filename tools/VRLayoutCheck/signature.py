@@ -80,7 +80,9 @@ def read_signature(function: cpp.Function, where: str, rva: int, flows: dict[int
     found = Signature(function.qualified(), where, rva, places(function), result=function.returns)
     flow, hops = flows.get(rva), 0
     while flow and flow.tail and not flow.uses and len(flow.calls) == 1 and flow.calls[0][0] in flows and hops < 3:
-        flow, hops = flows[flow.calls[0][0]], hops + 1
+        # of what the target reads, an argument it was given an own value for on the way isn't the function's
+        target, passed = flows[flow.calls[0][0]], flow.hands
+        flow, hops = replace(target, uses={name: width for name, width in target.uses.items() if name in passed}, hands=target.hands & passed), hops + 1
     if flow is None:
         found.looks.append("no function there")
         return found

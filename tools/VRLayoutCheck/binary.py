@@ -15,11 +15,16 @@ DEPTH = 2
 MAX_FOLLOWED = 400
 
 
-def numbers(known: dict[str, Value]) -> list[int]:
+def allocated_sizes(calls: list[dict[str, Value]]) -> list[int | None]:
     """
-    The constants a call is given, the second argument's first: an allocator takes the size there or first.
+    The size each call of one allocator asks for, None where it isn't known. An allocator takes the size first, or
+    second behind its heap: where more of its calls have a constant. The other register may hold a constant too, one
+    left over from the code before.
     """
-    return [value[2] for name in ("rdx", "rcx") if (value := known.get(name)) and value[0] == "i"]
+    constants = [sum(known.get(name, ("",))[0] == "i" for known in calls) for name in ("rcx", "rdx")]
+    first = constants[0] >= constants[1]
+    held = [known.get("rcx" if first else "rdx") for known in calls]
+    return [value[2] if value and value[0] == "i" else None for value in held]
 
 
 @dataclass
@@ -134,7 +139,7 @@ class Binary:
                     inlined.add((flow.start, which))
                     call = next(((callee, known) for callee, index, known in flow.calls if index == which), None)
                     if call:
-                        allocated.append((own[0], call[0], numbers(call[1])))
+                        allocated.append((own[0], call[0], call[1]))
         made_by = {maker: found.name for found in self.classes.values() for maker in found.makers}
         for flow in self.flows.values():
             # the same with the constructor called instead of inlined
@@ -144,14 +149,17 @@ class Binary:
                 # a class derived from it stores its own vtable after the call
                 if callee in made_by and value[0] == "r" and not value[2] and value[1] in before and (flow.start, value[1]) not in inlined:
                     source = before[value[1]]
-                    allocated.append((made_by[callee], source[0], numbers(source[1])))
+                    allocated.append((made_by[callee], source[0], source[1]))
         # an allocator is a function many different classes get their memory from
-        used = defaultdict(set)
-        for name, callee, _ in allocated:
-            used[callee].add(name)
-        for name, callee, sizes in allocated:
-            if len(used[callee]) >= 5 and sizes and 8 <= sizes[0] < 0x100000:
-                self.classes[name].sizes[sizes[0]] += 1
+        used = defaultdict(list)
+        for name, callee, known in allocated:
+            used[callee].append((name, known))
+        for calls in used.values():
+            if len({name for name, _ in calls}) < 5:
+                continue
+            for (name, _), size in zip(calls, allocated_sizes([known for _, known in calls])):
+                if size and 8 <= size < 0x100000:
+                    self.classes[name].sizes[size] += 1
 
     def roots(self, name: str) -> list[tuple[int, int]]:
         """

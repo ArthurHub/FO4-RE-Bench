@@ -20,7 +20,7 @@ from tools.LibxseSync.trees import ROOT, SourceError
 from tools.ModREIndex.image import Image
 
 # raise it when what is kept for a function changes
-VERSION = 1
+VERSION = 2
 LIMIT = 0x10000000
 
 # a value: where it points ("p" argument, "r" a call's result, "s" the stack at entry), which one, and the offset; or
@@ -191,7 +191,7 @@ class Tracker:
         if mnemonic.startswith("rep"):
             self.repeat(mnemonic, index)
             return ""
-        if mnemonic in WRITES_PAIR:
+        if mnemonic in WRITES_PAIR or mnemonic == "imul" and not rest:
             self.read(operands)
             self.set("rax", None)
             self.set("rdx", None)
@@ -382,14 +382,17 @@ class Tracker:
 
 def follow(image: Image, pieces: list[tuple[int, int]]) -> Flow:
     """
-    Follows one function, given as its pieces with the first at its start.
+    Follows one function, given as its pieces with the first at its start. A function whose unwind data is split (a
+    register saved further in) has a piece that goes on where the one before it ended: the code runs into it. A piece
+    elsewhere is only reached by a jump.
     """
     tracker = Tracker(pieces[0][0])
     tracker.pieces = pieces
-    index, live = 0, True
+    index, live, ended = 0, True, pieces[0][0]
     for low, high in pieces:
         at = image.file_offset(low)
-        live = low == pieces[0][0]
+        live = live and low == ended
+        ended = high
         for address, length, mnemonic, operands in disassembler().disasm_lite(image.data[at : at + high - low], low):
             if address in tracker.saved or not live:
                 live = tracker.join(address, live)

@@ -3,6 +3,7 @@
 import unittest
 
 from tools.VRLayoutCheck.flow import Flow, Tracker
+from tools.VRLayoutCheck.flow import follow as follow_pieces
 
 
 def follow(*lines: str) -> Flow:
@@ -50,11 +51,39 @@ class Following(unittest.TestCase):
         self.assertEqual(found.tables, [(("r", 1, 0), 0x110C, 3)])
 
 
+class Pieces(unittest.TestCase):
+    class Code:
+        """
+        An image of nothing but the given bytes, from 0x1000 on.
+        """
+
+        def __init__(self, data: str):
+            self.data = bytes.fromhex(data)
+
+        def file_offset(self, rva: int) -> int:
+            return rva - 0x1000
+
+    def test_the_code_runs_into_the_piece_behind_it(self):
+        # mov rsi, rcx | movzx ebp, dl; ret | mov eax, r8d; ret: the second piece has unwind data of its own
+        image = self.Code("488BF1" "0FB6EA" "C3" "418BC0" "C3")
+        self.assertEqual(follow_pieces(image, [(0x1000, 0x1003), (0x1003, 0x1007), (0x1007, 0x100B)]).uses, {"rcx": 8, "rdx": 1})
+        self.assertEqual(follow_pieces(image, [(0x1000, 0x1003), (0x1007, 0x100B)]).uses, {"rcx": 8})
+
+    def test_a_piece_elsewhere_is_reached_by_a_jump(self):
+        # je 0x1006 | mov eax, r8d; ret | movzx ebp, dl; ret
+        image = self.Code("7404" "418BC0" "C3" "0FB6EA" "C3")
+        self.assertEqual(follow_pieces(image, [(0x1000, 0x1002), (0x1006, 0x100A)]).uses, {"rdx": 1})
+
+
 class Signatures(unittest.TestCase):
     def test_arguments_read(self):
         found = follow("sub rsp, 0x28", "mov eax, dword ptr [rsp + 0x50]", "movzx edx, dl", "xor r8d, r8d", "mov r9, r8", "comiss xmm3, dword ptr [rcx]", "ret ")
         self.assertEqual(found.uses, {"rdx": 1, "rcx": 8, "xmm3": 4})
         self.assertEqual(found.stack, [0x28])
+
+    def test_a_product_of_two_registers_overwrites_rdx(self):
+        self.assertEqual(follow("imul r10", "sar rdx, 4", "ret ").uses, {})
+        self.assertEqual(follow("imul rdx, r10", "ret ").uses, {"rdx": 8})
 
     def test_results(self):
         self.assertEqual(follow("mov al, byte ptr [rcx]", "ret ").returns, "al")

@@ -42,6 +42,13 @@ class Reading(unittest.TestCase):
         self.assertEqual(self.read(4, uses={"rcx": 8}, stack=[0x28]).problems, [])
         self.assertEqual(len(self.read(4, uses={"rcx": 8}, stack=[0x30]).problems), 1)
 
+    def test_a_jump_to_a_function_with_an_argument_added(self):
+        there = Flow(0x9000, uses={"rcx": 8, "rdx": 8})
+        for hands, reads in (({"rcx", "r8"}, {"rcx": 8}), ({"rcx", "rdx"}, {"rcx": 8, "rdx": 8})):
+            flows = {PLACES[2]: Flow(PLACES[2], tail=True, calls=[(0x9000, 1, {})], hands=hands), 0x9000: there}
+            found = next(item for item in signature.read_signatures(side(RE__Actor=HEADER), PLACES, flows, {}) if item.rva == PLACES[2])
+            self.assertEqual(found.read, reads)
+
     def test_a_class_by_value_takes_a_hidden_buffer(self):
         found = self.read(2, uses={"rcx": 8, "rdx": 8}, returns="argument 1")
         self.assertEqual((found.problems, found.looks), ([], ["returns its value through a hidden buffer in rdx"]))

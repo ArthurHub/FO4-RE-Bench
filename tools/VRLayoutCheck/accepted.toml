@@ -157,22 +157,36 @@ writes = [[0x60, 8], [0x68, 8], [0x70, 4], [0x80, 4]]
 reason = "The constructors of two derived classes (652447, 1170473) with this one inlined. Its own stops at 0x58 (1307135), and 1.10.984 and 1.11.x free it with 0x60."
 
 [[accepted]]
-class = "StartMenuBase"
-runtimes = ["VR 1.2.72"]
-kind = "field"
-fields = ["mainPanelBackground", "helpPanelBackground", "helpListBackground", "gamerTagText"]
-declared = 0xF0
-game = 0xE0
-flat = 0xF0
-reason = "A false move: VR has the flat targets up to DLCPanelBrackets at the same places. The function that makes them by their movie paths (VR 0xBCFFC0, 1.10.163 170910) stores MainPanel_mc.MainPanelBackground_mc at F0 and GamerTag_mc at 190 on both; VR lacks only loginObj and motD after them."
-
-[[accepted]]
 class = "PauseMenu"
 runtimes = ["1.10.984"]
 kind = "end"
 declared = 0x268
 writes = [[0x268, 8], [0x270, 8], [0x278, 8], [0x280, 8], [0x288, 8], [0x290, 8], [0x298, 8], [0x2A0, 8], [0x2A9, 1], [0x2AA, 1], [0x2AB, 4], [0x2AC, 1], [0x2AF, 1]]
 reason = "One flat class serves 1.10.163 to 1.11.x: 1.10.984 adds the installed content panel's targets (2223957 makes them by name) and is 0x2B0 (2223998 allocates it); GetMember() reads the right place on every runtime."
+
+[[accepted]]
+class = "PauseMenu"
+runtimes = ["1.11.240"]
+kind = "end"
+declared = 0x268
+writes = [[0x268, 8], [0x270, 8], [0x278, 8], [0x280, 8], [0x288, 8], [0x290, 8], [0x298, 8], [0x2A0, 8], [0x2A8, 8], [0x2B0, 8], [0x2B9, 1], [0x2BA, 1], [0x2BB, 4], [0x2BC, 1], [0x2BF, 1]]
+reason = "One flat class serves 1.10.163 to 1.11.x: 1.11.x has 1.10.984's targets and two more before the flags, 0x2C0 in all (0xAD4DF0 allocates it, constructor 8516897); GetMember() reads the right place on every runtime."
+
+[[accepted]]
+class = "MessageBoxData"
+runtimes = ["1.11.240"]
+kind = "end"
+declared = 0x68
+writes = [[0x68, 4], [0x6C, 1]]
+reason = "One flat class serves 1.10.163 to 1.11.x: 1.11.x appends 8 bytes and is 0x70 (constructor 0x107A9A0), as the class's comment says; nothing declared moves."
+
+[[accepted]]
+class = "BSStaticTriShapeDB::CsgStream"
+runtimes = ["1.11.240"]
+kind = "allocation"
+declared = 0xA0
+game = [0xA8]
+reason = "One flat class serves 1.10.163 to 1.11.x: 1.11.x appends a pointer (0x17BD720 allocates 0xA8 and clears A0); nothing declared moves."
 
 [[accepted]]
 class = "HUDQuickContainerDataModel"
