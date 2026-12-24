@@ -1311,7 +1311,9 @@ namespace re_bench::probe::r16a_worlda
                 run.fillSet = true;
                 ctx.note("forced alias", std::format("alias {}: forced reference {:#x} -> the probe's toolbox {:08X}", run.alias->aliasID, run.fillBefore & 0xFFFFFFFF, run.boxID));
                 spareQuestStarted.store(true);
-                teller->BeginStartUpQuest(run.quest);
+                bool started = false;
+                const bool ensured = run.quest->EnsureQuestStarted(started, true);
+                ctx.note("EnsureQuestStarted", std::format("{}, started {}", ensured, started));
                 run.phase = 1;
                 return Step::next();
             }

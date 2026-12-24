@@ -44,43 +44,48 @@ namespace re_bench::probe::r18a_mods
         constexpr int STRUCT_TRIES = 3;
 
         /**
-         * One try: a struct CreateStruct made, its Ints set to the probe's values, then the engine's destructor. Answers
-         * why it is wrong, or nothing. The engine releases the struct's type; the probe takes that reference back, so
-         * the struct's own release later (CL's ~Struct, its members) balances.
+         * One try: a struct CreateStruct made, each of its variables holding a second struct, then the engine's destructor.
+         * Answers why it is wrong, or nothing. The engine's Variable::Cleanup drops each reference and leaves the pointer,
+         * so the probe zeroes the variables (None) and takes the type's reference back before the struct's own release.
          */
         std::optional<std::string> destroyOne(Context& ctx, RE::BSScript::IVirtualMachine& a_vm, const int a_try)
         {
             RE::BSTSmartPointer<RE::BSScript::Struct> made;
-            if (!a_vm.CreateStruct(RE::BSFixedString(STRUCT_TYPE), made) || !made || !made->type) {
+            RE::BSTSmartPointer<RE::BSScript::Struct> held;
+            const RE::BSFixedString typeName(STRUCT_TYPE);
+            if (!a_vm.CreateStruct(typeName, made) || !made || !made->type || !a_vm.CreateStruct(typeName, held) || !held) {
                 return std::format("CreateStruct made no {}", STRUCT_TYPE);
             }
             auto* type = made->type.get();
             const auto count = type->variables.size();
-            std::uint32_t ints = 0;
+            const auto ownRefs = held->QRefCount(); // the VM may hold a new struct too, so the count needn't be 1
             for (std::uint32_t i = 0; i < count; ++i) {
-                if (type->variables[i].varType.GetRawType() == RE::BSScript::TypeInfo::RawType::kInt) {
-                    made->variables[i] = static_cast<std::int32_t>(4321 + i);
-                    ++ints;
-                }
+                made->variables[i] = held;
             }
-            if (ints == 0 || !made->constructed) {
-                return std::format("the {} has no Int or isn't constructed", STRUCT_TYPE);
+            if (count == 0 || !made->constructed) {
+                return std::format("the {} has no variable or isn't constructed", STRUCT_TYPE);
             }
             using dtor_t = void (*)(RE::BSScript::Struct*);
             static const REL::Relocation<dtor_t> dtor{ REL::RelocationID(877265, 2314957) }; // CL's private Struct::dtor
+            const auto heldRefs = held->QRefCount();
             const auto typeRefs = type->QRefCount();
             dtor(made.get());
             const auto typeRefsAfter = type->QRefCount();
+            const auto heldRefsAfter = held->QRefCount();
             const bool constructed = made->constructed;
-            std::uint32_t reset = 0;
-            for (std::uint32_t i = 0; i < count; ++i) {
-                reset += made->variables[i].is<std::nullptr_t>() ? 1 : 0;
-            }
+            std::memset(static_cast<void*>(&made->variables[0]), 0, count * sizeof(Variable));
             type->IncRef();
             ctx.note(std::format("try {}", a_try),
-                std::format("{} variables ({} Ints set), {} None after; constructed {}; type references {} -> {}", count, ints, reset, constructed, typeRefs, typeRefsAfter));
-            if (constructed || reset != count) {
-                return std::string("the destructor left the struct constructed or a variable set");
+                std::format("{} variables, each holding one struct: its references {} (before) {} -> {}; constructed {}; type references {} -> {}",
+                    count,
+                    ownRefs,
+                    heldRefs,
+                    heldRefsAfter,
+                    constructed,
+                    typeRefs,
+                    typeRefsAfter));
+            if (constructed || heldRefs != ownRefs + count || heldRefsAfter != ownRefs) {
+                return std::string("the destructor left the struct constructed, or didn't release what each variable held");
             }
             if (typeRefsAfter + 1 != typeRefs) {
                 return std::format("the type's references went {} -> {}, not one fewer", typeRefs, typeRefsAfter);
@@ -89,8 +94,8 @@ namespace re_bench::probe::r18a_mods
         }
 
         /**
-         * Struct's engine destructor on a Quest#QuestStage the VM made: every variable reset to None (the Ints the probe
-         * set too), the constructed flag cleared, the type released once. A type reference count another thread moved in
+         * Struct's engine destructor on a Quest#QuestStage the VM made: what each variable held is released, the
+         * constructed flag cleared, the type released once. A type reference count another thread moved in
          * between is retried, up to three times.
          */
         Step structDtorStep(Context& ctx)
@@ -109,7 +114,7 @@ namespace re_bench::probe::r18a_mods
             if (why) {
                 return Step::fail(*why);
             }
-            return Step::pass("the engine's destructor reset every variable, cleared constructed and released the type once");
+            return Step::pass("the engine's destructor released what each variable held, cleared constructed and released the type once");
         }
 
         // ---- R18a/mods-custom-event
@@ -270,7 +275,7 @@ namespace re_bench::probe::r18a_mods
         { .kind = Kind::Call,
             .needs = { "world" },
             .frameBudget = 5,
-            .description = "BSScript::Struct's engine destructor on a struct the VM made: its variables None, constructed cleared, the type released once" },
+            .description = "BSScript::Struct's engine destructor on a struct the VM made: what its variables hold released, constructed cleared, the type released once" },
         structDtorStep);
 
     REBENCH_PROBE("R18a", "mods-custom-event", Safety::Mutating,

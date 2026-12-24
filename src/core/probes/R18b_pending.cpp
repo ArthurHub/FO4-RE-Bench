@@ -70,6 +70,34 @@ namespace re_bench::probe::r18b_pending
             }
         }
 
+        /**
+         * GetMasterParticleSystem against the manager's child slots: each index gives the slot's child, null at a free
+         * one, and the first index past the slots gives null. The array is sparse (each master system goes to its own
+         * index), so the walk is over the capacity. Judged only when a slot is set.
+         */
+        void masterSystems(Context& a_ctx, Checks& a_checks, RE::BSParticleSystemManager& a_manager)
+        {
+            auto& children = a_manager.GetRuntimeData().children;
+            const std::uint32_t slots = children.capacity();
+            bool same = true;
+            std::uint32_t live = 0;
+            for (std::uint32_t i = 0; i < slots; ++i) {
+                auto* got = a_manager.GetMasterParticleSystem(i);
+                same = same && got == children.data()[i].get();
+                live += got ? 1 : 0;
+            }
+            auto* past = a_manager.GetMasterParticleSystem(slots);
+            a_ctx.note("BSParticleSystemManager::GetMasterParticleSystem",
+                std::format("{} slots, {} of them set ({} children); each the child at its index: {}; past the last: {}{}",
+                    slots,
+                    live,
+                    children.size(),
+                    same,
+                    past ? "an object" : "null",
+                    live == 0 ? "; not judged, no master system in this scene" : ""));
+            a_checks.check(same && live == children.size() && !past, "GetMasterParticleSystem isn't the manager's child at the index, or not null past the last slot");
+        }
+
         Step statics(Context& ctx)
         {
             Checks checks;
@@ -87,21 +115,7 @@ namespace re_bench::probe::r18b_pending
             ctx.note("BSParticleSystemManager::GetSingleton", cls);
             checks.check(cls == "BSParticleSystemManager", "GetSingleton isn't a BSParticleSystemManager");
             if (cls == "BSParticleSystemManager") {
-                auto& children = manager->GetRuntimeData().children;
-                const auto count = static_cast<std::uint32_t>(children.size());
-                bool same = true;
-                std::string kinds;
-                for (std::uint32_t i = 0; i < count; ++i) {
-                    auto* got = manager->GetMasterParticleSystem(i);
-                    same = same && got == children[static_cast<decltype(children.size())>(i)].get();
-                    if (i < 4) {
-                        kinds += classOf(got) + " ";
-                    }
-                }
-                auto* past = manager->GetMasterParticleSystem(count);
-                ctx.note("BSParticleSystemManager::GetMasterParticleSystem",
-                    std::format("{} children, each the child at its index: {}; past the last: {}; {}", count, same, classOf(past), kinds));
-                checks.check(same && !past, "GetMasterParticleSystem isn't the manager's child at the index, or not null past the last");
+                masterSystems(ctx, checks, *manager);
             }
             // TESObjectREFR::GetInterior against the parent cell's own interior flag, for the player and its cell's references
             auto* player = RE::PlayerCharacter::GetSingleton();
@@ -202,12 +216,17 @@ namespace re_bench::probe::r18b_pending
             checks.check(parents, "MenuRootNode has no children, or one doesn't name it its parent");
 
             auto* wire = RE::Workshop::WireNode.get();
-            auto* wireForm = wire ? wire->form : nullptr;
-            auto* spline = RE::Workshop::WorkshopSplineObject.get();
-            auto* splineForm = spline && classOf(spline) == "BGSDefaultObject" ? spline->form : nullptr;
+            auto* marker = RE::TESForm::GetFormByID(0xC2);
+            auto* recipe = wire ? wire->recipe : nullptr;
+            auto* made = classOf(recipe) == "BGSConstructibleObject" ? recipe->GetCreatedItem() : nullptr;
             a_ctx.note("Workshop::WireNode",
-                std::format("form {} {:08X}; WorkshopSplineObject's {:08X}", classOf(wireForm), wireForm ? wireForm->GetFormID() : 0, splineForm ? splineForm->GetFormID() : 0));
-            checks.check(classOf(wireForm) == "BGSBendableSpline", "WireNode's form isn't a BGSBendableSpline");
+                std::format("form {} {:08X}; recipe {} {:08X} makes {:08X}",
+                    classOf(wire ? wire->form : nullptr),
+                    wire && wire->form ? wire->form->GetFormID() : 0,
+                    classOf(recipe),
+                    recipe ? recipe->GetFormID() : 0,
+                    made ? made->GetFormID() : 0));
+            checks.check(marker && wire && wire->form == marker && made == marker, "WireNode isn't the node of a recipe that makes the 0xC2 static, with that static as its form");
             a_state.failed = checks.failed;
         }
 
@@ -274,15 +293,16 @@ namespace re_bench::probe::r18b_pending
             .needs = { "world" },
             .description = "Workshop::WorkshopAlwaysShowIcon / WorkshopMenuRootFormList / WorkshopSplineObject by RTTI and the name the constructor gave; "
                            "Workshop::SplineEndpointMarker against GetFormByID(0xC2) and RTTI; BSParticleSystemManager::GetSingleton by RTTI, "
-                           "GetMasterParticleSystem against the manager's children; TESObjectREFR::GetInterior against the parent cell's IsInterior for the player and its cell's "
-                           "references" },
+                           "GetMasterParticleSystem against the manager's child slots; TESObjectREFR::GetInterior against the parent cell's IsInterior "
+                           "for the player and its cell's references" },
         statics);
 
     REBENCH_PROBE("R18b", "pending-workshop-globals", Safety::Mutating,
         { .kind = Kind::Call,
             .needs = { "world", "exterior" },
             .frameBudget = 1400,
-            .description = "in a settlement's buildable area (coc SanctuaryExt): StartWorkshop at the nearest workshop, then Workshop::CurrentWorkshop / "
-                           "LastWorkshop against that workbench, MenuRootNode's children against their parent, WireNode's form by RTTI; leaves workshop mode" },
+            .description =
+                "in a settlement's buildable area (coc SanctuaryExt): StartWorkshop at the nearest workshop, then Workshop::CurrentWorkshop / "
+                "LastWorkshop against that workbench, MenuRootNode's children against their parent, WireNode's recipe and form against the 0xC2 static; leaves workshop mode" },
         workshopGlobals);
 }

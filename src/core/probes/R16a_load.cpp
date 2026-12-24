@@ -1668,6 +1668,11 @@ namespace re_bench::probe::r16a_load
                         "SPID-F4 (po3_SpellPerkItemDistributorF4.dll) is loaded: its GameDataReady handler calls null when the reset's reload ends "
                         "(VR crash-2026-12-24-12-26-30); run in a session without it");
                 }
+                if (GetModuleHandleW(L"GardenOfEdenPapyrusExtender.dll")) {
+                    return Step::skip(
+                        "Garden of Eden Papyrus Script Extender (GardenOfEdenPapyrusExtender.dll) is loaded: it installs itself again on the reset's second "
+                        "data load and stops the game thread on its own message box (GOESE::Install::293, v23.7); run in a session without it");
+                }
             }
             const std::vector<re::WatchSpec> specs{ d_watch::TESDataHandler__ClearData(), d_watch::TESDataHandler__CompileFiles(), releaseStructuresSpec() };
             const auto watches = installAll(ctx, specs);
