@@ -74,6 +74,10 @@ class Pieces(unittest.TestCase):
         image = self.Code("7404" "418BC0" "C3" "0FB6EA" "C3")
         self.assertEqual(follow_pieces(image, [(0x1000, 0x1002), (0x1006, 0x100A)]).uses, {"rdx": 1})
 
+    def test_a_return_with_a_prefix(self):
+        # repz ret | mov eax, edx; ret
+        self.assertEqual(follow_pieces(self.Code("F3C3" "8BC2" "C3"), [(0x1000, 0x1005)]).uses, {})
+
 
 class Signatures(unittest.TestCase):
     def test_arguments_read(self):
@@ -85,10 +89,34 @@ class Signatures(unittest.TestCase):
         self.assertEqual(follow("imul r10", "sar rdx, 4", "ret ").uses, {})
         self.assertEqual(follow("imul rdx, r10", "ret ").uses, {"rdx": 8})
 
+    def test_a_register_written_whole_is_not_read(self):
+        for line in ("or r8d, 0xffffffff", "or r8, 0xffffffffffffffff", "movabs r8, 0x123456789a", "movmskps r8d, xmm5", "imul r8d, dword ptr [rcx], 0x30", "nop dword ptr [r8 + r8]"):
+            self.assertNotIn("r8", follow(line, "mov eax, r8d" if "nop" not in line else "ret ", "ret ").uses, line)
+        for line in ("cvtdq2ps xmm1, xmm5", "sqrtss xmm1, xmm5", "rcpps xmm1, xmm5", "xorpd xmm1, xmm1", "pcmpeqd xmm1, xmm1"):
+            self.assertNotIn("xmm1", follow(line, "addss xmm5, xmm1", "ret ").uses, line)
+
+    def test_a_register_written_in_part_is_read(self):
+        self.assertEqual(follow("or r8d, 0xff", "ret ").uses, {"r8": 4})
+        self.assertEqual(follow("or r8d, r9d", "ret ").uses, {"r8": 4, "r9": 4})
+        self.assertEqual(follow("addss xmm1, xmm5", "ret ").uses, {"xmm1": 4})
+
     def test_results(self):
         self.assertEqual(follow("mov al, byte ptr [rcx]", "ret ").returns, "al")
         self.assertEqual(follow("movss xmm0, dword ptr [rcx]", "ret ").returns, "xmm0")
         self.assertEqual(follow("mov rax, rdx", "ret ").returns, "argument 1")
+
+    def test_every_return_counts(self):
+        found = follow("test ecx, ecx", "je 0x1010", "mov al, 1", "ret ", "ret ")
+        self.assertEqual(found.results, {("rax", "al"), ("rax", "none"), ("xmm0", "none")})
+
+    def test_the_argument_a_result_points_at(self):
+        self.assertEqual(follow("mov rbx, rdx", "call 0x5000", "mov rax, rbx", "ret ").gives, {1})
+        self.assertEqual(follow("lea rax, [rdx + 8]", "ret ").gives, set())
+
+    def test_the_call_a_result_is_from(self):
+        self.assertEqual(follow("call 0x5000", "add rsp, 0x28", "ret ").passes, {0})
+        self.assertEqual(follow("call 0x5000", "xor eax, eax", "ret ").passes, set())
+        self.assertEqual(follow("mov rcx, rdx", "jmp 0x5000").passes, {1})
 
 
 if __name__ == "__main__":

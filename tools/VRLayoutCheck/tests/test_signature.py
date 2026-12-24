@@ -1,9 +1,13 @@
 """A declaration beside the code it calls."""
 
 import unittest
+from collections import Counter
 
+from tools.LibxseSync import compare
 from tools.LibxseSync.tests.support import side
+from tools.LibxseSync.trees import Tree
 from tools.VRLayoutCheck import signature
+from tools.VRLayoutCheck.callers import Calls
 from tools.VRLayoutCheck.flow import Flow
 from tools.VRLayoutCheck.headers import Declared
 
@@ -17,16 +21,28 @@ namespace RE
         NiPoint3 Where() { using func_t = decltype(&Actor::Where); static REL::Relocation<func_t> func{ REL::ID(2) }; return func(this); }
         void Delay() { using func_t = void (*)(float); static REL::Relocation<func_t> func{ REL::ID(3) }; func(1.0f); }
         static void Many(int a, int b, int c, int d, int e) { using func_t = decltype(&Actor::Many); static REL::Relocation<func_t> func{ REL::ID(4) }; func(a, b, c, d, e); }
+        bool Hit(int a) { using func_t = decltype(&Actor::Hit); static REL::Relocation<func_t> func{ REL::ID(5) }; return func(this, a); }
+        static Handle Find(int a) { using func_t = decltype(&Actor::Find); static REL::Relocation<func_t> func{ REL::ID(6) }; return func(a); }
+        STATE State() { using func_t = decltype(&Actor::State); static REL::Relocation<func_t> func{ REL::ID(7) }; return func(this); }
+        static void Print(const char* a_text, ...) { using func_t = decltype(&Actor::Print); static REL::Relocation<func_t> func{ REL::ID(8) }; func(a_text); }
+        void Both(float a_time) { using begin_t = void (*)(Actor*); using end_t = void (*)(Actor*, float); static REL::Relocation<begin_t> begin{ REL::ID(9) }; begin(this);
+            static REL::Relocation<end_t> end{ REL::ID(10) }; end(this, a_time); }
+        static void Reset(int a);
     };
+    enum class STATE : std::uint32_t { kNone };
 }
 """
-PLACES = {1: 0x1000, 2: 0x2000, 3: 0x3000, 4: 0x4000}
+PLACES = {number: number * 0x1000 for number in range(1, 11)}
+TYPES = {"NiPoint3": Declared("NiPoint3", 12), "Handle": Declared("Handle", 4)}
 
 
 class Reading(unittest.TestCase):
-    def read(self, number: int, **code: object) -> signature.Signature:
+    def read(self, number: int, calls: Calls | None = None, **code: object) -> signature.Signature:
+        """
+        The signature of the function with an ID, given its flow and the game's calls of it.
+        """
         flows = {PLACES[number]: Flow(PLACES[number], **code)}
-        found = signature.read_signatures(side(RE__Actor=HEADER), PLACES, flows, {"NiPoint3": Declared("NiPoint3", 12)})
+        found = signature.read_signatures(side(RE__Actor=HEADER), PLACES, flows, TYPES, calls={PLACES[number]: calls} if calls else None)
         return next(item for item in found if item.rva == PLACES[number])
 
     def test_where_arguments_go(self):
@@ -50,8 +66,79 @@ class Reading(unittest.TestCase):
             self.assertEqual(found.read, reads)
 
     def test_a_class_by_value_takes_a_hidden_buffer(self):
-        found = self.read(2, uses={"rcx": 8, "rdx": 8}, returns="argument 1")
-        self.assertEqual((found.problems, found.looks), ([], ["returns its value through a hidden buffer in rdx"]))
+        found = self.read(2, uses={"rcx": 8, "rdx": 8}, gives={1})
+        self.assertEqual((found.declared, found.problems, found.looks), (["rcx", "rdx"], [], []))
+        found = self.read(2, uses={"rcx": 8, "rdx": 8})
+        self.assertEqual((found.problems, found.looks), ([], ["declared to return a 12-byte class, and doesn't return the hidden buffer in rdx"]))
+
+    def test_a_small_class_from_a_static_function(self):
+        # in rax if it is trivial, so only the compiler can tell
+        self.assertEqual(self.read(6, uses={"rcx": 4}, results={("rax", "eax")}).looks, [])
+        self.assertEqual(self.read(6, uses={"rcx": 8, "rdx": 4}, gives={0}).problems, [])
+        self.assertEqual(len(self.read(6, uses={"rcx": 8, "rdx": 4}, gives={0}).looks), 1)
+
+    def test_a_buffer_another_function_hands_back(self):
+        flows = {0x2000: Flow(0x2000, uses={"rcx": 8, "rdx": 8}, calls=[(0x9000, 4, {"rcx": ("p", 1, 0)})], passes={4}), 0x9000: Flow(0x9000, gives={0})}
+        found = signature.read_signatures(side(RE__Actor=HEADER), PLACES, flows, TYPES)
+        self.assertEqual(next(item.looks for item in found if item.rva == 0x2000), [])
+
+    def test_an_enum_is_a_plain_value(self):
+        self.assertEqual(self.read(7, uses={"rcx": 8}, results={("rax", "eax")}).looks, [])
+        self.assertEqual(self.read(7, uses={"rcx": 8, "rdx": 8}).problems, ["reads rdx, argument 2, and 1 are declared"])
+
+    def test_any_number_of_arguments(self):
+        self.assertEqual(self.read(8, uses={"rcx": 8, "rdx": 8, "r8": 8, "r9": 8}, stack=[0x28]).problems, [])
+
+    def test_a_function_that_calls_two(self):
+        self.assertEqual((self.read(9, uses={"rcx": 8}).declared, self.read(10, uses={"rcx": 8, "xmm1": 4}).declared), (["rcx"], ["rcx", "xmm1"]))
+
+    def test_an_argument_the_callers_pass_and_the_code_ignores(self):
+        passed = Calls(4, Counter(rcx=4, rdx=3))
+        self.assertEqual(self.read(5, uses={"rcx": 8}).looks, ["doesn't read rdx"])
+        self.assertEqual(self.read(5, passed, uses={"rcx": 8}).looks, [])
+        self.assertEqual(self.read(5, Calls(4, Counter(rcx=4, rdx=1)), uses={"rcx": 8}).looks, ["doesn't read rdx, and its callers don't fill it in"])
+
+    def test_results(self):
+        both = {"rcx": 8, "rdx": 4}
+        fine = {"uses": both, "results": {("rax", "rax"), ("xmm0", "none")}}
+        self.assertEqual(self.read(5, Calls(4, taken=Counter({("rax", 1): 4})), **fine).looks, [])
+        self.assertEqual(self.read(5, Calls(4, taken=Counter({("rax", 8): 4})), **fine).looks, ["declared bool, and its callers read all of rax"])
+        self.assertEqual(self.read(5, uses=both, returns="xmm0", results={("rax", "none"), ("xmm0", "xmm0")}).looks, ["returns in xmm0"])
+        self.assertEqual(self.read(5, uses=both, results={("rax", "none"), ("xmm0", "none")}).looks, ["declared to return a value, and leaves rax as it was"])
+        whole = {"rcx": 8, "xmm1": 4, "r8": 1}
+        self.assertEqual(self.read(1, Calls(4, taken=Counter({("rax", 4): 4})), uses=whole).looks, ["declared to return a float, and its callers read rax"])
+        self.assertEqual(self.read(1, uses=whole, results={("rax", "call"), ("xmm0", "call")}).looks, [])
+
+
+class Binding(unittest.TestCase):
+    def test_the_address_on_each_runtime(self):
+        text = "namespace RE { class A { void Go() { using func_t = decltype(&A::Go); static REL::Relocation<func_t> func{ REL::RelocationID(1, 2, 3, 4) }; func(this); } }; }"
+        ids = {1: 0x10, 2: 0x20, 3: 0x30, 4: 0x40}
+        found = {runtime: [rva for _, rva in signature.bound(side(RE__A=text), ids, runtime)] for runtime in ("og", "ng", "ae", "vr")}
+        self.assertEqual(found, {"og": [0x10], "ng": [0x20], "ae": [0x40], "vr": [0x30]})
+        self.assertEqual(signature.bound(side(RE__A=text.replace("(1,", "(0,")), {0: 0x90, **ids}, "og"), [])
+
+    def test_static_from_the_header(self):
+        """
+        A definition outside its class doesn't say that it is static.
+        """
+        header = "namespace RE { class A { static void Go(int a); }; }"
+        source = "namespace RE { void A::Go(int a) { using func_t = decltype(&A::Go); static REL::Relocation<func_t> func{ REL::ID(1) }; func(a); } }"
+        both = compare.load(Tree("test", "0" * 40, "2026-01-01", False, {"RE/A.h": header, "RE/A.cpp": source}))
+        self.assertEqual([item.function.static for item, _ in signature.bound(both, {1: 0x10})], [True])
+
+
+class Accepting(unittest.TestCase):
+    def test_what_an_entry_says(self):
+        def found() -> signature.Signature:
+            return signature.Signature("RE::Actor::Hit", "RE/Actor.h:9", 0x5000, [], looks=["doesn't read rdx"])
+
+        entry = {"class": "RE::Actor::Hit", "runtimes": ["VR 1.2.72"], "kind": "signature", "says": ["doesn't read rdx"], "reason": "why"}
+        item = found()
+        self.assertEqual((signature.accept([item], [entry], "VR 1.2.72"), item.reason), ([], "why"))
+        item = found()
+        self.assertEqual((len(signature.accept([item], [entry | {"says": ["doesn't read r8"]}], "VR 1.2.72")), item.reason), (1, ""))
+        self.assertEqual(signature.accept([item], [entry], "1.10.163"), [])
 
 
 if __name__ == "__main__":

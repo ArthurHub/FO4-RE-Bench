@@ -2,7 +2,7 @@
 
     py -3.13 tools/VRLayoutCheck/layout_check.py check [--since <commit>] [class or header ...]   exit 1 on a contradiction
     py -3.13 tools/VRLayoutCheck/layout_check.py show PlayerCamera            one class, field by field and slot by slot
-    py -3.13 tools/VRLayoutCheck/layout_check.py signature [--since <commit>] [function or header ...]
+    py -3.13 tools/VRLayoutCheck/layout_check.py signature [--runtime vr|og|ng|ae] [function or header ...]
     py -3.13 tools/VRLayoutCheck/layout_check.py overloads [class ...]          exit 1 on overloads in another order
 
 The headers are compiled with Visual Studio, in the configurations the bench builds; the exes come from inputs/. The
@@ -23,8 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 from tools.IDMatch.exes import load  # noqa: E402
 from tools.IDMatch.functions import CACHE  # noqa: E402
 from tools.LibxseSync import compare, trees  # noqa: E402
-from tools.ModREIndex.engine import read_vr_ids  # noqa: E402
-from tools.VRLayoutCheck import accepted, check, headers, overloads, signature  # noqa: E402
+from tools.VRLayoutCheck import accepted, callers, check, headers, overloads, signature  # noqa: E402
 from tools.VRLayoutCheck.binary import Binary  # noqa: E402
 from tools.VRLayoutCheck.flow import read_flows  # noqa: E402
 from tools.VRLayoutCheck.shift import Pairs  # noqa: E402
@@ -65,7 +64,7 @@ def run_check(args: argparse.Namespace) -> int:
     Checks the classes asked for, or all of them, and exits 1 when an exe contradicts one and accepted.toml doesn't
     have the finding. Only a check of all classes can tell that an entry there is stale.
     """
-    entries = [entry for entry in accepted.read() if entry["kind"] != "overloads"]
+    entries = [entry for entry in accepted.read() if entry["kind"] not in ("overloads", "signature")]
     checker = read_checker(("vr", "og") if args.quick else ("vr", "og", "ng", "ae"))
     if args.since:
         names = check.changed(checker, layouts_at(args.since), compare.load(trees.read_commonlib(args.since)))
@@ -97,15 +96,20 @@ def run_show(args: argparse.Namespace) -> int:
 
 def run_signature(args: argparse.Namespace) -> int:
     """
-    Prints what the VR code of the library's bound functions says of their signatures.
+    Prints what a runtime's code of the library's bound functions, and its calls of them, say of their signatures.
     """
-    side, exe = compare.load(trees.read_commonlib()), load("vr")
-    found = signature.read_signatures(side, read_vr_ids(), read_flows(exe), headers.read_layouts()["vr"])
+    side, exe = compare.load(trees.read_commonlib()), load(args.runtime)
+    wanted_at = {rva for _, rva in signature.bound(side, exe.ids, args.runtime)}
+    flows = signature.add_leaves(exe, read_flows(exe), wanted_at)
+    types = headers.read_layouts()["vr" if args.runtime == "vr" else "flat"]
+    found = signature.read_signatures(side, exe.ids, flows, types, args.runtime, callers.read_calls(exe, wanted_at))
+    stale = signature.accept(found, [entry for entry in accepted.read() if entry["kind"] == "signature"], check.NAMES[args.runtime])
     if args.since:
         before = {name for name, _ in signature.declared_at(side) & signature.declared_at(compare.load(trees.read_commonlib(args.since)))}
         found = [item for item in found if item.name not in before]
     found = [item for item in found if wanted(item.name, item.where.rpartition(":")[0], args.what)]
-    write(signature.report(found, bool(args.what or args.since)), args.out)
+    some = bool(args.what or args.since)
+    write(signature.report(found, check.NAMES[args.runtime], some, [] if some else stale), args.out)
     return 0
 
 
@@ -159,9 +163,10 @@ def main() -> int:
     command = commands.add_parser("show", help="one class, field by field and slot by slot")
     command.add_argument("name", help="the class, such as PlayerCamera")
     command.set_defaults(run=run_show)
-    command = commands.add_parser("signature", help="what the VR code says of the bound functions' signatures")
+    command = commands.add_parser("signature", help="what the code and its callers say of the bound functions' signatures")
     command.add_argument("what", nargs="*", help="only these functions, or the functions in these headers")
     command.add_argument("--since", metavar="COMMIT", help="only the functions whose code FO4-CommonLib didn't have at this commit")
+    command.add_argument("--runtime", choices=("vr", "og", "ng", "ae"), default="vr", help="the exe to read: VR, 1.10.163, 1.10.984 or 1.11.240")
     command.set_defaults(run=run_signature)
     command = commands.add_parser("overloads", help="the overloaded virtual functions' slots against the game's; exit 1 on another order")
     command.add_argument("what", nargs="*", help="only these classes")

@@ -20,7 +20,7 @@ from tools.LibxseSync.trees import ROOT, SourceError
 from tools.ModREIndex.image import Image
 
 # raise it when what is kept for a function changes
-VERSION = 2
+VERSION = 3
 LIMIT = 0x10000000
 
 # a value: where it points ("p" argument, "r" a call's result, "s" the stack at entry), which one, and the offset; or
@@ -44,8 +44,16 @@ SIZES = {"byte": 1, "word": 2, "dword": 4, "qword": 8, "xmmword": 16, "ymmword":
 MEMORY = re.compile(r"(?:(\w+) ptr )?(?:(\w\w):)?\[([^\]]*)\]")
 TERMS = re.compile(r"([+-]?)\s*(\w+)(?:\*(\d))?")
 # instructions that only read their first operand
-READ_ONLY = frozenset(("cmp", "test", "push", "comiss", "ucomiss", "comisd", "ucomisd", "bt", "jmp", "call", "ptest", "prefetchnta", "prefetcht0", "nop"))
+READ_ONLY = frozenset(("cmp", "test", "push", "comiss", "ucomiss", "comisd", "ucomisd", "bt", "jmp", "call", "ptest", "prefetchnta", "prefetcht0"))
 WRITES_PAIR = frozenset(("mul", "div", "idiv", "cdq", "cqo", "cpuid", "rdtsc"))
+# instructions that write their first operand without reading it. A scalar conversion or root keeps the upper lanes, which
+# no float argument has anything in
+STORES = frozenset(("mov", "movups", "movaps", "movss", "movsd", "movdqu", "movdqa", "movq", "movd", "movupd", "movapd", "movntdq", "movntps"))
+LOADS = STORES | frozenset(("lea", "movzx", "movsx", "movsxd", "movmskps", "movmskpd", "pmovmskb", "pshufd", "pshuflw", "pshufhw", "bsf", "bsr", "popcnt", "tzcnt", "lzcnt"))
+CONVERSION = re.compile(r"^(?:cvt|sqrt|rcp|rsqrt|set)")
+# an instruction on one register twice that leaves a constant in it, whatever it held
+CLEARS = frozenset(("xor", "sub", "xorps", "xorpd", "pxor", "pcmpeqd"))
+ALL_ONES = re.compile(r"^0xf+$")
 
 
 @dataclass(slots=True)
@@ -56,7 +64,10 @@ class Flow:
     in an object: (value of the object, vtable address, instruction). `made` is the accesses to what a call returned,
     for the objects a vtable is stored in: {instruction of the call: accesses}. `uses` is each argument register with
     the width it is first read at, `hands` the ones that still hold theirs at a call, so the callee may read them;
-    `stack` the offsets of stack arguments read; `returns` what the result register last held.
+    `stack` the offsets of stack arguments read; `returns` what the result register last held. `results` is everything
+    the returns leave in rax and in xmm0: the register's name, "call" for what a call left there, "none" when nothing was
+    put there; `gives` the arguments rax points at, `passes` the calls (by instruction, as in `calls`) whose result it
+    hands back, a jump to another function among them.
     """
 
     start: int
@@ -69,6 +80,9 @@ class Flow:
     stack: list[int] = field(default_factory=list)
     returns: str = ""
     tail: bool = False
+    results: set[tuple[str, str]] = field(default_factory=set)
+    gives: set[int] = field(default_factory=set)
+    passes: set[int] = field(default_factory=set)
 
 
 class Tracker:
@@ -81,11 +95,31 @@ class Tracker:
         self.registers: dict[str, Value] = {**{name: ("p", n, 0) for name, n in ARGUMENTS.items()}, "rsp": ("s", 0, 0)}
         self.memory: dict[int, Value] = {}
         self.fresh = set(ARGUMENTS) | set(FLOATS)
-        self.saved: dict[int, tuple[dict, dict, set]] = {}
+        self.saved: dict[int, tuple[dict, dict, set, set]] = {}
+        self.left = {("rax", "none"), ("xmm0", "none")}
         self.results: dict[int, list[tuple[int, int, str, int]]] = {}
         self.result = ""
         self.kept = None
         self.pieces: list[tuple[int, int]] = []
+
+    def run(self, image: Image, pieces: list[tuple[int, int]]) -> None:
+        """
+        Steps through the function's pieces. A function whose unwind data is split (a register saved further in) has a
+        piece that goes on where the one before it ended: the code runs into it. A piece elsewhere is only reached by a
+        jump.
+        """
+        self.pieces = pieces
+        index, live, ended = 0, True, pieces[0][0]
+        for low, high in pieces:
+            at = image.file_offset(low)
+            live = live and low == ended
+            ended = high
+            for address, length, mnemonic, operands in disassembler().disasm_lite(image.data[at : at + high - low], low):
+                if address in self.saved or not live:
+                    live = self.join(address, live)
+                if live and self.step(index, address, length, mnemonic, operands) == "end":
+                    live = False
+                index += 1
 
     def join(self, address: int, live: bool) -> bool:
         """
@@ -96,11 +130,12 @@ class Tracker:
         if state is None:
             return live
         if not live:
-            self.registers, self.memory, self.fresh = dict(state[0]), dict(state[1]), set(state[2])
+            self.registers, self.memory, self.fresh, self.left = dict(state[0]), dict(state[1]), set(state[2]), set(state[3])
             return True
         self.registers = {name: value for name, value in self.registers.items() if state[0].get(name) == value}
         self.memory = {name: value for name, value in self.memory.items() if state[1].get(name) == value}
         self.fresh &= state[2]
+        self.left |= state[3]
         return True
 
     def jump(self, target: int) -> None:
@@ -108,14 +143,15 @@ class Tracker:
         Keeps the state for a jump's target, or what it has in common with an earlier jump there.
         """
         if target in self.saved:
-            registers, memory, fresh = self.saved[target]
+            registers, memory, fresh, left = self.saved[target]
             self.saved[target] = (
                 {name: value for name, value in registers.items() if self.registers.get(name) == value},
                 {name: value for name, value in memory.items() if self.memory.get(name) == value},
                 fresh & self.fresh,
+                left | self.left,
             )
         else:
-            self.saved[target] = (dict(self.registers), dict(self.memory), set(self.fresh))
+            self.saved[target] = (dict(self.registers), dict(self.memory), set(self.fresh), set(self.left))
 
     def use(self, name: str, width: int) -> None:
         """
@@ -173,6 +209,11 @@ class Tracker:
         One instruction. Returns "end" when the code after it isn't reached from here.
         """
         following = address + length
+        if mnemonic == "movabs":
+            mnemonic = "mov"
+        elif (plain := mnemonic.rpartition(" ")[2]) in ("ret", "jmp", "call"):
+            # `repz ret` is a return, not a block copy
+            mnemonic = plain
         if mnemonic[0] == "j" or mnemonic == "call":
             return self.branch(index, following, mnemonic, operands)
         if mnemonic == "ret":
@@ -180,6 +221,9 @@ class Tracker:
             return "end"
         if mnemonic in ("int3", "ud2"):
             return "end"
+        if mnemonic == "nop":
+            # its operand is only there for the length
+            return ""
         memory = MEMORY.search(operands)
         at = self.point(memory.group(3), following) if memory else None
         if memory and memory.group(2) in ("gs", "fs"):
@@ -195,7 +239,7 @@ class Tracker:
             self.read(operands)
             self.set("rax", None)
             self.set("rdx", None)
-            self.result = "rax"
+            self.leave("rax", "rax")
             return ""
         if mnemonic == "push":
             self.read(operands)
@@ -216,7 +260,7 @@ class Tracker:
         source = self.source(mnemonic, rest, at, width, memory)
         if to_memory:
             self.read(rest)
-            if mnemonic not in ("mov", "movups", "movaps", "movss", "movsd", "movdqu", "movdqa", "movq", "movd", "movntdq", "movntps") and not mnemonic.startswith("set"):
+            if mnemonic not in STORES and not mnemonic.startswith("set"):
                 self.touch(at, width, "r", index)
             self.touch(at, width, "w", index)
             if mnemonic == "mov" and width == 8:
@@ -228,16 +272,18 @@ class Tracker:
             return ""
         if memory and mnemonic != "lea":
             self.touch(at, width, "r", index)
-        if mnemonic in ("xor", "sub", "xorps", "pxor") and first == rest:
+        if mnemonic in CLEARS and first == rest:
             # a register cleared, not read
             if target:
                 self.set(target[0], ("i", 0, 0))
-                self.result = "rax" if target[0] == "rax" else self.result
+                if target[0] == "rax":
+                    self.leave("rax", "rax")
             else:
                 self.written(first)
             return ""
         self.read(rest)
-        if mnemonic not in ("mov", "lea", "movzx", "movsx", "movsxd", "movaps", "movups", "movss", "movsd", "movdqa", "movdqu", "movd", "movq") and not mnemonic.startswith("set"):
+        filled = mnemonic == "or" and target and int(rest, 16) == (1 << target[1] * 8) - 1 if ALL_ONES.match(rest) else False
+        if not (mnemonic in LOADS or CONVERSION.match(mnemonic) or filled or mnemonic == "imul" and "," in rest):
             self.read(first)
         if target:
             self.assign(mnemonic, target, source, rest)
@@ -251,7 +297,14 @@ class Tracker:
         """
         self.fresh.discard(name)
         if name == "xmm0":
-            self.result = "xmm0"
+            self.leave("xmm0", "xmm0")
+
+    def leave(self, register: str, kind: str) -> None:
+        """
+        Something is put in a result register: rax or xmm0.
+        """
+        self.result = kind
+        self.left = {item for item in self.left if item[0] != register} | {(register, kind)}
 
     def read(self, text: str) -> None:
         """
@@ -300,7 +353,7 @@ class Tracker:
             source = None
         self.set(wide, source)
         if wide == "rax":
-            self.result = {8: "rax", 4: "eax", 2: "ax", 1: "al"}[size]
+            self.leave("rax", {8: "rax", 4: "eax", 2: "ax", 1: "al"}[size])
 
     def store(self, at: Value | None, value: Value | None, width: int) -> None:
         """
@@ -351,6 +404,7 @@ class Tracker:
             self.fresh -= {*CLOBBERED, "xmm0", "xmm1", "xmm2", "xmm3"}
             self.registers["rax"] = ("r", index, 0)
             self.result = "call"
+            self.left = {("rax", "call"), ("xmm0", "call")}
             return ""
         if direct is not None and not any(low <= direct < high for low, high in self.pieces):
             known = {name: self.registers[name] for name in ("rcx", "rdx", "r8", "r9") if name in self.registers}
@@ -358,6 +412,8 @@ class Tracker:
                 self.flow.calls.append((direct, index, known))
             self.flow.tail = True
             self.flow.hands |= self.fresh
+            self.flow.passes.add(index)
+            self.flow.results |= {("rax", "call"), ("xmm0", "call")}
             self.result = self.result if mnemonic != "jmp" else "call"
         elif direct is not None and direct >= following:
             self.jump(direct)
@@ -365,6 +421,7 @@ class Tracker:
             if direct is None:
                 self.flow.tail = True
                 self.flow.hands |= self.fresh
+                self.flow.results |= {("rax", "call"), ("xmm0", "call")}
             return "end"
         return ""
 
@@ -374,6 +431,11 @@ class Tracker:
         """
         value = self.registers.get("rax")
         kind = self.result or "none"
+        self.flow.results |= self.left
+        if value and value[0] == "p" and value[2] == 0:
+            self.flow.gives.add(value[1])
+        elif value and value[0] == "r" and value[2] == 0:
+            self.flow.passes.add(value[1])
         if value and value[0] == "p" and value[2] == 0 and kind == "rax":
             kind = f"argument {value[1]}"
         if not self.flow.returns or self.flow.returns in ("none", "call"):
@@ -382,23 +444,10 @@ class Tracker:
 
 def follow(image: Image, pieces: list[tuple[int, int]]) -> Flow:
     """
-    Follows one function, given as its pieces with the first at its start. A function whose unwind data is split (a
-    register saved further in) has a piece that goes on where the one before it ended: the code runs into it. A piece
-    elsewhere is only reached by a jump.
+    Follows one function, given as its pieces with the first at its start.
     """
     tracker = Tracker(pieces[0][0])
-    tracker.pieces = pieces
-    index, live, ended = 0, True, pieces[0][0]
-    for low, high in pieces:
-        at = image.file_offset(low)
-        live = live and low == ended
-        ended = high
-        for address, length, mnemonic, operands in disassembler().disasm_lite(image.data[at : at + high - low], low):
-            if address in tracker.saved or not live:
-                live = tracker.join(address, live)
-            if live and tracker.step(index, address, length, mnemonic, operands) == "end":
-                live = False
-            index += 1
+    tracker.run(image, pieces)
     made = {value[1] for value, _, _ in tracker.flow.tables if value[0] == "r"}
     tracker.flow.made = {call: tracker.results[call] for call in made if call in tracker.results}
     return tracker.flow

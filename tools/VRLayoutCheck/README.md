@@ -7,7 +7,7 @@ function slots, and the arguments of the functions it binds. It reads the decryp
 py -3.13 tools/VRLayoutCheck/layout_check.py check --since e7f6d8e     # the classes declared otherwise since a commit
 py -3.13 tools/VRLayoutCheck/layout_check.py check PlayerCamera        # one class, or a header; without any, all
 py -3.13 tools/VRLayoutCheck/layout_check.py show PlayerCamera         # field by field and slot by slot, flat and VR
-py -3.13 tools/VRLayoutCheck/layout_check.py signature Actor.h         # what the VR code reads and returns
+py -3.13 tools/VRLayoutCheck/layout_check.py signature Actor.h         # what the code reads and returns; --runtime ae for flat
 py -3.13 tools/VRLayoutCheck/layout_check.py overloads                  # overloaded virtuals against the game's slots
 ```
 
@@ -67,15 +67,29 @@ has. `check` lists them with their reason and doesn't fail for them. An entry gi
 | `slots` | `part`, `slots`: the functions as the report has them |
 | `wrapper` | `function`, `flat`, `declared`, `game`: the slots |
 | `overloads` | `name`, `better`: each declaration in another's slot, with the one that fits there (the `overloads` check) |
+| `signature` | `says`: what the report says of the function, which is the entry's `class` |
 
 A finding that changes in any of them fails again. A check of all classes, or of all overloads, reports the entries that match nothing any
 more as stale.
 
 ## Signatures
 
-**`signature`** lists the argument registers a VR function reads before it writes them, with the width; the ones it only
+**`signature`** lists the argument registers a function reads before it writes them, with the width; the ones it only
 hands on; the stack arguments; and what is in the result register. It compares them with the declaration, or with the
-`func_t` a wrapper spells out. It narrows the manual read of plan §5.4 and doesn't replace it.
+`func_t` a wrapper spells out. It reads VR, or the version `--runtime` names: a function can take more on one version
+than on another. It narrows the manual read of plan §5.4 and doesn't replace it.
+
+It also reads up to 40 of the function's callers in the game:
+
+- An argument the function ignores is fine when most callers fill its register in, and for a look when they don't.
+- The result is where the callers read it, as wide as they read it: a `bool` they read all of `rax` of is a pointer.
+
+A class returned by value goes through a buffer whose address the function gets in `rdx` (`rcx` for a static function)
+and returns. A static function that returns one of 1, 2, 4 or 8 bytes that way is for a look: only the compiler knows
+whether the class is trivial, and a trivial one would be in `rax`.
+
+A finding that was judged and is right to leave has an entry in [accepted.toml](accepted.toml), and is listed only when
+its function is asked for. The command always exits 0.
 
 ## Overloaded virtual functions
 
@@ -117,4 +131,5 @@ overloads is tried in every order; a larger one goes through a search that gives
 | `shift.py` | Where the fields and slots of a class went from one exe to another |
 | `check.py` | Compares the declared classes with all of that |
 | `signature.py` | Compares the bound functions' declarations with their code |
+| `callers.py` | What the game's calls of a function pass it and read of its result |
 | `overloads.py` | The slots MSVC gives overloaded virtual functions, against the game's functions in them |

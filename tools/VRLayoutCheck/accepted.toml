@@ -1,4 +1,4 @@
-# Findings of `check`, and of `overloads`, that were looked at and are right to leave. Each entry is one finding on some
+# Findings of `check`, `overloads` and `signature` that were looked at and are right to leave. Each entry is one finding on some
 # runtimes; it has to say what the finding says, so a finding that changes is reported again. The README has the facts of
 # each kind. The reason says why the declaration stays, and what in the exe shows it.
 
@@ -4128,3 +4128,488 @@ better = [
     ["ReadImpl(SubgraphIdentifier&)", "ReadImpl(std::uint64_t&)"],
 ]
 reason = "A false positive: each reader hands the out reference on to BGSLoadGameBuffer::LoadDataEndian, so the fit sees no write in it (+0.0), and the small scores left favour the order shifted by one. The declared order is the game's: from slot 0E down to 04 the functions pass LoadDataEndian the declared widths (8, 4, 4, 2, 2, 1, 1, 4, three of 4, 16, 16; VR 0x10140A0 .. 0x10142F0, 1.11.240 0xE10E60 .. 0xE110C0), 03 reads two vectors and its rotation through slot 04, 02 an 8-byte ID through slot 0E, and the 1.11.221 PDB names each slot with its parameter. The bench's R18b/slotsq-renamed checks the slots in the running game."
+
+# Signatures (`signature`): the function, and what the report says of it.
+
+[[accepted]]
+class = "Actor::GetItemSound"
+runtimes = ["VR 1.2.72", "1.10.163", "1.10.984", "1.11.240"]
+kind = "signature"
+says = ["doesn't read rcx, and its callers don't fill it in"]
+reason = "The engine ignores it. VR 0xDC13D0 works on the item in rdx only; its one caller, 0xF20720, still has its own Actor in rcx."
+
+[[accepted]]
+class = "Actor::GetMagicCastingSource"
+runtimes = ["1.10.984", "1.11.240"]
+kind = "signature"
+says = ["doesn't read rdx, and its callers don't fill it in"]
+reason = "The engine ignores it. The function returns a constant. The callers that don't fill in rdx hand on their own argument."
+
+[[accepted]]
+class = "ActorEquipManager::UseObject"
+runtimes = ["1.10.984", "1.11.240"]
+kind = "signature"
+says = ["doesn't read rcx"]
+reason = "The engine ignores it. VR 0xE712D0 is the same code, and its caller passes the manager."
+
+[[accepted]]
+class = "ActorMediator::DoActionGetEvent"
+runtimes = ["1.10.984", "1.11.240"]
+kind = "signature"
+says = ["doesn't read rcx"]
+reason = "The engine ignores it. VR 0xE75360 is the same code, and its caller passes the mediator."
+
+[[accepted]]
+class = "ActorMediator::DoActionRunEvent"
+runtimes = ["1.10.984", "1.11.240"]
+kind = "signature"
+says = ["doesn't read rcx"]
+reason = "The engine ignores it. VR 0xE753F0 is the same code, and its caller passes the mediator."
+
+[[accepted]]
+class = "BGSSaveLoadManager::GetSaveDirectoryPath"
+runtimes = ["VR 1.2.72", "1.10.163", "1.10.984", "1.11.240"]
+kind = "signature"
+says = ["doesn't read rcx"]
+reason = "The engine ignores it. VR 0xD36190 writes to the buffer in rdx, so rcx is an argument in front of it. Nothing calls it."
+
+[[accepted]]
+class = "BGSStoryTeller::ProcessEvent"
+runtimes = ["VR 1.2.72", "1.10.163", "1.10.984", "1.11.240"]
+kind = "signature"
+says = ["doesn't read r8"]
+reason = "A sink's ProcessEvent (slot 01 of the vtable at 000), so it has the event source and ignores it: VR 0x7E94F0 reads the event's three members and hands rcx on."
+
+[[accepted]]
+class = "BSFaceGenDB::FG::DBTraits::Create"
+runtimes = ["1.10.984", "1.11.240"]
+kind = "signature"
+says = ["doesn't read r8"]
+reason = "The engine ignores it. VR 0x65A330 is the same code, and its three callers fill in r8."
+
+[[accepted]]
+class = "BSGFxShaderFXTarget::ProcessEvent"
+runtimes = ["VR 1.2.72", "1.10.163", "1.10.984", "1.11.240"]
+kind = "signature"
+says = ["doesn't read rdx"]
+reason = "A sink's ProcessEvent (slot 01), so it has the event and ignores it: VR 0x217BE30 reads the target through the sink in rcx only."
+
+[[accepted]]
+class = "BSGraphics::RenderTargetManager::DecompressDepthStencilTarget"
+runtimes = ["VR 1.2.72"]
+kind = "signature"
+says = ["doesn't read rcx, rdx"]
+reason = "Empty on every runtime (VR 0x1DBAC80 is `ret`)."
+
+[[accepted]]
+class = "BSGraphics::RenderTargetManager::ResummarizeHTileDepthStencilTarget"
+runtimes = ["VR 1.2.72"]
+kind = "signature"
+says = ["doesn't read rcx, rdx"]
+reason = "Empty on every runtime (VR 0x1DBAC90 is `ret`)."
+
+[[accepted]]
+class = "BSGraphics::RenderTargetManager::SyncRenderTarget"
+runtimes = ["1.10.163", "1.10.984", "1.11.240"]
+kind = "signature"
+says = ["doesn't read rdx, and its callers don't fill it in"]
+reason = "Empty on every runtime. VR's callers of 0x1DBB120 fill in all three; flat's leave the target in rdx from the call before."
+
+[[accepted]]
+class = "BSGraphics::Renderer::CreateTextureArrayEmpty"
+runtimes = ["1.10.984", "1.11.240"]
+kind = "signature"
+says = ["doesn't read rcx, and its callers don't fill it in"]
+reason = "The engine ignores it. The texture and the count are in rdx and r8, so rcx is the renderer; two of the three callers are jumps from a wrapper that filled it in earlier."
+
+[[accepted]]
+class = "BSGraphics::Renderer::DrawDynamicLineShape"
+runtimes = ["1.10.163", "1.10.984", "1.11.240"]
+kind = "signature"
+says = ["doesn't read rcx"]
+reason = "The engine ignores it. VR 0x1D8FC00 reads it. Nothing calls it on flat."
+
+[[accepted]]
+class = "BSGraphics::Renderer::DrawParticleShaderTriShape"
+runtimes = ["1.10.163", "1.10.984", "1.11.240"]
+kind = "signature"
+says = ["doesn't read rcx"]
+reason = "The engine ignores it. VR 0x1D8F4B0 reads it. Nothing calls it on flat."
+
+[[accepted]]
+class = "BSGraphics::Renderer::FinishStreamingTextureUpgrade"
+runtimes = ["VR 1.2.72", "1.10.163", "1.10.984", "1.11.240"]
+kind = "signature"
+says = ["doesn't read rdx, and its callers don't fill it in"]
+reason = "Empty on every runtime (VR 0x1DC0200 is `ret`). Its caller, 0x2939790, passes the renderer and the texture; it tests the texture in rdx on the way."
+
+[[accepted]]
+class = "BSGraphics::Renderer::GetDynamicTriShapeStaticDataAccess"
+runtimes = ["VR 1.2.72", "1.10.163", "1.10.984", "1.11.240"]
+kind = "signature"
+says = ["doesn't read rcx, and its callers don't fill it in"]
+reason = "The engine ignores it. Its callers, as VR 0x1DB2CAB, pass the renderer: they fill it in before the jump that chooses between this and GetTriShapeDataAccess."
+
+[[accepted]]
+class = "BSGraphics::Renderer::GetTextureDataSize"
+runtimes = ["VR 1.2.72", "1.10.163", "1.10.984", "1.11.240"]
+kind = "signature"
+says = ["doesn't read rcx, and its callers don't fill it in"]
+reason = "The engine ignores it. NiTexture::GetMemorySize (VR 0x1C249A0) passes the renderer."
+
+[[accepted]]
+class = "BSGraphics::Renderer::IncRef"
+runtimes = ["VR 1.2.72", "1.10.163", "1.10.984", "1.11.240"]
+kind = "signature"
+says = ["doesn't read rcx, and its callers don't fill it in"]
+reason = "The engine ignores it. VR 0x6779F0 passes the renderer."
+
+[[accepted]]
+class = "BSGraphics::Renderer::MapDynamicLineShapeDynamicData"
+runtimes = ["VR 1.2.72", "1.10.163", "1.10.984", "1.11.240"]
+kind = "signature"
+says = ["doesn't read rcx"]
+reason = "The engine ignores it. VR 0x1D8FBA0 overwrites rcx with the device context and reads the shape from rdx. Nothing calls it."
+
+[[accepted]]
+class = "BSGraphics::Renderer::MapDynamicTriShapeDynamicData"
+runtimes = ["1.10.984", "1.11.240"]
+kind = "signature"
+says = ["doesn't read rcx"]
+reason = "The engine ignores it. VR 0x1D8F220 is the same code, and its caller passes the renderer."
+
+[[accepted]]
+class = "BSGraphics::Renderer::ReadStreamingTextureDataToArraySlice"
+runtimes = ["VR 1.2.72"]
+kind = "signature"
+says = ["doesn't read rcx"]
+reason = "The engine ignores it. Flat's caller passes the renderer; nothing calls VR's 0x1DBFCE0."
+
+[[accepted]]
+class = "BSGraphics::Renderer::UnmapDynamicLineShapeDynamicData"
+runtimes = ["VR 1.2.72", "1.10.163", "1.10.984", "1.11.240"]
+kind = "signature"
+says = ["doesn't read rcx"]
+reason = "The engine ignores it. VR 0x1D8FBD0 overwrites rcx with the device context and reads the shape from rdx. Nothing calls it."
+
+[[accepted]]
+class = "BSGraphics::Renderer::UnmapDynamicTriShapeDynamicData"
+runtimes = ["VR 1.2.72", "1.10.163", "1.10.984", "1.11.240"]
+kind = "signature"
+says = ["doesn't read rcx, rdx"]
+reason = "The engine ignores it. VR 0x1D8F310 unmaps the buffer in the draw data in r8 only. Nothing calls it."
+
+[[accepted]]
+class = "BSPointerHandleManagerInterface::CreateHandle"
+runtimes = ["VR 1.2.72", "1.10.163", "1.10.984", "1.11.240"]
+kind = "signature"
+says = ["returns its value through a hidden buffer in rcx: right if the class isn't trivial"]
+reason = "The class has constructors or a destructor of its own, so MSVC passes the address of the result in rcx for the declaration too: BSPointerHandle has both."
+
+[[accepted]]
+class = "BSPointerHandleManagerInterface::GetHandle"
+runtimes = ["VR 1.2.72", "1.10.163", "1.10.984", "1.11.240"]
+kind = "signature"
+says = ["returns its value through a hidden buffer in rcx: right if the class isn't trivial"]
+reason = "The class has constructors or a destructor of its own, so MSVC passes the address of the result in rcx for the declaration too: BSPointerHandle has both."
+
+[[accepted]]
+class = "BSResource::Archive2::ReaderStream::DestroyPlatformContext"
+runtimes = ["VR 1.2.72", "1.10.163", "1.10.984", "1.11.240"]
+kind = "signature"
+says = ["doesn't read rcx, and its callers don't fill it in"]
+reason = "Empty on every runtime (VR 0x1C0C2D0 is `ret`); its caller, DoClose, has the stream in rcx."
+
+[[accepted]]
+class = "BSResource::IEntryDB::GetOrCreateStream"
+runtimes = ["VR 1.2.72", "1.10.163", "1.10.984", "1.11.240"]
+kind = "signature"
+says = ["doesn't read rcx"]
+reason = "The engine ignores it. The binding passes null for it. VR 0x1BEC610 overwrites rcx and takes the name from rdx."
+
+[[accepted]]
+class = "BSScaleformManager::GetMovieFilename"
+runtimes = ["1.10.984", "1.11.240"]
+kind = "signature"
+says = ["doesn't read rcx"]
+reason = "The engine ignores it. VR 0x219AF70 is the same code, and its caller passes the manager."
+
+[[accepted]]
+class = "BSScript::detail::ScrapFunctionArguments::Get"
+runtimes = ["VR 1.2.72", "1.10.163"]
+kind = "signature"
+says = ["returns its value through a hidden buffer in rcx: right if the class isn't trivial"]
+reason = "The class has constructors or a destructor of its own, so MSVC passes the address of the result in rcx for the declaration too: it is an msvc::function."
+
+[[accepted]]
+class = "BSThread::SetThreadProcessor"
+runtimes = ["VR 1.2.72", "1.10.163", "1.10.984", "1.11.240"]
+kind = "signature"
+says = ["doesn't read rcx, and its callers don't fill it in"]
+reason = "Empty on every runtime (VR 0x1B984F0 is `ret`). Its callers pass the thread; one of the four has it in rcx already."
+
+[[accepted]]
+class = "BuildABot::QBuildRobot"
+runtimes = ["VR 1.2.72", "1.10.163", "1.10.984", "1.11.240"]
+kind = "signature"
+says = ["returns its value through a hidden buffer in rcx: right if the class isn't trivial"]
+reason = "The class has constructors or a destructor of its own, so MSVC passes the address of the result in rcx for the declaration too: ObjectRefHandle is a BSPointerHandle."
+
+[[accepted]]
+class = "ExtraDataList::SetLinkedPlaneRef"
+runtimes = ["VR 1.2.72", "1.10.163", "1.10.984", "1.11.240"]
+kind = "signature"
+says = ["doesn't read r8"]
+reason = "The engine ignores it. VR 0x91CD0 overwrites r8 at once and stores neither argument, as the doc comment says. Nothing calls it."
+
+[[accepted]]
+class = "GameScript::GetBaseObject"
+runtimes = ["VR 1.2.72", "1.10.163", "1.10.984", "1.11.240"]
+kind = "signature"
+says = ["doesn't read rcx"]
+reason = "A Papyrus native, so the VM is its first argument; VR 0x148B8D0 reads the object in r8."
+
+[[accepted]]
+class = "GameScript::GetFormFromFile"
+runtimes = ["VR 1.2.72", "1.10.163", "1.10.984", "1.11.240"]
+kind = "signature"
+says = ["doesn't read rcx"]
+reason = "A Papyrus native, so the VM is its first argument; VR 0x1445D20 reads the ID in r9 and the file name on the stack."
+
+[[accepted]]
+class = "GameUIModel::SetGameColors"
+runtimes = ["VR 1.2.72", "1.10.163", "1.10.984", "1.11.240"]
+kind = "signature"
+says = ["doesn't read rcx, and its callers don't fill it in"]
+reason = "The engine ignores it. VR 0xA54EF0 works on globals. One of its two callers, 0xA546A0, passes the model; the other has its own in rcx."
+
+[[accepted]]
+class = "IMenu::ProcessScaleformEvent"
+runtimes = ["1.10.984", "1.11.240"]
+kind = "signature"
+says = ["doesn't read rcx"]
+reason = "The engine ignores it. VR 0x21998A0 is the same code, and its caller passes the menu."
+
+[[accepted]]
+class = "IMenu::ShouldHandleEvent"
+runtimes = ["1.11.240"]
+kind = "signature"
+says = ["doesn't read rcx, and its callers don't fill it in"]
+reason = "The engine ignores it. On the other runtimes its callers pass the menu; on 1.11.240 half of them still have their own in rcx."
+
+[[accepted]]
+class = "Main::SetCameraFOV"
+runtimes = ["VR 1.2.72", "1.10.163", "1.10.984", "1.11.240"]
+kind = "signature"
+says = ["doesn't read rcx"]
+reason = "The engine ignores it. VR 0xD88F40 takes the angle from xmm1, so there is an argument in front of it. Nothing calls it."
+
+[[accepted]]
+class = "MenuControls::ForcePauseGame"
+runtimes = ["1.10.984"]
+kind = "signature"
+says = ["reads rdx, argument 2, and 1 are declared"]
+reason = "ForcePauseGame() is this binding on VR only; flat builds call the overload with the arguments that 1.10.984 and later read."
+
+[[accepted]]
+class = "MenuControls::ForcePauseGame"
+runtimes = ["1.11.240"]
+kind = "signature"
+says = ["reads rdx, argument 2, and 1 are declared", "reads r8, argument 3, and 1 are declared"]
+reason = "ForcePauseGame() is this binding on VR only; flat builds call the overload with the arguments that 1.10.984 and later read."
+
+[[accepted]]
+class = "NiQuaternion::Slerp"
+runtimes = ["VR 1.2.72", "1.10.163", "1.10.984", "1.11.240"]
+kind = "signature"
+says = ["declared to return a 16-byte class, and doesn't return the hidden buffer in rcx"]
+reason = "VR 0x1C282F0 writes the result to rcx and leaves rax as it was, and the game's callers read their own variable. So do ours: MSVC compiles the binding (checked with /O2 and /Od) to return the address it passed, never the function's rax."
+
+[[accepted]]
+class = "NiQuaternion::Squad"
+runtimes = ["VR 1.2.72", "1.10.163", "1.10.984", "1.11.240"]
+kind = "signature"
+says = ["declared to return a 16-byte class, and doesn't return the hidden buffer in rcx"]
+reason = "VR 0x1C288E0 ends with a call of Slerp, which leaves rax as it was; the binding doesn't use it (see Slerp)."
+
+[[accepted]]
+class = "NiStream::GetNextSearchPath"
+runtimes = ["VR 1.2.72", "1.10.163", "1.10.984", "1.11.240"]
+kind = "signature"
+says = ["doesn't read r8"]
+reason = "The engine ignores it. VR 0x1C3AE20 copies 0x104 characters whatever the size says, as the doc comment has it. Nothing calls it."
+
+[[accepted]]
+class = "PipboyInventoryData::IsUIMergeableStack"
+runtimes = ["1.10.984", "1.11.240"]
+kind = "signature"
+says = ["doesn't read rcx"]
+reason = "The engine ignores it. VR 0xC239E0 is the same code, and its caller passes the data."
+
+[[accepted]]
+class = "PipboyInventoryMenu::SetQuickkey"
+runtimes = ["VR 1.2.72", "1.10.163", "1.10.984", "1.11.240"]
+kind = "signature"
+says = ["doesn't read rcx"]
+reason = "The engine ignores it. VR 0xB9B5A0 takes the two indices from rdx and r8 and the items from PipboyDataManager. Nothing calls it."
+
+[[accepted]]
+class = "PipboyMenu::RefreshMapMarkers"
+runtimes = ["VR 1.2.72", "1.10.163"]
+kind = "signature"
+says = ["doesn't read rcx"]
+reason = "The engine ignores it. VR 0xBA20E0 takes the marker from edx and overwrites rcx with the player; 1.11.240's caller passes the menu."
+
+[[accepted]]
+class = "PlayerCharacter::IsGodMode"
+runtimes = ["VR 1.2.72", "1.10.163", "1.10.984", "1.11.240"]
+kind = "signature"
+says = ["doesn't read rcx, and its callers don't fill it in"]
+reason = "The engine's is a static function: VR 0xF0DB10 reads globals only, and its callers leave rcx alone. The object the binding passes does no harm."
+
+[[accepted]]
+class = "PlayerCharacter::IsImmortal"
+runtimes = ["VR 1.2.72", "1.10.163", "1.10.984", "1.11.240"]
+kind = "signature"
+says = ["doesn't read rcx, and its callers don't fill it in"]
+reason = "The engine's is a static function: VR 0xF0DB80 reads globals only, and its callers leave rcx alone. The object the binding passes does no harm."
+
+[[accepted]]
+class = "PlayerControls::CanPerformAction"
+runtimes = ["1.10.984", "1.11.240"]
+kind = "signature"
+says = ["doesn't read rcx"]
+reason = "The engine ignores it. It takes the action from edx, so rcx is an argument in front of it. Nothing calls it on 1.10.984 and later."
+
+[[accepted]]
+class = "Projectile::Launch"
+runtimes = ["VR 1.2.72", "1.10.163", "1.10.984", "1.11.240"]
+kind = "signature"
+says = ["returns its value through a hidden buffer in rcx: right if the class isn't trivial"]
+reason = "The class has constructors or a destructor of its own, so MSVC passes the address of the result in rcx for the declaration too: ProjectileHandle is a BSPointerHandle."
+
+[[accepted]]
+class = "SWFToCodeFunctionHandler::UnregisterCodeObject"
+runtimes = ["VR 1.2.72", "1.10.163"]
+kind = "signature"
+says = ["doesn't read rcx, and its callers don't fill it in"]
+reason = "The engine ignores it. The object is in rdx (VR 0x219A0F0); a destructor among the callers, as 0xBED8B0, still has its own handler in rcx."
+
+[[accepted]]
+class = "Scaleform::GFx::Value::ObjectInterface::ObjectAddRef"
+runtimes = ["VR 1.2.72", "1.10.163", "1.10.984", "1.11.240"]
+kind = "signature"
+says = ["doesn't read rcx, and its callers don't fill it in"]
+reason = "The engine ignores it. The value is in rdx (VR 0x2143A90). Its callers load rcx with the interface, and test that before the call."
+
+[[accepted]]
+class = "Scaleform::GFx::Value::ObjectInterface::VisitMembers"
+runtimes = ["VR 1.2.72", "1.10.163", "1.10.984", "1.11.240"]
+kind = "signature"
+says = ["doesn't read r9"]
+reason = "The engine ignores it. VR 0x2165070 overwrites r9 with its fourth instruction. Nothing calls it directly."
+
+[[accepted]]
+class = "Scaleform::SysAlloc::ShutdownHeapEngine"
+runtimes = ["1.10.984", "1.11.240"]
+kind = "signature"
+says = ["doesn't read rcx, and its callers don't fill it in"]
+reason = "The engine ignores it. 1.11.240's 0x1A7A2A0 works on a global; its caller still has the allocator in rcx."
+
+[[accepted]]
+class = "ScrapHeap::SetMaxMemory"
+runtimes = ["VR 1.2.72", "1.10.163", "1.10.984", "1.11.240"]
+kind = "signature"
+says = ["doesn't read rdx, and its callers don't fill it in"]
+reason = "Empty on every runtime (VR 0x1B97170 is `ret`). The engine's is a static function: its callers, as VR 0x1C0BF35, pass the size in ecx."
+
+[[accepted]]
+class = "Script::StartWorkshop"
+runtimes = ["VR 1.2.72", "1.10.163", "1.10.984", "1.11.240"]
+kind = "signature"
+says = ["doesn't read rcx"]
+reason = "A console command's execute function, so its arguments are the ones every command has; VR 0x51A900 reads none."
+
+[[accepted]]
+class = "ScriptUtil::PlaceAtMeFunctionBase"
+runtimes = ["VR 1.2.72", "1.10.163", "1.10.984", "1.11.240"]
+kind = "signature"
+says = ["returns its value through a hidden buffer in rcx: right if the class isn't trivial"]
+reason = "The class has constructors or a destructor of its own, so MSVC passes the address of the result in rcx for the declaration too: ObjectRefHandle is a BSPointerHandle."
+
+[[accepted]]
+class = "TESDataHandler::IsFormIDInUse"
+runtimes = ["VR 1.2.72", "1.10.163", "1.10.984", "1.11.240"]
+kind = "signature"
+says = ["doesn't read rcx"]
+reason = "The engine ignores it. VR 0x1253A0 takes the ID from edx, so rcx is an argument in front of it. Nothing calls it."
+
+[[accepted]]
+class = "TESNPC::GetDefaultNPC"
+runtimes = ["1.10.984", "1.11.240"]
+kind = "signature"
+says = ["doesn't read rcx"]
+reason = "The engine ignores it. VR 0x5AB250 works on a global; its caller, 0x5AC6D0, has just tested the NPC in rcx."
+
+[[accepted]]
+class = "TESNPC::GetDefaultNPC"
+runtimes = ["VR 1.2.72", "1.10.163"]
+kind = "signature"
+says = ["doesn't read rcx, and its callers don't fill it in"]
+reason = "The engine ignores it. VR 0x5AB250 works on a global; its caller, 0x5AC6D0, has just tested the NPC in rcx."
+
+[[accepted]]
+class = "TESQuest::GetAliasTestCharacterHandle"
+runtimes = ["VR 1.2.72", "1.10.163", "1.10.984", "1.11.240"]
+kind = "signature"
+says = ["returns its value through a hidden buffer in rcx: right if the class isn't trivial"]
+reason = "The class has constructors or a destructor of its own, so MSVC passes the address of the result in rcx for the declaration too: ObjectRefHandle is a BSPointerHandle."
+
+[[accepted]]
+class = "TESQuest::GetGoodLocationsTestCharacter"
+runtimes = ["VR 1.2.72", "1.10.163", "1.10.984", "1.11.240"]
+kind = "signature"
+says = ["returns its value through a hidden buffer in rcx: right if the class isn't trivial"]
+reason = "The class has constructors or a destructor of its own, so MSVC passes the address of the result in rcx for the declaration too: it is a NiPointer."
+
+[[accepted]]
+class = "TESWorldSpace::GetCellFromKey"
+runtimes = ["VR 1.2.72", "1.10.163"]
+kind = "signature"
+says = ["doesn't read r8, and its callers don't fill it in"]
+reason = "The branch with the cell's x and y is taken on 1.10.984 and later only; VR's 0x67580 and 1.10.163's 0x66950 take the key, through the other binding."
+
+[[accepted]]
+class = "TESWorldSpace::GetCellFromKey"
+runtimes = ["1.10.984", "1.11.240"]
+kind = "signature"
+says = ["reads r8, argument 3, and 2 are declared"]
+reason = "The branch with the key is taken on VR and 1.10.163 only; 1.10.984 and later take the cell's x and y, through the other binding."
+
+[[accepted]]
+class = "Workshop::GetWorkshopPickRef"
+runtimes = ["VR 1.2.72", "1.10.163", "1.10.984", "1.11.240"]
+kind = "signature"
+says = ["returns its value through a hidden buffer in rcx: right if the class isn't trivial"]
+reason = "The class has constructors or a destructor of its own, so MSVC passes the address of the result in rcx for the declaration too: ObjectRefHandle is a BSPointerHandle."
+
+[[accepted]]
+class = "bhkNPCollisionObject::HktoNiTransform"
+runtimes = ["VR 1.2.72", "1.10.163"]
+kind = "signature"
+says = ["doesn't read rcx, and its callers don't fill it in"]
+reason = "Empty on every runtime, as the doc comment says; one of its two callers still has the object in rcx."
+
+[[accepted]]
+class = "hkbClipGenerator::Generate"
+runtimes = ["VR 1.2.72", "1.10.163", "1.10.984", "1.11.240"]
+kind = "signature"
+says = ["doesn't read r8"]
+reason = "An override of hkbGenerator's, so it has the children's output and ignores it: a clip has no children."
+
+[[accepted]]
+class = "hkpConstraintDataUtils::GetConstraintPivots"
+runtimes = ["VR 1.2.72", "1.10.163", "1.10.984", "1.11.240"]
+kind = "signature"
+says = ["returns its value through a hidden buffer in rcx: right if the class isn't trivial"]
+reason = "The class has constructors or a destructor of its own, so MSVC passes the address of the result in rcx for the declaration too: hkResult has a destructor."
