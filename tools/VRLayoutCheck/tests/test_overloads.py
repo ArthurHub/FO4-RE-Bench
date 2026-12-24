@@ -110,6 +110,26 @@ class NiStreamLoad(unittest.TestCase):
         self.assertEqual((finding.wrong, finding.tied), ([], False))
 
 
+class Accepting(unittest.TestCase):
+    """
+    accepted.toml's kind "overloads": one set of one class, by the whole order the game contradicts.
+    """
+
+    BETTER = [["Load(NiBinaryStream*)", "Load(const char*)"], ["Load(const char*)", "Load(NiBinaryStream*)"]]
+    ENTRY = {"class": "NiStream", "runtimes": ["1.10.163"], "kind": "overloads", "name": "Load", "better": BETTER, "reason": "A false positive."}
+
+    def test_the_set_it_names(self):
+        finding = evaluate(nistream(["stream", "buffer", "path"]))
+        self.assertEqual(overloads.accept([finding], [self.ENTRY]), [])
+        self.assertEqual(finding.reason, "A false positive.")
+
+    def test_no_other_order_function_or_runtime(self):
+        for other in ({"better": self.BETTER[:1]}, {"name": "Save"}, {"runtimes": ["1.10.984"]}, {"class": "NiObject"}):
+            finding = evaluate(nistream(["stream", "buffer", "path"]))
+            self.assertEqual(len(overloads.accept([finding], [{**self.ENTRY, **other}])), 1)
+            self.assertEqual(finding.reason, "")
+
+
 class OrderSearch(unittest.TestCase):
     """
     The search a set of more than eight overloads goes through, against the enumeration of every order.

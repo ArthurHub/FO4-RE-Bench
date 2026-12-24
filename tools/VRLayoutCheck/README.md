@@ -66,8 +66,9 @@ has. `check` lists them with their reason and doesn't fail for them. An entry gi
 | `field` | `fields`: all of them, then the first one's `declared`, `game` and `flat` |
 | `slots` | `part`, `slots`: the functions as the report has them |
 | `wrapper` | `function`, `flat`, `declared`, `game`: the slots |
+| `overloads` | `name`, `better`: each declaration in another's slot, with the one that fits there (the `overloads` check) |
 
-A finding that changes in any of them fails again. A check of all classes reports the entries that match nothing any
+A finding that changes in any of them fails again. A check of all classes, or of all overloads, reports the entries that match nothing any
 more as stale.
 
 ## Signatures

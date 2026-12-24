@@ -22,6 +22,7 @@ from tools.IDMatch.functions import CACHE
 from tools.LibxseSync import cpp
 from tools.LibxseSync.compare import Side
 from tools.LibxseSync.trees import ROOT, SourceError, source_path
+from tools.VRLayoutCheck import accepted
 from tools.VRLayoutCheck.binary import Binary
 from tools.VRLayoutCheck.check import NAMES
 from tools.VRLayoutCheck.flow import Flow
@@ -78,7 +79,8 @@ class Fit:
 class Finding:
     """
     One overload set of one class on one runtime: each declaration's compiled slot, the game's function there, and the
-    declarations that fit those functions better. `wrong` is empty when the declared order is the best one.
+    declarations that fit those functions better. `wrong` is empty when the declared order is the best one; `reason` is
+    accepted.toml's reason for leaving it as it is.
     """
 
     owner: str
@@ -88,6 +90,15 @@ class Finding:
     wrong: list[tuple[Overload, Overload]] = field(default_factory=list)
     tied: bool = False
     note: str = ""
+    reason: str = ""
+
+    def contradiction(self) -> accepted.Finding:
+        """
+        What the game contradicts, as accepted.toml's kind "overloads" has it: the function and every declaration whose slot
+        another fits better, with that other.
+        """
+        better = [[overload.label(), other.label()] for overload, other in self.wrong]
+        return accepted.Finding(NAMES[self.runtime], "overloads", f"{self.name} in another order", name=self.name, better=better)
 
 
 def strip_names(params: list[str]) -> list[str]:
@@ -500,15 +511,30 @@ def evaluate(overloads: list[Overload], slots: dict[str, dict[int, int]], layout
     return findings
 
 
-def report(findings: list[Finding], binaries: dict[str, Binary], layouts: dict, everything: bool) -> str:
+def accept(findings: list[Finding], entries: list[dict]) -> list[str]:
     """
-    The overload sets as Markdown: the ones the game contradicts, then those it can't tell apart, then the rest when asked.
+    Gives each finding that accepted.toml has its reason, and returns the entries that match nothing.
     """
-    wrong = [finding for finding in findings if finding.wrong]
+    used = set()
+    for finding in findings:
+        for i, entry in enumerate(entries):
+            if finding.wrong and accepted.matches(entry, finding.owner, finding.contradiction()):
+                finding.reason = entry["reason"]
+                used.add((i, NAMES[finding.runtime]))
+    return [f"{runtime}: {entry['class']}::{entry.get('name')}: {entry['reason']}" for i, entry in enumerate(entries) for runtime in entry["runtimes"] if (i, runtime) not in used]
+
+
+def report(findings: list[Finding], binaries: dict[str, Binary], layouts: dict, everything: bool, stale: list[str]) -> str:
+    """
+    The overload sets as Markdown: the ones the game contradicts, the accepted ones with their reason, then those it can't
+    tell apart, then the rest when asked. The entries of accepted.toml that match nothing any more are listed last.
+    """
+    wrong = [finding for finding in findings if finding.wrong and not finding.reason]
+    passed = [finding for finding in findings if finding.reason]
     tied = [finding for finding in findings if finding.tied or finding.note]
-    lines = ["# Overloaded virtual functions", "", f"{len(findings)} sets by runtime: {len(wrong)} in another order than the game's, {len(tied)} that the code doesn't tell apart", ""]
+    lines = ["# Overloaded virtual functions", "", f"{len(findings)} sets by runtime: {len(wrong)} in another order than the game's, {len(passed)} accepted, {len(tied)} that the code doesn't tell apart", ""]
     rest = [finding for finding in findings if not finding.wrong and not finding.tied and not finding.note] if everything else []
-    for title, some in (("In another order than the game's", wrong), ("Not told apart", tied), ("In the game's order", rest)):
+    for title, some in (("In another order than the game's", wrong), ("Accepted", passed), ("Not told apart", tied), ("In the game's order", rest)):
         if not some:
             continue
         lines += [f"## {title} ({len(some)})", ""]
@@ -521,5 +547,9 @@ def report(findings: list[Finding], binaries: dict[str, Binary], layouts: dict, 
                 lines.append(f"  - slot {slot:#x} {overload.label()} ({overload.where.rpartition('/')[2]}): the game's {shown}, fit {why.score:+.1f}{'; ' + ', '.join(why.why) if why.why else ''}")
             for overload, better in finding.wrong:
                 lines.append(f"  - {overload.label()} calls the function that {better.label()} fits")
+            if finding.reason:
+                lines.append(f"  - accepted: {finding.reason}")
         lines.append("")
+    if stale:
+        lines += [f"## Entries of accepted.toml that match nothing ({len(stale)})", "", *(f"- {text}" for text in stale), ""]
     return "\n".join(lines).rstrip() + "\n"

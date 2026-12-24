@@ -1,6 +1,6 @@
-# Findings of `check` that were looked at and are right to leave. Each entry is one finding on some runtimes; it has to
-# say what the finding says, so a finding that changes is reported again. The README has the facts of each kind.
-# The reason says why the declaration stays, and what in the exe shows it.
+# Findings of `check`, and of `overloads`, that were looked at and are right to leave. Each entry is one finding on some
+# runtimes; it has to say what the finding says, so a finding that changes is reported again. The README has the facts of
+# each kind. The reason says why the declaration stays, and what in the exe shows it.
 
 [[accepted]]
 class = "ActorValueInfo"
@@ -4059,3 +4059,46 @@ kind = "end"
 declared = 0x30
 writes = [[0x30, 8], [0x38, 4], [0x40, 8], [0x48, 8], [0x50, 8], [0x58, 2]]
 reason = "Not hkbHandle's own writes: og 0x18C8650 (875638, VR 0x194A900) builds two hkbHandles one after the other (at +0 and +0x30) and VRLayoutCheck counts the second's writes against the first. hkbHandle's Havok sized delete is 0x30 on all four runtimes and R16a/types-alloc-tour saw it allocated with 0x30 on VR (x4)."
+
+[[accepted]]
+class = "IAnimationStreamRead"
+runtimes = ["VR 1.2.72", "1.10.163"]
+kind = "overloads"
+name = "ReadImpl"
+better = [
+    ["ReadImpl(std::uint64_t&)", "ReadImpl(std::uint32_t&)"],
+    ["ReadImpl(std::uint32_t&)", "ReadImpl(std::int32_t&)"],
+    ["ReadImpl(std::int32_t&)", "ReadImpl(std::uint16_t&)"],
+    ["ReadImpl(std::uint16_t&)", "ReadImpl(std::int16_t&)"],
+    ["ReadImpl(std::int16_t&)", "ReadImpl(std::uint8_t&)"],
+    ["ReadImpl(std::uint8_t&)", "ReadImpl(bool&)"],
+    ["ReadImpl(bool&)", "ReadImpl(BSResource::ID&)"],
+    ["ReadImpl(float&)", "ReadImpl(hkVector4f&)"],
+    ["ReadImpl(BSResource::ID&)", "ReadImpl(float&)"],
+    ["ReadImpl(hkVector4f&)", "ReadImpl(hkQuaternionf&)"],
+    ["ReadImpl(hkQuaternionf&)", "ReadImpl(hkQsTransformf&)"],
+    ["ReadImpl(hkQsTransformf&)", "ReadImpl(SubgraphIdentifier&)"],
+    ["ReadImpl(SubgraphIdentifier&)", "ReadImpl(std::uint64_t&)"],
+]
+reason = "A false positive: each reader hands the out reference on to BGSLoadGameBuffer::LoadDataEndian, so the fit sees no write in it (+0.0), and the small scores left favour the order shifted by one. The declared order is the game's: from slot 0E down to 04 the functions pass LoadDataEndian the declared widths (8, 4, 4, 2, 2, 1, 1, 4, three of 4, 16, 16; VR 0x10140A0 .. 0x10142F0, 1.11.240 0xE10E60 .. 0xE110C0), 03 reads two vectors and its rotation through slot 04, 02 an 8-byte ID through slot 0E, and the 1.11.221 PDB names each slot with its parameter. The bench's R18b/slotsq-renamed checks the slots in the running game."
+
+[[accepted]]
+class = "IAnimationStreamRead"
+runtimes = ["1.10.984", "1.11.240"]
+kind = "overloads"
+name = "ReadImpl"
+better = [
+    ["ReadImpl(std::uint64_t&)", "ReadImpl(std::uint32_t&)"],
+    ["ReadImpl(std::uint32_t&)", "ReadImpl(std::int32_t&)"],
+    ["ReadImpl(std::int32_t&)", "ReadImpl(std::uint16_t&)"],
+    ["ReadImpl(std::uint16_t&)", "ReadImpl(std::int16_t&)"],
+    ["ReadImpl(std::int16_t&)", "ReadImpl(std::uint8_t&)"],
+    ["ReadImpl(std::uint8_t&)", "ReadImpl(BSResource::ID&)"],
+    ["ReadImpl(float&)", "ReadImpl(hkVector4f&)"],
+    ["ReadImpl(BSResource::ID&)", "ReadImpl(float&)"],
+    ["ReadImpl(hkVector4f&)", "ReadImpl(hkQuaternionf&)"],
+    ["ReadImpl(hkQuaternionf&)", "ReadImpl(hkQsTransformf&)"],
+    ["ReadImpl(hkQsTransformf&)", "ReadImpl(SubgraphIdentifier&)"],
+    ["ReadImpl(SubgraphIdentifier&)", "ReadImpl(std::uint64_t&)"],
+]
+reason = "A false positive: each reader hands the out reference on to BGSLoadGameBuffer::LoadDataEndian, so the fit sees no write in it (+0.0), and the small scores left favour the order shifted by one. The declared order is the game's: from slot 0E down to 04 the functions pass LoadDataEndian the declared widths (8, 4, 4, 2, 2, 1, 1, 4, three of 4, 16, 16; VR 0x10140A0 .. 0x10142F0, 1.11.240 0xE10E60 .. 0xE110C0), 03 reads two vectors and its rotation through slot 04, 02 an 8-byte ID through slot 0E, and the 1.11.221 PDB names each slot with its parameter. The bench's R18b/slotsq-renamed checks the slots in the running game."

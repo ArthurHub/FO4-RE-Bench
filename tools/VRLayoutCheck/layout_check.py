@@ -65,7 +65,7 @@ def run_check(args: argparse.Namespace) -> int:
     Checks the classes asked for, or all of them, and exits 1 when an exe contradicts one and accepted.toml doesn't
     have the finding. Only a check of all classes can tell that an entry there is stale.
     """
-    entries = accepted.read()
+    entries = [entry for entry in accepted.read() if entry["kind"] != "overloads"]
     checker = read_checker(("vr", "og") if args.quick else ("vr", "og", "ng", "ae"))
     if args.since:
         names = check.changed(checker, layouts_at(args.since), compare.load(trees.read_commonlib(args.since)))
@@ -112,7 +112,7 @@ def run_signature(args: argparse.Namespace) -> int:
 def run_overloads(args: argparse.Namespace) -> int:
     """
     Checks the slot MSVC gives each overloaded virtual function against the game's function there, on all four exes,
-    and exits 1 when a class declares an overload set in another order than the game's.
+    and exits 1 when a class declares an overload set in another order than the game's and accepted.toml doesn't have it.
     """
     side = compare.load(trees.read_commonlib())
     found = overloads.candidates(side)
@@ -126,8 +126,9 @@ def run_overloads(args: argparse.Namespace) -> int:
         binaries[name] = Binary(exe, read_flows(exe))
     layouts = headers.read_layouts()
     results = overloads.evaluate(found, slots, layouts, binaries, asked or None)
-    write(overloads.report(results, binaries, layouts, args.all), args.out)
-    failed = any(result.wrong for result in results)
+    stale = overloads.accept(results, [entry for entry in accepted.read() if entry["kind"] == "overloads"])
+    write(overloads.report(results, binaries, layouts, args.all, [] if asked else stale), args.out)
+    failed = any(result.wrong and not result.reason for result in results)
     print("FAILED" if failed else "PASSED")
     return 1 if failed else 0
 
