@@ -20,6 +20,34 @@ namespace
     constexpr std::size_t ENTRIES_PER_STEP = 150;
 
     /**
+     * An entry's IDs: an array of REL::RelocationIDs, or one REL::VariantID (an RTTI entry with VR's offset, where VR's
+     * Address Library has no row for it). `number` is the ID, or the offset for a VariantID; 0 when this runtime has none.
+     */
+    struct Ids
+    {
+        constexpr Ids(const REL::RelocationID* a_ids) noexcept
+            : relocation(a_ids)
+        {}
+
+        constexpr Ids(const REL::VariantID* a_id) noexcept
+            : variant(a_id)
+        {}
+
+        std::uint64_t number(const std::size_t a_index) const
+        {
+            return relocation ? relocation[a_index].id() : variant->offset();
+        }
+
+        std::uintptr_t address(const std::size_t a_index) const
+        {
+            return relocation ? relocation[a_index].address() : variant->address();
+        }
+
+        const REL::RelocationID* relocation = nullptr;
+        const REL::VariantID* variant = nullptr;
+    };
+
+    /**
      * One table entry: its IDs, whether it is an RTTI entry (a type descriptor) or a vtable array, whether VR's
      * Address Library lacks its ID, and the FNV-1a hash of the decorated name it must have: on 1.10.984 a lambda's
      * name can carry another hash than on the other runtimes.
@@ -27,7 +55,7 @@ namespace
     struct Entry
     {
         std::string_view name;
-        const REL::RelocationID* ids;
+        Ids ids;
         std::size_t count;
         bool rtti;
         bool noVrId;
@@ -71,7 +99,7 @@ namespace
                 &RE::RTTI::BSPlatform__BSAsyncRequest_std__function_void_BSPlatform__BNetResult_unsigned__int64_BSPlatform__BSUserContentconst___,
                 1,
                 true,
-                true,
+                false,
                 0x3CACFA7122717F04,
                 0x3CACFA7122717F04 },
             { "BSPlatform__BSAsyncRequest_std__function_void_BSPlatform__BNetResult_unsigned__int64_BSTArray_BSPlatform__BSEntitlement_BSTArrayHeapAllocator_const___",
@@ -85,7 +113,7 @@ namespace
                 &RE::RTTI::BSPlatform__BSAsyncRequest_std__function_void_BSPlatform__BNetResult_unsigned__int64_BSTArray_BSPlatform__BSLegalDocument_BSTArrayHeapAllocator_const___,
                 1,
                 true,
-                true,
+                false,
                 0x0B1406F891DE4896,
                 0x0B1406F891DE4896 },
             { "BSPlatform__BSAsyncRequest_std__function_void_BSPlatform__BNetResult_unsigned__int64_BSTArray_BSPlatform__BSUserContentCollection_BSTArrayHeapAllocator_const___",
@@ -100,7 +128,7 @@ namespace
                 &RE::RTTI::BSPlatform__BSAsyncRequest_std__function_void_BSPlatform__BNetResult_unsigned__int64_BSTArray_BSPlatform__BSUserContent_BSTArrayHeapAllocator_const___,
                 1,
                 true,
-                true,
+                false,
                 0x8FBB877BD248124A,
                 0x8FBB877BD248124A },
             { "BSPlatform__BSAsyncRequest_std__function_void_BSPlatform__BNetResult_unsigned__int64_BSTArray_BSPlatform__ContentIdResolution_BSTArrayHeapAllocator_const___",
@@ -115,7 +143,7 @@ namespace
                 &RE::RTTI::BSPlatform__BSAsyncRequest_std__function_void_BSPlatform__BNetResult_unsigned__int64___,
                 1,
                 true,
-                true,
+                false,
                 0x71899E19866D0675,
                 0x71899E19866D0675 },
             { "BSPlatform__BSAsyncRequest_std__function_void_BSPlatform__BNetResult_unsigned__int64_bool___",
@@ -129,7 +157,7 @@ namespace
                 &RE::RTTI::BSPlatform__BSAsyncRequest_std__function_void_BSPlatform__BNetResult_unsigned__int64_charconst___,
                 1,
                 true,
-                true,
+                false,
                 0x0EBC3921C6E5505E,
                 0x0EBC3921C6E5505E },
             { "BSPlatform__BSAsyncRequest_std__function_void_BSPlatform__BNetResult_unsigned__int64_charconst_charconst___",
@@ -418,7 +446,7 @@ namespace
                     BSTSDMTraits_CleanupQueue___BaseObjectQueuePolicy_A0x02971ddc__FormPointerCleanupPolicy_DoNothingProcessPolicy_DoNothingPostCleanupPolicy__BSTSingletonSDMOpStaticBuffer_CleanupQueue___BaseObjectQueuePolicy_A0x02971ddc__FormPointerCleanupPolicy_DoNothingProcessPolicy_DoNothingPostCleanupPolicy___,
                 1,
                 true,
-                true,
+                false,
                 0x04A5482CCDF7843C,
                 0x04A5482CCDF7843C },
             { "BSTSDMTraits_CleanupQueue___MovieResourceQueuePolicy_A0x02971ddc__MovieResourceCleanupPolicy_DoNothingProcessPolicy_A0x02971ddc__QueuePostCleanupPolicy__"
@@ -428,7 +456,7 @@ namespace
                     BSTSDMTraits_CleanupQueue___MovieResourceQueuePolicy_A0x02971ddc__MovieResourceCleanupPolicy_DoNothingProcessPolicy_A0x02971ddc__QueuePostCleanupPolicy__BSTSingletonSDMOpStaticBuffer_CleanupQueue___MovieResourceQueuePolicy_A0x02971ddc__MovieResourceCleanupPolicy_DoNothingProcessPolicy_A0x02971ddc__QueuePostCleanupPolicy___,
                 1,
                 true,
-                true,
+                false,
                 0x73812C038685B754,
                 0x73812C038685B754 },
             { "BSTSDMTraits_CleanupQueue___MuzzleFlashQueuePolicy_A0x02971ddc__PointerCleanupPolicy_DoNothingProcessPolicy_DoNothingPostCleanupPolicy__"
@@ -437,7 +465,7 @@ namespace
                     BSTSDMTraits_CleanupQueue___MuzzleFlashQueuePolicy_A0x02971ddc__PointerCleanupPolicy_DoNothingProcessPolicy_DoNothingPostCleanupPolicy__BSTSingletonSDMOpStaticBuffer_CleanupQueue___MuzzleFlashQueuePolicy_A0x02971ddc__PointerCleanupPolicy_DoNothingProcessPolicy_DoNothingPostCleanupPolicy___,
                 1,
                 true,
-                true,
+                false,
                 0x7F36057CF3FADF2C,
                 0x7F36057CF3FADF2C },
             { "BSTSDMTraits_CleanupQueue___ReferenceQueuePolicy_A0x02971ddc__ReferenceHandleCleanupPolicy_A0x02971ddc__ReferenceHandleProcessPolicy_A0x02971ddc__"
@@ -447,7 +475,7 @@ namespace
                     BSTSDMTraits_CleanupQueue___ReferenceQueuePolicy_A0x02971ddc__ReferenceHandleCleanupPolicy_A0x02971ddc__ReferenceHandleProcessPolicy_A0x02971ddc__QueuePostCleanupPolicy__BSTSingletonSDMOpStaticBuffer_CleanupQueue___ReferenceQueuePolicy_A0x02971ddc__ReferenceHandleCleanupPolicy_A0x02971ddc__ReferenceHandleProcessPolicy_A0x02971ddc__QueuePostCleanupPolicy___,
                 1,
                 true,
-                true,
+                false,
                 0x86BF3B91A2862580,
                 0x86BF3B91A2862580 },
             { "BSTSDMTraits_CleanupQueue___TempEffectQueuePolicy_DoNothingCleanupPolicy_A0x02971ddc__TempEffectProcessPolicy_DoNothingPostCleanupPolicy__"
@@ -456,7 +484,7 @@ namespace
                     BSTSDMTraits_CleanupQueue___TempEffectQueuePolicy_DoNothingCleanupPolicy_A0x02971ddc__TempEffectProcessPolicy_DoNothingPostCleanupPolicy__BSTSingletonSDMOpStaticBuffer_CleanupQueue___TempEffectQueuePolicy_DoNothingCleanupPolicy_A0x02971ddc__TempEffectProcessPolicy_DoNothingPostCleanupPolicy___,
                 1,
                 true,
-                true,
+                false,
                 0xD89E67EFA9B2CE60,
                 0xD89E67EFA9B2CE60 },
             { "BSTSDMTraits_ClientBIMetrics__HeartBeat__EventSink_BSTSingletonSDMOpStaticBuffer_ClientBIMetrics__HeartBeat__EventSink__",
@@ -495,7 +523,7 @@ namespace
                     BSTSingletonSDMBase_BSTSDMTraits_CleanupQueue___BaseObjectQueuePolicy_A0x02971ddc__FormPointerCleanupPolicy_DoNothingProcessPolicy_DoNothingPostCleanupPolicy__BSTSingletonSDMOpStaticBuffer_CleanupQueue___BaseObjectQueuePolicy_A0x02971ddc__FormPointerCleanupPolicy_DoNothingProcessPolicy_DoNothingPostCleanupPolicy____,
                 1,
                 true,
-                true,
+                false,
                 0x2A383BEED2A21EF3,
                 0x2A383BEED2A21EF3 },
             { "BSTSingletonSDMBase_BSTSDMTraits_CleanupQueue___MovieResourceQueuePolicy_A0x02971ddc__MovieResourceCleanupPolicy_DoNothingProcessPolicy_A0x02971ddc__"
@@ -505,7 +533,7 @@ namespace
                     BSTSingletonSDMBase_BSTSDMTraits_CleanupQueue___MovieResourceQueuePolicy_A0x02971ddc__MovieResourceCleanupPolicy_DoNothingProcessPolicy_A0x02971ddc__QueuePostCleanupPolicy__BSTSingletonSDMOpStaticBuffer_CleanupQueue___MovieResourceQueuePolicy_A0x02971ddc__MovieResourceCleanupPolicy_DoNothingProcessPolicy_A0x02971ddc__QueuePostCleanupPolicy____,
                 1,
                 true,
-                true,
+                false,
                 0xFAE4898CA0D9AF1B,
                 0xFAE4898CA0D9AF1B },
             { "BSTSingletonSDMBase_BSTSDMTraits_CleanupQueue___MuzzleFlashQueuePolicy_A0x02971ddc__PointerCleanupPolicy_DoNothingProcessPolicy_DoNothingPostCleanupPolicy__"
@@ -514,7 +542,7 @@ namespace
                     BSTSingletonSDMBase_BSTSDMTraits_CleanupQueue___MuzzleFlashQueuePolicy_A0x02971ddc__PointerCleanupPolicy_DoNothingProcessPolicy_DoNothingPostCleanupPolicy__BSTSingletonSDMOpStaticBuffer_CleanupQueue___MuzzleFlashQueuePolicy_A0x02971ddc__PointerCleanupPolicy_DoNothingProcessPolicy_DoNothingPostCleanupPolicy____,
                 1,
                 true,
-                true,
+                false,
                 0x587E93AA073B54AF,
                 0x587E93AA073B54AF },
             { "BSTSingletonSDMBase_BSTSDMTraits_CleanupQueue___ReferenceQueuePolicy_A0x02971ddc__ReferenceHandleCleanupPolicy_A0x02971ddc__ReferenceHandleProcessPolicy_"
@@ -524,7 +552,7 @@ namespace
                     BSTSingletonSDMBase_BSTSDMTraits_CleanupQueue___ReferenceQueuePolicy_A0x02971ddc__ReferenceHandleCleanupPolicy_A0x02971ddc__ReferenceHandleProcessPolicy_A0x02971ddc__QueuePostCleanupPolicy__BSTSingletonSDMOpStaticBuffer_CleanupQueue___ReferenceQueuePolicy_A0x02971ddc__ReferenceHandleCleanupPolicy_A0x02971ddc__ReferenceHandleProcessPolicy_A0x02971ddc__QueuePostCleanupPolicy____,
                 1,
                 true,
-                true,
+                false,
                 0xEE094E1301786AB3,
                 0xEE094E1301786AB3 },
             { "BSTSingletonSDMBase_BSTSDMTraits_CleanupQueue___TempEffectQueuePolicy_DoNothingCleanupPolicy_A0x02971ddc__TempEffectProcessPolicy_DoNothingPostCleanupPolicy__"
@@ -533,7 +561,7 @@ namespace
                     BSTSingletonSDMBase_BSTSDMTraits_CleanupQueue___TempEffectQueuePolicy_DoNothingCleanupPolicy_A0x02971ddc__TempEffectProcessPolicy_DoNothingPostCleanupPolicy__BSTSingletonSDMOpStaticBuffer_CleanupQueue___TempEffectQueuePolicy_DoNothingCleanupPolicy_A0x02971ddc__TempEffectProcessPolicy_DoNothingPostCleanupPolicy____,
                 1,
                 true,
-                true,
+                false,
                 0x9999C0E8EB47F84F,
                 0x9999C0E8EB47F84F },
             { "BSTSingletonSDMBase_BSTSDMTraits_ClientBIMetrics__HeartBeat__EventSink_BSTSingletonSDMOpStaticBuffer_ClientBIMetrics__HeartBeat__EventSink___",
@@ -569,7 +597,7 @@ namespace
                     BSTSingletonSDMOpStaticBuffer_CleanupQueue___BaseObjectQueuePolicy_A0x02971ddc__FormPointerCleanupPolicy_DoNothingProcessPolicy_DoNothingPostCleanupPolicy__,
                 1,
                 true,
-                true,
+                false,
                 0xA93B3B20EDBB5012,
                 0xA93B3B20EDBB5012 },
             { "BSTSingletonSDMOpStaticBuffer_CleanupQueue___MovieResourceQueuePolicy_A0x02971ddc__MovieResourceCleanupPolicy_DoNothingProcessPolicy_A0x02971ddc__"
@@ -578,7 +606,7 @@ namespace
                     BSTSingletonSDMOpStaticBuffer_CleanupQueue___MovieResourceQueuePolicy_A0x02971ddc__MovieResourceCleanupPolicy_DoNothingProcessPolicy_A0x02971ddc__QueuePostCleanupPolicy__,
                 1,
                 true,
-                true,
+                false,
                 0x825FEC1EF2AA31D0,
                 0x825FEC1EF2AA31D0 },
             { "BSTSingletonSDMOpStaticBuffer_CleanupQueue___MuzzleFlashQueuePolicy_A0x02971ddc__PointerCleanupPolicy_DoNothingProcessPolicy_DoNothingPostCleanupPolicy__",
@@ -586,7 +614,7 @@ namespace
                     BSTSingletonSDMOpStaticBuffer_CleanupQueue___MuzzleFlashQueuePolicy_A0x02971ddc__PointerCleanupPolicy_DoNothingProcessPolicy_DoNothingPostCleanupPolicy__,
                 1,
                 true,
-                true,
+                false,
                 0x365425C2BDBC3019,
                 0x365425C2BDBC3019 },
             { "BSTSingletonSDMOpStaticBuffer_CleanupQueue___ReferenceQueuePolicy_A0x02971ddc__ReferenceHandleCleanupPolicy_A0x02971ddc__ReferenceHandleProcessPolicy_A0x02971ddc__"
@@ -595,7 +623,7 @@ namespace
                     BSTSingletonSDMOpStaticBuffer_CleanupQueue___ReferenceQueuePolicy_A0x02971ddc__ReferenceHandleCleanupPolicy_A0x02971ddc__ReferenceHandleProcessPolicy_A0x02971ddc__QueuePostCleanupPolicy__,
                 1,
                 true,
-                true,
+                false,
                 0x65FD311104E91A23,
                 0x65FD311104E91A23 },
             { "BSTSingletonSDMOpStaticBuffer_CleanupQueue___TempEffectQueuePolicy_DoNothingCleanupPolicy_A0x02971ddc__TempEffectProcessPolicy_DoNothingPostCleanupPolicy__",
@@ -603,7 +631,7 @@ namespace
                     BSTSingletonSDMOpStaticBuffer_CleanupQueue___TempEffectQueuePolicy_DoNothingCleanupPolicy_A0x02971ddc__TempEffectProcessPolicy_DoNothingPostCleanupPolicy__,
                 1,
                 true,
-                true,
+                false,
                 0x7FCD86AF5655BAED,
                 0x7FCD86AF5655BAED },
             { "BSTSingletonSDMOpStaticBuffer_ClientBIMetrics__HeartBeat__EventSink_",
@@ -640,7 +668,7 @@ namespace
                     BSTSingletonSDM_CleanupQueue___BaseObjectQueuePolicy_A0x02971ddc__FormPointerCleanupPolicy_DoNothingProcessPolicy_DoNothingPostCleanupPolicy__BSTSingletonSDMOpStaticBuffer_,
                 1,
                 true,
-                true,
+                false,
                 0x599D0299137B6663,
                 0x599D0299137B6663 },
             { "BSTSingletonSDM_CleanupQueue___MovieResourceQueuePolicy_A0x02971ddc__MovieResourceCleanupPolicy_DoNothingProcessPolicy_A0x02971ddc__QueuePostCleanupPolicy__"
@@ -649,7 +677,7 @@ namespace
                     BSTSingletonSDM_CleanupQueue___MovieResourceQueuePolicy_A0x02971ddc__MovieResourceCleanupPolicy_DoNothingProcessPolicy_A0x02971ddc__QueuePostCleanupPolicy__BSTSingletonSDMOpStaticBuffer_,
                 1,
                 true,
-                true,
+                false,
                 0x0092C3DC74D3ACD9,
                 0x0092C3DC74D3ACD9 },
             { "BSTSingletonSDM_CleanupQueue___MuzzleFlashQueuePolicy_A0x02971ddc__PointerCleanupPolicy_DoNothingProcessPolicy_DoNothingPostCleanupPolicy__"
@@ -658,7 +686,7 @@ namespace
                     BSTSingletonSDM_CleanupQueue___MuzzleFlashQueuePolicy_A0x02971ddc__PointerCleanupPolicy_DoNothingProcessPolicy_DoNothingPostCleanupPolicy__BSTSingletonSDMOpStaticBuffer_,
                 1,
                 true,
-                true,
+                false,
                 0x5A992F27DA940666,
                 0x5A992F27DA940666 },
             { "BSTSingletonSDM_CleanupQueue___ReferenceQueuePolicy_A0x02971ddc__ReferenceHandleCleanupPolicy_A0x02971ddc__ReferenceHandleProcessPolicy_A0x02971ddc__"
@@ -667,7 +695,7 @@ namespace
                     BSTSingletonSDM_CleanupQueue___ReferenceQueuePolicy_A0x02971ddc__ReferenceHandleCleanupPolicy_A0x02971ddc__ReferenceHandleProcessPolicy_A0x02971ddc__QueuePostCleanupPolicy__BSTSingletonSDMOpStaticBuffer_,
                 1,
                 true,
-                true,
+                false,
                 0xF841A8DFA5EDD014,
                 0xF841A8DFA5EDD014 },
             { "BSTSingletonSDM_CleanupQueue___TempEffectQueuePolicy_DoNothingCleanupPolicy_A0x02971ddc__TempEffectProcessPolicy_DoNothingPostCleanupPolicy__"
@@ -676,7 +704,7 @@ namespace
                     BSTSingletonSDM_CleanupQueue___TempEffectQueuePolicy_DoNothingCleanupPolicy_A0x02971ddc__TempEffectProcessPolicy_DoNothingPostCleanupPolicy__BSTSingletonSDMOpStaticBuffer_,
                 1,
                 true,
-                true,
+                false,
                 0xF6062D9CFA9E10B6,
                 0xF6062D9CFA9E10B6 },
             { "BSTSingletonSDM_ClientBIMetrics__HeartBeat__EventSink_BSTSingletonSDMOpStaticBuffer_",
@@ -704,21 +732,21 @@ namespace
                 &RE::RTTI::CleanupQueue___BaseObjectQueuePolicy_A0x02971ddc__FormPointerCleanupPolicy_DoNothingProcessPolicy_DoNothingPostCleanupPolicy_,
                 1,
                 true,
-                true,
+                false,
                 0xA6D088935B0DB01B,
                 0xA6D088935B0DB01B },
             { "CleanupQueue___MovieResourceQueuePolicy_A0x02971ddc__MovieResourceCleanupPolicy_DoNothingProcessPolicy_A0x02971ddc__QueuePostCleanupPolicy_",
                 &RE::RTTI::CleanupQueue___MovieResourceQueuePolicy_A0x02971ddc__MovieResourceCleanupPolicy_DoNothingProcessPolicy_A0x02971ddc__QueuePostCleanupPolicy_,
                 1,
                 true,
-                true,
+                false,
                 0x8840BA91522EAF45,
                 0x8840BA91522EAF45 },
             { "CleanupQueue___MuzzleFlashQueuePolicy_A0x02971ddc__PointerCleanupPolicy_DoNothingProcessPolicy_DoNothingPostCleanupPolicy_",
                 &RE::RTTI::CleanupQueue___MuzzleFlashQueuePolicy_A0x02971ddc__PointerCleanupPolicy_DoNothingProcessPolicy_DoNothingPostCleanupPolicy_,
                 1,
                 true,
-                true,
+                false,
                 0xAC0BA2018ED2717A,
                 0xAC0BA2018ED2717A },
             { "CleanupQueue___ReferenceQueuePolicy_A0x02971ddc__ReferenceHandleCleanupPolicy_A0x02971ddc__ReferenceHandleProcessPolicy_A0x02971ddc__QueuePostCleanupPolicy_",
@@ -726,14 +754,14 @@ namespace
                     CleanupQueue___ReferenceQueuePolicy_A0x02971ddc__ReferenceHandleCleanupPolicy_A0x02971ddc__ReferenceHandleProcessPolicy_A0x02971ddc__QueuePostCleanupPolicy_,
                 1,
                 true,
-                true,
+                false,
                 0xB17D2BCD12E8BCAC,
                 0xB17D2BCD12E8BCAC },
             { "CleanupQueue___TempEffectQueuePolicy_DoNothingCleanupPolicy_A0x02971ddc__TempEffectProcessPolicy_DoNothingPostCleanupPolicy_",
                 &RE::RTTI::CleanupQueue___TempEffectQueuePolicy_DoNothingCleanupPolicy_A0x02971ddc__TempEffectProcessPolicy_DoNothingPostCleanupPolicy_,
                 1,
                 true,
-                true,
+                false,
                 0xB36BD44529784506,
                 0xB36BD44529784506 },
             { "ClientBIMetrics__HeartBeat__EventSink", &RE::RTTI::ClientBIMetrics__HeartBeat__EventSink, 1, true, false, 0x184061F096C1BEEF, 0x184061F096C1BEEF },
@@ -795,7 +823,7 @@ namespace
                     GameScript____StoryEventArguments_GameScript____FormStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_,
                 1,
                 true,
-                true,
+                false,
                 0x046E15BD62ADCBB1,
                 0x046E15BD62ADCBB1 },
             { "GameScript____StoryEventArguments_GameScript____KeywordStoryEventArgConverter_GameScript__A0x3f7f3736__LocationStoryEventArgConverter_GameScript__A0x3f7f3736__"
@@ -816,7 +844,7 @@ namespace
                     GameScript____StoryEventArguments_GameScript____LocationStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_,
                 1,
                 true,
-                true,
+                false,
                 0x71A9AB6EB841D1DC,
                 0x71A9AB6EB841D1DC },
             { "GameScript____StoryEventArguments_GameScript____LocationStoryEventArgConverter_GameScript__A0x3f7f3736__FormStoryEventArgConverter_GameScript__A0x3f7f3736__"
@@ -826,7 +854,7 @@ namespace
                     GameScript____StoryEventArguments_GameScript____LocationStoryEventArgConverter_GameScript__A0x3f7f3736__FormStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_,
                 1,
                 true,
-                true,
+                false,
                 0x469283AEF03EF47A,
                 0x469283AEF03EF47A },
             { "GameScript____StoryEventArguments_GameScript____LocationStoryEventArgConverter_GameScript__A0x3f7f3736__FormStoryEventArgConverter_GameScript__A0x3f7f3736__"
@@ -836,7 +864,7 @@ namespace
                     GameScript____StoryEventArguments_GameScript____LocationStoryEventArgConverter_GameScript__A0x3f7f3736__FormStoryEventArgConverter_GameScript__A0x3f7f3736__UIntStoryEventArgConverter_GameScript__A0x3f7f3736__UIntStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_,
                 1,
                 true,
-                true,
+                false,
                 0xCAFCF7AF4A07997B,
                 0xCAFCF7AF4A07997B },
             { "GameScript____StoryEventArguments_GameScript____LocationStoryEventArgConverter_GameScript__A0x3f7f3736__RefStoryEventArgConverter_GameScript__A0x3f7f3736__"
@@ -846,7 +874,7 @@ namespace
                     GameScript____StoryEventArguments_GameScript____LocationStoryEventArgConverter_GameScript__A0x3f7f3736__RefStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_,
                 1,
                 true,
-                true,
+                false,
                 0xD1F1A70689CEAA37,
                 0xD1F1A70689CEAA37 },
             { "GameScript____StoryEventArguments_GameScript____LocationStoryEventArgConverter_GameScript__A0x3f7f3736__RefStoryEventArgConverter_GameScript__A0x3f7f3736__"
@@ -856,7 +884,7 @@ namespace
                     GameScript____StoryEventArguments_GameScript____LocationStoryEventArgConverter_GameScript__A0x3f7f3736__RefStoryEventArgConverter_GameScript__A0x3f7f3736__RefStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_,
                 1,
                 true,
-                true,
+                false,
                 0x945783BD3D05D15C,
                 0x945783BD3D05D15C },
             { "GameScript____StoryEventArguments_GameScript____RefStoryEventArgConverter_GameScript__A0x3f7f3736__BoolStoryEventArgConverter_GameScript__A0x3f7f3736__"
@@ -866,7 +894,7 @@ namespace
                     GameScript____StoryEventArguments_GameScript____RefStoryEventArgConverter_GameScript__A0x3f7f3736__BoolStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_,
                 1,
                 true,
-                true,
+                false,
                 0x7E10E9BC8D08D290,
                 0x7E10E9BC8D08D290 },
             { "GameScript____StoryEventArguments_GameScript____RefStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_GameScript__A0x3f7f3736__"
@@ -876,7 +904,7 @@ namespace
                     GameScript____StoryEventArguments_GameScript____RefStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_,
                 1,
                 true,
-                true,
+                false,
                 0x5D55A277072E3D38,
                 0x5D55A277072E3D38 },
             { "GameScript____StoryEventArguments_GameScript____RefStoryEventArgConverter_GameScript__A0x3f7f3736__FormStoryEventArgConverter_GameScript__A0x3f7f3736__"
@@ -886,7 +914,7 @@ namespace
                     GameScript____StoryEventArguments_GameScript____RefStoryEventArgConverter_GameScript__A0x3f7f3736__FormStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_,
                 1,
                 true,
-                true,
+                false,
                 0xBF5AA3B93B22F756,
                 0xBF5AA3B93B22F756 },
             { "GameScript____StoryEventArguments_GameScript____RefStoryEventArgConverter_GameScript__A0x3f7f3736__FormStoryEventArgConverter_GameScript__A0x3f7f3736__"
@@ -896,7 +924,7 @@ namespace
                     GameScript____StoryEventArguments_GameScript____RefStoryEventArgConverter_GameScript__A0x3f7f3736__FormStoryEventArgConverter_GameScript__A0x3f7f3736__LocationStoryEventArgConverter_GameScript__A0x3f7f3736__UIntStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_,
                 1,
                 true,
-                true,
+                false,
                 0x74492F797EF6CEE7,
                 0x74492F797EF6CEE7 },
             { "GameScript____StoryEventArguments_GameScript____RefStoryEventArgConverter_GameScript__A0x3f7f3736__LocationStoryEventArgConverter_GameScript__A0x3f7f3736__"
@@ -906,7 +934,7 @@ namespace
                     GameScript____StoryEventArguments_GameScript____RefStoryEventArgConverter_GameScript__A0x3f7f3736__LocationStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_,
                 1,
                 true,
-                true,
+                false,
                 0x48034A1C8469A2C1,
                 0x48034A1C8469A2C1 },
             { "GameScript____StoryEventArguments_GameScript____RefStoryEventArgConverter_GameScript__A0x3f7f3736__LocationStoryEventArgConverter_GameScript__A0x3f7f3736__"
@@ -916,7 +944,7 @@ namespace
                     GameScript____StoryEventArguments_GameScript____RefStoryEventArgConverter_GameScript__A0x3f7f3736__LocationStoryEventArgConverter_GameScript__A0x3f7f3736__FormStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_,
                 1,
                 true,
-                true,
+                false,
                 0x6137F78EE8463171,
                 0x6137F78EE8463171 },
             { "GameScript____StoryEventArguments_GameScript____RefStoryEventArgConverter_GameScript__A0x3f7f3736__LocationStoryEventArgConverter_GameScript__A0x3f7f3736__"
@@ -926,7 +954,7 @@ namespace
                     GameScript____StoryEventArguments_GameScript____RefStoryEventArgConverter_GameScript__A0x3f7f3736__LocationStoryEventArgConverter_GameScript__A0x3f7f3736__LocationStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_,
                 1,
                 true,
-                true,
+                false,
                 0x57E5C8A0E279BFFE,
                 0x57E5C8A0E279BFFE },
             { "GameScript____StoryEventArguments_GameScript____RefStoryEventArgConverter_GameScript__A0x3f7f3736__RefStoryEventArgConverter_GameScript__A0x3f7f3736__"
@@ -936,7 +964,7 @@ namespace
                     GameScript____StoryEventArguments_GameScript____RefStoryEventArgConverter_GameScript__A0x3f7f3736__RefStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_,
                 1,
                 true,
-                true,
+                false,
                 0x67C2ABCE89E0038D,
                 0x67C2ABCE89E0038D },
             { "GameScript____StoryEventArguments_GameScript____RefStoryEventArgConverter_GameScript__A0x3f7f3736__RefStoryEventArgConverter_GameScript__A0x3f7f3736__"
@@ -946,7 +974,7 @@ namespace
                     GameScript____StoryEventArguments_GameScript____RefStoryEventArgConverter_GameScript__A0x3f7f3736__RefStoryEventArgConverter_GameScript__A0x3f7f3736__FormStoryEventArgConverter_GameScript__A0x3f7f3736__UIntStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_,
                 1,
                 true,
-                true,
+                false,
                 0x89926C79884E226B,
                 0x89926C79884E226B },
             { "GameScript____StoryEventArguments_GameScript____RefStoryEventArgConverter_GameScript__A0x3f7f3736__RefStoryEventArgConverter_GameScript__A0x3f7f3736__"
@@ -956,7 +984,7 @@ namespace
                     GameScript____StoryEventArguments_GameScript____RefStoryEventArgConverter_GameScript__A0x3f7f3736__RefStoryEventArgConverter_GameScript__A0x3f7f3736__FormStoryEventArgConverter_GameScript__A0x3f7f3736__UIntStoryEventArgConverter_GameScript__A0x3f7f3736__UIntStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_,
                 1,
                 true,
-                true,
+                false,
                 0xFFA40BAF5CE48092,
                 0xFFA40BAF5CE48092 },
             { "GameScript____StoryEventArguments_GameScript____RefStoryEventArgConverter_GameScript__A0x3f7f3736__RefStoryEventArgConverter_GameScript__A0x3f7f3736__"
@@ -966,7 +994,7 @@ namespace
                     GameScript____StoryEventArguments_GameScript____RefStoryEventArgConverter_GameScript__A0x3f7f3736__RefStoryEventArgConverter_GameScript__A0x3f7f3736__LocationStoryEventArgConverter_GameScript__A0x3f7f3736__BoolStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_,
                 1,
                 true,
-                true,
+                false,
                 0x2B01C7254D1E7A0A,
                 0x2B01C7254D1E7A0A },
             { "GameScript____StoryEventArguments_GameScript____RefStoryEventArgConverter_GameScript__A0x3f7f3736__RefStoryEventArgConverter_GameScript__A0x3f7f3736__"
@@ -976,7 +1004,7 @@ namespace
                     GameScript____StoryEventArguments_GameScript____RefStoryEventArgConverter_GameScript__A0x3f7f3736__RefStoryEventArgConverter_GameScript__A0x3f7f3736__LocationStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_,
                 1,
                 true,
-                true,
+                false,
                 0xE9B4DCA8D67F8369,
                 0xE9B4DCA8D67F8369 },
             { "GameScript____StoryEventArguments_GameScript____RefStoryEventArgConverter_GameScript__A0x3f7f3736__RefStoryEventArgConverter_GameScript__A0x3f7f3736__"
@@ -986,7 +1014,7 @@ namespace
                     GameScript____StoryEventArguments_GameScript____RefStoryEventArgConverter_GameScript__A0x3f7f3736__RefStoryEventArgConverter_GameScript__A0x3f7f3736__LocationStoryEventArgConverter_GameScript__A0x3f7f3736__FormStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_,
                 1,
                 true,
-                true,
+                false,
                 0x1E307E5744116C08,
                 0x1E307E5744116C08 },
             { "GameScript____StoryEventArguments_GameScript____RefStoryEventArgConverter_GameScript__A0x3f7f3736__RefStoryEventArgConverter_GameScript__A0x3f7f3736__"
@@ -996,7 +1024,7 @@ namespace
                     GameScript____StoryEventArguments_GameScript____RefStoryEventArgConverter_GameScript__A0x3f7f3736__RefStoryEventArgConverter_GameScript__A0x3f7f3736__LocationStoryEventArgConverter_GameScript__A0x3f7f3736__FormStoryEventArgConverter_GameScript__A0x3f7f3736__UIntStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_,
                 1,
                 true,
-                true,
+                false,
                 0x3BFA8B59CE9E1CBF,
                 0x3BFA8B59CE9E1CBF },
             { "GameScript____StoryEventArguments_GameScript____RefStoryEventArgConverter_GameScript__A0x3f7f3736__RefStoryEventArgConverter_GameScript__A0x3f7f3736__"
@@ -1006,7 +1034,7 @@ namespace
                     GameScript____StoryEventArguments_GameScript____RefStoryEventArgConverter_GameScript__A0x3f7f3736__RefStoryEventArgConverter_GameScript__A0x3f7f3736__LocationStoryEventArgConverter_GameScript__A0x3f7f3736__UIntStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_,
                 1,
                 true,
-                true,
+                false,
                 0x1663E70F01ADB25E,
                 0x1663E70F01ADB25E },
             { "GameScript____StoryEventArguments_GameScript____RefStoryEventArgConverter_GameScript__A0x3f7f3736__RefStoryEventArgConverter_GameScript__A0x3f7f3736__"
@@ -1016,7 +1044,7 @@ namespace
                     GameScript____StoryEventArguments_GameScript____RefStoryEventArgConverter_GameScript__A0x3f7f3736__RefStoryEventArgConverter_GameScript__A0x3f7f3736__LocationStoryEventArgConverter_GameScript__A0x3f7f3736__UIntStoryEventArgConverter_GameScript__A0x3f7f3736__UIntStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_,
                 1,
                 true,
-                true,
+                false,
                 0x5529F1D5EB426B43,
                 0x5529F1D5EB426B43 },
             { "GameScript____StoryEventArguments_GameScript____RefStoryEventArgConverter_GameScript__A0x3f7f3736__RefStoryEventArgConverter_GameScript__A0x3f7f3736__"
@@ -1026,7 +1054,7 @@ namespace
                     GameScript____StoryEventArguments_GameScript____RefStoryEventArgConverter_GameScript__A0x3f7f3736__RefStoryEventArgConverter_GameScript__A0x3f7f3736__UIntStoryEventArgConverter_GameScript__A0x3f7f3736__UIntStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_,
                 1,
                 true,
-                true,
+                false,
                 0xC91B8AE663CE68E7,
                 0xC91B8AE663CE68E7 },
             { "GameScript____StoryEventArguments_GameScript____RefStoryEventArgConverter_GameScript__A0x3f7f3736__UIntStoryEventArgConverter_GameScript__A0x3f7f3736__"
@@ -1036,7 +1064,7 @@ namespace
                     GameScript____StoryEventArguments_GameScript____RefStoryEventArgConverter_GameScript__A0x3f7f3736__UIntStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_,
                 1,
                 true,
-                true,
+                false,
                 0x7A8D4F0F51DFDE40,
                 0x7A8D4F0F51DFDE40 },
             { "GameScript____StoryEventArguments_GameScript____UIntStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_GameScript__A0x3f7f3736__"
@@ -1046,7 +1074,7 @@ namespace
                     GameScript____StoryEventArguments_GameScript____UIntStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_GameScript__A0x3f7f3736__EmptyStoryEventArgConverter_,
                 1,
                 true,
-                true,
+                false,
                 0x4C9E1F2D86A152FF,
                 0x4C9E1F2D86A152FF },
             { "ImageCreationThread", &RE::RTTI::ImageCreationThread, 1, true, false, 0x50AF1F5D65194CCB, 0x50AF1F5D65194CCB },
@@ -11075,12 +11103,12 @@ namespace
         const auto expected = REL::Module::GetRuntime() == REL::Module::Runtime::NG ? entry.expected984 : entry.expected;
         std::int64_t last = -1;
         for (std::size_t i = 0; i < entry.count && progress.problem.empty(); ++i) {
-            const auto& id = entry.ids[i];
-            if (id.id() == 0) {
+            const auto id = entry.ids.number(i);
+            if (id == 0) {
                 ++progress.withoutId;
                 continue;
             }
-            const std::uintptr_t address = id.address();
+            const std::uintptr_t address = entry.ids.address(i);
             std::optional<std::string> name;
             if (entry.rtti) {
                 name = typeDescriptorName(address);
@@ -11088,14 +11116,14 @@ namespace
                 name = rtti->decorated;
             }
             if (!name) {
-                progress.problem = std::format("{}[{}]: ID {} is no {}", entry.name, i, id.id(), entry.rtti ? "type descriptor" : "vtable");
+                progress.problem = std::format("{}[{}]: ID {} is no {}", entry.name, i, id, entry.rtti ? "type descriptor" : "vtable");
             } else if (nameHash(*name) != expected) {
-                progress.problem = std::format("{}[{}]: ID {} is {}", entry.name, i, id.id(), *name);
+                progress.problem = std::format("{}[{}]: ID {} is {}", entry.name, i, id, *name);
             } else if (!entry.rtti) {
                 // a one-vtable class may keep it in a virtual base, off 0 (std::basic_ifstream at 0xB0)
                 const auto offset = baseOffset(address);
                 if (!offset || *offset <= last || (i == 0 && *offset != 0 && entry.count > 1)) {
-                    progress.problem = std::format("{}[{}]: ID {} is for the base at {:#x}, after {:#x}", entry.name, i, id.id(), offset.value_or(~0u), last);
+                    progress.problem = std::format("{}[{}]: ID {} is for the base at {:#x}, after {:#x}", entry.name, i, id, offset.value_or(~0u), last);
                 } else {
                     last = *offset;
                 }

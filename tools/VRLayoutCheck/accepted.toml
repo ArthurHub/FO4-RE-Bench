@@ -3864,3 +3864,166 @@ kind = "allocation"
 declared = 0x140
 game = [0x250]
 reason = "The 0x250 allocation (1.10.163 478976) holds this state at 0 and another object at +0x140, which it constructs right after; the state's own writes end at 0x138 on all four, and its sized delete (1.10.984 2320482, 1.11.240 4506708) passes 0x140."
+
+# r13 rowsa (rowsa_tpl): BSShader's 1.10.984 growth in the classes drafted (accept.py)
+
+[[accepted]]
+class = "BSImagespaceShaderRainSplash"
+runtimes = ["1.10.984", "1.11.240"]
+kind = "allocation"
+declared = 0x240
+game = [0x2B8]
+reason = "The flat class has 1.10.163's size, as BSImagespaceShader does: from 1.10.984 on BSShader is 0x78 larger, so BSImagespaceShader is 0x2B8 and so is every child that adds no fields (the game allocates them 0x2B8 there, 0x240 on 1.10.163)."
+
+[[accepted]]
+class = "BSImagespaceShaderRainSplash"
+runtimes = ["1.10.984", "1.11.240"]
+kind = "base"
+base = "ImageSpaceEffect"
+declared = 0x118
+game = 0x190
+reason = "BSShader is 0x78 larger from 1.10.984 on, so the base after it is 0x78 further there; the flat class has 1.10.163's layout, as BSShader and BSImagespaceShader do."
+
+[[accepted]]
+class = "BSImagespaceShaderRainSplash"
+runtimes = ["1.10.984", "1.11.240"]
+kind = "end"
+declared = 0x240
+writes = [[0x240, 0x8], [0x248, 0x8], [0x250, 0x4]]
+reason = "The flat class has 1.10.163's size, as BSImagespaceShader does: from 1.10.984 on BSShader is 0x78 larger, so BSImagespaceShader is 0x2B8 and so is every child that adds no fields: the constructor's writes from 0x240 are BSImagespaceShader's own members at 1C8, 0x78 further."
+
+[[accepted]]
+class = "BSImagespaceShaderRainSplashDraw"
+runtimes = ["1.10.984", "1.11.240"]
+kind = "allocation"
+declared = 0x240
+game = [0x2B8]
+reason = "The flat class has 1.10.163's size, as BSImagespaceShader does: from 1.10.984 on BSShader is 0x78 larger, so BSImagespaceShader is 0x2B8 and so is every child that adds no fields (the game allocates them 0x2B8 there, 0x240 on 1.10.163)."
+
+[[accepted]]
+class = "BSImagespaceShaderRainSplashDraw"
+runtimes = ["1.10.984", "1.11.240"]
+kind = "base"
+base = "ImageSpaceEffect"
+declared = 0x118
+game = 0x190
+reason = "BSShader is 0x78 larger from 1.10.984 on, so the base after it is 0x78 further there; the flat class has 1.10.163's layout, as BSShader and BSImagespaceShader do."
+
+[[accepted]]
+class = "BSImagespaceShaderRainSplashDraw"
+runtimes = ["1.10.984", "1.11.240"]
+kind = "end"
+declared = 0x240
+writes = [[0x240, 0x8], [0x248, 0x8], [0x250, 0x4]]
+reason = "The flat class has 1.10.163's size, as BSImagespaceShader does: from 1.10.984 on BSShader is 0x78 larger, so BSImagespaceShader is 0x2B8 and so is every child that adds no fields: the constructor's writes from 0x240 are BSImagespaceShader's own members at 1C8, 0x78 further."
+
+[[accepted]]
+class = "BSImagespaceShaderRainSplashUpdate"
+runtimes = ["1.10.984", "1.11.240"]
+kind = "allocation"
+declared = 0x240
+game = [0x2B8]
+reason = "The flat class has 1.10.163's size, as BSImagespaceShader does: from 1.10.984 on BSShader is 0x78 larger, so BSImagespaceShader is 0x2B8 and so is every child that adds no fields (the game allocates them 0x2B8 there, 0x240 on 1.10.163)."
+
+[[accepted]]
+class = "BSImagespaceShaderRainSplashUpdate"
+runtimes = ["1.10.984", "1.11.240"]
+kind = "base"
+base = "ImageSpaceEffect"
+declared = 0x118
+game = 0x190
+reason = "BSShader is 0x78 larger from 1.10.984 on, so the base after it is 0x78 further there; the flat class has 1.10.163's layout, as BSShader and BSImagespaceShader do."
+
+[[accepted]]
+class = "BSEffectShader"
+runtimes = ["1.10.984", "1.11.240"]
+kind = "allocation"
+declared = 0x120
+game = [0x198]
+reason = "The flat class has 1.10.163's size, as BSShader does: from 1.10.984 on BSShader is 0x78 larger (CL's BSShader::GetMember reads the members 0x78 further). 1.10.984 2316538 allocates it 0x198 (1.10.163 545406: 0x120, VR 0x27F4800: 0x118)."
+
+[[accepted]]
+class = "BSWaterShader"
+runtimes = ["1.10.984", "1.11.240"]
+kind = "allocation"
+declared = 0x120
+game = [0x198]
+reason = "The flat class has 1.10.163's size, as BSShader does: from 1.10.984 on BSShader is 0x78 larger (CL's BSShader::GetMember reads the members 0x78 further). 1.10.984 2316538 allocates it 0x198 (1.10.163 545406: 0x120, VR 0x27F4800: 0x118)."
+
+[[accepted]]
+class = "BSImagespaceShaderCopyShadowMapToArray"
+runtimes = ["1.10.984", "1.11.240"]
+kind = "allocation"
+declared = 0x240
+game = [0x2B8]
+reason = "The flat class has 1.10.163's size, as BSImagespaceShader does: from 1.10.984 on BSShader is 0x78 larger, so BSImagespaceShader is 0x2B8 and so is every child that adds no fields (the game allocates them 0x2B8 there, 0x240 on 1.10.163)."
+
+[[accepted]]
+class = "BSImagespaceShaderCopyShadowMapToArray"
+runtimes = ["1.10.984", "1.11.240"]
+kind = "base"
+base = "ImageSpaceEffect"
+declared = 0x118
+game = 0x190
+reason = "BSShader is 0x78 larger from 1.10.984 on, so the base after it is 0x78 further there; the flat class has 1.10.163's layout, as BSShader and BSImagespaceShader do."
+
+[[accepted]]
+class = "BSImagespaceShaderModMenuEffect"
+runtimes = ["1.10.984", "1.11.240"]
+kind = "allocation"
+declared = 0x240
+game = [0x2B8]
+reason = "The flat class has 1.10.163's size, as BSImagespaceShader does: from 1.10.984 on BSShader is 0x78 larger, so BSImagespaceShader is 0x2B8 and so is every child that adds no fields (the game allocates them 0x2B8 there, 0x240 on 1.10.163)."
+
+[[accepted]]
+class = "BSImagespaceShaderModMenuEffect"
+runtimes = ["1.10.984", "1.11.240"]
+kind = "base"
+base = "ImageSpaceEffect"
+declared = 0x118
+game = 0x190
+reason = "BSShader is 0x78 larger from 1.10.984 on, so the base after it is 0x78 further there; the flat class has 1.10.163's layout, as BSShader and BSImagespaceShader do."
+
+[[accepted]]
+class = "BSImagespaceShaderModMenuEffect"
+runtimes = ["1.10.984", "1.11.240"]
+kind = "end"
+declared = 0x240
+writes = [[0x240, 0x8], [0x248, 0x8], [0x250, 0x4], [0x254, 0x1]]
+reason = "The flat class has 1.10.163's size, as BSImagespaceShader does: from 1.10.984 on BSShader is 0x78 larger, so BSImagespaceShader is 0x2B8 and so is every child that adds no fields: the constructor's writes from 0x240 are BSImagespaceShader's own members at 1C8, 0x78 further."
+
+[[accepted]]
+class = "BSImagespaceShaderSunbeams"
+runtimes = ["1.10.984", "1.11.240"]
+kind = "allocation"
+declared = 0x240
+game = [0x2B8]
+reason = "The flat class has 1.10.163's size, as BSImagespaceShader does: from 1.10.984 on BSShader is 0x78 larger, so BSImagespaceShader is 0x2B8 and so is every child that adds no fields (the game allocates them 0x2B8 there, 0x240 on 1.10.163)."
+
+[[accepted]]
+class = "BSImagespaceShaderSunbeams"
+runtimes = ["1.10.984", "1.11.240"]
+kind = "base"
+base = "ImageSpaceEffect"
+declared = 0x118
+game = 0x190
+reason = "BSShader is 0x78 larger from 1.10.984 on, so the base after it is 0x78 further there; the flat class has 1.10.163's layout, as BSShader and BSImagespaceShader do."
+
+[[accepted]]
+class = "BSImagespaceShaderSunbeams"
+runtimes = ["1.10.984", "1.11.240"]
+kind = "end"
+declared = 0x240
+writes = [[0x240, 0x8], [0x248, 0x8], [0x250, 0x4], [0x254, 0x1]]
+reason = "The flat class has 1.10.163's size, as BSImagespaceShader does: from 1.10.984 on BSShader is 0x78 larger, so BSImagespaceShader is 0x2B8 and so is every child that adds no fields: the constructor's writes from 0x240 are BSImagespaceShader's own members at 1C8, 0x78 further."
+
+
+# r13 tpl: NiFormArray (tpl/for_integrator.md 3)
+
+[[accepted]]
+class = "NiFormArray"
+runtimes = ["VR 1.2.72", "1.10.163", "1.10.984", "1.11.240"]
+kind = "end"
+declared = 0x20
+writes = [[0x20, 0x8], [0x28, 0x8], [0x30, 0x8], [0x34, 0x4], [0x38, 0x8], [0x3C, 0x4]]
+reason = "OG 97943 builds an aggregate in place, a NiFormArray at 0 and a second array at 0x20: the writes from 0x20 are the second array's. Four allocations of 0x20 (CreateChildArray and its kin) give the class its size."
