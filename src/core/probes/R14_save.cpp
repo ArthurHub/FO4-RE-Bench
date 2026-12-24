@@ -2592,6 +2592,10 @@ namespace re_bench::probe::r14_save_vm
                 keepText(*watches[0], [](const re::WatchCall& a_call) {
                     return typeNameAt(reinterpret_cast<const RE::BSScript::ObjectTypeInfo*>(a_call.args[0]));
                 });
+                // Clear's object classed as the call returns: the reload may free the old type before the judgment
+                keepText(*watches[1], [](const re::WatchCall& a_call) {
+                    return className(reinterpret_cast<const void*>(a_call.args[0]));
+                });
                 for (std::size_t i = 2; i < 4; ++i) {
                     keepText(*watches[i], [](const re::WatchCall& a_call) {
                         const auto* groups = reinterpret_cast<const RE::BSTArray<RE::BSTSmartPointer<RE::BSScript::PropertyGroupInfo>>*>(a_call.args[1]);
@@ -2642,8 +2646,8 @@ namespace re_bench::probe::r14_save_vm
             // the reload: Clear on a type (judged where it was called), CopyFromLinkedData again; the merges from sqv
             std::vector<std::optional<std::string>> checks;
             checks.push_back(judgeSeen(ctx, specs[1], *watches[1], [&](const re::WatchCall& a_call) -> std::optional<std::string> {
-                if (className(reinterpret_cast<const void*>(a_call.args[0])) != "BSScript::ObjectTypeInfo") {
-                    return std::string("called on another class");
+                if (const auto kept = keptText(a_call); kept != "BSScript::ObjectTypeInfo") {
+                    return "called on a " + kept;
                 }
                 return std::nullopt;
             }));
