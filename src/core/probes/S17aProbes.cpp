@@ -167,9 +167,11 @@ namespace re_bench::probe
                 animEnsureWeapon(player);
                 return Step::next();
             }
-            // the weapon's graph swaps in over some frames after an equip
+            // the weapon's graph swaps in over some frames after an equip: the sub-graphs of the weapon before stay current
+            // until it has
             auto* middleHigh = animMiddleHigh(player);
-            if (ctx.step() < 300 && (!middleHigh || middleHigh->currentWeaponSubGraphID.empty() || !player.GetCurrentWeapon(ANIM_MAIN_HAND).object)) {
+            if (ctx.step() < 300 && (!middleHigh || middleHigh->currentWeaponSubGraphID.empty() || !player.GetCurrentWeapon(ANIM_MAIN_HAND).object ||
+                                        RE::IsWeaponAnimationChangeNecessary(player, middleHigh->currentWeaponSubGraphID))) {
                 return Step::next();
             }
             const auto error = checkWeaponSubgraphs(ctx, player);

@@ -2675,6 +2675,8 @@ namespace re_bench::probe::r13_actors_fx
         {
             RE::TESObjectWEAP* gun = nullptr;
             std::uint32_t inHand = 0;
+            // what the player held before the probe, given back at the end
+            RE::BGSObjectInstance before{ nullptr, nullptr };
         };
 
         struct BodyState
@@ -2841,6 +2843,7 @@ namespace re_bench::probe::r13_actors_fx
                 if (me.GetInventoryObjectCount(a_run.gun->weaponData.ammo) == 0) {
                     me.AddObjectToContainer(a_run.gun->weaponData.ammo, nullptr, 10, nullptr, RE::ITEM_REMOVE_REASON::kNone);
                 }
+                a_run.before = me.GetCurrentWeapon(index);
                 RE::ActorEquipManager::GetSingleton()->EquipObject(&me, RE::BGSObjectInstance{ a_run.gun, nullptr }, 0, 1, nullptr, false, false, false, true, false);
                 ctx.note("gun", formText(a_run.gun));
                 return Step::next();
@@ -2852,9 +2855,15 @@ namespace re_bench::probe::r13_actors_fx
             if (++a_run.inHand < 60) {
                 return Step::next();
             }
+            // the player's own weapon back: the gun stays when it was theirs, else it goes and what they held comes back
             const auto finish = [&](Step a_answer) {
-                const RE::BGSObjectInstance instance{ a_run.gun, nullptr };
-                RE::ActorEquipManager::GetSingleton()->UnequipObject(&me, &instance, 1, nullptr, NONE, false, true, false, true, nullptr);
+                if (a_run.before.object != a_run.gun) {
+                    const RE::BGSObjectInstance instance{ a_run.gun, nullptr };
+                    RE::ActorEquipManager::GetSingleton()->UnequipObject(&me, &instance, 1, nullptr, NONE, false, true, false, true, nullptr);
+                    if (a_run.before.object) {
+                        RE::ActorEquipManager::GetSingleton()->EquipObject(&me, a_run.before, 0, 1, nullptr, false, false, false, true, false);
+                    }
+                }
                 debrisSeen().debris = nullptr;
                 return a_answer;
             };

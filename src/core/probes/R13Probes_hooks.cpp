@@ -816,6 +816,8 @@ namespace re_bench::probe::r13_hooks
             int phase = 0;
             std::uint32_t since = 0;
             std::uint32_t thread = 0;
+            // what the player held before the probe, given back at the end
+            RE::BGSObjectInstance before{ nullptr, nullptr };
         };
 
         /**
@@ -950,6 +952,11 @@ namespace re_bench::probe::r13_hooks
             a_state.gun = nullptr;
             a_state.ammo = nullptr;
             a_state.weapon = nullptr;
+            // the player's own weapon back: a later probe that equips needs the hand as the run started
+            if (a_state.before.object && player().GetInventoryObjectCount(static_cast<RE::TESBoundObject*>(a_state.before.object)) > 0) {
+                RE::ActorEquipManager::GetSingleton()->EquipObject(&player(), a_state.before, 0, 1, nullptr, false, false, false, true, false);
+            }
+            a_state.before = { nullptr, nullptr };
             return a_outcome;
         }
 
@@ -993,6 +1000,7 @@ namespace re_bench::probe::r13_hooks
                     state.ammo = std::make_shared<Given>(*state.weapon->weaponData.ammo, 10);
                 }
                 state.gun = std::make_shared<Given>(*state.weapon, 1);
+                state.before = player().GetCurrentWeapon(RE::BGSEquipIndex{ 0 });
                 ctx.note("gun", std::format("{:08X}", state.weapon->GetFormID()));
                 for (auto* watch : watches) {
                     watch->clear();
@@ -1187,6 +1195,8 @@ namespace re_bench::probe::r13_hooks
             RE::SpellItem* spell = nullptr;
             std::uint32_t since = 0;
             int phase = 0;
+            // what the player held before the probe, given back at the end
+            RE::BGSObjectInstance before{ nullptr, nullptr };
         };
 
         /**
@@ -1224,6 +1234,10 @@ namespace re_bench::probe::r13_hooks
                 state.gun = nullptr;
                 state.spell = nullptr;
                 state.weapon = nullptr;
+                if (state.before.object && player().GetInventoryObjectCount(static_cast<RE::TESBoundObject*>(state.before.object)) > 0) {
+                    manager->EquipObject(&player(), state.before, 0, 1, nullptr, false, false, false, true, false);
+                }
+                state.before = { nullptr, nullptr };
                 return a_outcome;
             };
             switch (state.phase) {
@@ -1235,6 +1249,7 @@ namespace re_bench::probe::r13_hooks
                 }
                 ctx.note("spell", std::format("{:08X}", state.spell->GetFormID()));
                 state.gun = std::make_shared<Given>(*state.weapon, 1);
+                state.before = player().GetCurrentWeapon(RE::BGSEquipIndex{ 0 });
                 for (auto* watch : watches) {
                     watch->clear();
                     keepText(*watch, [](const re::WatchCall& a_call) -> std::string {
