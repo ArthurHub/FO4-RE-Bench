@@ -2588,11 +2588,13 @@ namespace re_bench::probe::r14_save_vm
                     }
                     watch->clear();
                 }
-                // after each call: the type's name (CopyFromLinkedData's this has it once copied) and its class
+                // the type's class, and its name (CopyFromLinkedData's this has it once copied), read as each call returns:
+                // the reload may free a type before the judgment
                 keepText(*watches[0], [](const re::WatchCall& a_call) {
-                    return typeNameAt(reinterpret_cast<const RE::BSScript::ObjectTypeInfo*>(a_call.args[0]));
+                    return std::format("{} {}",
+                        className(reinterpret_cast<const void*>(a_call.args[0])),
+                        typeNameAt(reinterpret_cast<const RE::BSScript::ObjectTypeInfo*>(a_call.args[0])));
                 });
-                // Clear's object classed as the call returns: the reload may free the old type before the judgment
                 keepText(*watches[1], [](const re::WatchCall& a_call) {
                     return className(reinterpret_cast<const void*>(a_call.args[0]));
                 });
@@ -2626,7 +2628,7 @@ namespace re_bench::probe::r14_save_vm
                 const auto calls = watches[0]->recent();
                 const bool copied = std::ranges::any_of(calls, [&](const re::WatchCall& a_call) {
                     return a_call.args[0] == asArg(state.type) && (a_call.result & 0xFF) == 1 && a_call.args[2] == asArg(logger) &&
-                           _stricmp(keptText(a_call).c_str(), state.chosen.c_str()) == 0;
+                           _stricmp(keptText(a_call).c_str(), ("BSScript::ObjectTypeInfo " + state.chosen).c_str()) == 0;
                 });
                 ctx.note("CopyFromLinkedData", std::format("{} calls for the load of {} and its parents", state.copiesAtLoad, state.chosen));
                 if (!copied) {
@@ -2652,8 +2654,8 @@ namespace re_bench::probe::r14_save_vm
                 return std::nullopt;
             }));
             checks.push_back(judgeSeen(ctx, specs[0], *watches[0], [&](const re::WatchCall& a_call) -> std::optional<std::string> {
-                if (className(reinterpret_cast<const void*>(a_call.args[0])) != "BSScript::ObjectTypeInfo") {
-                    return std::string("called on another class");
+                if (const auto kept = keptText(a_call); !kept.starts_with("BSScript::ObjectTypeInfo ")) {
+                    return "called on " + kept;
                 }
                 return std::nullopt;
             }));
