@@ -4402,14 +4402,14 @@
       "steps": 1
     },
     "R14/save-vm-linker": {
-      "at": "2026-12-24T22:45:42Z",
+      "at": "2026-12-24T23:05:13Z",
       "benchVersion": "0.1.0",
-      "commonlib": "e552daf384d8+dirty",
+      "commonlib": "10692d2ff142",
       "frames": 7,
-      "message": "BSScript::ObjectTypeInfo::CopyFromLinkedData: called on another class",
+      "message": "Input linked by its load (CopyFromLinkedData); reload: Clear seen, merges from sqv seen",
       "notes": {
-        "BSScript::ObjectTypeInfo::Clear": "3 calls",
-        "BSScript::ObjectTypeInfo::CopyFromLinkedData": "2 calls",
+        "BSScript::ObjectTypeInfo::Clear": "1 calls",
+        "BSScript::ObjectTypeInfo::CopyFromLinkedData": "1 calls",
         "BSScript::ObjectTypeInfo::MergePropertyGroups": "1 calls",
         "BSScript::ObjectTypeInfo::MergePropertyGroups last": "BSScript::ObjectTypeInfo 1 groups order 0",
         "BSScript::ObjectTypeInfo::MergePropertyGroupsImpl": "4 calls",
@@ -4419,7 +4419,7 @@
       },
       "runId": 1,
       "safety": "mutating",
-      "status": "failed",
+      "status": "passed",
       "steps": 7
     },
     "R14/save-vm-load": {
@@ -7504,10 +7504,10 @@
       "steps": 1
     },
     "R19/actor-ghost": {
-      "at": "2026-12-24T22:47:35Z",
+      "at": "2026-12-24T23:05:19Z",
       "benchVersion": "0.1.0",
-      "commonlib": "e552daf384d8+dirty",
-      "frames": 7,
+      "commonlib": "10692d2ff142",
+      "frames": 4,
       "message": "",
       "notes": {
         "record false, SetGhost(false)": "GetGhost false, GetIsGhost 0, ExtraGhost false",
@@ -7515,34 +7515,34 @@
         "record true, SetGhost(false)": "GetGhost false, GetIsGhost 0, ExtraGhost true",
         "record true, SetGhost(true)": "GetGhost true, GetIsGhost 1, ExtraGhost false"
       },
-      "runId": 1,
+      "runId": 2,
       "safety": "mutating",
       "status": "passed",
-      "steps": 7
+      "steps": 4
     },
     "R19/actor-kill": {
-      "at": "2026-12-24T22:47:35Z",
+      "at": "2026-12-24T23:05:19Z",
       "benchVersion": "0.1.0",
-      "commonlib": "e552daf384d8+dirty",
-      "frames": 76,
+      "commonlib": "10692d2ff142",
+      "frames": 112,
       "message": "",
       "notes": {
-        "by an actor": "life state 1, IsDead true, GetDead 1, after 1 frame(s), 1 death event(s) [killer FF0016EE, dead false]",
+        "by an actor": "life state 1, IsDead true, GetDead 1, after 1 frame(s), 1 death event(s) [killer FF0014CD, dead false]",
         "by none": "life state 1, IsDead true, GetDead 1, after 1 frame(s), 1 death event(s) [killer 00000000, dead false]",
         "dead in the call's frame": "false",
         "essential": "life state 7, IsDead false, GetDead 0, after 1 frame(s), 0 death event(s)",
         "the killer": "life state 0, IsDead false, GetDead 0, after 0 frame(s), 0 death event(s)",
         "without the event": "life state 1, IsDead true, GetDead 1, after 1 frame(s), 1 death event(s) [killer 00000000, dead false]"
       },
-      "runId": 1,
+      "runId": 2,
       "safety": "mutating",
       "status": "passed",
-      "steps": 76
+      "steps": 112
     },
     "R19/essential-protected-overrides": {
-      "at": "2026-12-24T22:47:35Z",
+      "at": "2026-12-24T23:05:19Z",
       "benchVersion": "0.1.0",
-      "commonlib": "e552daf384d8+dirty",
+      "commonlib": "10692d2ff142",
       "frames": 5,
       "message": "",
       "notes": {
@@ -7555,28 +7555,28 @@
         "record true, essential true, protected false": "overridden true (true, false), actor true false, GetEssential true, IsEssential 1, IsProtected 0",
         "record true, essential true, protected true": "overridden true (true, true), actor true true, GetEssential true, IsEssential 1, IsProtected 1"
       },
-      "runId": 1,
+      "runId": 2,
       "safety": "mutating",
       "status": "passed",
       "steps": 5
     },
     "R19/extra-ownership": {
-      "at": "2026-12-24T22:47:35Z",
+      "at": "2026-12-24T23:05:19Z",
       "benchVersion": "0.1.0",
-      "commonlib": "e552daf384d8+dirty",
-      "frames": 6,
+      "commonlib": "10692d2ff142",
+      "frames": 5,
       "message": "",
       "notes": {
         "a faction, no crime": "GetOwner 00249E8F / 00249E8F, as a reference 00000000, no crime true, ExtraOwnership 00249E8F 00000000",
         "after a faction made in the game": "GetOwner 00249E8F / 00249E8F, as a reference 00000000, no crime true, ExtraOwnership 00249E8F 00000000",
         "an NPC": "GetOwner 00020593 / 00020593, as a reference 00000000, no crime false, ExtraOwnership 00020593 00000000",
-        "an actor reference": "GetOwner FF0016E8 / FF0016E8, as a reference FF0016EC, no crime false, ExtraOwnership 00000000 FF0016EC",
+        "an actor reference": "GetOwner FF0014CD / FF0014CD, as a reference FF0014D0, no crime false, ExtraOwnership 00000000 FF0014D0",
         "none": "GetOwner 00000000 / 00000000, as a reference 00000000, no crime false, ExtraOwnership none"
       },
-      "runId": 1,
+      "runId": 2,
       "safety": "mutating",
       "status": "passed",
-      "steps": 6
+      "steps": 5
     },
     "R2/core-gamescript": {
       "at": "2026-12-24T22:47:35Z",
