@@ -15,8 +15,9 @@
 namespace re_bench::re
 {
     /**
-     * How the hook takes the arguments and hands them on. Ints: up to eight integer or pointer arguments (the four
-     * registers, then four stack slots, read and passed on whether the function has them or not). ThisFloats: `this`
+     * How the hook takes the arguments and hands them on. Ints: up to twelve integer or pointer arguments (the four
+     * registers, then eight stack slots, read and passed on whether the function has them or not; the first eight are
+     * recorded). ThisFloats: `this`
      * then three floats (xmm1-xmm3), then four stack slots, for a function such as SetClearColor whose floats a hook
      * declared with integers would drop. ThisFloatInts: `this`, one float (xmm1), then integers (r8, r9, the stack), for
      * a function such as UpdateVRUI(this, float, bool), whose third argument ThisFloats would not pass on.

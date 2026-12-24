@@ -24,20 +24,23 @@ namespace re_bench::re
             return watches;
         }
 
-        using IntsFn = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
+        // twelve: the hook passes on the stack arguments of a function with up to twelve (BSSystemFileStreamer's Request
+        // takes eleven); a function with fewer never reads the extra ones
+        using IntsFn = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t,
+            std::uint64_t, std::uint64_t, std::uint64_t);
         using FloatsFn = std::uint64_t (*)(std::uint64_t, float, float, float, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
         using FloatIntsFn = std::uint64_t (*)(std::uint64_t, float, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
 
         /**
-         * Slot I's hook for WatchShape::Ints: calls on with every argument as it came, then records the call with its
-         * result.
+         * Slot I's hook for WatchShape::Ints: calls on with every argument as it came (up to twelve), then records the
+         * call, its first eight arguments and its result.
          */
         template <std::size_t I>
         std::uint64_t hookInts(const std::uint64_t a, const std::uint64_t b, const std::uint64_t c, const std::uint64_t d, const std::uint64_t e, const std::uint64_t f,
-            const std::uint64_t g, const std::uint64_t h)
+            const std::uint64_t g, const std::uint64_t h, const std::uint64_t i, const std::uint64_t j, const std::uint64_t k, const std::uint64_t l)
         {
             auto& watch = slots()[I];
-            const auto result = reinterpret_cast<IntsFn>(watch.original)(a, b, c, d, e, f, g, h);
+            const auto result = reinterpret_cast<IntsFn>(watch.original)(a, b, c, d, e, f, g, h, i, j, k, l);
             WatchCall call{ .args = { a, b, c, d, e, f, g, h }, .result = result, .thread = GetCurrentThreadId(), .frame = frameCount() };
             watch.record(call);
             return result;
