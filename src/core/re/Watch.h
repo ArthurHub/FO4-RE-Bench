@@ -18,12 +18,14 @@ namespace re_bench::re
      * How the hook takes the arguments and hands them on. Ints: up to eight integer or pointer arguments (the four
      * registers, then four stack slots, read and passed on whether the function has them or not). ThisFloats: `this`
      * then three floats (xmm1-xmm3), then four stack slots, for a function such as SetClearColor whose floats a hook
-     * declared with integers would drop.
+     * declared with integers would drop. ThisFloatInts: `this`, one float (xmm1), then integers (r8, r9, the stack), for
+     * a function such as UpdateVRUI(this, float, bool), whose third argument ThisFloats would not pass on.
      */
     enum class WatchShape : std::uint8_t
     {
         Ints,
         ThisFloats,
+        ThisFloatInts,
     };
 
     /**
@@ -111,6 +113,7 @@ namespace re_bench::re
      * thread, or plugin load with atLoad. A spec that can't be written keeps its failure().
      */
     Watch& installWatch(const WatchSpec& spec, bool atLoad = false);
+    std::uintptr_t chainedTarget(std::uintptr_t site);
 
     /**
      * The runtime's index in WatchSpec::prologues: 0 og, 1 ng, 2 ae, 3 vr.

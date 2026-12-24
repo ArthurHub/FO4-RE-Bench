@@ -68,9 +68,16 @@ namespace re_bench::probe
         if (upTo == Safety::Crashy && (slice.empty() || name.empty())) {
             return std::unexpected("a crashy probe runs alone: name its slice and its name");
         }
+        // a name ending in '*' takes every probe whose name starts with the rest, but not the byName ones
+        const bool prefix = name.ends_with('*');
+        const auto stem = prefix ? name.substr(0, name.size() - 1) : name;
+        if (upTo == Safety::Crashy && prefix) {
+            return std::unexpected("a crashy probe runs alone: name its slice and its name");
+        }
         std::vector<const Probe*> selected;
         for (const auto& probe : probes) {
-            if ((slice.empty() || probe.slice == slice) && (name.empty() ? !probe.options.byName : probe.name == name) && probe.safety <= upTo) {
+            const bool named = name.empty() || prefix ? !probe.options.byName && probe.name.starts_with(stem) : probe.name == name;
+            if ((slice.empty() || probe.slice == slice) && named && probe.safety <= upTo) {
                 selected.push_back(&probe);
             }
         }

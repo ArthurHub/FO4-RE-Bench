@@ -210,6 +210,27 @@ TEST_CASE("select: a probe declared byName runs only when it is named")
     CHECK((*named)[0]->name == "leaves");
 }
 
+TEST_CASE("select: a name ending in '*' takes the probes it starts, not the byName ones")
+{
+    const auto step = [](Context&) {
+        return Step::pass();
+    };
+    std::vector probes{
+        makeProbe("a", "hooks-one", Safety::Mutating, step),
+        makeProbe("a", "hooks-two", Safety::Safe, step),
+        makeProbe("a", "hooks-named", Safety::Mutating, step),
+        makeProbe("a", "other", Safety::Safe, step),
+    };
+    probes[2].options.byName = true;
+
+    const auto some = select(probes, "a", "hooks-*", Safety::Mutating);
+    REQUIRE(some.has_value());
+    REQUIRE(some->size() == 2);
+    CHECK((*some)[0]->name == "hooks-two");
+    CHECK((*some)[1]->name == "hooks-one");
+    CHECK_FALSE(select(probes, "a", "hooks-*", Safety::Crashy).has_value());
+}
+
 TEST_CASE("Context: a probe destroys only what it made")
 {
     Context ctx(7, "s", "p");

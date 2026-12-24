@@ -26,6 +26,7 @@ namespace re_bench::re
 
         using IntsFn = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
         using FloatsFn = std::uint64_t (*)(std::uint64_t, float, float, float, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
+        using FloatIntsFn = std::uint64_t (*)(std::uint64_t, float, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t);
 
         /**
          * Slot I's hook for WatchShape::Ints: calls on with every argument as it came, then records the call with its
@@ -56,6 +57,20 @@ namespace re_bench::re
             return result;
         }
 
+        /**
+         * Slot I's hook for WatchShape::ThisFloatInts.
+         */
+        template <std::size_t I>
+        std::uint64_t hookFloatInts(const std::uint64_t a, const float b, const std::uint64_t c, const std::uint64_t d, const std::uint64_t e, const std::uint64_t f,
+            const std::uint64_t g, const std::uint64_t h)
+        {
+            auto& watch = slots()[I];
+            const auto result = reinterpret_cast<FloatIntsFn>(watch.original)(a, b, c, d, e, f, g, h);
+            WatchCall call{ .args = { a, 0, c, d, e, f, g, h }, .floats = { b, 0.0F, 0.0F }, .result = result, .thread = GetCurrentThreadId(), .frame = frameCount() };
+            watch.record(call);
+            return result;
+        }
+
         template <std::size_t... I>
         constexpr std::array<IntsFn, SLOTS> intsTable(std::index_sequence<I...>)
         {
@@ -70,6 +85,21 @@ namespace re_bench::re
 
         constexpr auto INTS = intsTable(std::make_index_sequence<SLOTS>{});
         constexpr auto FLOATS = floatsTable(std::make_index_sequence<SLOTS>{});
+
+        template <std::size_t... I>
+        constexpr std::array<FloatIntsFn, SLOTS> floatIntsTable(std::index_sequence<I...>)
+        {
+            return { &hookFloatInts<I>... };
+        }
+
+        constexpr auto FLOAT_INTS = floatIntsTable(std::make_index_sequence<SLOTS>{});
+
+        // each call site a watch was written on, and what its hook calls on to
+        std::map<std::uintptr_t, std::uintptr_t>& chained()
+        {
+            static std::map<std::uintptr_t, std::uintptr_t> all;
+            return all;
+        }
 
         std::vector<std::uint8_t> fromHex(const std::string_view hex)
         {
@@ -191,10 +221,15 @@ namespace re_bench::re
             return watch;
         }
         watch._tried = true;
-        const auto hook = spec.shape == WatchShape::Ints ? reinterpret_cast<std::uintptr_t>(INTS[index]) : reinterpret_cast<std::uintptr_t>(FLOATS[index]);
+        const auto hook = spec.shape == WatchShape::Ints         ? reinterpret_cast<std::uintptr_t>(INTS[index])
+                          : spec.shape == WatchShape::ThisFloats ? reinterpret_cast<std::uintptr_t>(FLOATS[index])
+                                                                 : reinterpret_cast<std::uintptr_t>(FLOAT_INTS[index]);
         if (spec.site) {
             watch.original = common::writeCallHook(spec.site, spec.function, hook, spec.binding);
             watch._written = watch.original != 0;
+            if (watch._written) {
+                chained()[spec.site] = watch.original;
+            }
             if (!watch._written) {
                 watch._failure = "the call site doesn't call the function (another hook, or another runtime's code)";
             }
@@ -211,5 +246,15 @@ namespace re_bench::re
         watch._written = written.written();
         watch._failure = written.failure();
         return watch;
+    }
+
+    /**
+     * What the bench's watch of the call at site calls on to: the callee, or another mod's hook that was there when the
+     * watch went in. 0 when the bench has no watch on that call. Watches are written on the game thread and never removed.
+     */
+    std::uintptr_t chainedTarget(const std::uintptr_t site)
+    {
+        const auto found = chained().find(site);
+        return found != chained().end() ? found->second : 0;
     }
 }
