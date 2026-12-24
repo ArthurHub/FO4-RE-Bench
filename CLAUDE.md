@@ -87,7 +87,10 @@ written in that FO4-CommonLib copy, so what is ported is what the bench builds a
   (1.11.240) replace `ScrapHeap`; on 1.11.240 FusionFramework fast-fails `BSFile::SetPageCache` and Addictol keeps
   data-file IDs outside `Archive2::Index`. VR's wands switch off during an unattended run: pose a controller through
   devbench before a probe that needs one.
-- **Running:** `run` (slice, name, safety) returns a `runId` at once; `results` (runId) reads it. A probe a need skipped
+- **Running:** `run` (slice, name, safety) returns a `runId` at once; `results` (runId) reads it. A `name` ending in
+  `*` takes every probe whose name starts with the rest (`hooks-*`), byName probes left out. A full run takes the Safe
+  probes first, then the Mutating ones in source-file order. A probe that changes the player's equipment, cell or
+  menus puts them back: a later probe depends on the hand as the run started. A probe a need skipped
   keeps its last outcome in `results/`; one that skipped itself is recorded as skipped. After a crash, the bench's log
   ends with `probe <slice>/<name> step <n>`: read it with devbench `log` after the restart.
 - A devbench client caches a tool's schema from the game's first registration; when a new action is missing from it,
