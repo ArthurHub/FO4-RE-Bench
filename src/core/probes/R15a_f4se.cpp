@@ -1,7 +1,7 @@
 // Round 15a (r15a), f4se: the bindings flat F4SE 0.7.9, F4SE (1.10.984 / 1.10.138) and BetterConsole's signatures gave
 // FO4-CommonLib: UI's menu stack lock, BSShaderData's ctor and dtor, the experience formula, an armor's health and
-// enchantment, a settler's face morph data, its biped's skinned attach and the level-up prompt, the last two watched
-// while the engine runs them. The probes of held bindings are in held/probes.
+// enchantment, a settler's face morph data and its biped's skinned attach, the last watched while the engine runs it
+// (the level-up prompt is R16a/ui-level-up's). The probes of held bindings are in held/probes.
 
 #include <Windows.h>
 
@@ -377,64 +377,6 @@ namespace re_bench::probe::r15a_f4se
                 },
                 60);
         }
-
-        // ---------------------------------------------------------------------------------------------------------
-        // R15a/f4se-level-up (watched)
-
-        re::WatchSpec levelUpSpec()
-        {
-            REL::Relocation<std::uintptr_t> function{ REL::RelocationID(1516597, 2223319) };
-            return { .binding = "nsLevelUpMenu::OnLevelUpMessageDisplayed",
-                .function = function.address(),
-                .prologues = { "40534883EC20", "40534883EC30", "40534883EC30", "40534883EC20" } };
-        }
-
-        struct LevelUpState
-        {
-            std::uint32_t thread = 0;
-            std::uint16_t level = 0;
-            std::int8_t perks = 0;
-        };
-
-        /**
-         * player.advlevel through the console: the engine shows the level-up message and, once it has shown, calls
-         * nsLevelUpMenu::OnLevelUpMessageDisplayed on the game thread.
-         */
-        Step levelUpStep(Context& ctx)
-        {
-            const auto spec = levelUpSpec();
-            auto& watch = re::installWatch(spec);
-            auto& state = ctx.state<LevelUpState>();
-            if (ctx.step() == 0) {
-                if (!watch.written()) {
-                    return Step::fail("no hook: " + watch.failure());
-                }
-                watch.clear();
-                state.thread = GetCurrentThreadId();
-                auto* player = RE::PlayerCharacter::GetSingleton();
-                state.level = player->GetLevel();
-                state.perks = player->perkCount;
-                RE::Console::ExecuteCommand("player.advlevel");
-                return Step::next();
-            }
-            // the player's level and perk points as they were, whatever the outcome
-            const auto restore = [&](Step a_step) {
-                auto* player = RE::PlayerCharacter::GetSingleton();
-                player->SetLevel(state.level);
-                player->SetPerkCount(static_cast<std::uint8_t>(state.perks));
-                ctx.note("level / perk points put back", std::format("{} / {}", player->GetLevel(), player->perkCount));
-                return a_step;
-            };
-            if (watch.calls() == 0) {
-                return ctx.step() < 1500 ? Step::next() : restore(Step::skip("no level-up message finished showing within 1500 frames"));
-            }
-            if (const auto why = judge(ctx, spec, watch, [&](const re::WatchCall& a_call) -> std::optional<std::string> {
-                    return a_call.thread == state.thread ? std::nullopt : std::optional<std::string>("called off the game thread");
-                })) {
-                return restore(Step::fail(*why));
-            }
-            return restore(Step::pass("called on the game thread once the level-up message had shown"));
-        }
     }
 
     REBENCH_PROBE("R15a", "f4se-menu-stack-lock", Safety::Safe,
@@ -471,11 +413,4 @@ namespace re_bench::probe::r15a_f4se
             .frameBudget = 1000,
             .description = "BipedAnim::AttachSkinnedObject watched while a settler loads its gear: on its biped, two nodes, the game thread" },
         bipedAttachStep);
-
-    REBENCH_PROBE("R15a", "f4se-level-up", Safety::Mutating,
-        { .kind = Kind::Hook,
-            .needs = { "world" },
-            .frameBudget = 1600,
-            .description = "nsLevelUpMenu::OnLevelUpMessageDisplayed watched after player.advlevel: called on the game thread once the message has shown" },
-        levelUpStep);
 }

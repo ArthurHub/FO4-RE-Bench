@@ -4035,3 +4035,11 @@ kind = "end"
 declared = 0x8
 writes = [[0x8, 0x1], [0x18, 0x8], [0x20, 0x8], [0x38, 0x1], [0x40, 0x8], [0x48, 0x8], [0x50, 0x8], [0xA8, 0x8]]
 reason = "Its own deleting destructor (1.11.240 0x11F3860, slot 0) stores its vtable and frees 8 bytes (`mov edx, 8`): sizeof is 8. The writes past 8 are its three template children's (RequestImpl<CreateSessionResult/BulkEventsResult>, RequestShortCircuitImpl<BulkEventsResult>): their destructors put the base's vtable back while they destroy their own members."
+
+[[accepted]]
+class = "UI_image"
+runtimes = ["1.11.240"]
+kind = "end"
+declared = 0x100
+writes = [[0x100, 8], [0x1D0, 8], [0x1D8, 4], [0x200, 8], [0x2D0, 8], [0x2D8, 4], [0x300, 8], [0x448, 4]]
+reason = "Not UI_image's own writes: 0x1FFA10 (7100031) and its kin are the destructors of a page that holds UI_image members at 0x100, 0x200 and 0x300 (each gets UI_image's vtable at its start, +0xD0 / +0xD8 its fields). UI_image's sized delete and its 16 allocations are 0x100."

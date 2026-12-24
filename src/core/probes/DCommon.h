@@ -2,6 +2,9 @@
 
 // What the D probes share: RTTI names, installing a set of watches, and judging what a watch recorded.
 
+#include <Windows.h>
+
+#include <array>
 #include <deque>
 #include <filesystem>
 #include <format>
@@ -21,6 +24,23 @@
 
 namespace re_bench::probe::d_common
 {
+    /**
+     * The module an address lies in: "game" for the exe, else the DLL's file name ("no module" outside any).
+     */
+    inline std::string moduleOf(const void* a_address)
+    {
+        HMODULE module = nullptr;
+        if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, static_cast<LPCWSTR>(a_address), &module) || !module) {
+            return "no module";
+        }
+        if (module == GetModuleHandleW(nullptr)) {
+            return "game";
+        }
+        std::array<wchar_t, MAX_PATH> path{};
+        GetModuleFileNameW(module, path.data(), static_cast<DWORD>(path.size()));
+        return std::filesystem::path(path.data()).filename().string();
+    }
+
     /**
      * The class an object's vtable names by RTTI, "no object" for null and "?" where it has no RTTI.
      */

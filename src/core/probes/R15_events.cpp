@@ -1,6 +1,5 @@
-// r15c events: the global events r15c declares (their sources and payloads, judged through the engine's own sends), and
-// the load-time watch that reaches Scaleform's Event::Wait / WaitCondition::Wait through the engine's own movie loads
-// instead of a movie of the probe's (R13/render-scaleform-waits crashed releasing its movie). See port/r15c/events/notes.md.
+// r15c events: the global events r15c declares (their sources and payloads, judged through the engine's own sends).
+// Scaleform's Event::Wait / WaitCondition::Wait are R16a/own-scaleform-waits'. See port/r15c/events/notes.md.
 
 #include <algorithm>
 #include <array>
@@ -82,13 +81,21 @@ namespace re_bench::probe::r15_events
             std::vector<std::uint32_t> _reads;
         };
 
+        // the events whose source's vtable lies in a DLL: CL's GetEventSource made the source, no engine code had yet
+        std::vector<std::string> g_dllMade;
+
         /**
          * Whether a_source is the engine's BSTGlobalEvent::EventSource of a_event (RTTI): the source global's ID is right.
+         * Notes the module of the source's vtable; a source no engine code made yet is created by GetEventSource.
          */
         std::optional<std::string> isSourceOf(Context& ctx, const void* a_source, const std::string& a_event)
         {
             const auto name = className(a_source);
-            ctx.note(a_event, name);
+            const auto module = a_source ? moduleOf(*static_cast<const void* const*>(a_source)) : std::string("no object");
+            ctx.note(a_event, name + ", vtable in " + module);
+            if (module != "game") {
+                g_dllMade.push_back(a_event);
+            }
             if (name.find("EventSource") == std::string::npos || name.find(a_event) == std::string::npos || name.find("BSTValueRequestEvent") != std::string::npos) {
                 return std::format("{}'s source is {}, not BSTGlobalEvent::EventSource<{}>", a_event, name, a_event);
             }
@@ -97,6 +104,7 @@ namespace re_bench::probe::r15_events
 
         Step sourcesStep(Context& ctx)
         {
+            g_dllMade.clear();
             const std::vector<std::optional<std::string>> checks{
                 isSourceOf(ctx, RE::AnimationDataCleanupEvent::GetEventSource(), "AnimationDataCleanupEvent"),
                 isSourceOf(ctx, RE::AnimationDataSetupEvent::GetEventSource(), "AnimationDataSetupEvent"),
@@ -131,7 +139,14 @@ namespace re_bench::probe::r15_events
             if (const auto failure = firstOf(checks)) {
                 return Step::fail(*failure);
             }
-            return Step::pass("every declared source is the engine's EventSource of its event (RTTI)");
+            std::string dll;
+            for (const auto& event : g_dllMade) {
+                dll += (dll.empty() ? ": " : ", ") + event;
+            }
+            return Step::pass(std::format("every declared source is the engine's EventSource of its event (RTTI); {} engine-made, {} made by a DLL{}",
+                checks.size() - g_dllMade.size(),
+                g_dllMade.size(),
+                dll));
         }
 
         // ---- events-hud-message: SendHUDMessage::ShowHUDMessage's ShowHUDMessageEvent, then the HUD model's value
@@ -250,94 +265,14 @@ namespace re_bench::probe::r15_events
             }
             return Step::pass(std::format("{} event values, each the player's WEAPON_STATE as it came", valued));
         }
-
-        // ---- events-scaleform-waits: the engine's own Event::Wait and WaitCondition::Wait calls, from plugin load
-
-        re::WatchSpec eventWait()
-        {
-            return d_watch::Scaleform__Event__Wait();
-        }
-
-        re::WatchSpec waitConditionEverywhere()
-        {
-            return d_watch::Scaleform__WaitCondition__Wait_everywhere();
-        }
-
-        std::atomic<bool> g_timedWaitDone{ false };
-        std::atomic<bool> g_timedWaitTimedOut{ false };
-        std::atomic<long long> g_timedWaitMicros{ 0 };
-
-        /**
-         * Once, after the first Event::Wait the engine makes that returned true (the event set): with the event's own
-         * mutex locked, its condition waited on for 20 ms. Nothing signals a set event, so it must time out.
-         */
-        void timedWaitOnce(const re::WatchCall& a_call)
-        {
-            if (a_call.result == 0 || g_timedWaitDone.exchange(true)) {
-                return;
-            }
-            auto* event = reinterpret_cast<RE::Scaleform::Event*>(a_call.args[0]);
-            event->stateMutex.DoLock();
-            const auto start = std::chrono::steady_clock::now();
-            const bool signalled = event->stateWaitCondition.Wait(&event->stateMutex, 20);
-            const auto micros = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - start).count();
-            event->stateMutex.Unlock();
-            g_timedWaitTimedOut = !signalled;
-            g_timedWaitMicros = micros;
-        }
-
-        Step scaleformWaitsStep(Context& ctx)
-        {
-            const std::vector<re::WatchSpec> specs{ eventWait(), waitConditionEverywhere() };
-            const auto watches = installAll(ctx, specs);
-            // the game's own movie and font loads don't wait on these in a session (0 calls on VR and 1.11.240)
-            if (watches[0]->written() && watches[1]->written() && watches[0]->calls() == 0 && watches[1]->calls() == 0) {
-                ctx.note("calls since plugin load", "none of either");
-                return Step::skip("the engine made no Event::Wait or WaitCondition::Wait call since plugin load");
-            }
-            const std::vector<std::optional<std::string>> checks{
-                judge(ctx,
-                    specs[0],
-                    *watches[0],
-                    [](const re::WatchCall& a_call) -> std::optional<std::string> {
-                        // Wait(uint timeout): an infinite wait comes back only once the event is set
-                        if (static_cast<std::uint32_t>(a_call.args[1]) == 0xFFFFFFFF && (a_call.result & 0xFF) == 0) {
-                            return "an infinite Event::Wait returned false";
-                        }
-                        return std::nullopt;
-                    }),
-                judgeSeen(ctx,
-                    specs[1],
-                    *watches[1],
-                    [](const re::WatchCall& a_call) -> std::optional<std::string> {
-                        // Wait(Mutex*, uint): the condition's impl and a mutex; an infinite wait returns true
-                        if (a_call.args[0] == 0 || a_call.args[1] == 0) {
-                            return "called with a null condition or mutex";
-                        }
-                        if (static_cast<std::uint32_t>(a_call.args[2]) == 0xFFFFFFFF && (a_call.result & 0xFF) == 0) {
-                            return "an infinite WaitCondition::Wait returned false";
-                        }
-                        return std::nullopt;
-                    }),
-            };
-            if (const auto failure = firstOf(checks)) {
-                return Step::fail(*failure);
-            }
-            ctx.note("WaitCondition::Wait(20 ms) on a set event",
-                g_timedWaitDone ? std::format("timed out {}, {} us", g_timedWaitTimedOut.load(), g_timedWaitMicros.load()) : "no Event::Wait came back true");
-            if (g_timedWaitDone && (!g_timedWaitTimedOut || g_timedWaitMicros < 15000)) {
-                return Step::fail(
-                    std::format("WaitCondition::Wait(20 ms) on a set event's condition returned {} after {} us, not a time-out", !g_timedWaitTimedOut, g_timedWaitMicros.load()));
-            }
-            return Step::pass("the engine's Event::Wait / WaitCondition::Wait calls since plugin load hold (infinite waits came back true)");
-        }
     }
 
     REBENCH_PROBE("R15", "events-sources", Safety::Safe,
         {
             .kind = Kind::Read,
             .frameBudget = 10,
-            .description = "each global event r15c declares: GetEventSource() is the engine's BSTGlobalEvent::EventSource of that event (RTTI)",
+            .description = "each global event r15c declares: GetEventSource() is the engine's BSTGlobalEvent::EventSource of that event (RTTI); "
+                           "notes the vtable's module: a source no engine code made yet is created by this call",
         },
         sourcesStep);
 
@@ -359,20 +294,4 @@ namespace re_bench::probe::r15_events
             .description = "the player's weapon drawn (or sheathed) and back: each PlayerSetWeaponStateEvent value equals ActorState::GetWeaponState as it comes",
         },
         weaponStateStep);
-
-    REBENCH_PROBE("R15", "events-scaleform-waits", Safety::Safe,
-        {
-            .kind = Kind::Load,
-            .frameBudget = 10,
-            .description = "LOAD: watches since plugin load on Scaleform::Event::Wait and every WaitCondition::Wait call: the engine's own movie and font loads "
-                           "(BindHandle::WaitForResolve, LoadTaskData) wait on them; infinite waits come back true; a 20 ms WaitCondition::Wait on the first "
-                           "set event times out. Replaces R13/render-scaleform-waits' own movie, whose release crashed VR",
-            .atLoad =
-                [] {
-                    const std::vector<re::WatchSpec> specs{ eventWait(), waitConditionEverywhere() };
-                    installAtLoad(specs);
-                    re::installWatch(specs[0], true).setAfter(timedWaitOnce);
-                },
-        },
-        scaleformWaitsStep);
 }
