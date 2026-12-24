@@ -258,7 +258,7 @@ namespace re_bench::probe
             if (className(scene) != "ShadowSceneNode") {
                 return Step::fail("the world's scene root is a " + className(scene));
             }
-            ctx.note("world scene", std::format("lights {}/{}, decals {}", scene->unk158.size(), scene->unk170.size(), scene->unk1D8.size()));
+            ctx.note("world scene", std::format("lights {}/{}, decals {}", scene->nonShadowLights.size(), scene->shadowLights.size(), scene->decals.size()));
             Census census;
             walk(scene, [&](RE::NiAVObject& object) {
                 inspect(census, object);

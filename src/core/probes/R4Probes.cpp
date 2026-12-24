@@ -2519,11 +2519,11 @@ namespace re_bench::probe::r4_scene
             auto& lightData = a_node.GetFadeNodeRuntimeData().lightData;
             RE::BSLight* lights[16]{};
             const auto count = lightData.CreateActiveLightList(lights, 16, &a_scene, true);
-            if (count < 1 || count > 16 || lights[0] != reinterpret_cast<RE::BSLight*>(a_scene.unk208)) {
+            if (count < 1 || count > 16 || lights[0] != reinterpret_cast<RE::BSLight*>(a_scene.directionalShadowLight)) {
                 return std::format("CreateActiveLightList wrote {} lights, the first {:p}, the scene's sun {:p}",
                     count,
                     static_cast<void*>(lights[0]),
-                    reinterpret_cast<void*>(a_scene.unk208));
+                    static_cast<void*>(a_scene.directionalShadowLight));
             }
             for (std::uint32_t i = 1; i < count; ++i) {
                 if (std::find(lightData.lightList.begin(), lightData.lightList.end(), lights[i]) == lightData.lightList.end()) {
@@ -2737,8 +2737,8 @@ namespace re_bench::probe::r4_render
         }
 
         /**
-         * The world's ShadowSceneNode keeps the sun's shadow light at unk208 (VR 248): a BSShadowDirectionalLight, so a
-         * BSShadowLight. Its unk190 is noted against the size of its unk198 array.
+         * The world's ShadowSceneNode keeps the sun's shadow light at directionalShadowLight (VR 248): a
+         * BSShadowDirectionalLight, so a BSShadowLight. Its shadowMapCount is noted against the size of shadowMapData.
          */
         Step sunLightStep(Context& ctx)
         {
@@ -2747,16 +2747,16 @@ namespace re_bench::probe::r4_render
             if (!node) {
                 return Step::fail("no world ShadowSceneNode");
             }
-            const auto* light = reinterpret_cast<const RE::BSShadowLight*>(node->unk208);
+            const auto* light = reinterpret_cast<const RE::BSShadowLight*>(node->directionalShadowLight);
             const auto name = className(light);
-            ctx.note("unk208", name);
+            ctx.note("directionalShadowLight", name);
             if (name != "BSShadowDirectionalLight") {
-                return Step::fail(std::format("the node's unk208 is {}", name));
+                return Step::fail(std::format("the node's directionalShadowLight is {}", name));
             }
-            const auto arraySize = *reinterpret_cast<const std::uint32_t*>(light->unk198 + 0x10);
-            ctx.note("unk190", std::to_string(light->unk190));
-            ctx.note("unk198 size", std::to_string(arraySize));
-            return Step::pass("the sun's light at ShadowSceneNode::unk208 is a BSShadowDirectionalLight");
+            const auto arraySize = *reinterpret_cast<const std::uint32_t*>(light->shadowMapData + 0x10);
+            ctx.note("shadowMapCount", std::to_string(light->shadowMapCount));
+            ctx.note("shadowMapData size", std::to_string(arraySize));
+            return Step::pass("the sun's light at ShadowSceneNode::directionalShadowLight is a BSShadowDirectionalLight");
         }
     }
 
@@ -2789,7 +2789,7 @@ namespace re_bench::probe::r4_render
             .kind = Kind::Read,
             .needs = { "world" },
             .frameBudget = 3,
-            .description = "ShadowSceneNode::unk208 is the sun's BSShadowDirectionalLight (a BSShadowLight)",
+            .description = "ShadowSceneNode::directionalShadowLight is the sun's BSShadowDirectionalLight (a BSShadowLight)",
         },
         sunLightStep);
 }

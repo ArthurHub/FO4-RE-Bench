@@ -69,15 +69,15 @@ namespace re_bench::probe::r15_mods
             if (!scene) {
                 return "no world shadow scene node";
             }
-            const auto count = scene->unk158.size();
+            const auto count = scene->nonShadowLights.size();
             ctx.note("shadowed lights", std::to_string(count));
             for (std::uint32_t i = 0; i < count; ++i) {
                 auto* light = scene->GetNonShadowLight(i);
-                if (light != scene->unk158[i]) {
+                if (light != scene->nonShadowLights[i].get()) {
                     return std::format("light {} is not the array's", i);
                 }
                 const auto name = className(light);
-                // ProcessQueuedLights puts the shadow lights (BSShadow*Light) in unk170, the others here
+                // ProcessQueuedLights puts the shadow lights (BSShadow*Light) in shadowLights, the others here
                 if (name.find("Light") == std::string::npos || name.find("BSShadow") != std::string::npos) {
                     return std::format("light {} is a {}, not a light without a shadow", i, name);
                 }
