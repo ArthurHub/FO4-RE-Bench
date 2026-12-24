@@ -4043,3 +4043,19 @@ kind = "end"
 declared = 0x100
 writes = [[0x100, 8], [0x1D0, 8], [0x1D8, 4], [0x200, 8], [0x2D0, 8], [0x2D8, 4], [0x300, 8], [0x448, 4]]
 reason = "Not UI_image's own writes: 0x1FFA10 (7100031) and its kin are the destructors of a page that holds UI_image members at 0x100, 0x200 and 0x300 (each gets UI_image's vtable at its start, +0xD0 / +0xD8 its fields). UI_image's sized delete and its 16 allocations are 0x100."
+
+[[accepted]]
+class = "hkGeometry"
+runtimes = ["VR 1.2.72", "1.10.163"]
+kind = "end"
+declared = 0x30
+writes = [[0x30, 8], [0x38, 4], [0x3C, 4], [0x4C, 8], [0x54, 4], [0x58, 8], [0x60, 8], [0x68, 8]]
+reason = "Not hkGeometry's own writes: og 0x1D93520 (1449427, VR 0x1E1BD00) builds a larger object with hkGeometry inlined at its start (hkGeometry's vtable at +0, its two hkArrays at +0x10 / +0x20) and the holder's own hkArray and fields from +0x30. hkGeometry's Havok sized delete is 0x30 on all four runtimes."
+
+[[accepted]]
+class = "hkbHandle"
+runtimes = ["VR 1.2.72", "1.10.163"]
+kind = "end"
+declared = 0x30
+writes = [[0x30, 8], [0x38, 4], [0x40, 8], [0x48, 8], [0x50, 8], [0x58, 2]]
+reason = "Not hkbHandle's own writes: og 0x18C8650 (875638, VR 0x194A900) builds two hkbHandles one after the other (at +0 and +0x30) and VRLayoutCheck counts the second's writes against the first. hkbHandle's Havok sized delete is 0x30 on all four runtimes and R16a/types-alloc-tour saw it allocated with 0x30 on VR (x4)."
