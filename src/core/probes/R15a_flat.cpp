@@ -1,5 +1,6 @@
 // Round 15a (r15a), flat: engine functions the flat mods (Fusion Framework, Fusion Tools, GC Bug Fix, Mentats, Archive2
-// Backport) bind and FO4-CommonLib lacked: the actor's spell list, magic costs, the music default objects, the Papyrus VM's cleanup passes as the engine runs them.
+// Backport) bind and FO4-CommonLib lacked: the precision timer against Windows' counter, the actor's spell list, magic
+// costs, the music default objects, the Papyrus VM's cleanup passes as the engine runs them.
 
 #include <Windows.h>
 
@@ -33,6 +34,32 @@ namespace re_bench::probe::r15a_flat
         {
             const REL::Relocation<std::uintptr_t> at{ a_id };
             return { .binding = a_binding, .function = at.address(), .prologues = a_prologues, .shape = re::WatchShape::ThisFloats };
+        }
+
+        /**
+         * BSPrecisionTimer::GetTimer read between two reads of QueryPerformanceCounter lies between them, and
+         * GetFrequencyMS is QueryPerformanceFrequency per millisecond.
+         */
+        Step precisionTimer(Context& ctx)
+        {
+            LARGE_INTEGER before{};
+            LARGE_INTEGER after{};
+            LARGE_INTEGER frequency{};
+            QueryPerformanceCounter(&before);
+            const auto timer = RE::BSPrecisionTimer::GetTimer();
+            QueryPerformanceCounter(&after);
+            QueryPerformanceFrequency(&frequency);
+            const auto perMs = RE::BSPrecisionTimer::GetFrequencyMS();
+            const double expected = static_cast<double>(frequency.QuadPart) / 1000.0;
+            ctx.note("timer", std::format("{} in [{}, {}]", timer, before.QuadPart, after.QuadPart));
+            ctx.note("ticks per ms", std::format("{} (QueryPerformanceFrequency / 1000 = {})", perMs, expected));
+            if (timer < static_cast<std::uint64_t>(before.QuadPart) || timer > static_cast<std::uint64_t>(after.QuadPart)) {
+                return Step::fail("GetTimer isn't QueryPerformanceCounter between two reads of it");
+            }
+            if (std::abs(perMs - expected) > expected * 0.001) {
+                return Step::fail("GetFrequencyMS isn't the counter's frequency per millisecond");
+            }
+            return Step::pass("GetTimer is the performance counter, GetFrequencyMS its ticks per millisecond");
         }
 
         bool hasSpell(const RE::Actor& a_actor, const RE::SpellItem* a_spell)
@@ -185,6 +212,14 @@ namespace re_bench::probe::r15a_flat
             return Step::pass("the engine runs ProcessUnneededObjectCleanup / ProcessStructCleanup on the game's VM each frame");
         }
     }
+
+    REBENCH_PROBE("R15a", "flat-precision-timer", Safety::Safe,
+        {
+            .kind = Kind::Call,
+            .frameBudget = 5,
+            .description = "BSPrecisionTimer::GetTimer is QueryPerformanceCounter, GetFrequencyMS its ticks per millisecond",
+        },
+        precisionTimer);
 
     REBENCH_PROBE("R15a", "flat-actor-spells", Safety::Mutating,
         {
@@ -431,7 +466,45 @@ namespace re_bench::probe::r15a_flat
                 }
                 break;
             }
-            return Step::pass("the clock advances, the formulas answer in range");
+            // a heading alone faces (sin z, cos z, 0)
+            for (const float z : { 0.0f, 1.0f, -2.5f }) {
+                const RE::NiPoint3 angles{ 0.0f, 0.0f, z };
+                RE::NiPoint3 direction{};
+                RE::MovementUtils::ComputeDirectionFromEulerAngles(angles, direction);
+                ctx.note(std::format("direction of heading {}", z), std::format("{} {} {}", direction.x, direction.y, direction.z));
+                if (!about(direction.x, std::sin(z), 0.01f) || !about(direction.y, std::cos(z), 0.01f) || !about(direction.z, 0.0f, 0.01f)) {
+                    return Step::fail("ComputeDirectionFromEulerAngles of a heading isn't (sin z, cos z, 0)");
+                }
+            }
+
+            // a spell's resource and its adjusted cost
+            for (auto* spell : RE::TESDataHandler::GetSingleton()->GetFormArray<RE::SpellItem>()) {
+                if (!spell) {
+                    continue;
+                }
+                const auto source = static_cast<RE::MagicSystem::CastingSource>(1);
+                const auto* resource = RE::MagicUtilities::GetAssociatedResource(spell, source);
+                const bool charging = RE::MagicUtilities::UsesResourceWhileCharging(spell, source);
+                const bool casting = RE::MagicUtilities::UsesResourceWhileCasting(spell, source);
+                const bool release = RE::MagicUtilities::UsesResourceOnRelease(spell, source);
+                const float adjusted = RE::MagicFormulas::AdjustMagicSpellCost(player, 10.0f, 0);
+                ctx.note("spell resource / charging casting release / cost 10 adjusted",
+                    std::format("{:08X}: {} / {} {} {} / {}",
+                        spell->GetFormID(),
+                        resource ? std::format("{:08X}", resource->GetFormID()) : "none",
+                        charging,
+                        casting,
+                        release,
+                        adjusted));
+                if (resource && resource->GetFormType() != RE::ENUM_FORM_ID::kAVIF) {
+                    return Step::fail("GetAssociatedResource isn't an actor value");
+                }
+                if (!std::isfinite(adjusted) || adjusted < 0.0f) {
+                    return Step::fail("AdjustMagicSpellCost isn't a cost");
+                }
+                break;
+            }
+            return Step::pass("the clock advances, the formulas answer in range, a heading's direction is (sin z, cos z, 0)");
         }
 
         Step forms(Context& ctx)
@@ -570,6 +643,16 @@ namespace re_bench::probe::r15a_flat
 
         Step sites(Context& ctx)
         {
+            if (REL::Module::IsF4() || REL::Module::IsVR()) {
+                for (const auto* site : { &RE::HookSites::Archive2RegisterVersionGate, &RE::HookSites::Archive2IterateVersionGate }) {
+                    ctx.note("Archive2 version gate", std::format("{:#x} verify {}", site->address(), site->Verify()));
+                    if (!site->Verify()) {
+                        return Step::fail("an Archive2 version gate isn't the game's bytes (another mod patched it, or the offset is wrong)");
+                    }
+                }
+            } else {
+                ctx.note("Archive2 version gates", "1.10.984 and 1.11.x have none");
+            }
             const auto& drop = RE::HookSites::RemoveItemDropIntoWorld;
             ctx.note("RemoveItemDropIntoWorld", std::format("{:#x} -> {:#x}, verify {}", drop.address(), drop.callee(), drop.Verify()));
             if (!drop.Verify()) {
@@ -584,7 +667,7 @@ namespace re_bench::probe::r15a_flat
                     return Step::pass(std::format("{} redirects the drop call (the exe's call there is proven statically)", module));
                 }
             }
-            return Step::pass("the drop call is where CL says");
+            return Step::pass("the drop call and the Archive2 version gates are where CL says");
         }
 
         /**
@@ -670,7 +753,8 @@ namespace re_bench::probe::r15a_flat
             .kind = Kind::Call,
             .needs = { "world" },
             .frameBudget = 40,
-            .description = "GetSystemTimeClock advances; GetHavokMovementMult, CalculateItemHealthArmorBonus, GetDrawnWeaponWeight answer in range",
+            .description = "GetSystemTimeClock advances; GetHavokMovementMult, CalculateItemHealthArmorBonus, GetDrawnWeaponWeight, AdjustMagicSpellCost "
+                           "answer in range; ComputeDirectionFromEulerAngles of a heading is (sin z, cos z, 0); GetAssociatedResource is an AVIF",
         },
         formulas);
 
@@ -696,7 +780,7 @@ namespace re_bench::probe::r15a_flat
         {
             .kind = Kind::Read,
             .frameBudget = 5,
-            .description = "RemoveItemDropIntoWorld is a call of the drop factory",
+            .description = "RemoveItemDropIntoWorld is a call of the drop factory; the Archive2 version gates hold the game's bytes on 1.10.163 and VR",
         },
         sites);
 

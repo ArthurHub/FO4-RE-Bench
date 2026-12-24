@@ -1,6 +1,7 @@
-// Round 15a (r15a), vrmods: the hook and patch sites Buffout 4 writes that every runtime has (the game's own bytes, or
-// the mod's change), and AIProcess / BSSkin calls the engine makes on its own (watched: the classes of their
-// arguments). The DrawWorld and AutoScrapBuffer probes and the other sites are in held/probes.
+// Round 15a (r15a), vrmods: the hook and patch sites Buffout 4 writes (the game's own bytes, or the mod's change), the
+// world pass's globals True-Through-Scope reads (by the class of what they point at), AutoScrapBuffer's sized
+// constructor (a block of the thread's scrap heap, or of the allocator a mod put there), and AIProcess / BSSkin calls
+// the engine makes on its own (watched: the classes of their arguments).
 
 #include <Windows.h>
 
@@ -177,12 +178,14 @@ namespace re_bench::probe::r15a_vrmods
             const RE::HookSites::PatchSite& site;
         };
 
-        const std::array<CallEntry, 14>& callSites()
+        const std::array<CallEntry, 18>& callSites()
         {
             using namespace RE::HookSites;
-            static const std::array<CallEntry, 14> sites{ {
+            static const std::array<CallEntry, 18> sites{ {
                 { "SaveGameEndSaveLoad", SaveGameEndSaveLoad },
                 { "LoadGameEndSaveLoad", LoadGameEndSaveLoad },
+                { "GameResetEndSaveLoad", GameResetEndSaveLoad },
+                { "ReloadScriptsEndSaveLoad", ReloadScriptsEndSaveLoad },
                 { "DumpPersistenceFreeze", DumpPersistenceFreeze },
                 { "EnterCommandStateSayCommand", EnterCommandStateSayCommand },
                 { "CombatSetTargetStartDialogue", CombatSetTargetStartDialogue },
@@ -193,21 +196,27 @@ namespace re_bench::probe::r15a_vrmods
                 { "LevelUpZoomGridUsingGamepad", LevelUpZoomGridUsingGamepad },
                 { "ProcessLookInputUsingGamepad", ProcessLookInputUsingGamepad },
                 { "ProcessLookControlsUsingGamepad", ProcessLookControlsUsingGamepad },
+                { "PitchOffsetChaseUsingGamepad", PitchOffsetChaseUsingGamepad },
+                { "UserPoolRegister", UserPoolRegister },
                 { "ImageSpaceModifierLoadAdapter", ImageSpaceModifierLoadAdapter },
                 { "WorkshopMenuCheckForValidChildren", WorkshopMenuCheckForValidChildren },
             } };
             return sites;
         }
 
-        const std::array<PatchEntry, 5>& patchSites()
+        const std::array<PatchEntry, 9>& patchSites()
         {
             using namespace RE::HookSites;
-            static const std::array<PatchEntry, 5> sites{ {
+            static const std::array<PatchEntry, 9> sites{ {
+                { "CodeTaskletOpsLimit", CodeTaskletOpsLimit },
                 { "CreateSwapChainCall", CreateSwapChainCall },
                 { "ApplySkinningBoneCount", ApplySkinningBoneCount },
                 { "InputSwitchDtorEntry", InputSwitchDtorEntry },
                 { "AutoScrapBufferSizedFreeTop", AutoScrapBufferSizedFreeTop },
+                { "D3DResourceThreadCreateTexture", D3DResourceThreadCreateTexture },
+                { "CreateTextureRequestedCall", CreateTextureRequestedCall },
                 { "CreateDeferredTextureCopyCall", CreateDeferredTextureCopyCall },
+                { "WorkshopMenuLeafNodeTest", WorkshopMenuLeafNodeTest },
             } };
             return sites;
         }
@@ -267,6 +276,75 @@ namespace re_bench::probe::r15a_vrmods
                 return Step::fail(wrong.front());
             }
             return Step::pass(std::format("{} sites the game's own, {} changed by a mod", own, byMod));
+        }
+
+        // ---------------------------------------------------------------------------------------------------------
+        // R15a/vrmods-drawworld
+
+        /**
+         * Each DrawWorld global points at an object of the class it is named for (by its vtable's RTTI), or is null.
+         * Null is noted; at least the accumulator and the culling process must be set in a loaded world.
+         */
+        Step drawWorldStep(Context& ctx)
+        {
+            struct Global
+            {
+                const char* name;
+                const void* object;
+                const char* classPart;
+                bool required;
+            };
+
+            const std::array<Global, 6> globals{ {
+                { "DrawWorld accumulator", RE::DrawWorld::GetDrawWorldAccumulator().get(), "Accumulator", true },
+                { "first-person camera", RE::DrawWorld::GetFirstPersonCamera(), "Camera", false },
+                { "culling process", RE::DrawWorld::GetCullingProcess(), "CullingProcess", true },
+                { "geometry-list culling process", RE::DrawWorld::GetGeometryListCullingProcess(), "CullingProcess", false },
+                { "geometry-list culling process 2", RE::DrawWorld::GetGeometryListCullingProcess2(), "CullingProcess", false },
+                { "first-person root", RE::DrawWorld::GetFirstPersonRoot(), "Node", false },
+            } };
+            for (const auto& global : globals) {
+                if (!global.object) {
+                    ctx.note(global.name, "null");
+                    if (global.required) {
+                        return Step::fail(std::string(global.name) + " is null in a loaded world");
+                    }
+                    continue;
+                }
+                const auto name = className(global.object);
+                ctx.note(global.name, name);
+                if (name.find(global.classPart) == std::string::npos) {
+                    return Step::fail(std::format("the {} is a {}, not a ...{}", global.name, name.empty() ? "pointer with no RTTI" : name, global.classPart));
+                }
+            }
+            return Step::pass();
+        }
+
+        // ---------------------------------------------------------------------------------------------------------
+        // R15a/vrmods-autoscrap
+
+        /**
+         * AutoScrapBuffer(64, 16) gives a 16-aligned block the probe can write, inside the thread's scrap heap; with a
+         * mod's allocator in its place (the AutoScrapBufferSizedFreeTop site changed) only the alignment is judged.
+         */
+        Step autoScrapStep(Context& ctx)
+        {
+            auto* heap = RE::MemoryManager::GetSingleton().GetThreadScrapHeap();
+            const bool replaced = !RE::HookSites::AutoScrapBufferSizedFreeTop.Verify();
+            RE::MemoryManager::AutoScrapBuffer buffer(64, 16);
+            const auto at = reinterpret_cast<std::uintptr_t>(buffer.GetPtr());
+            ctx.note("block", std::format("{:#x}{}", at, replaced ? " (the allocation site is a mod's)" : ""));
+            if (!at || (at & 0xF) != 0) {
+                return Step::fail(std::format("the block at {:#x} is null or not 16-aligned", at));
+            }
+            std::memset(buffer.GetPtr(), 0x5A, 64);
+            if (replaced) {
+                return Step::pass("a mod's allocator: 16-aligned and writable");
+            }
+            if (!heap || !heap->baseAddress || at < reinterpret_cast<std::uintptr_t>(heap->baseAddress) || at + 64 > reinterpret_cast<std::uintptr_t>(heap->endAddress)) {
+                return Step::fail("the block isn't inside the thread's scrap heap");
+            }
+            return Step::pass();
         }
 
         // ---------------------------------------------------------------------------------------------------------
@@ -372,7 +450,14 @@ namespace re_bench::probe::r15a_vrmods
     }
 
     REBENCH_PROBE("R15a", "vrmods-sites", Safety::Safe,
-        { .kind = Kind::Hook, .description = "Buffout 4's 19 hook and patch sites every runtime has: the game's own call or bytes, or the mod's change" }, sitesStep);
+        { .kind = Kind::Hook, .description = "Buffout 4's 27 hook and patch sites (8 absent on 1.10.984 and 1.11.x): the game's own call or bytes, or the mod's change" },
+        sitesStep);
+
+    REBENCH_PROBE("R15a", "vrmods-drawworld", Safety::Safe,
+        { .kind = Kind::Read, .needs = { "world" }, .description = "DrawWorld's globals point at objects of their classes (RTTI)" }, drawWorldStep);
+
+    REBENCH_PROBE("R15a", "vrmods-autoscrap", Safety::Safe, { .kind = Kind::Call, .description = "AutoScrapBuffer(size, alignment): an aligned block of the thread's scrap heap" },
+        autoScrapStep);
 
     REBENCH_PROBE("R15a", "vrmods-watch", Safety::Safe,
         { .kind = Kind::Hook,

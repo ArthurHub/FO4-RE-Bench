@@ -1,7 +1,7 @@
 // Round 15a (r15a), f4se: the bindings flat F4SE 0.7.9, F4SE (1.10.984 / 1.10.138) and BetterConsole's signatures gave
 // FO4-CommonLib: UI's menu stack lock, BSShaderData's ctor and dtor, the experience formula, an armor's health and
 // enchantment, a settler's face morph data and its biped's skinned attach, the last watched while the engine runs it
-// (the level-up prompt is R16a/ui-level-up's). The probes of held bindings are in held/probes.
+// (the level-up prompt is R16a/ui-level-up's).
 
 #include <Windows.h>
 
@@ -28,6 +28,39 @@ namespace re_bench::probe::r15a_f4se
     namespace
     {
         using namespace d_common;
+
+        // ---------------------------------------------------------------------------------------------------------
+        // R15a/f4se-console-print
+
+        void printTo(RE::ConsoleLog& a_log, const char* a_fmt, ...)
+        {
+            std::va_list args;
+            va_start(args, a_fmt);
+            a_log.Print(a_fmt, args);
+            va_end(args);
+        }
+
+        /**
+         * ConsoleLog::Print (the engine's on every runtime now) formats a line and hands it to AddString: the console's
+         * pending buffer, which only the Console menu empties, must end with the formatted line and its newline.
+         */
+        Step consolePrintStep(Context& ctx)
+        {
+            auto* log = RE::ConsoleLog::GetSingleton();
+            if (!log) {
+                return Step::fail("no ConsoleLog");
+            }
+            const auto before = std::string_view(log->buffer.c_str() ? log->buffer.c_str() : "");
+            ctx.note("buffer before", std::format("{} bytes", before.size()));
+            const auto tag = std::format("REBench r15a print {}", GetTickCount64() % 100000);
+            printTo(*log, "%s %d|%s", tag.c_str(), 42, "end");
+            const auto after = std::string_view(log->buffer.c_str() ? log->buffer.c_str() : "");
+            const auto want = tag + " 42|end\n";
+            if (after.size() < want.size() || after.substr(after.size() - want.size()) != want) {
+                return Step::fail(std::format("the buffer does not end with \"{}\" ({} bytes)", tag + " 42|end\\n", after.size()));
+            }
+            return Step::pass("the formatted line and its newline end the console's buffer");
+        }
 
         // ---------------------------------------------------------------------------------------------------------
         // R15a/f4se-menu-stack-lock
@@ -68,34 +101,68 @@ namespace re_bench::probe::r15a_f4se
         // ---------------------------------------------------------------------------------------------------------
         // R15a/f4se-materials
 
+        constexpr std::array<const char*, 4> MATERIALS{
+            "Materials\\Weapons\\10mmPistol\\10mmPistol.BGSM",
+            "Materials\\Weapons\\10mmPistol\\10mmPistolReceiver.BGSM",
+            "Materials\\Actors\\Character\\BaseHumanMale\\BaseMaleHead.BGSM",
+            "Materials\\Architecture\\Buildings\\Concrete01.BGSM",
+        };
+
         /**
-         * BSShaderData's ctor constructs over a poisoned buffer of the probe's own: it returns this and writes the
-         * members; the dtor then runs on what it built. (The loader and the factory are held: see held/probes.)
+         * The lighting material factory makes, per feature, the class RTTI names (feature 0 is the plain
+         * BSLightingShaderMaterial); BSShaderData's ctor, BSMaterialDB::Demand and the dtor load a vanilla .bgsm into a
+         * buffer of the probe's own: the loader answers 0 and fills in a texture set and a known shading model.
          */
         Step materialsStep(Context& ctx)
         {
+            // the factory: its blocks come from this thread's scrap heap and are left there (a few hundred bytes)
+            auto* plain = RE::BSLightingShaderMaterialBase::CreateOnScrapHeap(0);
+            const auto plainName = plain ? re::rttiName(plain) : std::nullopt;
+            ctx.note("feature 0", plainName ? plainName->name : "null");
+            if (!plainName || plainName->name != "BSLightingShaderMaterial") {
+                return Step::fail(std::format("feature 0 made {}", plainName ? plainName->name : "nothing"));
+            }
+            if (RE::BSLightingShaderMaterialBase::CreateOnScrapHeap(0x14)) {
+                return Step::fail("feature 0x14 (past the last) made a material");
+            }
+
             alignas(16) std::array<std::byte, sizeof(RE::BSShaderData)> buffer{};
-            buffer.fill(std::byte{ 0xCD });
             auto* data = reinterpret_cast<RE::BSShaderData*>(buffer.data());
             if (data->ctor() != data) {
                 return Step::fail("the ctor did not return this");
             }
-            const auto changed = std::ranges::count_if(buffer, [](const std::byte a_byte) {
-                return a_byte != std::byte{ 0xCD };
-            });
-            data->dtor();
-            ctx.note("bytes the ctor wrote", std::format("{} of {}", changed, buffer.size()));
-            if (changed == 0) {
-                return Step::fail("the ctor wrote nothing");
+            const char* loaded = nullptr;
+            std::uint32_t error = 0;
+            for (const auto* path : MATERIALS) {
+                error = RE::BSMaterialDB::Demand(path, *data, false);
+                if (error == 0) {
+                    loaded = path;
+                    break;
+                }
             }
-            return Step::pass(std::format("the ctor returned this and wrote {} bytes; the dtor ran", changed));
+            const bool textured = data->textureSet != nullptr;
+            const auto shading = data->lightingShader.underlying();
+            data->dtor();
+            if (!loaded) {
+                return Step::skip(std::format("none of the probe's vanilla materials loaded (last error {})", error));
+            }
+            ctx.note("material", loaded);
+            ctx.note("shading", std::to_string(shading));
+            if (!textured) {
+                return Step::fail("the loaded data has no texture set");
+            }
+            if (shading < 0 || shading > 4) {
+                return Step::fail(std::format("shading model {} is none of the five", shading));
+            }
+            return Step::pass(std::format("feature 0 is a BSLightingShaderMaterial, nothing past 0x13; {} loaded with a texture set", loaded));
         }
 
         // ---------------------------------------------------------------------------------------------------------
         // R15a/f4se-formulas
 
         /**
-         * The level formula grows quadratically (its second differences are one constant above 0).
+         * The level formula grows quadratically (its second differences are one constant above 0); a Stimpak's
+         * restore-health effect gains health and a RadAway's first effect none.
          */
         Step formulasStep(Context& ctx)
         {
@@ -114,7 +181,128 @@ namespace re_bench::probe::r15a_f4se
             if (second <= 0.0F) {
                 return Step::fail("the second difference is not above 0");
             }
-            return Step::pass("the level totals grow quadratically");
+            auto* stimpak = RE::TESForm::GetFormByID<RE::MagicItem>(0x23736);
+            auto* radaway = RE::TESForm::GetFormByID<RE::MagicItem>(0x23742);
+            if (!stimpak || !radaway || stimpak->listOfEffects.empty() || radaway->listOfEffects.empty()) {
+                return Step::fail("no Stimpak or RadAway with effects");
+            }
+            float best = 0.0F;
+            for (auto* effect : stimpak->listOfEffects) {
+                best = (std::max)(best, RE::UIUtils::GetEffectHPGain(stimpak, effect, 1.0F));
+            }
+            const float none = RE::UIUtils::GetEffectHPGain(radaway, radaway->listOfEffects[0], 1.0F);
+            ctx.note("Stimpak", std::format("{}", best));
+            ctx.note("RadAway", std::format("{}", none));
+            if (best <= 0.0F) {
+                return Step::fail("no Stimpak effect gains health");
+            }
+            if (std::fabs(none) > 0.001F) {
+                return Step::fail("RadAway's first effect gains health");
+            }
+            return Step::pass("the level totals grow quadratically; a Stimpak gains health, RadAway none");
+        }
+
+        // ---------------------------------------------------------------------------------------------------------
+        // R15a/f4se-menu-controls-handlers (load time)
+
+        /**
+         * MenuControls' constructor's one call of RegisterHandlers (og, ng, ae, vr), as RVAs of the call and the callee.
+         */
+        re::WatchSpec registerHandlersSpec()
+        {
+            constexpr std::array<std::uintptr_t, 4> SITES{ 0x12A7B72, 0xFED75E, 0x107481E, 0x1323292 };
+            constexpr std::array<std::uintptr_t, 4> CALLEES{ 0x12A80F0, 0xFEDDA0, 0x1074E80, 0x1323870 };
+            const auto base = REL::Module::get().base();
+            const auto i = re::runtimeIndex();
+            return { .binding = "MenuControls::RegisterHandlers", .function = base + CALLEES[i], .site = base + SITES[i] };
+        }
+
+        /**
+         * The constructor's call, recorded from plugin load: once, on the object that is the MenuControls singleton
+         * now, and RegisterHandlers' own address is the callee the call reaches (CL's binding).
+         */
+        Step menuControlsStep(Context& ctx)
+        {
+            const auto spec = registerHandlersSpec();
+            REL::Relocation<std::uintptr_t> bound{ REL::RelocationID(548136, 2249389) };
+            if (bound.address() != spec.function) {
+                return Step::fail(std::format("CL's RegisterHandlers is {:#x}, the call reaches {:#x}", bound.address(), spec.function));
+            }
+            const auto& watch = re::installWatch(spec, true);
+            const auto* controls = RE::MenuControls::GetSingleton();
+            if (const auto why = judge(ctx, spec, watch, argIs(0, controls, "the MenuControls singleton"))) {
+                return Step::fail(*why);
+            }
+            if (watch.calls() != 1) {
+                return Step::fail(std::format("{} calls, not one", watch.calls()));
+            }
+            return Step::pass("called once at startup, on the MenuControls singleton");
+        }
+
+        // ---------------------------------------------------------------------------------------------------------
+        // R15a/f4se-perks
+
+        // One entry of an actor's perk list as the engine's walker hands it to a visitor (16-byte stride).
+        struct PerkEntry
+        {
+            RE::BGSPerk* perk;
+            std::uint8_t rank;
+        };
+
+        /**
+         * A visitor shaped as the engine calls PerkRankVisitor's slot 00: (this, entry) -> 1 to go on. CL declares the
+         * slot without arguments, so the probe passes its own class through a cast.
+         */
+        class PerkCollector
+        {
+        public:
+            virtual std::uint32_t Visit(const PerkEntry* a_entry)
+            {
+                seen.push_back(a_entry ? a_entry->perk : nullptr);
+                return 1;
+            }
+
+            std::vector<RE::BGSPerk*> seen;
+        };
+
+        /**
+         * Gives the player a perk it lacks (Actor::AddPerk, tested), then walks its perks with ForEachPerk: the new perk
+         * is among them, every entry is a perk, and GetPerkRank (tested) answers a rank for each.
+         */
+        Step perksStep(Context& ctx)
+        {
+            auto* player = RE::PlayerCharacter::GetSingleton();
+            auto* handler = RE::TESDataHandler::GetSingleton();
+            if (!player || !handler) {
+                return Step::fail("no player or data handler");
+            }
+            RE::BGSPerk* added = nullptr;
+            for (auto* perk : handler->GetFormArray<RE::BGSPerk>()) {
+                if (perk && player->GetPerkRank(perk) == 0) {
+                    added = perk;
+                    break;
+                }
+            }
+            if (!added) {
+                return Step::fail("no perk the player lacks");
+            }
+            player->AddPerk(added, 0);
+            PerkCollector collector;
+            player->ForEachPerk(reinterpret_cast<RE::PerkRankVisitor&>(collector));
+            ctx.note("added", std::format("{:08X}", added->GetFormID()));
+            ctx.note("visited", std::to_string(collector.seen.size()));
+            if (std::ranges::find(collector.seen, added) == collector.seen.end()) {
+                return Step::fail("the perk just added was not visited");
+            }
+            for (auto* perk : collector.seen) {
+                if (!perk || perk->GetFormType() != RE::ENUM_FORM_ID::kPERK) {
+                    return Step::fail("an entry is not a perk");
+                }
+                if (player->GetPerkRank(perk) == 0) {
+                    return Step::fail(std::format("perk {:08X} was visited but GetPerkRank says the player lacks it", perk->GetFormID()));
+                }
+            }
+            return Step::pass(std::format("{} perks visited, the added one among them, each with a rank", collector.seen.size()));
         }
 
         // ---------------------------------------------------------------------------------------------------------
@@ -326,6 +514,103 @@ namespace re_bench::probe::r15a_f4se
         }
 
         // ---------------------------------------------------------------------------------------------------------
+        // R15a/f4se-dynamic-tri-shape
+
+        /**
+         * ConvertBSTriShapeToBSDynamicTriShape on the settler's shapes, face first: the first copy it makes is a
+         * BSDynamicTriShape by RTTI with the source's vertex count; released again.
+         */
+        Step dynamicShapeStep(Context& ctx)
+        {
+            return withSettler(
+                ctx,
+                [] {
+                },
+                [&](RE::Actor&, RE::NiAVObject& a_root) -> Step {
+                    for (auto* shape : settlerShapes(a_root)) {
+                        auto* copy = RE::BSGraphics::Utility::ConvertBSTriShapeToBSDynamicTriShape(shape, nullptr);
+                        if (!copy) {
+                            continue;
+                        }
+                        copy->IncRefCount();
+                        const auto name = re::rttiName(copy);
+                        const auto have = static_cast<RE::BSTriShape*>(static_cast<RE::NiAVObject*>(copy))->GetTriShapeRuntimeData().numVertices;
+                        const auto want = shape->GetTriShapeRuntimeData().numVertices;
+                        copy->DecRefCount();
+                        ctx.note("shape", std::format("{} ({} vertices)", shape->GetName(), want));
+                        if (!name || name->name != "BSDynamicTriShape") {
+                            return Step::fail(std::format("made a {}", name ? name->name : "nameless object"));
+                        }
+                        if (have != want) {
+                            return Step::fail(std::format("the copy has {} vertices, the source {}", have, want));
+                        }
+                        return Step::pass(std::format("a BSDynamicTriShape with the source's {} vertices", want));
+                    }
+                    return Step::skip("no shape of the settler converted (none keeps its vertex data)");
+                });
+        }
+
+        // ---------------------------------------------------------------------------------------------------------
+        // R15a/f4se-apply-material
+
+        /**
+         * BSShaderData::ApplyMaterialData with a vanilla .bgsm (BSMaterialDB::Demand) on the settler's face shape: the
+         * shape's shader property gets another material, a lighting material by RTTI.
+         */
+        Step applyMaterialStep(Context& ctx)
+        {
+            return withSettler(
+                ctx,
+                [] {
+                },
+                [&](RE::Actor&, RE::NiAVObject& a_root) -> Step {
+                    const auto shapes = settlerShapes(a_root);
+                    RE::BSTriShape* shape = nullptr;
+                    RE::BSShaderProperty* property = nullptr;
+                    for (auto* candidate : shapes) {
+                        property = static_cast<RE::BSShaderProperty*>(candidate->GetRuntimeData().properties[1].get());
+                        const auto name = property ? re::rttiName(property) : std::nullopt;
+                        if (name && name->name == "BSLightingShaderProperty") {
+                            shape = candidate;
+                            break;
+                        }
+                    }
+                    if (!shape) {
+                        return Step::fail("no shape of the settler has a BSLightingShaderProperty");
+                    }
+                    alignas(16) std::array<std::byte, sizeof(RE::BSShaderData)> buffer{};
+                    auto* data = reinterpret_cast<RE::BSShaderData*>(buffer.data());
+                    data->ctor();
+                    const char* loaded = nullptr;
+                    for (const auto* path : MATERIALS) {
+                        if (RE::BSMaterialDB::Demand(path, *data, false) == 0) {
+                            loaded = path;
+                            break;
+                        }
+                    }
+                    if (!loaded) {
+                        data->dtor();
+                        return Step::skip("none of the probe's vanilla materials loaded");
+                    }
+                    const auto* before = property->material;
+                    data->ApplyMaterialData(shape, false);
+                    data->dtor();
+                    const auto* after = property->material;
+                    const auto name = after ? re::rttiName(after) : std::nullopt;
+                    ctx.note("material", loaded);
+                    ctx.note("shape", std::string(shape->GetName()));
+                    ctx.note("after", name ? name->name : "null");
+                    if (after == before) {
+                        return Step::fail("the shape kept its material");
+                    }
+                    if (!name || name->name.find("BSLightingShaderMaterial") == std::string::npos) {
+                        return Step::fail(std::format("the new material is a {}", name ? name->name : "nameless object"));
+                    }
+                    return Step::pass(std::format("the face shape's property got a new {}", name->name));
+                });
+        }
+
+        // ---------------------------------------------------------------------------------------------------------
         // R15a/f4se-biped-attach (watched)
 
         re::WatchSpec attachSpec()
@@ -415,19 +700,47 @@ namespace re_bench::probe::r15a_f4se
         }
     }
 
+    REBENCH_PROBE("R15a", "f4se-console-print", Safety::Safe,
+        { .kind = Kind::Call,
+            .frameBudget = 5,
+            .description = "ConsoleLog::Print (the engine's on og, ng, ae and vr): the formatted line and its newline end the console's pending buffer" },
+        consolePrintStep);
+
     REBENCH_PROBE("R15a", "f4se-menu-stack-lock", Safety::Safe,
         { .kind = Kind::Read, .frameBudget = 5, .description = "UI::GetMenuStackRWLock: 8 bytes below the menu map lock, free between frames, a write lock round trip" },
         menuStackLockStep);
 
-    REBENCH_PROBE("R15a", "f4se-materials", Safety::Safe,
+    REBENCH_PROBE("R15a", "f4se-materials", Safety::Mutating,
         { .kind = Kind::Call,
             .needs = { "world" },
             .frameBudget = 5,
-            .description = "BSShaderData ctor and dtor on the probe's poisoned buffer: the ctor returns this and writes the members" },
+            .description =
+                "BSLightingShaderMaterialBase::CreateOnScrapHeap per RTTI; BSShaderData ctor, BSMaterialDB::Demand and dtor load a vanilla .bgsm into the probe's buffer" },
         materialsStep);
 
     REBENCH_PROBE("R15a", "f4se-formulas", Safety::Safe,
-        { .kind = Kind::Call, .needs = { "world" }, .frameBudget = 5, .description = "GamePlayFormulas::GetRequiredExperiencePoints is quadratic" }, formulasStep);
+        { .kind = Kind::Call,
+            .needs = { "world" },
+            .frameBudget = 5,
+            .description = "GamePlayFormulas::GetRequiredExperiencePoints is quadratic; UIUtils::GetEffectHPGain: a Stimpak gains health, RadAway none" },
+        formulasStep);
+
+    REBENCH_PROBE("R15a", "f4se-menu-controls-handlers", Safety::Safe,
+        { .kind = Kind::Load,
+            .frameBudget = 5,
+            .description = "MenuControls::RegisterHandlers, watched from plugin load at its constructor's call: once, on the MenuControls singleton",
+            .atLoad =
+                [] {
+                    d_common::installAtLoad({ registerHandlersSpec() });
+                } },
+        menuControlsStep);
+
+    REBENCH_PROBE("R15a", "f4se-perks", Safety::Mutating,
+        { .kind = Kind::Call,
+            .needs = { "world" },
+            .frameBudget = 5,
+            .description = "Actor::ForEachPerk on the player after AddPerk of a perk it lacked: the perk is visited, each entry a perk GetPerkRank ranks" },
+        perksStep);
 
     REBENCH_PROBE("R15a", "f4se-extra-getters", Safety::Mutating,
         { .kind = Kind::Call,
@@ -442,6 +755,20 @@ namespace re_bench::probe::r15a_f4se
             .frameBudget = 1000,
             .description = "BSFaceGenBaseMorphExtraData::ctor on a settler's face shape: the class by RTTI, the engine's morph data's name" },
         faceMorphStep);
+
+    REBENCH_PROBE("R15a", "f4se-dynamic-tri-shape", Safety::Mutating,
+        { .kind = Kind::Call,
+            .needs = { "world" },
+            .frameBudget = 1000,
+            .description = "BSGraphics::Utility::ConvertBSTriShapeToBSDynamicTriShape on a settler's shapes: a BSDynamicTriShape with the source's vertex count" },
+        dynamicShapeStep);
+
+    REBENCH_PROBE("R15a", "f4se-apply-material", Safety::Mutating,
+        { .kind = Kind::Call,
+            .needs = { "world" },
+            .frameBudget = 1000,
+            .description = "BSShaderData::ApplyMaterialData with a vanilla .bgsm on a settler's face shape: its property gets a new lighting material" },
+        applyMaterialStep);
 
     REBENCH_PROBE("R15a", "f4se-biped-attach", Safety::Mutating,
         { .kind = Kind::Hook,
