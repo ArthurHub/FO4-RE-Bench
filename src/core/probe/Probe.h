@@ -165,6 +165,8 @@ namespace re_bench::probe
         std::string description;
         // run once at plugin load, before the game's data loads: writes the probe's recording hooks (Kind::Load)
         std::function<void()> atLoad;
+        // atLoad runs only in a session whose config lists the probe (aLoadTimeProbes): heavy or crashy load-time work
+        bool atLoadOptIn = false;
     };
 
     /**

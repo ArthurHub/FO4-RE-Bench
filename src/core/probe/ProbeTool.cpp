@@ -4,8 +4,10 @@
 #include <chrono>
 #include <filesystem>
 #include <fstream>
+#include <ranges>
 
 #include "BenchBuild.h"
+#include "Config.h"
 #include "core/devbench/DevBench.h"
 #include "core/game/PlayerNodes.h"
 #include "core/probe/Registry.h"
@@ -221,11 +223,16 @@ namespace re_bench::probe
     }
 
     /**
-     * Plugin load: each Load probe writes its recording hooks now, before the game's data and renderer exist.
+     * Plugin load: each Load probe the config's aLoadTimeProbes takes writes its recording hooks now, before the game's
+     * data and renderer exist (an empty list: every one that isn't opt-in).
      */
     void ProbeTool::installAtLoad()
     {
-        for (const auto& error : runAtLoad(Registry::get().all())) {
+        const auto& listed = g_config.loadTimeProbes();
+        if (!listed.empty()) {
+            logger::info("Load-time probes this session: {}", listed | std::views::join_with(std::string_view(", ")) | std::ranges::to<std::string>());
+        }
+        for (const auto& error : runAtLoad(Registry::get().all(), listed)) {
             logger::error("Load probe {}", error);
         }
     }

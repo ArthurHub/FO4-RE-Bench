@@ -75,6 +75,8 @@ written in that FO4-CommonLib copy, so what is ported is what the bench builds a
   A hook site a mod has already patched gets a note naming the mod, not a failure.
 - **Load time:** a probe of `Kind::Load` writes its hooks in `.atLoad`, which the bench runs at plugin load, before the
   renderer starts and the data loads (F4SE loads plugins before WinMain). It is judged in a later run of the same session.
+  Heavy or crashy load-time work sets `.atLoadOptIn = true` and runs only in a session whose config lists the probe in
+  `[Main] aLoadTimeProbes`; a non-empty list runs exactly the probes it names (`"*"`: every one not opt-in).
 - **Draw:** there is no separate render thread during play (VR draws on the game thread); a probe that must call a
   render function does it inside the frame's pass with `re::runInDrawPass`.
 - **Files:** a probe that writes a file (a texture, a stream, a save) deletes it before it ends.

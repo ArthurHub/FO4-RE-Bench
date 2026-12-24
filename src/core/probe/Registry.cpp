@@ -39,14 +39,32 @@ namespace re_bench::probe
     }
 
     /**
-     * Calls each probe's atLoad once, in registration order, at plugin load. A throw is caught and answered as
-     * "<id>: <what>", and the next probe's still runs: nothing may end the game while it loads.
+     * Whether the probe's atLoad runs this session, by the config's list: an empty list takes every probe that isn't
+     * opt-in; a list takes exactly the IDs named, and "*" in it every probe that isn't opt-in.
      */
-    std::vector<std::string> runAtLoad(const std::vector<Probe>& probes)
+    bool wantsAtLoad(const Probe& probe, const std::vector<std::string>& listed)
+    {
+        if (!probe.options.atLoad) {
+            return false;
+        }
+        if (listed.empty()) {
+            return !probe.options.atLoadOptIn;
+        }
+        const auto id = probe.id();
+        return std::ranges::any_of(listed, [&](const std::string& entry) {
+            return entry == id || (entry == "*" && !probe.options.atLoadOptIn);
+        });
+    }
+
+    /**
+     * Calls the atLoad of each probe wantsAtLoad takes, once, in registration order, at plugin load. A throw is caught
+     * and answered as "<id>: <what>", and the next probe's still runs: nothing may end the game while it loads.
+     */
+    std::vector<std::string> runAtLoad(const std::vector<Probe>& probes, const std::vector<std::string>& listed)
     {
         std::vector<std::string> errors;
         for (const auto& probe : probes) {
-            if (!probe.options.atLoad) {
+            if (!wantsAtLoad(probe, listed)) {
                 continue;
             }
             try {

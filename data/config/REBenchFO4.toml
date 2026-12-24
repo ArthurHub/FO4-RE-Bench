@@ -9,7 +9,14 @@
 # Fallout 4 VR (REBenchFO4VR) and flat Fallout 4 (REBenchFO4) ship this same file, each its own copy. A key or a
 # section marked "VR only" or "Flat only" is read by that game alone; the other game keeps it and ignores it.
 #
-# The bench has no values of its own yet: its probes are run through its devbench tool.
+# The probes are run through the bench's devbench tool.
+
+# The probes whose load-time code (written at plugin load, before the game's data loads) runs this session, by ID
+# ("R15/types-alloc-trace"). Empty: every load probe's recording hooks, but none of the opt-in ones (the allocator
+# trace, a crashy load-time call). A list runs exactly the probes named; "*" stands for every one that isn't opt-in.
+# Read once at plugin load: restart the game after a change.
+# Examples: ["R15/types-alloc-trace", "*"]; ["R16a/own-scaleform-waits"]
+aLoadTimeProbes = []
 
 
 [Debug]

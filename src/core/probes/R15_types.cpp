@@ -481,6 +481,9 @@ namespace re_bench::probe::r15_types
         {
             auto& s = ctx.state<State>();
             if (ctx.step() == 0) {
+                if (!g_entries) {
+                    return Step::skip("its load-time hook isn't armed this session: list R15/types-alloc-trace in the config's aLoadTimeProbes");
+                }
                 auto& watch = re::installWatch(allocateSpec(), true);
                 if (!watch.written()) {
                     return Step::skip("Allocate's hook isn't written (Buffout 4 / Addictol replace MemoryManager: run with it off): " + watch.failure());
@@ -553,7 +556,9 @@ namespace re_bench::probe::r15_types
             .frameBudget = 200,
             .byName = true,
             .description = "MemoryManager::Allocate watched from plugin load: the sizes the engine allocates each pending class with (by the block's RTTI), "
-                           "CL-tested controls judged; needs MemoryManager replacement off (Buffout 4 MemoryManager=false / Addictol bMemoryManager=false)",
-            .atLoad = installAtLoad },
+                           "CL-tested controls judged; needs MemoryManager replacement off (Buffout 4 MemoryManager=false / Addictol bMemoryManager=false) and the probe in the "
+                           "config's aLoadTimeProbes",
+            .atLoad = installAtLoad,
+            .atLoadOptIn = true },
         traceStep);
 }

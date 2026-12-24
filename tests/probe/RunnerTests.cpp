@@ -329,6 +329,48 @@ TEST_CASE("runAtLoad reports a throwing atLoad and still runs the next", "[regis
     CHECK(after);
 }
 
+TEST_CASE("runAtLoad leaves an opt-in probe out unless the list names it", "[registry]")
+{
+    std::vector<std::string> calls;
+    std::vector<Probe> probes;
+    probes.push_back(makeProbe("s",
+        "rec",
+        Safety::Safe,
+        [](Context&) {
+            return Step::pass();
+        },
+        { .kind = Kind::Load, .atLoad = [&] {
+             calls.emplace_back("rec");
+         } }));
+    probes.push_back(makeProbe("s",
+        "opt",
+        Safety::Safe,
+        [](Context&) {
+            return Step::pass();
+        },
+        { .kind = Kind::Load,
+            .atLoad =
+                [&] {
+                    calls.emplace_back("opt");
+                },
+            .atLoadOptIn = true }));
+
+    runAtLoad(probes);
+    CHECK(calls == std::vector<std::string>{ "rec" });
+
+    calls.clear();
+    runAtLoad(probes, { "s/opt" });
+    CHECK(calls == std::vector<std::string>{ "opt" });
+
+    calls.clear();
+    runAtLoad(probes, { "s/opt", "*" });
+    CHECK(calls == std::vector<std::string>{ "rec", "opt" });
+
+    calls.clear();
+    runAtLoad(probes, { "*" });
+    CHECK(calls == std::vector<std::string>{ "rec" });
+}
+
 TEST_CASE("a load probe is listed as load", "[probe]")
 {
     CHECK(toString(Kind::Load) == "load");
