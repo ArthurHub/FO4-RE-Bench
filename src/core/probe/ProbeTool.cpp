@@ -10,6 +10,7 @@
 #include "Config.h"
 #include "core/devbench/DevBench.h"
 #include "core/game/PlayerNodes.h"
+#include "core/probe/AtomicFile.h"
 #include "core/probe/Registry.h"
 #include "core/re/Watch.h"
 
@@ -115,6 +116,14 @@ namespace
     {
         return std::format("{:%FT%TZ}", std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now()));
     }
+
+    /**
+     * A probe a need skipped: it took no step, so it didn't run and isn't recorded.
+     */
+    bool notRun(const ProbeResult& result)
+    {
+        return result.status == Status::Skipped && result.steps == 0;
+    }
 }
 
 namespace re_bench::probe
@@ -126,6 +135,10 @@ namespace re_bench::probe
               .trail =
                   [](const std::string& line) {
                       logger::info("{}", line);
+                  },
+              .probeFinished =
+                  [this](const Run& run, const ProbeResult& result) {
+                      onProbeFinished(run, result);
                   },
               .finished =
                   [this](const Run& run) {
@@ -200,7 +213,8 @@ namespace re_bench::probe
         devbench::addAction({
             .name = "results",
             .description = "a run's results: each probe's status (pending, running, passed, failed, skipped, timeout), message, steps, frames and notes; "
-                           "done; setUpAgain (a mutating probe ran: set the scene up again); and once done, the results/ file it was merged into",
+                           "done; setUpAgain (a mutating probe ran: set the scene up again); and for the latest run, the results/ file each probe is "
+                           "merged into as it ends, and how many are in it (recorded)",
             .arguments = { { "runId", devbench::argument("integer", "results: the run's id; default the latest") } },
             .handler = [this](const nlohmann::json& args) -> nlohmann::json {
                 const auto id = args.contains("runId") && args["runId"].is_number_integer() ? args["runId"].get<std::uint32_t>() : 0u;
@@ -211,8 +225,9 @@ namespace re_bench::probe
                 auto json = runJson(*run);
                 json["runtime"] = runtimeLabel();
                 json["commonlib"] = build::COMMONLIB_COMMIT;
-                if (run->done && run == _runner.latest()) {
+                if (run == _runner.latest()) {
                     json["resultsFile"] = _resultsFile.empty() ? nlohmann::json() : nlohmann::json(_resultsFile);
+                    json["recorded"] = run->id == _recordedRun ? _recorded : 0u;
                     if (!_resultsError.empty()) {
                         json["resultsError"] = _resultsError;
                     }
@@ -244,21 +259,22 @@ namespace re_bench::probe
     }
 
     /**
-     * Merges the run into results/<runtime>.json, the latest outcome of each probe on this runtime, with the run, the
-     * time, the bench version and the FO4-CommonLib commit. A probe a need skipped is left out: it didn't run, and the
-     * outcome it would replace is still the latest one. A probe that ran and skipped itself is recorded as skipped.
+     * Merges one probe's outcome into results/<runtime>.json, the latest outcome of each probe on this runtime, with the
+     * run, the time, the bench version and the FO4-CommonLib commit, as soon as the probe ends: a crash later in the run
+     * keeps it. The file is read once a run and rewritten whole through a temp file each time. A probe a need skipped
+     * is left out: the outcome it would replace is still the latest one. A probe that skipped itself is recorded.
      */
-    void ProbeTool::onRunFinished(const Run& run)
+    void ProbeTool::onProbeFinished(const Run& run, const ProbeResult& result)
     {
-        _resultsFile.clear();
-        _resultsError.clear();
-        // a need's skip takes no step
-        const auto notRun = [](const ProbeResult& result) {
-            return result.status == Status::Skipped && result.steps == 0;
-        };
-        if (std::ranges::all_of(run.probes, notRun)) {
-            _resultsError = "every probe was skipped: nothing to record";
+        if (notRun(result)) {
             return;
+        }
+        if (run.id != _recordedRun) {
+            _recordedRun = run.id;
+            _merged = nlohmann::json();
+            _recorded = 0;
+            _resultsFile.clear();
+            _resultsError.clear();
         }
         try {
             const std::filesystem::path dir = build::RESULTS_DIR;
@@ -270,48 +286,59 @@ namespace re_bench::probe
             const auto label = runtimeLabel();
             const auto file = (dir / (label + ".json")).make_preferred();
 
-            auto json = nlohmann::json::object();
-            if (std::ifstream in(file); in) {
-                json = nlohmann::json::parse(in, nullptr, false);
-                if (json.is_discarded() || !json.is_object()) {
-                    json = nlohmann::json::object();
+            if (!_merged.is_object()) {
+                if (std::ifstream in(file); in) {
+                    _merged = nlohmann::json::parse(in, nullptr, false);
+                }
+                if (_merged.is_discarded() || !_merged.is_object()) {
+                    _merged = nlohmann::json::object();
+                }
+                _merged["runtime"] = label;
+                _merged["gameVersion"] = REL::Module::get().version().string();
+                if (!_merged["probes"].is_object()) {
+                    _merged["probes"] = nlohmann::json::object();
                 }
             }
-            json["runtime"] = label;
-            json["gameVersion"] = REL::Module::get().version().string();
-            auto& probes = json["probes"];
-            if (!probes.is_object()) {
-                probes = nlohmann::json::object();
-            }
-            const auto at = utcNow();
-            for (const auto& result : run.probes) {
-                if (notRun(result)) {
-                    continue;
-                }
-                auto entry = resultJson(result);
-                entry.erase("slice");
-                entry.erase("name");
-                entry["runId"] = run.id;
-                entry["at"] = at;
-                entry["benchVersion"] = std::string(Version::NAME);
-                entry["commonlib"] = build::COMMONLIB_COMMIT;
-                probes[result.slice + "/" + result.name] = std::move(entry);
-            }
+            auto entry = resultJson(result);
+            entry.erase("slice");
+            entry.erase("name");
+            entry["runId"] = run.id;
+            entry["at"] = utcNow();
+            entry["benchVersion"] = std::string(Version::NAME);
+            entry["commonlib"] = build::COMMONLIB_COMMIT;
+            _merged["probes"][result.slice + "/" + result.name] = std::move(entry);
 
-            const auto tmp = std::filesystem::path(file).concat(".tmp");
-            {
-                std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
-                out << json.dump(2) << "\n";
-                if (!out) {
-                    throw std::runtime_error(std::format("can't write '{}'", tmp.string()));
-                }
+            if (const auto written = writeFileAtomically(file, _merged.dump(2) + "\n"); !written) {
+                throw std::runtime_error(written.error());
             }
-            std::filesystem::rename(tmp, file);
+            ++_recorded;
             _resultsFile = file.string();
-            logger::info("probe run {} done: merged into '{}'", run.id, _resultsFile);
+            _resultsError.clear();
         } catch (const std::exception& e) {
             _resultsError = e.what();
-            logger::warn("probe run {}: results not written: {}", run.id, _resultsError);
+            logger::warn("probe run {}: {}/{} not written to the results: {}", run.id, result.slice, result.name, _resultsError);
+        }
+    }
+
+    /**
+     * The end of a run: its probes are in the results file already (onProbeFinished); this logs where, or why not.
+     */
+    void ProbeTool::onRunFinished(const Run& run)
+    {
+        if (run.id != _recordedRun) {
+            _recordedRun = run.id;
+            _recorded = 0;
+            _merged = nlohmann::json();
+            _resultsFile.clear();
+            _resultsError = "every probe was skipped: nothing to record";
+            logger::info("probe run {} done: {}", run.id, _resultsError);
+            return;
+        }
+        _merged = nlohmann::json();
+        if (_resultsError.empty()) {
+            logger::info("probe run {} done: {} probes merged into '{}'", run.id, _recorded, _resultsFile);
+        } else {
+            logger::warn("probe run {} done: {} probes merged into '{}'; the last write failed: {}", run.id, _recorded, _resultsFile, _resultsError);
         }
     }
 }

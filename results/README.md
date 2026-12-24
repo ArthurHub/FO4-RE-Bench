@@ -1,8 +1,9 @@
 # results/
 
 The latest probe outcomes per runtime, one file each: `vr-1.2.72.json`, `flat-1.10.163.json`, `flat-1.10.984.json`,
-`flat-1.11.240.json`. The bench DLL writes them itself when a run finishes (its `run` / `results` devbench actions): it
-merges each probe's outcome into its runtime's file under `<slice>/<name>`, with the run, the time, the bench version (`benchVersion`)
+`flat-1.11.240.json`. The bench DLL writes them itself during a run (its `run` / `results` devbench actions): as each
+probe ends, it merges the outcome into its runtime's file under `<slice>/<name>` (a temp file renamed over the old one, so a
+crash later in the run keeps it), with the run, the time, the bench version (`benchVersion`)
 and the FO4-CommonLib commit it was built from (`+dirty` when that tree had changes). A skipped probe leaves its last
 outcome in place.
 

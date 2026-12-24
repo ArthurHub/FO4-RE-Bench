@@ -12,9 +12,11 @@ if(NOT TARGET F4CF::test_main)
 endif()
 
 add_executable(${PROJECT_NAME}_tests
+  probe/AtomicFileTests.cpp
   probe/RunnerTests.cpp
   re/RttiNameTests.cpp
   # the plain-std sources under test
+  ${SOURCE_DIR}/core/probe/AtomicFile.cpp
   ${SOURCE_DIR}/core/probe/Probe.cpp
   ${SOURCE_DIR}/core/probe/Registry.cpp
   ${SOURCE_DIR}/core/probe/Runner.cpp

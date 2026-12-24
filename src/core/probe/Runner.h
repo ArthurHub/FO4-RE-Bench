@@ -58,12 +58,14 @@ namespace re_bench::probe
 
     /**
      * What the runner needs from the game: whether a need holds (nullopt when it does, else why not), the crash trail
-     * (a line written and flushed before each step), and the end of a run.
+     * (a line written and flushed before each step), the end of each probe (its outcome set, the run not yet done, even
+     * for its last probe), and the end of a run.
      */
     struct RunnerHooks
     {
         std::function<std::optional<std::string>(std::string_view need)> unmetNeed;
         std::function<void(const std::string& line)> trail;
+        std::function<void(const Run& run, const ProbeResult& result)> probeFinished;
         std::function<void(const Run& run)> finished;
     };
 

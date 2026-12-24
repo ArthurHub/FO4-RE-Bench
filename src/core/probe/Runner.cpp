@@ -113,7 +113,7 @@ namespace re_bench::probe
 
     /**
      * Ends the current probe with its outcome and moves to the next; after the last one, ends the run. The outcome goes into
-     * the trail too: a later probe's crash loses the run's results.
+     * the trail and to the probeFinished hook before the next probe starts, so a later probe's crash loses neither.
      */
     void Runner::finishProbe(ProbeResult& result, const Status status, std::string message)
     {
@@ -127,6 +127,9 @@ namespace re_bench::probe
             _active->setUpAgain = true;
         }
         _context.reset();
+        if (_hooks.probeFinished) {
+            _hooks.probeFinished(*_active, result);
+        }
         if (++_current < _probes.size()) {
             return;
         }

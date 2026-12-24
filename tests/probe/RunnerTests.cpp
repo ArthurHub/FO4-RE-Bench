@@ -1,6 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <stdexcept>
+#include <tuple>
 
 #include "core/probe/Registry.h"
 #include "core/probe/Runner.h"
@@ -15,12 +16,14 @@ namespace
     }
 
     /**
-     * A runner whose needs hold unless named in `unmet`, recording the trail and the finished runs.
+     * A runner whose needs hold unless named in `unmet`, recording the trail, each probe's end (its id, status, and
+     * whether the run was done then) and the finished runs.
      */
     struct Harness
     {
         std::vector<std::string> unmet;
         std::vector<std::string> trail;
+        std::vector<std::tuple<std::string, Status, bool>> probeEnds;
         std::vector<Run> finished;
         Runner runner{ {
             .unmetNeed = [this](std::string_view need) -> std::optional<std::string> {
@@ -29,6 +32,10 @@ namespace
             .trail =
                 [this](const std::string& line) {
                     trail.push_back(line);
+                },
+            .probeFinished =
+                [this](const Run& run, const ProbeResult& result) {
+                    probeEnds.emplace_back(result.slice + "/" + result.name, result.status, run.done);
                 },
             .finished =
                 [this](const Run& run) {
@@ -141,6 +148,41 @@ TEST_CASE("Runner: a probe past its frame budget times out, and a throw fails it
     CHECK(run->probes[1].status == Status::Failed);
     CHECK(run->probes[1].message == "threw: boom");
     CHECK(run->done);
+}
+
+TEST_CASE("Runner: each probe's end is reported as it ends, before the next probe and the run's end")
+{
+    Harness h;
+    h.unmet = { "world" };
+    const auto first = makeProbe("s", "first", Safety::Safe, [](Context& ctx) {
+        return ctx.step() == 0 ? Step::next() : Step::fail("wrong");
+    });
+    const auto needs = makeProbe("s",
+        "needs-world",
+        Safety::Safe,
+        [](Context&) {
+            return Step::pass();
+        },
+        { .needs = { "world" } });
+    const auto last = makeProbe("s", "last", Safety::Safe, [](Context&) {
+        return Step::pass();
+    });
+
+    const auto id = h.runner.start({ &first, &needs, &last });
+    h.runner.update();
+    CHECK(h.probeEnds.empty());
+
+    using End = std::tuple<std::string, Status, bool>;
+    h.runner.update();
+    CHECK(h.probeEnds == std::vector<End>{ { "s/first", Status::Failed, false } });
+    CHECK(h.finished.empty());
+
+    // the need's skip and the last probe end in the same update; the run is done only after the last one's end
+    h.runner.update();
+    CHECK(h.probeEnds == std::vector<End>{ { "s/first", Status::Failed, false }, { "s/needs-world", Status::Skipped, false }, { "s/last", Status::Passed, false } });
+    REQUIRE(h.finished.size() == 1);
+    CHECK(h.finished[0].done);
+    CHECK(h.runner.find(*id)->done);
 }
 
 TEST_CASE("Runner: one run at a time, and a mutating probe asks for the scene again")

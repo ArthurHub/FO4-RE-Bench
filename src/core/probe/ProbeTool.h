@@ -1,13 +1,15 @@
 #pragma once
 
+#include <nlohmann/json.hpp>
+
 #include "core/probe/Runner.h"
 
 namespace re_bench::probe
 {
     /**
      * The probes in the game: the devbench actions list, run and results, the runner's step each frame, the needs as
-     * the game has them, the crash trail in the log, and each finished run merged into the repo's results/ file of the
-     * runtime.
+     * the game has them, the crash trail in the log, and each probe's outcome merged into the repo's results/ file of
+     * the runtime as soon as the probe ends.
      */
     class ProbeTool
     {
@@ -19,10 +21,15 @@ namespace re_bench::probe
         void onFrameUpdate();
 
     private:
+        void onProbeFinished(const Run& run, const ProbeResult& result);
         void onRunFinished(const Run& run);
 
         Runner _runner;
-        // the results file the last finished run was written to, or why it was not
+        // the run being recorded: its id, the results file as merged so far, how many of its probes are in it
+        std::uint32_t _recordedRun = 0;
+        nlohmann::json _merged;
+        std::uint32_t _recorded = 0;
+        // the results file the latest run is written to, or why its last write failed
         std::string _resultsFile;
         std::string _resultsError;
     };
