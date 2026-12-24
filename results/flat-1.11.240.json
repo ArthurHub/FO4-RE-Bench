@@ -6294,19 +6294,19 @@
       "steps": 1
     },
     "R16b/classes-vtable-ids": {
-      "at": "2026-12-24T13:35:20Z",
+      "at": "2026-12-24T14:12:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "df6c8b626625+dirty",
+      "commonlib": "9626d3df6708",
       "frames": 1,
-      "message": "RTTI .?AVLoadGameDifferentLoadOrderCallBack@@: ID 4848102 is the type descriptor of .?AULoadGameDifferentLoadOrderCallBack@@",
+      "message": "83 type descriptors and 85 vtables are their class's, 2 have no ID here",
       "notes": {
         "no ID on this runtime": "2",
-        "type descriptors": "70",
-        "vtables": "70"
+        "type descriptors": "83",
+        "vtables": "85"
       },
-      "runId": 7,
+      "runId": 1,
       "safety": "safe",
-      "status": "failed",
+      "status": "passed",
       "steps": 1
     },
     "R16b/leads-pipboy-string": {

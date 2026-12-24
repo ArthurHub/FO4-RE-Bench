@@ -26,6 +26,18 @@ namespace re_bench::probe::r16b_classes
         }
 
         /**
+         * Whether two decorated names name the same type, a class (.?AV) and a struct (.?AU) alike: the key CL declares
+         * the type with doesn't change its RTTI entry.
+         */
+        bool sameType(const std::string_view a_one, const std::string_view a_two)
+        {
+            const auto body = [](const std::string_view a_name) {
+                return a_name.starts_with(".?AV") || a_name.starts_with(".?AU") ? a_name.substr(4) : a_name;
+            };
+            return body(a_one) == body(a_two);
+        }
+
+        /**
          * The decorated name a type descriptor holds at +0x10, or nothing when the address isn't readable.
          */
         std::optional<std::string> descriptorName(const std::uintptr_t descriptor)
@@ -63,7 +75,7 @@ namespace re_bench::probe::r16b_classes
                 const auto name = descriptorName(id.address());
                 if (!name) {
                     problem = std::format("RTTI {}: ID {} is at no type descriptor", decorated, id.id());
-                } else if (*name != decorated) {
+                } else if (!sameType(*name, decorated)) {
                     problem = std::format("RTTI {}: ID {} is the type descriptor of {}", decorated, id.id(), *name);
                 } else {
                     ++types;
@@ -88,7 +100,7 @@ namespace re_bench::probe::r16b_classes
                     const auto offset = baseOffset(vtable);
                     if (!name || !offset) {
                         problem = std::format("{}[{}]: ID {} is at no vtable", decorated, i, ids[i].id());
-                    } else if (name->decorated != decorated) {
+                    } else if (!sameType(name->decorated, decorated)) {
                         problem = std::format("{}[{}]: ID {} is the vtable of {}", decorated, i, ids[i].id(), name->decorated);
                     } else if (*offset <= last || (i == 0 && *offset != 0)) {
                         problem = std::format("{}[{}]: ID {} is for the base at {:#x}, after {:#x}", decorated, i, ids[i].id(), *offset, last);
@@ -243,8 +255,8 @@ namespace re_bench::probe::r16b_classes
             checked.entry(".?AVMarketplaceDataProducer@@", RE::VTABLE::MarketplaceDataProducer);
             checked.type(".?AVInstalledContent@@", RE::RTTI::InstalledContent);
             checked.entry(".?AVInstalledContent@@", RE::VTABLE::InstalledContent);
-            checked.type(".?AULoadGameDifferentLoadOrderCallBack@@", RE::RTTI::LoadGameDifferentLoadOrderCallBack);
-            checked.entry(".?AULoadGameDifferentLoadOrderCallBack@@", RE::VTABLE::LoadGameDifferentLoadOrderCallBack);
+            checked.type(".?AVLoadGameDifferentLoadOrderCallBack@@", RE::RTTI::LoadGameDifferentLoadOrderCallBack);
+            checked.entry(".?AVLoadGameDifferentLoadOrderCallBack@@", RE::VTABLE::LoadGameDifferentLoadOrderCallBack);
             checked.type(".?AVUI_button2@@", RE::RTTI::UI_button2);
             checked.entry(".?AVUI_button2@@", RE::VTABLE::UI_button2);
             checked.type(".?AVUI_Text2@@", RE::RTTI::UI_Text2);
