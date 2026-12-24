@@ -1066,7 +1066,7 @@ namespace re_bench::probe::r16a_worlda
          * The spare quest when it is as the probe needs it: stopped, no story event, no scenes, every alias optional (so the
          * start can't fail on a fill) and a reference alias filled by conditions. Null with a_why otherwise.
          */
-        RE::TESQuest* startableQuest(std::string& a_why)
+        RE::TESQuest* spareQuest(std::string& a_why)
         {
             auto* quest = RE::TESForm::GetFormByID<RE::TESQuest>(SPARE_QUEST);
             if (!quest) {
@@ -1092,6 +1092,40 @@ namespace re_bench::probe::r16a_worlda
                 return nullptr;
             }
             return quest;
+        }
+
+        /**
+         * A Fallout4.esm quest the start can't fail on: stopped, no story event, no scenes, every alias optional and a
+         * reference alias filled by conditions. MS07cPostQuestTapes first; VR's Fallout4.esm gives it a required alias,
+         * so the others are searched there. Null with a_why when none fits.
+         */
+        RE::TESQuest* startableQuest(std::string& a_why)
+        {
+            if (auto* spare = spareQuest(a_why)) {
+                return spare;
+            }
+            const auto fits = [](const RE::TESQuest& a_quest) {
+                if (a_quest.HasFlag(RE::QuestFlag::kEnabled) || a_quest.HasFlag(RE::QuestFlag::kStartsEnabled) || hasPromoteTask(a_quest)) {
+                    return false;
+                }
+                if (a_quest.eventID != static_cast<std::uint32_t>(-1) || a_quest.aliases.empty() || !a_quest.scenes.empty()) {
+                    return false;
+                }
+                bool optional = true;
+                bool searches = false;
+                for (const auto* alias : a_quest.aliases) {
+                    optional = optional && alias && alias->flags.all(RE::BGSBaseAlias::FLAGS::kOptional);
+                    searches = searches || (isRefAlias(alias) && alias->fillType == static_cast<std::uint16_t>(RE::BGSRefAlias::FILL_TYPE::kConditions));
+                }
+                return optional && searches;
+            };
+            for (auto* quest : RE::TESDataHandler::GetSingleton()->GetFormArray<RE::TESQuest>()) {
+                if (quest && (quest->GetFormID() >> 24) == 0 && quest->GetFormID() != SPARE_QUEST && fits(*quest)) {
+                    return quest;
+                }
+            }
+            a_why += "; no other Fallout4.esm quest fits";
+            return nullptr;
         }
 
         struct QuestSeen
@@ -1254,7 +1288,16 @@ namespace re_bench::probe::r16a_worlda
                 std::string why;
                 run.quest = startableQuest(why);
                 if (!run.quest) {
-                    return Step::fail("set up: " + why);
+                    // a plugin that overrides the record changes what the start does: nothing to judge this session
+                    const auto* spare = RE::TESForm::GetFormByID<RE::TESQuest>(SPARE_QUEST);
+                    const auto* last = spare ? spare->GetFile() : nullptr;
+                    const auto owner = last ? std::string(last->GetFilename()) : std::string("no file");
+                    ctx.note("MS07cPostQuestTapes' last file", owner);
+                    if (last && owner != "Fallout4.esm") {
+                        return Step::skip("set up: " + why + " (" + owner + " overrides the quest)");
+                    }
+                    // VR's Fallout4.esm gives MS07cPostQuestTapes a required alias and has no other quest that fits
+                    return Step::skip("set up: " + why + ": nothing this probe can start safely on this runtime");
                 }
                 ctx.note("quest", std::format("{:08X} {}", run.quest->GetFormID(), run.quest->GetFormEditorID()));
                 if (!watchQuestStart(ctx, run.quest)) {

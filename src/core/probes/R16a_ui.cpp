@@ -1060,16 +1060,20 @@ namespace re_bench::probe::r16a_ui
             const auto* row = reinterpret_cast<const RE::PipboyObject*>(a_call.args[3]);
             const bool listed = std::ranges::find(data.sortedItems, row) != data.sortedItems.end();
             auto* formId = listed ? row->GetMember(RE::BSFixedString("formID")) : nullptr;
-            const bool sameForm = formId && formId->GetType() == RE::PipboyValue::SERIALIZATION_DATA_TYPE::kUint32 &&
-                                  static_cast<const RE::PipboyPrimitiveValue<std::uint32_t>*>(formId)->value == a_run.item->GetFormID();
+            // the row keeps the form ID as an int32 or a uint32 (VR's rows: int32)
+            const auto type = formId ? formId->GetType() : RE::PipboyValue::SERIALIZATION_DATA_TYPE::kBool;
+            const std::uint32_t value = type == RE::PipboyValue::SERIALIZATION_DATA_TYPE::kUint32 ? static_cast<const RE::PipboyPrimitiveValue<std::uint32_t>*>(formId)->value
+                                        : type == RE::PipboyValue::SERIALIZATION_DATA_TYPE::kInt32
+                                            ? static_cast<std::uint32_t>(static_cast<const RE::PipboyPrimitiveValue<std::int32_t>*>(formId)->value)
+                                            : 0u;
+            const bool sameForm = formId && value == a_run.item->GetFormID();
             ctx.note("the row in the data model",
                 std::format("listed {}, its formID the item's {} (member {}, type {}, value {:#x})",
                     listed,
                     sameForm,
                     formId ? "there" : "missing",
                     formId ? static_cast<int>(formId->GetType()) : -1,
-                    formId && formId->GetType() == RE::PipboyValue::SERIALIZATION_DATA_TYPE::kUint32 ? static_cast<const RE::PipboyPrimitiveValue<std::uint32_t>*>(formId)->value
-                                                                                                     : 0u));
+                    value));
             if (!listed) {
                 return Step::fail("the row InitializeItem filled isn't one of the inventory's rows");
             }

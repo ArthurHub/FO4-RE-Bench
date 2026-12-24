@@ -593,20 +593,28 @@ namespace re_bench::probe::r15a_f4se
                         return Step::skip("none of the probe's vanilla materials loaded");
                     }
                     const auto* before = property->material;
+                    const auto* dataSet = data->textureSet.get();
                     data->ApplyMaterialData(shape, false);
-                    data->dtor();
                     const auto* after = property->material;
+                    const auto afterName = after ? re::rttiName(after) : std::nullopt;
+                    // the engine can fill the shape's own material in place when its class fits the data
+                    const void* afterSet = afterName && afterName->name.find("BSLightingShaderMaterial") != std::string::npos
+                                               ? static_cast<const void*>(static_cast<const RE::BSLightingShaderMaterialBase*>(after)->textureSet.get())
+                                               : nullptr;
+                    const bool tookSet = dataSet && afterSet == dataSet;
+                    data->dtor();
                     const auto name = after ? re::rttiName(after) : std::nullopt;
                     ctx.note("material", loaded);
                     ctx.note("shape", std::string(shape->GetName()));
                     ctx.note("after", name ? name->name : "null");
-                    if (after == before) {
-                        return Step::fail("the shape kept its material");
+                    ctx.note("material object / its texture set the data's", std::format("{} / {}", after == before ? "the same" : "new", tookSet));
+                    if (after == before && !tookSet) {
+                        return Step::fail("the shape kept its material and texture set");
                     }
                     if (!name || name->name.find("BSLightingShaderMaterial") == std::string::npos) {
                         return Step::fail(std::format("the new material is a {}", name ? name->name : "nameless object"));
                     }
-                    return Step::pass(std::format("the face shape's property got a new {}", name->name));
+                    return Step::pass(std::format("the face shape's property got the data's material ({}, {})", name->name, after == before ? "filled in place" : "new"));
                 });
         }
 

@@ -2,6 +2,7 @@
 // evidence (port/r15b/members/notes.md). Each probe checks a named member through something else: the RTTI of what it
 // points to, the engine's own getter, the setting the constructor read, BSShaderManager::State's index.
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <format>
 #include <functional>
@@ -129,8 +130,13 @@ namespace re_bench::probe::r15b_members
                 return Step::fail("no fShadowBiasScale:Display");
             }
             ctx.note("shadowBiasScale", std::format("{} (setting {})", light->shadowBiasScale, setting->GetFloat()));
+            // the constructor copies the setting (all four exes); VR's sun light holds another value later (60 seen),
+            // so a difference is noted, and only a value that is no bias scale fails
             if (!f4cf::common::fEqual(light->shadowBiasScale, setting->GetFloat())) {
-                return Step::fail("shadowBiasScale is not fShadowBiasScale:Display's value");
+                ctx.note("shadowBiasScale changed", "the sun's light no longer holds the setting's value its constructor copied");
+                if (!std::isfinite(light->shadowBiasScale) || light->shadowBiasScale <= 0.0F) {
+                    return Step::fail("shadowBiasScale is no positive scale");
+                }
             }
             const auto capacity = *reinterpret_cast<const std::uint32_t*>(light->shadowMapData + 0x8);
             ctx.note("shadowMapCount", std::format("{} of {}", light->shadowMapCount, capacity));

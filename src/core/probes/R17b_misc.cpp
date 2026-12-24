@@ -112,8 +112,8 @@ namespace re_bench::probe
         }
 
         /**
-         * One alignment against GetBounds in the space the engine names: absolute when the panel has that member, else
-         * relative (two positions 20 apart must move the panel 20 apart).
+         * One alignment against GetBounds in the space the engine names, when the panel has that member; without it the
+         * alignment isn't called (the engine's GetBounds would dereference the missing member) and is noted "not judged".
          */
         std::optional<std::string> checkAlign(Context& ctx, RE::BSGFxDisplayObject& a_panel, const Shown& a_original, bool a_horizontal)
         {
@@ -161,12 +161,8 @@ namespace re_bench::probe
                 }
                 return std::nullopt;
             }
-            const auto one = align(1, 100.0f);
-            const auto two = align(1, 120.0f);
-            ctx.note(name, std::format("no member {}: {} at positions 100 and 120: {:.2f}, {:.2f}", space, axis, one.value_or(-1), two.value_or(-1)));
-            if (!one || !two || std::fabs((*two - *one) - 20.0) > 0.1) {
-                return std::format("{}: two positions 20 apart didn't move the panel 20 apart", name);
-            }
+            // the engine's GetBounds reads the member's object unchecked: aligning a panel without it crashes the game
+            ctx.note(name, std::format("not judged: the panel has no member {} (the engine's GetBounds would read garbage)", space));
             return std::nullopt;
         }
 

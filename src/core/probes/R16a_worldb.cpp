@@ -1547,7 +1547,8 @@ namespace re_bench::probe::r16a_worldb
                 run.source->AddObjectToContainer(pins, nullptr, 3, nullptr, RE::ITEM_REMOVE_REASON::kNone);
                 const auto given = objectsOf(*run.source);
                 ctx.note("source's objects", std::to_string(given.size()));
-                if (given.size() != 2) {
+                // a toolbox's base can bring items of its own (VR's install gives it one): the two must be among them
+                if (std::ranges::find(given, pistol) == given.end() || std::ranges::find(given, pins) == given.end()) {
                     return finish(Step::fail("AddObjectToContainer didn't give the source toolbox its two items"));
                 }
                 auto& watch = *installAll(ctx, { addItemSpec() })[0];

@@ -173,6 +173,34 @@ namespace re_bench::probe::r17b_workshop
         }
 
         /**
+         * Whether a_recipe makes a_base: its created item is the base, or a form list holding it (a recipe that offers
+         * the list's variants, which the engine's recipe map files under each member).
+         */
+        bool makes(const RE::BGSConstructibleObject* a_recipe, const RE::TESForm* a_base)
+        {
+            auto* created = a_recipe ? const_cast<RE::BGSConstructibleObject*>(a_recipe)->GetCreatedItem() : nullptr;
+            if (created == a_base) {
+                return true;
+            }
+            auto* list = created ? created->As<RE::BGSListForm>() : nullptr;
+            return list && list->ContainsItem(a_base);
+        }
+
+        /**
+         * Whether a_base is a member of a form list some recipe makes.
+         */
+        bool inCreatedList(const State& a_state, const RE::TESForm* a_base)
+        {
+            for (const auto* created : a_state.created) {
+                auto* list = const_cast<RE::TESForm*>(created)->As<RE::BGSListForm>();
+                if (list && list->ContainsItem(a_base)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /**
          * The checks that need no workshop mode: links, recipes, keywords, power and the wire's slack.
          */
         void queries(Context& a_ctx, State& a_state, RE::TESObjectREFR& a_workshop, RE::TESObjectREFR& a_linked, RE::TESObjectREFR& a_plain)
@@ -221,11 +249,11 @@ namespace re_bench::probe::r17b_workshop
                 flagged += has;
                 recipes += found != nullptr;
                 const bool actor = a_ref->GetFormType() == RE::ENUM_FORM_ID::kACHR;
-                if (!actor && has && !a_state.created.contains(base)) {
-                    sweepBad += std::format("HasRecipe {} ", formText(a_ref));
+                if (!actor && has && !a_state.created.contains(base) && !inCreatedList(a_state, base)) {
+                    sweepBad += std::format("HasRecipe {} (base {}) ", formText(a_ref), formText(base));
                 }
-                if (!actor && found && found->GetCreatedItem() != base) {
-                    sweepBad += std::format("GetRecipe {} ", formText(a_ref));
+                if (!actor && found && !makes(found, base)) {
+                    sweepBad += std::format("GetRecipe {} (base {}, recipe {} makes {}) ", formText(a_ref), formText(base), formText(found), formText(found->GetCreatedItem()));
                 }
                 const bool isBlocked = RE::Workshop::IsScrappingBlocked(*a_ref);
                 const bool byBase = baseHasKeyword(base, blockKeyword);

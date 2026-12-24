@@ -241,6 +241,12 @@ namespace re_bench::probe::r15a_vrmods
                     ++own;
                     continue;
                 }
+                // a call a patcher removed: five NOPs in place of the call (Buffout 4's UserPoolRegister)
+                if (!patcher.empty() && std::memcmp(reinterpret_cast<const void*>(site.address()), "\x90\x90\x90\x90\x90", 5) == 0) {
+                    ctx.note(name, std::format("{} -> the call removed while {} is loaded", hex(site.address(), 5), patcher));
+                    ++byMod;
+                    continue;
+                }
                 const auto module = jumpModule(site.address());
                 ctx.note(name, std::format("{} -> {}", hex(site.address(), 5), module.empty() ? "no module" : module));
                 if (module.empty() || module == "the exe") {

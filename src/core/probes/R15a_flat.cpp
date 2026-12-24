@@ -647,6 +647,11 @@ namespace re_bench::probe::r15a_flat
                 for (const auto* site : { &RE::HookSites::Archive2RegisterVersionGate, &RE::HookSites::Archive2IterateVersionGate }) {
                     ctx.note("Archive2 version gate", std::format("{:#x} verify {}", site->address(), site->Verify()));
                     if (!site->Verify()) {
+                        // Buffout 4's BackportedBA2Support rewrites both gates in place (the exe's bytes are proven statically)
+                        if (GetModuleHandleA("Buffout4.dll")) {
+                            ctx.note("Archive2 version gate patcher", "changed in place while Buffout4.dll is loaded (BackportedBA2Support)");
+                            continue;
+                        }
                         return Step::fail("an Archive2 version gate isn't the game's bytes (another mod patched it, or the offset is wrong)");
                     }
                 }

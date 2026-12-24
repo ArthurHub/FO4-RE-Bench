@@ -189,8 +189,10 @@ namespace re_bench::probe::r17a_load
                 return std::format("in the archive directory {}, read back '{}'", RE::BSResource::IEntryDB::ExistsIn(id), readResource(inside));
             };
             // judged by the read-back: ExistsIn is noted, so a directory that isn't refreshed can't fail the probe
+            // the archive's stream can read on past the file into the archive's name table (seen on VR): the file's
+            // text must start what reads back
             const auto inDirectory = [&] {
-                return readResource(inside) == text;
+                return readResource(inside).starts_with(text);
             };
             const auto cleanup = [&](Step a_step) {
                 std::error_code ignored;
@@ -419,6 +421,7 @@ namespace re_bench::probe::r17a_load
             auto* loadedManager = loaded ? topAt(*loader, 0) : nullptr;
             auto* loadedNode = loaded ? topAt(*loader, 1) : nullptr;
             const auto nodeName = loadedNode ? std::string(static_cast<RE::NiObjectNET*>(loadedNode)->name.c_str()) : std::string();
+            const auto managerName = className(loadedManager); // read now: Destroy below releases the loaded objects
             std::vector<std::pair<std::uint32_t, std::uint32_t>> counts;
             std::vector<std::uint32_t> numbers;
             std::vector<std::uint64_t> objects;
@@ -436,13 +439,13 @@ namespace re_bench::probe::r17a_load
             for (const auto number : numbers) {
                 numberText += std::format("{} ", number);
             }
-            ctx.note("loaded", std::format("{}: {} and {} '{}'", loaded, className(loadedManager), className(loadedNode), nodeName));
+            ctx.note("loaded", std::format("{}: {} and {} '{}'", loaded, managerName, className(loadedNode), nodeName));
             ctx.note("SetNumberOfLinkIDs on the loader", countText.empty() ? std::string("none") : countText);
             ctx.note("GetNumberOfLinkIDs on the loader", numberText.empty() ? std::string("none") : numberText);
             const bool nodeLinked = loadedNode && std::ranges::find(objects, reinterpret_cast<std::uint64_t>(loadedNode)) != objects.end();
             ctx.note("GetObjectFromLinkID gave the node", nodeLinked ? "yes" : "no");
             loader->Destroy();
-            if (!loaded || className(loadedManager) != "NiKeyframeManager" || nodeName != SEQUENCE_NAME) {
+            if (!loaded || managerName != "NiKeyframeManager" || nodeName != SEQUENCE_NAME) {
                 return Step::fail("the stream didn't load the manager and the node back");
             }
             if (counts.size() != 1 || counts[0].first != 1 || counts[0].second != GetCurrentThreadId()) {

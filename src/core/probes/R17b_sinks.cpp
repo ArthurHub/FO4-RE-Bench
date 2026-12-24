@@ -294,8 +294,9 @@ namespace re_bench::probe
         }
 
         /**
-         * BSTSingletonImplicit<BSCoreMessage::MessageSource>::QInstance (OG 1415576 / NG 2268022): the source is the
-         * singleton itself, as the functions hand it on.
+         * BSTSingletonImplicit<BSCoreMessage::MessageSource>::QInstance (OG 1415576 / NG 2268022): the functions hand
+         * the singleton on, and its register function (og 1495646, VR alike) keeps the sinks in the array at +0x40 (its
+         * busy flag at +0x70), so the source is viewed from +0x38.
          */
         Step coreMessage(Context& ctx)
         {
@@ -304,7 +305,7 @@ namespace re_bench::probe
             return judged(ctx,
                 "BSCoreMessage::Event",
                 "UEvent@BSCoreMessage",
-                sourceAt<RE::BSCoreMessage::Event>(instance(), 0),
+                sourceAt<RE::BSCoreMessage::Event>(instance(), 0x38), // the view puts its sinks 8 past the lock: +0x40
                 &RE::BSCoreMessage::RegisterSink,
                 &RE::BSCoreMessage::UnregisterSink);
         }
