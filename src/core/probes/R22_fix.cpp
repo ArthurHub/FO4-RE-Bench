@@ -959,8 +959,9 @@ namespace re_bench::probe::r22_fix
             if (g_skinSlots.size() < 200) {
                 g_skinSlots += std::format("{} {} {}, ", name, slot, hide);
             }
-            // a null shape is allowed: the function returns at once
-            if (g_skinWrong.empty() && ((shape && !name.ends_with("TriShape")) || slot >= static_cast<std::uint32_t>(RE::BIPED_OBJECT::kTotal) || hide > 1)) {
+            // a null shape is allowed: the function returns at once; and no slot (-1), for skin that belongs to none
+            const bool isSlot = slot < static_cast<std::uint32_t>(RE::BIPED_OBJECT::kTotal) || slot == static_cast<std::uint32_t>(RE::BIPED_OBJECT::kNone);
+            if (g_skinWrong.empty() && ((shape && !name.ends_with("TriShape")) || !isSlot || hide > 1)) {
                 g_skinWrong = std::format("a {} with slot {} and {}", name, slot, hide);
             }
         }

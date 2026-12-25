@@ -138,7 +138,7 @@ namespace re_bench::probe::r15b_members
                     return Step::fail("shadowBiasScale is no positive scale");
                 }
             }
-            const auto capacity = *reinterpret_cast<const std::uint32_t*>(light->shadowMapData + 0x8);
+            const auto capacity = light->shadowMaps.capacity();
             ctx.note("shadowMapCount", std::format("{} of {}", light->shadowMapCount, capacity));
             if (light->shadowMapCount == 0 || light->shadowMapCount > capacity) {
                 return Step::fail("shadowMapCount is not within the shadow map array");

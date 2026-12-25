@@ -23,28 +23,6 @@ namespace re_bench::probe::r15_fnb
             return REL::Relocation<std::uintptr_t>{ a_id }.address();
         }
 
-        /**
-         * Every E8 call of a_target in the exe's code. For a function whose first instructions can't take a hook (a test
-         * and a short jump), the watch goes on all its calls instead.
-         */
-        std::vector<std::uintptr_t> callsOf(const std::uintptr_t a_target)
-        {
-            std::vector<std::uintptr_t> found;
-            const auto text = REL::Module::get().segment(REL::Segment::text);
-            const auto* bytes = reinterpret_cast<const std::uint8_t*>(text.address());
-            for (std::size_t i = 0; i + 5 <= text.size(); ++i) {
-                if (bytes[i] != 0xE8) {
-                    continue;
-                }
-                std::int32_t rel;
-                std::memcpy(&rel, bytes + i + 1, 4);
-                if (text.address() + i + 5 + static_cast<std::intptr_t>(rel) == a_target) {
-                    found.push_back(text.address() + i);
-                }
-            }
-            return found;
-        }
-
         // ---------------------------------------------------------------- fnb-record-loaders
 
         struct LoaderCounts

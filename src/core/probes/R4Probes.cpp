@@ -2738,7 +2738,7 @@ namespace re_bench::probe::r4_render
 
         /**
          * The world's ShadowSceneNode keeps the sun's shadow light at directionalShadowLight (VR 248): a
-         * BSShadowDirectionalLight, so a BSShadowLight. Its shadowMapCount is noted against the size of shadowMapData.
+         * BSShadowDirectionalLight, so a BSShadowLight. Its shadowMapCount is noted against the size of shadowMaps.
          */
         Step sunLightStep(Context& ctx)
         {
@@ -2753,9 +2753,8 @@ namespace re_bench::probe::r4_render
             if (name != "BSShadowDirectionalLight") {
                 return Step::fail(std::format("the node's directionalShadowLight is {}", name));
             }
-            const auto arraySize = *reinterpret_cast<const std::uint32_t*>(light->shadowMapData + 0x10);
             ctx.note("shadowMapCount", std::to_string(light->shadowMapCount));
-            ctx.note("shadowMapData size", std::to_string(arraySize));
+            ctx.note("shadowMaps size", std::to_string(light->shadowMaps.size()));
             return Step::pass("the sun's light at ShadowSceneNode::directionalShadowLight is a BSShadowDirectionalLight");
         }
     }
