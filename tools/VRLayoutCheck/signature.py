@@ -253,13 +253,20 @@ def accept(found: list[Signature], entries: list[dict], runtime: str) -> list[st
     return [f"{runtime}: {entry['class']}: {entry['reason']}" for i, entry in enumerate(entries) if runtime in entry["runtimes"] and i not in used]
 
 
+def contradicted(found: list[Signature]) -> list[Signature]:
+    """
+    The signatures the code reads other arguments than declared for, without a reason in accepted.toml.
+    """
+    return [item for item in found if item.problems and not item.reason]
+
+
 def report(found: list[Signature], runtime: str, everything: bool, stale: list[str]) -> str:
     """
     The signatures as Markdown: the ones the code contradicts, then the ones for a look, then the accepted ones with their
     reason and the rest when asked. The entries of accepted.toml that match nothing any more are listed last.
     """
     judged = [item for item in found if item.reason]
-    bad = [item for item in found if item.problems and not item.reason]
+    bad = contradicted(found)
     looks = [item for item in found if item.looks and not item.problems and not item.reason]
     lines = [f"# Signatures on {runtime}", "", f"{len(found)} functions: the code reads more or other arguments in {len(bad)}; {len(looks)} for a look; {len(judged)} accepted", ""]
     rest = [item for item in found if not item.problems and not item.looks]

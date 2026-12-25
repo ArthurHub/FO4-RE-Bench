@@ -2,7 +2,7 @@
 
     py -3.13 tools/VRLayoutCheck/layout_check.py check [--since <commit>] [class or header ...]   exit 1 on a contradiction
     py -3.13 tools/VRLayoutCheck/layout_check.py show PlayerCamera            one class, field by field and slot by slot
-    py -3.13 tools/VRLayoutCheck/layout_check.py signature [--runtime vr|og|ng|ae] [function or header ...]
+    py -3.13 tools/VRLayoutCheck/layout_check.py signature [--runtime vr|og|ng|ae] [function or header ...]    exit 1 on a contradiction
     py -3.13 tools/VRLayoutCheck/layout_check.py overloads [class ...]          exit 1 on overloads in another order
 
 The headers are compiled with Visual Studio, in the configurations the bench builds; the exes come from inputs/. The
@@ -96,7 +96,8 @@ def run_show(args: argparse.Namespace) -> int:
 
 def run_signature(args: argparse.Namespace) -> int:
     """
-    Prints what a runtime's code of the library's bound functions, and its calls of them, say of their signatures.
+    Checks the library's bound functions against a runtime's code of them and its calls of them, and exits 1 when the code
+    contradicts a declaration and accepted.toml doesn't have the finding. One that is only for a look doesn't fail.
     """
     side, exe = compare.load(trees.read_commonlib()), load(args.runtime)
     wanted_at = {rva for _, rva in signature.bound(side, exe.ids, args.runtime)}
@@ -110,7 +111,9 @@ def run_signature(args: argparse.Namespace) -> int:
     found = [item for item in found if wanted(item.name, item.where.rpartition(":")[0], args.what)]
     some = bool(args.what or args.since)
     write(signature.report(found, check.NAMES[args.runtime], some, [] if some else stale), args.out)
-    return 0
+    failed = signature.contradicted(found)
+    print("FAILED" if failed else "PASSED")
+    return 1 if failed else 0
 
 
 def run_overloads(args: argparse.Namespace) -> int:
@@ -163,7 +166,7 @@ def main() -> int:
     command = commands.add_parser("show", help="one class, field by field and slot by slot")
     command.add_argument("name", help="the class, such as PlayerCamera")
     command.set_defaults(run=run_show)
-    command = commands.add_parser("signature", help="what the code and its callers say of the bound functions' signatures")
+    command = commands.add_parser("signature", help="the bound functions' signatures against their code and its callers; exit 1 on a contradiction")
     command.add_argument("what", nargs="*", help="only these functions, or the functions in these headers")
     command.add_argument("--since", metavar="COMMIT", help="only the functions whose code FO4-CommonLib didn't have at this commit")
     command.add_argument("--runtime", choices=("vr", "og", "ng", "ae"), default="vr", help="the exe to read: VR, 1.10.163, 1.10.984 or 1.11.240")

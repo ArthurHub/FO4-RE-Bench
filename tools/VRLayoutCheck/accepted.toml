@@ -4594,6 +4594,13 @@ says = ["returns its value through a hidden buffer in rcx: right if the class is
 reason = "The class has constructors or a destructor of its own, so MSVC passes the address of the result in rcx for the declaration too: ObjectRefHandle is a BSPointerHandle."
 
 [[accepted]]
+class = "BSScaleformManager::InitMovieViewport"
+runtimes = ["1.11.240"]
+kind = "signature"
+says = ["doesn't read rcx, and its callers don't fill it in"]
+reason = "It works on the screen's globals and the movie, not on `this`; LoadMovie passes the manager in rcx, and its two other callers hand on the rcx they were called with."
+
+[[accepted]]
 class = "bhkNPCollisionObject::HktoNiTransform"
 runtimes = ["VR 1.2.72", "1.10.163"]
 kind = "signature"

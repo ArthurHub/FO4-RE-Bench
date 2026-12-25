@@ -140,6 +140,14 @@ class Accepting(unittest.TestCase):
         self.assertEqual((len(signature.accept([item], [entry | {"says": ["doesn't read r8"]}], "VR 1.2.72")), item.reason), (1, ""))
         self.assertEqual(signature.accept([item], [entry], "1.10.163"), [])
 
+    def test_what_fails(self):
+        """
+        A contradiction without a reason; not one that is accepted, and not a finding for a look.
+        """
+        bad, judged, look = (signature.Signature(name, "RE/Actor.h:9", 0x5000, []) for name in ("Bad", "Judged", "Look"))
+        bad.problems, judged.problems, judged.reason, look.looks = ["reads r8"], ["reads r8"], "why", ["doesn't read rdx"]
+        self.assertEqual(signature.contradicted([bad, judged, look]), [bad])
+
 
 if __name__ == "__main__":
     unittest.main()

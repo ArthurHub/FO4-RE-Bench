@@ -12,7 +12,8 @@ py -3.13 tools/VRLayoutCheck/layout_check.py overloads                  # overlo
 ```
 
 `check` exits 1 when an exe contradicts a class and the finding isn't [accepted](#accepted-findings). A slice checks
-its own classes with `--since`. `--quick` checks the flat layouts on 1.10.163 only, instead of on all three flat versions.
+its own classes with `--since`. `signature` exits 1 the same way when a function's code contradicts its declaration, on the
+runtime `--runtime` names: the static gate runs it for all four. `--quick` checks the flat layouts on 1.10.163 only, instead of on all three flat versions.
 
 A run takes about 30 seconds. It needs Visual Studio's C++ tools, a configured bench build (for the libraries the
 headers include), and `capstone` for the first run, which follows every function of the four exes and keeps the result
@@ -89,7 +90,8 @@ and returns. A static function that returns one of 1, 2, 4 or 8 bytes that way i
 whether the class is trivial, and a trivial one would be in `rax`.
 
 A finding that was judged and is right to leave has an entry in [accepted.toml](accepted.toml), and is listed only when
-its function is asked for. The command always exits 0.
+its function is asked for. The command exits 1 when a contradiction ("The code says otherwise") has no entry there; a
+finding for a look never fails it.
 
 ## Overloaded virtual functions
 
