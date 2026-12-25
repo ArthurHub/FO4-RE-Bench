@@ -28,12 +28,22 @@ namespace RE
         void Both(float a_time) { using begin_t = void (*)(Actor*); using end_t = void (*)(Actor*, float); static REL::Relocation<begin_t> begin{ REL::ID(9) }; begin(this);
             static REL::Relocation<end_t> end{ REL::ID(10) }; end(this, a_time); }
         static void Reset(int a);
+        bool Follow(ActorHandle a_target, bool a_run) { using func_t = decltype(&Actor::Follow); static REL::Relocation<func_t> func{ REL::ID(11) }; return func(this, a_target, a_run); }
+        void Hold(Pointer<Actor> a_actor, const Key a_key) { using func_t = decltype(&Actor::Hold); static REL::Relocation<func_t> func{ REL::ID(12) }; func(this, a_actor, a_key); }
+        void Aim(const ActorHandle& a_target, Where a_where) { using func_t = decltype(&Actor::Aim); static REL::Relocation<func_t> func{ REL::ID(13) }; func(this, a_target, a_where); }
     };
     enum class STATE : std::uint32_t { kNone };
+    template <class T>
+    class RefHandle { public: RefHandle() = default; RefHandle(const RefHandle&) noexcept = default; ~RefHandle() { value = 0; } std::uint32_t value; };
+    using ActorHandle = RefHandle<Actor>;
+    template <class T>
+    class Pointer { public: Pointer(const Pointer& a_other) { ++*a_other.count; } T* count; };
+    struct Key : public Pointer<Actor> { public: };
+    struct Where { public: float x; float y; float z; };
 }
 """
-PLACES = {number: number * 0x1000 for number in range(1, 11)}
-TYPES = {"NiPoint3": Declared("NiPoint3", 12), "Handle": Declared("Handle", 4)}
+PLACES = {number: number * 0x1000 for number in range(1, 14)}
+TYPES = {"NiPoint3": Declared("NiPoint3", 12), "Handle": Declared("Handle", 4), "RefHandle<Actor>": Declared("RefHandle<Actor>", 4), "Pointer<Actor>": Declared("Pointer<Actor>", 8), "Key": Declared("Key", 8), "Where": Declared("Where", 12)}
 
 
 class Reading(unittest.TestCase):
@@ -85,6 +95,22 @@ class Reading(unittest.TestCase):
     def test_an_enum_is_a_plain_value(self):
         self.assertEqual(self.read(7, uses={"rcx": 8}, results={("rax", "eax")}).looks, [])
         self.assertEqual(self.read(7, uses={"rcx": 8, "rdx": 8}).problems, ["reads rdx, argument 2, and 1 are declared"])
+
+    def test_a_value_used_as_an_address(self):
+        found = "uses rdx as an address, and `ActorHandle a_target` is passed by value"
+        self.assertEqual(self.read(11, uses={"rcx": 8, "rdx": 8, "r8": 1}, accesses=[(1, 0, 4, "r", 3)]).problems, [found])
+        self.assertEqual(self.read(11, uses={"rcx": 8, "rdx": 4, "r8": 1}, accesses=[(0, 0x10, 4, "r", 3)]).problems, [])
+
+    def test_a_value_used_as_an_address_by_a_callee(self):
+        for access, count in (((0, 0, 4, "r", 1), 1), ((1, 0, 4, "r", 1), 0)):
+            flows = {PLACES[11]: Flow(PLACES[11], hands={"rcx", "rdx", "r8"}, calls=[(0x20000, 2, {"rcx": ("p", 1, 0)})]), 0x20000: Flow(0x20000, accesses=[access])}
+            found = next(item for item in signature.read_signatures(side(RE__Actor=HEADER), PLACES, flows, TYPES) if item.rva == PLACES[11])
+            self.assertEqual(len(found.problems), count)
+
+    def test_a_class_passed_as_the_address_of_a_copy(self):
+        # one with a copy constructor of its own or its base's, and one of an odd size
+        self.assertEqual(self.read(12, uses={"rcx": 8, "rdx": 8, "r8": 8}, accesses=[(1, 0, 8, "r", 1), (2, 0, 8, "r", 2)]).problems, [])
+        self.assertEqual(self.read(13, uses={"rcx": 8, "rdx": 8, "r8": 8}, accesses=[(1, 0, 4, "r", 1), (2, 8, 4, "r", 2)]).problems, [])
 
     def test_any_number_of_arguments(self):
         self.assertEqual(self.read(8, uses={"rcx": 8, "rdx": 8, "r8": 8, "r9": 8}, stack=[0x28]).problems, [])

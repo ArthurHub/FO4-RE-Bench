@@ -85,6 +85,11 @@ It also reads up to 40 of the function's callers in the game:
 - An argument the function ignores is fine when most callers fill its register in, and for a look when they don't.
 - The result is where the callers read it, as wide as they read it: a `bool` they read all of `rax` of is a pointer.
 
+An argument the compiler passes as a value in its register must not be used as an address, in the function or in one it hands
+the argument to. A class with a copy constructor of its own is passed as the address of a copy, another one of 1, 2, 4 or 8
+bytes in the register: when the game's class has the constructor and the library's hasn't, the game reads the value as an
+address. Declare `const T&`. Virtual functions aren't bound, so `signature` doesn't see theirs.
+
 A class returned by value goes through a buffer whose address the function gets in `rdx` (`rcx` for a static function)
 and returns. A static function that returns one of 1, 2, 4 or 8 bytes that way is for a look: only the compiler knows
 whether the class is trivial, and a trivial one would be in `rax`.

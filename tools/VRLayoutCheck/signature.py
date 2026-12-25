@@ -19,6 +19,11 @@ LEAF = 0x1000
 # where the fifth argument is on the stack at entry
 FIRST_ON_STACK = 0x28
 RELOCATED = re.compile(r"Relocation<\s*(\w+)\s*\*?\s*>\s+(\w+)\s*[{(]")
+# a parameter's type without its name
+PARAMETER = re.compile(r"^(?:const\s+)?((?:[\w:]|<.*>)+)(?:\s+const)?(?:\s+\w+)?$")
+ALIAS = re.compile(r"\busing\s+(\w+)\s*=\s*([\w:]+(?:<[^;]*>)?)\s*;")
+# a plain value as wide as a pointer may be one
+WIDE = re.compile(r"64|ptr|size_t")
 SCALAR = re.compile(r"^(?:const\s+)?(?:std::)?(?:void|bool|char|float|double|u?int(?:8|16|32|64|ptr)?(?:_t)?|size_t|long|short|unsigned|signed)\b(?!\s*\w*::)")
 
 
@@ -90,6 +95,80 @@ def by_value(returns: str, types: dict[str, Declared], enums: set[str]) -> int |
     return None if name.rpartition("::")[2] in enums else 0
 
 
+@dataclass
+class Passing:
+    """
+    How the compiler passes a library's classes by value: `copied` has the ones with a copy constructor of their own, whose
+    copy's address is passed. Any other class of 1, 2, 4 or 8 bytes is in the register itself, whatever its destructor does.
+    """
+
+    copied: set[str]
+    aliases: dict[str, str]
+    sizes: dict[str, set[int]]
+
+    def in_register(self, param: str) -> bool:
+        """
+        Whether a parameter is passed as a value in its register, which then can't be an address. A plain value of 8 bytes,
+        which may be a pointer's, isn't, nor is a type that isn't known.
+        """
+        text = re.sub(r"\[\[[^\]]*\]\]", "", param.split("=", 1)[0]).strip()
+        for _ in range(4):
+            shape = PARAMETER.match(text)
+            if not shape or re.search(r"[*&]", text):
+                return False
+            if SCALAR.match(text):
+                return not WIDE.search(shape.group(1))
+            name = bare(shape.group(1))
+            if name not in self.aliases:
+                sizes = self.sizes.get(name, set())
+                return bool(sizes) and sizes <= {1, 2, 4, 8} and name not in self.copied
+            text = self.aliases[name]
+        return False
+
+
+def bare(name: str) -> str:
+    """
+    A type's name without its scope and template arguments.
+    """
+    return re.sub(r"<.*", "", name).rpartition("::")[2]
+
+
+def read_passing(side: Side, types: dict[str, Declared]) -> Passing:
+    """
+    Which of a library's classes have a copy constructor that isn't defaulted, themselves or through a base or a member.
+    """
+    copied, holds = set(), {}
+    for function in side.library.functions:
+        name = bare(function.owner)
+        if name and function.name == name and len(function.params) == 1 and re.match(rf"^const\s+(?:volatile\s+)?{name}(?:<[^>]*>)?\s*&", function.params[0]):
+            if function.body is not None:
+                copied.add(name)
+    for name, found in side.types.items():
+        inside = [re.sub(r"^\s*(?:(?:public|protected|private|virtual)\s+)*", "", base) for base in cpp.split_top(found.bases or "")]
+        inside += [member.type for member in found.members if not member.type.endswith(("*", "&"))]
+        holds[bare(name)] = {bare(text.removeprefix("const ").strip()) for text in inside if text}
+    while more := {name for name, inside in holds.items() if name not in copied and inside & copied}:
+        copied |= more
+    sizes: dict[str, set[int]] = {}
+    for name, declared in types.items():
+        sizes.setdefault(bare(name), set()).add(declared.size)
+    aliases = {name: target for text in side.tree.files.values() for name, target in ALIAS.findall(text)}
+    # a class that shares its name with an alias is the class
+    return Passing(copied, {name: target for name, target in aliases.items() if name not in sizes and name != bare(target)}, sizes)
+
+
+def follows(flows: dict[int, Flow], flow: Flow, argument: int, hops: int = 0) -> bool:
+    """
+    Whether a function uses an argument as an address, itself or in a function it hands the argument to.
+    """
+    if any(access[0] == argument for access in flow.accesses):
+        return True
+    if hops > 3:
+        return False
+    handed = {(callee, INTEGERS.index(register)) for callee, _, known in flow.calls for register, value in known.items() if value == ("p", argument, 0)}
+    return any(callee in flows and follows(flows, flows[callee], number, hops + 1) for callee, number in handed)
+
+
 def given(flow: Flow, flows: dict[int, Flow], hops: int = 0) -> set[int]:
     """
     The arguments whose address a function returns, itself or through a function whose result it hands back.
@@ -102,10 +181,10 @@ def given(flow: Flow, flows: dict[int, Flow], hops: int = 0) -> set[int]:
     return found
 
 
-def read_signature(function: cpp.Function, where: str, rva: int, flows: dict[int, Flow], types: dict[str, Declared], enums: set[str], calls: Calls | None = None) -> Signature:
+def read_signature(function: cpp.Function, where: str, rva: int, flows: dict[int, Flow], types: dict[str, Declared], enums: set[str], calls: Calls | None = None, passing: Passing | None = None) -> Signature:
     """
     Compares one declaration with the code, and with the game's calls of it when they are given. A function that only
-    jumps to another is read there.
+    jumps to another is read there. `passing` says which arguments are values, which the code can't use as an address.
     """
     function = called_as(function)
     found = Signature(function.qualified(), where, rva, places(function, False), result=function.returns)
@@ -144,6 +223,10 @@ def read_signature(function: cpp.Function, where: str, rva: int, flows: dict[int
     beyond = [offset for offset in flow.stack if offset >= FIRST_ON_STACK + max(0, count + loose - 4) * 8]
     if beyond and not variadic:
         found.problems.append(f"reads the stack at {', '.join(hex(offset) for offset in sorted(beyond))}, and {count} arguments are declared")
+    # a class with a copy constructor in the game and none here: the game passes the address of a copy, this the value
+    for param, at in zip(function.params, found.declared[len(found.declared) - len(function.params) :]) if passing and not loose else ():
+        if at in INTEGERS and passing.in_register(param) and follows(flows, flow, INTEGERS.index(at)):
+            found.problems.append(f"uses {at} as an address, and `{param}` is passed by value")
     # an argument the game's own callers pass is one the function has and ignores
     unread = [place for place in found.declared if not place.startswith("stack") and place not in flow.uses and place not in flow.hands]
     if unread := [place for place in unread if not (calls and calls.fills(place))]:
@@ -235,7 +318,8 @@ def read_signatures(side: Side, ids: dict[int, int], flows: dict[int, Flow], typ
     The signature of each of the library's bound functions on a runtime.
     """
     enums = {name.rpartition("::")[2] for name, found in side.types.items() if found.kind.startswith("enum")}
-    return [read_signature(item.function, f"{item.file}:{item.line}", rva, flows, types, enums, (calls or {}).get(rva)) for item, rva in bound(side, ids, runtime)]
+    passing = read_passing(side, types)
+    return [read_signature(item.function, f"{item.file}:{item.line}", rva, flows, types, enums, (calls or {}).get(rva), passing) for item, rva in bound(side, ids, runtime)]
 
 
 def accept(found: list[Signature], entries: list[dict], runtime: str) -> list[str]:
