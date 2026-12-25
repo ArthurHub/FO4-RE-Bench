@@ -10,6 +10,7 @@
 
 #include <atomic>
 #include <mutex>
+#include <numbers>
 #include <ranges>
 
 namespace re_bench::probe
@@ -411,7 +412,8 @@ namespace re_bench::probe
             .kind = Kind::Event,
             .needs = { "world" },
             .frameBudget = 2400,
-            .description = "a spawned radroach set on the player sends TESCombatEvent with both actors and the combat state, and TESPackageEvent with a package's form ID; knocked "
+            .description = "a spawned radroach that detects the player and is set on him sends TESCombatEvent with both actors and the combat state, and TESPackageEvent with a "
+                           "package's form ID; knocked "
                            "out and woken by the console, TESConsciousnessEvent names it; the radroach is killed and deleted",
         },
         [](Context& ctx) -> Step {
@@ -467,7 +469,8 @@ namespace re_bench::probe
                 position.x += std::sin(player.data.angle.z) * 300.0f;
                 position.y += std::cos(player.data.angle.z) * 300.0f;
                 position.z += 20.0f;
-                state.handle = f4cf::game::placeInWorld(**base, position, 0.0f);
+                // facing the player, so that it can see him
+                state.handle = f4cf::game::placeInWorld(**base, position, player.data.angle.z + std::numbers::pi_v<float>);
                 const auto placed = state.handle ? state.handle.get() : RE::NiPointer<RE::TESObjectREFR>();
                 if (!placed) {
                     return Step::fail("the radroach wasn't placed");
@@ -526,11 +529,13 @@ namespace re_bench::probe
             }
             if (!ok) {
                 // the engine refuses while the radroach is still getting up, so it is asked again each second or so; one that
-                // is in combat with the player already ignores the call
+                // is in combat with the player already ignores the call. A controller whose group hasn't detected its target
+                // starts by searching for it (kSearching), so the radroach is made to detect the player first
                 constexpr std::uint32_t AGAIN = 90;
                 constexpr std::uint32_t WAIT = 1200;
                 if (const auto waited = ctx.frame() - state.since; waited < WAIT) {
                     if (waited % AGAIN == 0) {
+                        roach->ForceDetect(&player, true, 30.0f);
                         const bool answer = roach->StartCombat(&player);
                         ctx.note("StartCombat asked", std::format("{} times, the last answer {}", ++state.asked, answer));
                     }

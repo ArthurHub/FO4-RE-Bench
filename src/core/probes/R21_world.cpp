@@ -862,8 +862,8 @@ namespace re_bench::probe::r21_world
                 return Step::fail("the player has no movement controller");
             }
             ctx.note("controls driven", std::format("{}", controller->GetControlsDriven()));
-            if (controller->GetControlsDriven() != ((controller->unk1A0 & 0xFF00) != 0)) {
-                return Step::fail("GetControlsDriven isn't byte 1A1");
+            if (controller->GetControlsDriven() != controller->controlsDriven) {
+                return Step::fail("GetControlsDriven isn't controlsDriven");
             }
             if (controller->GetControlsDriven()) {
                 controller->SetControlsDriven(); // it is already: the engine changes nothing

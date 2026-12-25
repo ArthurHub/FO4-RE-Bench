@@ -106,6 +106,7 @@ namespace re_bench::probe::r21_render
             std::uint32_t skins = 0;
             std::uint32_t bones = 0;
             std::uint32_t named = 0;
+            std::uint32_t entries = 0;
             for (auto* geometry : playerGeometries()) {
                 auto* instance = geometry->GetRuntimeData().skinInstance.get();
                 if (!instance) {
@@ -113,11 +114,25 @@ namespace re_bench::probe::r21_render
                 }
                 const auto& nodes = instance->GetBones();
                 const auto& worlds = instance->GetBoneWorldTransforms();
-                const auto dataSize = instance->boneData ? static_cast<std::uint32_t>(instance->boneData->secondaryData) : nodes.size();
+                const auto dataSize = instance->boneData ? static_cast<std::uint32_t>(instance->boneData->transforms.size()) : nodes.size();
                 if (nodes.size() != worlds.size() || nodes.size() != dataSize || nodes.size() > nodes.capacity()) {
                     return Step::fail(std::format("{}: {} bones, {} world transforms, {} skin-to-bone transforms", geometry->name.c_str(), nodes.size(), worlds.size(), dataSize));
                 }
                 ++skins;
+                for (std::uint32_t i = 0; instance->boneData && i < dataSize; ++i) {
+                    // a bound and a transform: the rotation's rows are of length 1 and the scale is a scale
+                    const auto& data = instance->boneData->transforms[i];
+                    const auto& matrix = data.skinToBone;
+                    bool isRotation = matrix.scale > 0.01f && matrix.scale < 100.0f && data.bound.fRadius >= 0.0f && data.bound.fRadius < 1000.0f;
+                    for (std::size_t row = 0; row < 3; ++row) {
+                        const auto& line = matrix.rotate.entry[row];
+                        isRotation = isRotation && std::abs(line.x * line.x + line.y * line.y + line.z * line.z - 1.0f) < 0.02f;
+                    }
+                    if (!isRotation) {
+                        return Step::fail(std::format("{}: skin-to-bone entry {} is no bound and transform", geometry->name.c_str(), i));
+                    }
+                    ++entries;
+                }
                 for (std::uint32_t i = 0; i < nodes.size(); ++i) {
                     RE::BSFlattenedBoneRef bone;
                     if (!instance->GetFlattenedBoneReference(i, bone)) {
@@ -140,7 +155,7 @@ namespace re_bench::probe::r21_render
                     return Step::fail("FindSkinnedBoneIndex finds a bone that isn't there");
                 }
             }
-            ctx.note("skins / bones found / looked up by name", std::format("{} / {} / {}", skins, bones, named));
+            ctx.note("skins / bones found / looked up by name / skin-to-bone entries", std::format("{} / {} / {} / {}", skins, bones, named, entries));
             if (!skins) {
                 return Step::skip("the player's 3D has no skinned geometry now");
             }
@@ -674,6 +689,24 @@ namespace re_bench::probe::r21_render
 
         Step shape(Context& ctx)
         {
+            RE::BSGraphics::TriShape* data = nullptr;
+            for (auto* geometry : playerGeometries()) {
+                if (geometry->IsTriShape() && !geometry->IsDynamicTriShape() && geometry->GetRuntimeData().rendererData) {
+                    data = static_cast<RE::BSGraphics::TriShape*>(geometry->GetRuntimeData().rendererData);
+                    break;
+                }
+            }
+            if (!data) {
+                return Step::skip("no shape of the player's has renderer data now");
+            }
+            auto& renderer = *RE::BSGraphics::Renderer::GetSingleton();
+            const std::uint32_t before = data->uiRefCount;
+            renderer.IncRef(data);
+            const std::uint32_t more = data->uiRefCount;
+            renderer.DecRef(data);
+            const std::uint32_t after = data->uiRefCount;
+            ctx.note("references before / IncRef / DecRef", std::format("{} / {} / {}", before, more, after));
+
             RE::hknpMotion motion{};
             motion.linearVelocity = RE::hkVector4f(1.0f, 2.0f, 3.0f, 0.0f);
             motion.orientation = RE::hkVector4f(0.0f, 0.0f, 0.0f, 1.0f);
@@ -683,13 +716,16 @@ namespace re_bench::probe::r21_render
             RE::hkVector4f spun;
             motion.getPointVelocity(RE::hkVector4f(1.0f, 0.0f, 0.0f, 0.0f), spun);
             ctx.note("a point's velocity without / with spin about Z", std::format("({}, {}, {}) / ({}, {}, {})", still.x, still.y, still.z, spun.x, spun.y, spun.z));
+            if (more != before + 1 || after != before) {
+                return Step::fail("IncRef and DecRef of a shape don't move its reference count by one");
+            }
             if (!isNear(still.x, 1.0f) || !isNear(still.y, 2.0f) || !isNear(still.z, 3.0f)) {
                 return Step::fail("a body that doesn't spin moves a point at another velocity than its own");
             }
             if (!isNear(spun.x, 1.0f) || spun.y <= 2.0f || !isNear(spun.z, 3.0f)) {
                 return Step::fail("spin about Z doesn't speed a point on +X up along +Y");
             }
-            return Step::pass("a point's velocity is the body's and its spin's");
+            return Step::pass("a shape's references go up and down by one; a point's velocity is the body's and its spin's");
         }
 
         // ------------------------------------------------------------------------------------------------------------
@@ -973,7 +1009,7 @@ namespace re_bench::probe::r21_render
             .kind = Kind::Call,
             .needs = { "world" },
             .frameBudget = 5,
-            .description = "hknpMotion::getPointVelocity of a motion of the probe's own",
+            .description = "Renderer::IncRef / DecRef(TriShape*) move a live shape's reference count; hknpMotion::getPointVelocity of a motion of the probe's own",
         },
         shape);
 

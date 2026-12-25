@@ -323,12 +323,14 @@ namespace re_bench::probe::r21_rest
                 ctx.note("AddHeadPart", "not judged: the player has a scar, or the game has no scar part");
                 return std::nullopt;
             }
+            const std::vector<RE::BGSHeadPart*> before(a_npc.headParts, a_npc.headParts + a_npc.numHeadParts);
             const auto count = a_npc.numHeadParts;
             a_npc.AddHeadPart(part, false, false, false);
             const bool found = a_npc.GetHeadPart(SCAR) == part;
             const auto grown = a_npc.numHeadParts;
-            if (grown == count + 1 && a_npc.headParts[count] == part) {
-                a_npc.headParts[count] = nullptr;
+            if (grown == count + 1) {
+                // the engine puts the new part first in an array of its own size
+                std::ranges::copy(before, a_npc.headParts);
                 a_npc.numHeadParts = count;
             }
             ctx.note("AddHeadPart", std::format("{:08X}: found {}, parts {} -> {}", part->GetFormID(), found, count, grown));
