@@ -1981,10 +1981,8 @@ namespace re_bench::probe::r16a_worlda
                 return bad + " set up: no memory for the patrol";
             }
             auto& data = patrol.data();
-            data.SetCurrentReference(1, true);
-            const bool firstReserved = reservedBySettler(a_points[1]) && canUse(a_points[0], player) && canUse(a_points[2], player);
-            data.SetCurrentReference(2, true);
-            const bool moved = reservedBySettler(a_points[2]) && canUse(a_points[1], player);
+            const bool firstReserved = data.SetCurrentReference(1, true) && reservedBySettler(a_points[1]) && canUse(a_points[0], player) && canUse(a_points[2], player);
+            const bool moved = data.SetCurrentReference(2, true) && reservedBySettler(a_points[2]) && canUse(a_points[1], player);
             // from point 2, wrapping: the walk takes the first usable point, 0, and SetCurrentReference moves the
             // reservation there (the reserve flag set)
             const auto watches = installAll(ctx, { patrolUseSpec(), patrolSetSpec() });

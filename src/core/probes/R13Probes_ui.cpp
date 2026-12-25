@@ -1662,7 +1662,7 @@ namespace re_bench::probe::r13_ui_ws
                 if constexpr (std::is_same_v<decltype(&RE::Workshop::SetSelectedEditItem), void (*)(const RE::ObjectRefHandle&)>) {
                     RE::Workshop::SetSelectedEditItem(state.item);
                 }
-                RE::Workshop::RequestRepairItem(context);
+                state.checks.push_back(RE::Workshop::RequestRepairItem(context) ? std::optional<std::string>("RequestRepairItem is true for an undamaged item") : std::nullopt);
                 advance(state, ctx, 8);
                 return Step::next();
             }
@@ -1695,7 +1695,9 @@ namespace re_bench::probe::r13_ui_ws
                 if constexpr (std::is_same_v<decltype(&RE::Workshop::SetSelectedEditItem), void (*)(const RE::ObjectRefHandle&)>) {
                     RE::Workshop::SetSelectedEditItem(state.item);
                 }
-                RE::Workshop::RequestRepairItem(context);
+                if (const bool asked = RE::Workshop::RequestRepairItem(context); state.destroyed) {
+                    state.checks.push_back(asked ? std::nullopt : std::optional<std::string>("RequestRepairItem is false for the destroyed item"));
+                }
                 advance(state, ctx, 10);
                 return Step::next();
             }

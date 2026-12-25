@@ -110,7 +110,12 @@ namespace re_bench::probe::r15a_ngvr
                 return *bad;
             }
             ctx.note("calls", std::to_string(watch.calls()));
-            return watch.calls() == 1 ? Step::pass("called once by the engine's start") : Step::fail(std::format("called {} times since plugin load", watch.calls()));
+            if (watch.calls() != 1) {
+                return Step::fail(std::format("called {} times since plugin load", watch.calls()));
+            }
+            const auto calls = watch.recent();
+            const bool started = !calls.empty() && (calls.back().result & 0xFF) == 1;
+            return started ? Step::pass("called once by the engine's start, and gave true") : Step::fail("the start that brought the game up gave false");
         }
 
         // ---------------------------------------------------------------------------------------------------------

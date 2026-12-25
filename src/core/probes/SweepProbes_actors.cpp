@@ -478,7 +478,9 @@ namespace re_bench::probe::sweep_actors
                 }
                 const bool valid = actor.IsPathValid();
                 RE::BSPathingLocation location;
-                actor.GetCachedPathingLocation(location);
+                if (!actor.GetCachedPathingLocation(location)) {
+                    return Step::fail("GetCachedPathingLocation is false for a settler with its AI");
+                }
                 const float off = distance(location.location, actor.data.location);
                 ctx.note("pathing: path valid, cached location off by, request", std::format("{}, {:.1f}, {}", yesNo(valid), off, requestClass(actor)));
                 if (!valid) {

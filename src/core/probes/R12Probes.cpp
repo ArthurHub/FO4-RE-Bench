@@ -320,13 +320,14 @@ namespace re_bench::probe::r12_r9
             // friend hits: AddFriendHit records a hit only when the last one is 0.5 s of game time old or more, so the
             // second call in the same frame adds none
             const auto hitsBefore = list.GetFriendHitCount();
-            list.AddFriendHit();
+            const auto givenOne = list.AddFriendHit();
             const auto hitsOne = list.GetFriendHitCount();
-            list.AddFriendHit();
+            const auto givenTwo = list.AddFriendHit();
             const auto hitsTwo = list.GetFriendHitCount();
-            ctx.note("friend hits", std::format("{} -> {} -> {} (extra {})", hitsBefore, hitsOne, hitsTwo, list.HasType(Type::kFriendHits)));
-            if (hitsBefore != 0 || hitsOne != 1 || hitsTwo != 1 || !list.HasType(Type::kFriendHits)) {
-                return "GetFriendHitCount doesn't count AddFriendHit's hits (one, then none within 0.5 s)";
+            ctx.note("friend hits",
+                std::format("{} -> {} -> {} (AddFriendHit gave {}, {}; extra {})", hitsBefore, hitsOne, hitsTwo, givenOne, givenTwo, list.HasType(Type::kFriendHits)));
+            if (hitsBefore != 0 || hitsOne != 1 || hitsTwo != 1 || givenOne != 1 || givenTwo != 1 || !list.HasType(Type::kFriendHits)) {
+                return "GetFriendHitCount doesn't count AddFriendHit's hits (one, then none within 0.5 s), or AddFriendHit doesn't return them";
             }
             list.RemoveExtra(Type::kFriendHits);
             return std::nullopt;

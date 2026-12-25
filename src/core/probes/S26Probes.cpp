@@ -1125,8 +1125,11 @@ namespace re_bench::probe
                 if (ragRtti(powered) != "hkbnpRagdollPoweredConstraintController" || ragRtti(motors) != "hknpRagdollMotorController" || motors->ragdoll.get() != ragdoll) {
                     return "the powered controller is a " + ragRtti(powered) + " with " + ragRtti(motors);
                 }
-                motors->UpdateMotors();
-                ctx.note("motor controller", "UpdateMotors ran");
+                const auto done = motors->UpdateMotors();
+                ctx.note("motor controller", std::format("UpdateMotors did {} constraints", done));
+                if (done < 0 || done > 200) {
+                    return std::format("UpdateMotors gave {} constraints", done);
+                }
             } else {
                 ctx.note("motor controller", "none: the driver has no powered controller now");
             }

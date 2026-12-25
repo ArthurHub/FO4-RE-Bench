@@ -551,8 +551,9 @@ namespace re_bench::probe
                 if (actor.IsInActiveCombat()) {
                     return finish(ctx, placed, Step::fail("StopCombatAndAlarmOnActor didn't end the combat"));
                 }
-                actor.currentProcess->EnterCombat(&actor, &player);
-                placed.fought = actor.IsInActiveCombat();
+                const bool entered = actor.currentProcess->EnterCombat(&actor, &player);
+                placed.fought = entered && actor.IsInActiveCombat();
+                ctx.note("EnterCombat gave", entered ? "true" : "false");
                 lists->StopCombatAndAlarmOnActor(&actor, false);
                 return placed.fought ? Step::next() : finish(ctx, placed, Step::fail("EnterCombat doesn't start combat"));
             }

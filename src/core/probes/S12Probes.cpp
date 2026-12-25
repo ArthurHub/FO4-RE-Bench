@@ -651,7 +651,9 @@ namespace re_bench::probe
                 if (state.frames < SETTLING_FRAMES) {
                     return Step::next();
                 }
-                actor.SetPathfindingGoal(RE::PlayerCharacter::GetSingleton()->data.location, actor.parentCell, nullptr, 50.0f, nullptr);
+                if (!actor.SetPathfindingGoal(RE::PlayerCharacter::GetSingleton()->data.location, actor.parentCell, nullptr, 50.0f, nullptr)) {
+                    return Step::fail("SetPathfindingGoal is false: the movement controller didn't take the request");
+                }
                 break;
             case 3:
                 if (!actor.IsPathing()) {

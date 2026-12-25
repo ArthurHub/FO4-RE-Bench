@@ -1074,10 +1074,13 @@ namespace re_bench::probe::r16a_combat
             }
             // Explosion::Update (vtable slot 0xC7, OG 0xFAC4A1) calls CheckInit3D on itself
             const auto calls = callsWith(watch, 0, run.explosion);
-            if (calls.empty() && ctx.step() < 90) {
+            const auto done = std::ranges::count_if(calls, [](const re::WatchCall& a_call) {
+                return (a_call.result & 0xFF) == 1;
+            });
+            if (!done && ctx.step() < 90) {
                 return Step::next();
             }
-            ctx.note("CheckInit3D on the explosion", std::format("{} calls (all explosions: {})", calls.size(), watch.calls()));
+            ctx.note("CheckInit3D on the explosion", std::format("{} calls, {} gave true (all explosions: {})", calls.size(), done, watch.calls()));
             if (calls.empty()) {
                 return Step::fail("the placed explosion's update never called CheckInit3D on it");
             }

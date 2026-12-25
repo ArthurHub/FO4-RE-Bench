@@ -716,7 +716,7 @@ namespace re_bench::probe
                     state.goalAt = holds(0x58, state.goal);
                     state.startAt = holds(0x10, actor.data.location);
                     ctx.note("request", std::format("{}: the goal at +{:X}, the start at +{:X}", misc_className(made), state.goalAt, state.startAt));
-                    actor.SetPathfindingGoal(request);
+                    ctx.note("SetPathfindingGoal took the request", actor.SetPathfindingGoal(request) ? "true" : "false");
                     made = nullptr;
                     std::memcpy(&request, &made, sizeof(made));
                     state.start = misc_distance(actor.data.location, state.goal);

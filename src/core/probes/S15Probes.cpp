@@ -235,7 +235,8 @@ namespace re_bench::probe
             return "PopulateItemCardInfo made no card";
         }
         const auto before = card->elements.size();
-        data.AddItemCardInfoEntry("$REBench", 4.5f, *card);
+        const auto* valued = data.AddItemCardInfoEntry("$REBench", 4.5f, *card);
+        const bool valuedLast = valued && !card->elements.empty() && valued == card->elements.back();
         auto* entry = data.BaseAddItemCardInfoEntry("$REBenchBase", *card);
         const auto added = card->elements.size() - before;
         const auto value = card->elements.size() >= 2 ? member(static_cast<RE::PipboyObject*>(card->elements[card->elements.size() - 2]), "value") : std::nullopt;
@@ -245,7 +246,8 @@ namespace re_bench::probe
         const bool queued = data.queuedRepopulateCategories.contains(RE::ENUM_FORM_ID::kMISC);
         data.UnlockDataGroup();
         ctx.note("card", std::format("{} entries, 2 added, then {}", before, card ? card->elements.size() : 0));
-        if (added != 2 || !entry || entry != card->elements.back() && card->elements.size() == before + 2 || !value || !common::fEqual(static_cast<float>(*value), 4.5f)) {
+        if (added != 2 || !valuedLast || !entry || entry != card->elements.back() && card->elements.size() == before + 2 || !value ||
+            !common::fEqual(static_cast<float>(*value), 4.5f)) {
             return "the entries added to the card aren't there";
         }
         if (!card || card->elements.size() != before) {

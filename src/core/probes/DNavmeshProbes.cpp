@@ -390,8 +390,9 @@ namespace re_bench::probe::d_navmesh
             // vertices: AddVertex, GetOrCreateVertexAt (found, then made), DeleteVertex
             const auto vertices = mesh.vertices.size();
             const RE::NiPoint3 remote{ 1.0e6F, 1.0e6F, 0.0F };
-            mesh.AddVertex(RE::BSNavmeshVertex{ remote });
-            expect(mesh.vertices.size() == vertices + 1 && samePoint(mesh.vertices.back().location, remote), "AddVertex didn't append the vertex");
+            const auto vertexIndex = mesh.AddVertex(RE::BSNavmeshVertex{ remote });
+            expect(vertexIndex == vertices && mesh.vertices.size() == vertices + 1 && samePoint(mesh.vertices.back().location, remote),
+                "AddVertex didn't append the vertex at the index it returned");
             const auto found = mesh.GetOrCreateVertexAt(remote, 1.0F);
             expect(found == vertices && mesh.vertices.size() == vertices + 1, "GetOrCreateVertexAt didn't find the vertex at its place");
             const auto a = mesh.GetOrCreateVertexAt({ remote.x + 100.0F, remote.y, 0.0F }, 1.0F);
@@ -404,9 +405,10 @@ namespace re_bench::probe::d_navmesh
             triangle.vertices[1] = static_cast<std::uint16_t>(a);
             triangle.vertices[2] = static_cast<std::uint16_t>(b);
             triangle.triangles[0] = triangle.triangles[1] = triangle.triangles[2] = NO_TRIANGLE;
-            mesh.AddTriangle(triangle);
+            const auto triangleIndex = mesh.AddTriangle(triangle);
             const auto made = static_cast<std::uint16_t>(triangles);
-            expect(mesh.triangles.size() == triangles + 1 && mesh.triangles[made].vertices[1] == a, "AddTriangle didn't append the triangle");
+            expect(triangleIndex == made && mesh.triangles.size() == triangles + 1 && mesh.triangles[made].vertices[1] == a,
+                "AddTriangle didn't append the triangle at the index it returned");
             mesh.CloneTriangleSettings(0, made);
             ctx.note("clone", std::format("flags {:X} -> {:X}", mesh.triangles[0].triangleFlags, mesh.triangles[made].triangleFlags));
             mesh.FlipTriangle(made);
@@ -456,8 +458,8 @@ namespace re_bench::probe::d_navmesh
             RE::BSNavmeshCoverEdge cover{};
             cover.vertexArray[0] = static_cast<std::uint16_t>(vertices);
             cover.vertexArray[1] = static_cast<std::uint16_t>(a);
-            mesh.AddCoverEdge(cover);
-            expect(mesh.coverArray.size() == covers + 1, "AddCoverEdge didn't append the cover edge");
+            const auto coverIndex = mesh.AddCoverEdge(cover);
+            expect(coverIndex == covers && mesh.coverArray.size() == covers + 1, "AddCoverEdge didn't append the cover edge at the index it returned");
             mesh.AddCoverToEdge(made, 0, static_cast<std::uint16_t>(covers));
             std::uint16_t coverTriangle = NO_TRIANGLE;
             std::int32_t coverEdge = -1;

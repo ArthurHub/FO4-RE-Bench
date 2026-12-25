@@ -219,7 +219,9 @@ namespace re_bench::probe::sweep_havok
 
             const auto motion = motionOf(placed);
             RE::hkVector4f previous;
-            collision->GetPreviousLinearVelocity(previous);
+            if (!collision->GetPreviousLinearVelocity(previous)) {
+                return "GetPreviousLinearVelocity is false for a body in the world";
+            }
             RE::hkVector4f center;
             collision->GetCenterOfMassInWorld(center);
             ctx.note("previous step's velocity, center of mass", std::format("{}; {}", text(previous), text(center)));
@@ -733,10 +735,10 @@ namespace re_bench::probe::sweep_havok
                     return Step::fail("the stimpak's collision object has no instance or an index outside it");
                 }
                 RE::hknpBodyId fromSystem{ NO_BODY };
-                system->GetBodyId(&fromSystem, static_cast<std::int32_t>(index));
+                const auto* given = system->GetBodyId(&fromSystem, static_cast<std::int32_t>(index));
                 ctx.note("body ID", std::format("{:X} by GetBodyId({}), the instance's {:X}", fromSystem.value, index, instance->bodyIds[index].value));
-                if (fromSystem.value != instance->bodyIds[index].value || fromSystem.value != placed.id.value) {
-                    return Step::fail("bhkPhysicsSystem::GetBodyId isn't the instance's body of that index");
+                if (given != &fromSystem || fromSystem.value != instance->bodyIds[index].value || fromSystem.value != placed.id.value) {
+                    return Step::fail("bhkPhysicsSystem::GetBodyId isn't the instance's body of that index, or doesn't return its argument");
                 }
 
                 const auto layerOf = [&] {
