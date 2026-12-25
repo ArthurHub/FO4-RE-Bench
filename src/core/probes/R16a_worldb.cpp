@@ -982,7 +982,7 @@ namespace re_bench::probe::r16a_worldb
     namespace
     {
         /**
-         * QEnabled with the pre-culled flag (og 493183 / ng 2712638, the byte SetEnabled writes) flipped, then put back:
+         * QWantEnabled with the pre-culled flag (og 493183 / ng 2712638, the byte SetEnabled writes) flipped, then put back:
          * the getter must answer each value. On VR, QUseShadowSplits the same way with bUseShadowSplits:Umbra flipped
          * through its Setting. No frame passes while a flag is flipped.
          */
@@ -991,12 +991,12 @@ namespace re_bench::probe::r16a_worldb
             static REL::Relocation<bool*> flag{ REL::RelocationID(493183, 2712638) };
             const bool was = *flag;
             *flag = !was;
-            const bool flipped = RE::BSPreCulledObjects::QEnabled();
+            const bool flipped = RE::BSPreCulledObjects::QWantEnabled();
             *flag = was;
-            const bool back = RE::BSPreCulledObjects::QEnabled();
-            ctx.note("QEnabled: flag flipped / back", std::format("{} -> {} / {} -> {}", !was, flipped, was, back));
+            const bool back = RE::BSPreCulledObjects::QWantEnabled();
+            ctx.note("QWantEnabled: flag flipped / back", std::format("{} -> {} / {} -> {}", !was, flipped, was, back));
             if (flipped != !was || back != was) {
-                return Step::fail("QEnabled doesn't follow the pre-culled flag");
+                return Step::fail("QWantEnabled doesn't follow the pre-culled flag");
             }
 #if defined(ENABLE_FALLOUT_VR) && !defined(FALLOUT_CROSS_VR)
             auto* ini = RE::INISettingCollection::GetSingleton();
@@ -1022,7 +1022,7 @@ namespace re_bench::probe::r16a_worldb
         {
             .kind = Kind::Call,
             .frameBudget = 5,
-            .description = "BSPreCulledObjects::QEnabled with its flag (the byte SetEnabled writes, by its own ID) flipped and back; on VR "
+            .description = "BSPreCulledObjects::QWantEnabled with its flag (the byte SetEnabled writes, by its own ID) flipped and back; on VR "
                            "QUseShadowSplits with bUseShadowSplits:Umbra flipped through the Setting and back",
         },
         preCulledStep);

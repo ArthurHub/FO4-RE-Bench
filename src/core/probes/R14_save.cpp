@@ -3302,7 +3302,7 @@ namespace re_bench::probe::r14_save_quest
                 return Step::fail("the story teller's slot 01 isn't the bound ProcessEvent");
             }
             // a quest no story teller entry waits on: the handler finds nothing and the sink continues
-            const RE::TESQuestStageItemDoneEvent event{ .formID = 0, .stage = 0, .unk06 = 0 };
+            const RE::TESQuestStageItemDoneEvent event{ .formID = 0, .stage = 0, .item = 0 };
             if (teller->ProcessEvent(event, RE::TESQuestStageItemDoneEvent::GetEventSource()) != RE::BSEventNotifyControl::kContinue) {
                 return Step::fail("ProcessEvent didn't continue");
             }

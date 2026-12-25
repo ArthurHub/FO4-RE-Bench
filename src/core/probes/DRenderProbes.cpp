@@ -331,6 +331,15 @@ namespace re_bench::probe::d_render
                     why = "the target's first texel isn't the colour SetClearColor gave ClearColor";
                 }
             }
+            // the colour the last SetClearColor replaced, back again
+            renderer->SetClearColor(B, R, G, 1.0F);
+            renderer->RestorePreviousClearColor();
+            renderer->ClearColor();
+            const auto restored = readTexel(a_frame, reinterpret_cast<ID3D11Texture2D*>(target->slot->texture));
+            ctx.note("RestorePreviousClearColor", std::format("the texel is {} as before", restored && texel && *restored == *texel ? "the same" : "not the same"));
+            if (!why && (!restored || *restored != *texel)) {
+                why = "after RestorePreviousClearColor the target isn't cleared to the colour before";
+            }
             // stencil: cleared to a value of the probe on the current depth target, read back through its texture
             renderer->SetClearStencil(0x5A);
             renderer->ClearDepthStencil(2); // D3D11_CLEAR_STENCIL
@@ -1154,7 +1163,8 @@ namespace re_bench::probe::d_render
         { .kind = Kind::Call,
             .needs = { "world" },
             .frameBudget = 200,
-            .description = "in the frame's draw pass: SetClearColor + ClearColor and SetClearStencil + ClearDepthStencil, read back through a staging copy" },
+            .description =
+                "in the frame's draw pass: SetClearColor + ClearColor, RestorePreviousClearColor and SetClearStencil + ClearDepthStencil, read back through a staging copy" },
         drawProbe(&clearsJob));
 
     REBENCH_PROBE("D", "draw-state", Safety::Mutating,

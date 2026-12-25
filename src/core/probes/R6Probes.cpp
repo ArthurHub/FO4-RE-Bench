@@ -245,7 +245,7 @@ namespace re_bench::probe
             r6Add(sites, misplaced, "ClearDataLoadedFileCount", ClearDataLoadedFileCount, kVr, "90 90 90 90 90 90 90");
             r6Add(sites, misplaced, "CommandTravelAnimEvent", CommandTravelAnimEvent, kAll, "0F 1F 40 00");
             r6Add(sites, misplaced, "GeometryRecordStore", GeometryRecordStore, kVr, "E9 ?? ?? ?? ??");
-            r6Add(sites, misplaced, "LoadingScreenLoopExit", LoadingScreenLoopExit, kOgVr, "0F 1F 44 00 00 0F 1F 44 00 00");
+            r6Add(sites, misplaced, "LoadingScreenLoopExit", LoadingScreenLoopExit, kAll, "0F 1F 44 00 00 0F 1F 44 00 00");
             r6Add(sites, misplaced, "LockForReadSpin", LockForReadSpin, kAll, "E9 ?? ?? ?? ??");
             r6Add(sites, misplaced, "MeleeBashWandLoad", MeleeBashWandLoad, kVr, "E8 ?? ?? ?? ?? 90 90");
             r6Add(sites, misplaced, "MeleeHitVelocityWandLoad", MeleeHitVelocityWandLoad, kVr, "E8 ?? ?? ?? ?? 90 90");

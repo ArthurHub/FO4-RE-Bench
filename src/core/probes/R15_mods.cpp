@@ -88,10 +88,10 @@ namespace re_bench::probe::r15_mods
         std::optional<std::string> checkPreCulled(Context& ctx)
         {
             static REL::Relocation<const bool*> flag{ REL::RelocationID(493183, 2712638) };
-            const auto enabled = RE::BSPreCulledObjects::QEnabled();
+            const auto enabled = RE::BSPreCulledObjects::QWantEnabled();
             ctx.note("pre-culled enabled", enabled ? "true" : "false");
             if (enabled != *flag) {
-                return "QEnabled answers otherwise than the flag it reads";
+                return "QWantEnabled answers otherwise than the flag it reads";
             }
 #ifdef ENABLE_FALLOUT_VR
             auto* ini = RE::INISettingCollection::GetSingleton();
@@ -110,7 +110,7 @@ namespace re_bench::probe::r15_mods
     REBENCH_PROBE("R15", "mods-calls", Safety::Safe,
         { .kind = Kind::Read,
             .needs = { "world" },
-            .description = "GetZoomedFieldOfView against its formula, GetNonShadowLight by RTTI, QEnabled against its flag, QUseShadowSplits (VR) against the INI" },
+            .description = "GetZoomedFieldOfView against its formula, GetNonShadowLight by RTTI, QWantEnabled against its flag, QUseShadowSplits (VR) against the INI" },
         [](Context& ctx) -> Step {
             if (const auto why = firstOf({ checkZoomedFov(ctx), checkShadowedLight(ctx), checkPreCulled(ctx) })) {
                 return Step::fail(*why);

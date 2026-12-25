@@ -1,6 +1,6 @@
 // Round 16b (r16b), part leads: the bindings r15a's leads carried (port/r16b/leads/notes.md). InterfaceStrings::QPipboyMenu
 // against the interned menu name; BSPreCulledObjects::SetWantEnabled against the engine's own flag byte (a data ID, not
-// QEnabled's code); ImageSpaceEffectVatsTarget's UpdateParams slot on the live effect, found by RTTI.
+// QWantEnabled's code); ImageSpaceEffectVatsTarget's UpdateParams slot on the live effect, found by RTTI.
 
 #include "core/probe/Probe.h"
 #include "core/re/Rtti.h"
@@ -39,8 +39,8 @@ namespace re_bench::probe
         }
 
         /**
-         * SetWantEnabled moves the engine's own flag byte (og 493183, ng/ae 2712638: the byte QEnabled reads) to each
-         * value and back; QEnabled agrees each time. Leaves the flag as it found it.
+         * SetWantEnabled moves the engine's own flag byte (og 493183, ng/ae 2712638: the byte QWantEnabled reads) to each
+         * value and back; QWantEnabled agrees each time. Leaves the flag as it found it.
          */
         Step l16b_preCulledWant_step(Context& ctx)
         {
@@ -48,18 +48,18 @@ namespace re_bench::probe
             const bool was = *flag;
             RE::BSPreCulledObjects::SetWantEnabled(!was);
             const bool flipped = *flag;
-            const bool flippedQ = RE::BSPreCulledObjects::QEnabled();
+            const bool flippedQ = RE::BSPreCulledObjects::QWantEnabled();
             RE::BSPreCulledObjects::SetWantEnabled(was);
             const bool back = *flag;
-            const bool backQ = RE::BSPreCulledObjects::QEnabled();
-            ctx.note("flag", std::format("{} -> {} (QEnabled {}) -> {} (QEnabled {})", was, flipped, flippedQ, back, backQ));
+            const bool backQ = RE::BSPreCulledObjects::QWantEnabled();
+            ctx.note("flag", std::format("{} -> {} (QWantEnabled {}) -> {} (QWantEnabled {})", was, flipped, flippedQ, back, backQ));
             if (flipped == was || back != was) {
                 return Step::fail("the flag byte doesn't follow SetWantEnabled");
             }
             if (flippedQ != flipped || backQ != back) {
-                return Step::fail("QEnabled disagrees with the flag byte");
+                return Step::fail("QWantEnabled disagrees with the flag byte");
             }
-            return Step::pass("SetWantEnabled sets the flag byte QEnabled reads, both ways");
+            return Step::pass("SetWantEnabled sets the flag byte QWantEnabled reads, both ways");
         }
 
         /**
@@ -116,7 +116,7 @@ namespace re_bench::probe
             .kind = Kind::Call,
             .needs = { "world" },
             .frameBudget = 3,
-            .description = "BSPreCulledObjects::SetWantEnabled moves the engine's flag byte both ways, QEnabled agreeing",
+            .description = "BSPreCulledObjects::SetWantEnabled moves the engine's flag byte both ways, QWantEnabled agreeing",
         },
         l16b_preCulledWant_step);
 

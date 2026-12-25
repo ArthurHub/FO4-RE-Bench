@@ -1135,7 +1135,7 @@ namespace re_bench::probe::r13_actors_actor
                 const Listener<RE::TESPackageEvent> listener{ *source, [&](const RE::TESPackageEvent& a_event) {
                                                                  if (a_event.ref.get() == &a_actor) {
                                                                      const std::scoped_lock guard(lock);
-                                                                     events.emplace_back(a_event.packageID, a_event.unk0C);
+                                                                     events.emplace_back(a_event.packageID, a_event.type.underlying());
                                                                  }
                                                              } };
                 a_process.PackageDone(&a_actor, package);

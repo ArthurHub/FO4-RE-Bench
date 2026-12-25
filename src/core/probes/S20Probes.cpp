@@ -410,7 +410,7 @@ namespace re_bench::probe
         {
             .kind = Kind::Event,
             .needs = { "world" },
-            .frameBudget = 1200,
+            .frameBudget = 2400,
             .description = "a spawned radroach set on the player sends TESCombatEvent with both actors and the combat state, and TESPackageEvent with a package's form ID; knocked "
                            "out and woken by the console, TESConsciousnessEvent names it; the radroach is killed and deleted",
         },
@@ -430,6 +430,7 @@ namespace re_bench::probe
                 std::shared_ptr<Seen> seen = std::make_shared<Seen>();
                 std::vector<std::shared_ptr<void>> sinks;
                 std::uint32_t since = 0;
+                std::uint32_t asked = 0;
                 std::uint32_t knocked = 0;
             };
             auto& state = ctx.state<State>();
@@ -497,7 +498,7 @@ namespace re_bench::probe
                     }
                     const auto* form = RE::TESForm::GetFormByID(event.packageID);
                     std::scoped_lock guard(seen->lock);
-                    seen->packages.push_back(std::format("{:08X} type {}", event.packageID, event.unk0C));
+                    seen->packages.push_back(std::format("{:08X} type {}", event.packageID, event.type.underlying()));
                     seen->packageOk |= form && form->GetFormType() == RE::ENUM_FORM_ID::kPACK;
                 }));
                 state.sinks.push_back(listen(RE::TESConsciousnessEvent::GetEventSource(), [seen = state.seen, roach](const RE::TESConsciousnessEvent& event) {
@@ -513,12 +514,10 @@ namespace re_bench::probe
                 return finish(Step::fail("the radroach is gone"));
             }
             if (!state.since) {
-                if (!roach->Get3D() || !roach->currentProcess) {
-                    return ctx.frame() < 600 ? Step::next() : finish(Step::fail("the radroach's 3D never loaded"));
+                if (!roach->Get3D() || !roach->currentProcess || !roach->currentProcess->middleHigh) {
+                    return ctx.frame() < 600 ? Step::next() : finish(Step::fail("the radroach's 3D or its AI process never came up"));
                 }
-                roach->StartCombat(&player);
                 state.since = ctx.frame();
-                return Step::next();
             }
             bool ok = false;
             {
@@ -526,8 +525,20 @@ namespace re_bench::probe
                 ok = state.seen->combatOk && state.seen->packageOk;
             }
             if (!ok) {
-                return ctx.frame() - state.since < 400 ? Step::next()
-                                                       : finish(Step::fail("no combat event with both actors in combat, or no package event with a package's form ID"));
+                // the engine refuses while the radroach is still getting up, so it is asked again each second or so; one that
+                // is in combat with the player already ignores the call
+                constexpr std::uint32_t AGAIN = 90;
+                constexpr std::uint32_t WAIT = 1200;
+                if (const auto waited = ctx.frame() - state.since; waited < WAIT) {
+                    if (waited % AGAIN == 0) {
+                        const bool answer = roach->StartCombat(&player);
+                        ctx.note("StartCombat asked", std::format("{} times, the last answer {}", ++state.asked, answer));
+                    }
+                    return Step::next();
+                }
+                return finish(Step::fail(std::format("no combat event with both actors in combat, or no package event with a package's form ID; life state {}, in combat {}",
+                    static_cast<std::uint32_t>(roach->lifeState),
+                    roach->IsInCombat())));
             }
             // knocked out by the console, then woken: TESConsciousnessEvent names the radroach each time
             if (!state.knocked) {
@@ -801,10 +812,10 @@ namespace re_bench::probe
                     log->add("init", std::format("formID {:08X}{}", event.formID, mark(event.formID)));
                 }));
                 state.sinks.push_back(listen(RE::TESQuestStageEvent::GetEventSource(), [log = state.log, mark](const RE::TESQuestStageEvent& event) {
-                    log->add("stage", std::format("formID {:08X}{}, stage {}, 0E {}", event.formID, mark(event.formID), event.stage, event.unk0E));
+                    log->add("stage", std::format("formID {:08X}{}, stage {}, 0E {}", event.formID, mark(event.formID), event.stage, event.item));
                 }));
                 state.sinks.push_back(listen(RE::TESQuestStageItemDoneEvent::GetEventSource(), [log = state.log, mark](const RE::TESQuestStageItemDoneEvent& event) {
-                    log->add("stageitemdone", std::format("formID {:08X}{}, stage {}, 06 {}", event.formID, mark(event.formID), event.stage, event.unk06));
+                    log->add("stageitemdone", std::format("formID {:08X}{}, stage {}, 06 {}", event.formID, mark(event.formID), event.stage, event.item));
                 }));
                 runConsole(std::format("startquest {:08X}", id));
                 state.since = ctx.frame();

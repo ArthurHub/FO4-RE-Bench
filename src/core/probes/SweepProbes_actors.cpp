@@ -684,10 +684,10 @@ namespace re_bench::probe::sweep_actors
                 if (a_event.ref.get() != count->speaker.load()) {
                     return;
                 }
-                count->lastInfo = a_event.unk10;
+                count->lastInfo = a_event.topicInfoID;
                 std::int64_t none = -1;
-                count->startKind.compare_exchange_strong(none, a_event.unk14);
-                if (a_event.unk14 == count->startKind.load() && a_event.unk10 == count->infoID) {
+                count->startKind.compare_exchange_strong(none, a_event.type.underlying());
+                if (a_event.type.underlying() == count->startKind.load() && a_event.topicInfoID == count->infoID) {
                     count->starts.fetch_add(1);
                 }
                 count->events.fetch_add(1);

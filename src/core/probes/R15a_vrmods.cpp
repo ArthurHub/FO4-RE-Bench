@@ -783,7 +783,13 @@ namespace re_bench::probe::r15a_vrmods
         {
             auto& run = ctx.state<AIRun>();
             if (ctx.step() == 0) {
-                installAll(ctx, { forceWeaponSpec() });
+                for (auto* watch : installAll(ctx, { forceWeaponSpec() })) {
+                    // the biped pointer is the caller's own: read while the call runs
+                    keepText(*watch, [](const re::WatchCall& a_call) -> std::string {
+                        const auto* biped = reinterpret_cast<const RE::BSTSmartPointer<RE::BipedAnim>*>(a_call.args[1]);
+                        return biped && biped->get() ? "a biped" : "no biped";
+                    });
+                }
                 run.handle = placeSettler(ctx);
                 return run.handle ? Step::next() : Step::fail("the settler wasn't placed");
             }
@@ -811,8 +817,7 @@ namespace re_bench::probe::r15a_vrmods
                 if (a_call.args[0] != reinterpret_cast<std::uint64_t>(caller->currentProcess)) {
                     return "this isn't the actor's own process";
                 }
-                const auto* biped = reinterpret_cast<const RE::BSTSmartPointer<RE::BipedAnim>*>(a_call.args[1]);
-                if (!biped || !biped->get()) {
+                if (keptText(a_call) == "no biped") {
                     return "the biped smart pointer is empty";
                 }
                 return std::nullopt;
