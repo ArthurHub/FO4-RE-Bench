@@ -26,3 +26,16 @@ name = "?"
 ids = { og = 668528, ng = 2718225 }
 reason = "Both are WinMain. 1.10.984 inlines the main loop into it, so the two bodies share almost nothing; 1.11.240's WinMain (4812562) calls it again, as 1.10.163's does."
 evidence = "1.10.163 668528: stores rcx and r8 in globals, calls the start-up function and tests al, calls the main loop, then 234348 (Main::Shutdown) at +0x20, returns 0. 1.10.984 2718225: the same two stores, the same call and test, the inlined loop, then 2228909 (Main::Shutdown) at +0x20B just before ret 0."
+
+# RE::HookSites::EffectRangeBeforeInterface and EffectRangeAfterInterface: the check has no name for a hook site's IDs.
+[[accepted]]
+name = "?"
+ids = { og = 587723, ng = 2318322 }
+reason = "1.10.984 inlines 1.10.163's 587723 into DrawWorld::RenderUI (1130087 / 2318322), so the two sites are in RenderUI there. IDMatch looks for a function of its own."
+evidence = "6 of 6 callees and 11 of 11 globals agree. Both sites call ImageSpaceManager::RenderEffectRange (459505 / 2316593): 1.10.163 587723 at +9F and +D3, 1.10.984 and 1.11.240 2318322 at +83 and +B7, checked in the bytes."
+
+[[accepted]]
+name = "NVGodrays::GetQualityPresets"
+ids = { og = 1066080, ng = 2395775 }
+reason = "The IDs name the same table of four presets. IDMatch pairs data by its readers, which 1.10.984 inlined."
+evidence = "Both hold {2,1,32,2} {2,2,32,2} {2,4,16,2} {1,1,8,1}."
