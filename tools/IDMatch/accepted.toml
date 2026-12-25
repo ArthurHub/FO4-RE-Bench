@@ -19,3 +19,10 @@ name = "BGSScenePhase::EndPhase"
 ids = { og = 957325, ng = 2207056 }
 reason = "1.10.984 inlines 1.10.163's 1025939 into EndPhase, so IDMatch pairs 2207056 with StartPhase's 1330164 (0.63). The function is EndPhase on every runtime: it sits between StartPhase and ScriptCallback on og, ng and vr."
 evidence = "NG 2207052 (IDMatch's twin of OG 1025939, 0.94) makes exactly the calls 2207056 inlines (2267875, 2267872, 2206804, 2267895, 2201707, [rax]); same active test, completion-condition check and scriptEndRun/runEnd tail as OG 957325; VR 0x58A0E0 (the CSV's 957325) alike 1.00 with OG (r7 notes/scene.md)."
+
+# RE::HookSites::WinMainShutdown: the check has no name for a hook site's IDs.
+[[accepted]]
+name = "?"
+ids = { og = 668528, ng = 2718225 }
+reason = "Both are WinMain. 1.10.984 inlines the main loop into it, so the two bodies share almost nothing; 1.11.240's WinMain (4812562) calls it again, as 1.10.163's does."
+evidence = "1.10.163 668528: stores rcx and r8 in globals, calls the start-up function and tests al, calls the main loop, then 234348 (Main::Shutdown) at +0x20, returns 0. 1.10.984 2718225: the same two stores, the same call and test, the inlined loop, then 2228909 (Main::Shutdown) at +0x20B just before ret 0."
