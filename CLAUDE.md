@@ -73,7 +73,10 @@ written in that FO4-CommonLib copy, so what is ported is what the bench builds a
 - **Hooks:** a probe may install a recording hook (`re::Watch`) to see the engine call a binding on its own thread (draw,
   load, save paths). The hooks stay for the session, so the mod asks for a 128 KB trampoline in `REBench.h`; a full run
   writes more than 512 watches of the 1024 slots `Watch.cpp` serves. A hook site a mod has already patched gets a note
-  naming the mod, not a failure.
+  naming the mod, not a failure. Every `WatchShape` passes twelve arguments on: a callee owns its argument slots and may
+  write to them, so one that takes more than its hook passed writes into the hook's locals.
+- **VR-only bindings** are written `REL::VariantID(0, 0, 0x...)`: the ledger's `check` and IDMatch don't read
+  `REL::VariantOffset`.
 - **Load time:** a probe of `Kind::Load` writes its hooks in `.atLoad`, which the bench runs at plugin load, before the
   renderer starts and the data loads (F4SE loads plugins before WinMain). It is judged in a later run of the same session.
   Heavy or crashy load-time work sets `.atLoadOptIn = true` and runs only in a session whose config lists the probe in
