@@ -193,20 +193,26 @@ namespace re_bench::probe::r28
             }
         }
 
-    private:
-        static constexpr std::int32_t MEMORY = 0x800;
-
+        /**
+         * The game's allocator of the blocks that outlive a physics step.
+         */
         static RE::hkBlockStreamAllocator* persistentAllocator()
         {
             static const REL::Relocation<RE::hkBlockStreamAllocator**> at{ REL::RelocationID(309444, 2704745) };
             return *at.get();
         }
 
+        /**
+         * And of the ones that don't.
+         */
         static RE::hkBlockStreamAllocator* stepAllocator()
         {
             static const REL::Relocation<RE::hkBlockStreamAllocator**> at{ REL::RelocationID(90125, 2704744) };
             return *at.get();
         }
+
+    private:
+        static constexpr std::int32_t MEMORY = 0x800;
 
         alignas(16) std::array<std::byte, sizeof(RE::hknpWorldCinfo)> _cinfoMemory{};
         RE::hknpWorldCinfo* _cinfo = nullptr;
