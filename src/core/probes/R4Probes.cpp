@@ -3972,7 +3972,7 @@ namespace re_bench::probe::r4_havok
             }
             auto* queue = world->taskQueue.get();
             const auto queueClass = className(queue);
-            const auto taskClass = queue ? className(reinterpret_cast<const std::byte*>(queue) + offsetof(RE::hkTaskQueue, unkB0)) : "null";
+            const auto taskClass = queue ? className(reinterpret_cast<const std::byte*>(queue) + offsetof(RE::hkTaskQueue, emptyTask)) : "null";
             ctx.note("task queue", std::format("{} with {} at +B0", queueClass, taskClass));
 
             auto* loader = RE::AnimationFileManagerSingleton::GetSingleton();

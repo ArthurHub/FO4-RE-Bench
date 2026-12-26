@@ -329,7 +329,7 @@ namespace re_bench::probe::r26_data
             const auto* swap = extra->GetByType<RE::ExtraModelSwap>();
             std::array<void*, 2> kept{};
             if (swap) {
-                std::memcpy(kept.data(), swap->unk18, sizeof(kept));
+                kept = { swap->model, swap->form };
             }
             a_checks.that(swap && kept[0] == model && kept[1] == source,
                 "ExtraDataList::SetModelSwap",

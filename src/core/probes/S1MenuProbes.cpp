@@ -103,8 +103,8 @@ namespace re_bench::probe
         const auto* favorites = RE::FavoritesManager::GetSingleton();
         const std::tuple<std::string_view, const void*, std::string_view> members[]{
             { "GameUIModel", model, "GameUIModel" },
-            { "GameUIModel::unk30", &model->unk30, "SaveLoadMessageStringEvent" },
-            { "GameUIModel::unk58", &model->unk58, "FaderMenuDisplayState" },
+            { "GameUIModel::messageString", &model->messageString, "SaveLoadMessageStringEvent" },
+            { "GameUIModel::faderState", &model->faderState, "FaderMenuDisplayState" },
             { "FavoritesManager", favorites, "FavoritesManager" },
             { "FavoritesManager::quickContainerMode", &favorites->quickContainerMode, "QuickContainerStateEvent" },
 #ifdef ENABLE_FALLOUT_VR
@@ -117,7 +117,8 @@ namespace re_bench::probe
             }
         }
         const auto& container = favorites->quickContainerMode.eventDataStruct;
-        if (!isBool(container.eventReceived) || !isBool(favorites->allowStimpakUse) || !isBool(model->unk84) || !isBool(model->unk98)) {
+        if (!isBool(container.eventReceived) || !isBool(favorites->allowStimpakUse) || !isBool(reinterpret_cast<const bool*>(&model->messageType)[4]) ||
+            !isBool(model->messageTimer.isActive)) {
             return Step::fail("a flag behind the events is no bool");
         }
         ctx.note("quick container", container.optionalValue.has_value() ? container.optionalValue.value().containerName.c_str() : "none");

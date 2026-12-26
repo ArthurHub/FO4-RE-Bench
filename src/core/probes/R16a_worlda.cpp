@@ -1882,12 +1882,12 @@ namespace re_bench::probe::r16a_worlda
         // PatrolActorPackageData's fields (the constructor's and SetCurrentReference's): the actor's handle, the patrol
         // points, the loop's restart index, a flag (SetCurrentReference reserves and StartAtNearestPoint wraps only with
         // it set), forward, the current index
-        constexpr std::size_t PATROL_ACTOR = 0x10;
-        constexpr std::size_t PATROL_POINTS = 0x18;
-        constexpr std::size_t PATROL_LOOP_START = 0x30;
-        constexpr std::size_t PATROL_RESERVE = 0x34;
-        constexpr std::size_t PATROL_FORWARD = 0x35;
-        constexpr std::size_t PATROL_CURRENT = 0x38;
+        constexpr std::size_t PATROL_ACTOR = offsetof(RE::PatrolActorPackageData, actor);
+        constexpr std::size_t PATROL_POINTS = offsetof(RE::PatrolActorPackageData, points);
+        constexpr std::size_t PATROL_LOOP_START = offsetof(RE::PatrolActorPackageData, loopStart);
+        constexpr std::size_t PATROL_RESERVE = offsetof(RE::PatrolActorPackageData, loops);
+        constexpr std::size_t PATROL_FORWARD = offsetof(RE::PatrolActorPackageData, forward);
+        constexpr std::size_t PATROL_CURRENT = offsetof(RE::PatrolActorPackageData, currentIndex);
 
         struct PatrolRun
         {

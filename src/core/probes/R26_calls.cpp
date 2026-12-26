@@ -561,7 +561,8 @@ namespace re_bench::probe::r26_calls
             }
 
             constexpr std::size_t FLOATS = sizeof(RE::ImageSpaceBaseData) / sizeof(float);
-            constexpr std::size_t WHOLE = 0x4C / sizeof(float); // a number above three flag bits
+            // a number above three flag bits
+            constexpr std::size_t WHOLE = (offsetof(RE::ImageSpaceBaseData, dofData) + offsetof(RE::ImageSpaceBaseData::DepthOfField, mode)) / sizeof(float);
             std::array<float, FLOATS> values{};
             for (std::size_t i = 0; i < FLOATS; ++i) {
                 values[i] = static_cast<float>(i + 1);

@@ -452,7 +452,7 @@ namespace re_bench::probe::r27_havok
             const auto& event = static_cast<const RE::hknpContactImpulseEvent&>(a_event);
             g_heard.expect(a_input.world == g_heard.world, "the handler's world is another");
             // after the solve the dispatcher has neither
-            g_heard.expect(!a_input.unk08 && !a_input.unk18, "a contact impulse came with solver data or a thread context");
+            g_heard.expect(!a_input.solverData && !a_input.threadContext, "a contact impulse came with solver data or a thread context");
             g_heard.expect(g_heard.isPair(event.bodyIds[0].value, event.bodyIds[1].value), "the event's bodies aren't the probe's");
         }
 
@@ -675,8 +675,8 @@ namespace re_bench::probe::r27_havok
                 for (const auto* other : form->collidesWith) {
                     mask |= other && other->collisionIdx < 64 ? 1ULL << other->collisionIdx : 0;
                 }
-                const bool same = filter->layerDebugColors[layer] == form->debugColor && ((filter->unk3A0 >> layer & 1) != 0) == ((form->flags & 1) != 0) &&
-                                  ((filter->unk3A8 >> layer & 1) != 0) == ((form->flags & 2) != 0) && filter->layerCollidesWith[layer] == mask;
+                const bool same = filter->layerDebugColors[layer] == form->debugColor && ((filter->layersWithFlag1 >> layer & 1) != 0) == ((form->flags & 1) != 0) &&
+                                  ((filter->layersWithFlag2 >> layer & 1) != 0) == ((form->flags & 2) != 0) && filter->layerCollidesWith[layer] == mask;
                 RE::COL_LAYER found{};
                 const bool named = filter->FindLayerByName(form->name, found) && static_cast<std::uint32_t>(found) == layer;
                 if (same && named) {
@@ -737,11 +737,11 @@ namespace re_bench::probe::r27_havok
             // a hinge's motor: any counted object does for the count, and the hinge only keeps it
             alignas(16) std::array<std::byte, sizeof(RE::hkpLimitedHingeConstraintData)> hingeMemory{};
             auto* hinge = ::new (hingeMemory.data()) RE::hkpLimitedHingeConstraintData();
-            const auto references = ragdoll->refCountAndFlags & 0xFFFF;
+            const auto references = ragdoll->memSizeAndRefCount & 0xFFFF;
             hinge->SetMotor(reinterpret_cast<RE::hkpConstraintMotor*>(ragdoll));
-            const bool held = hinge->motor == ragdoll && (ragdoll->refCountAndFlags & 0xFFFF) == references + 1;
+            const bool held = hinge->motor == ragdoll && (ragdoll->memSizeAndRefCount & 0xFFFF) == references + 1;
             hinge->SetMotor(nullptr);
-            const bool released = !hinge->motor && (ragdoll->refCountAndFlags & 0xFFFF) == references;
+            const bool released = !hinge->motor && (ragdoll->memSizeAndRefCount & 0xFFFF) == references;
             reinterpret_cast<RE::hkReferencedObject*>(ragdoll)->RemoveReference();
             if (!on || !off) {
                 return Step::fail("SetMotorsEnabled doesn't switch the motors and the friction");

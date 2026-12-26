@@ -355,12 +355,13 @@ namespace re_bench::probe::r25_layouts
         // ------------------------------------------------------------------------------------------------------- quests
 
         /**
-         * Every stage item of every quest names its quest and its stage; the player's quest targets have a queue of path
+         * Every stage item of every quest names its quest, its stage and the quest that follows, if any; the player's quest targets have a queue of path
          * answers or none.
          */
         Step quests(Context& ctx)
         {
             std::uint32_t items = 0;
+            std::uint32_t followed = 0;
             for (auto* quest : RE::TESDataHandler::GetSingleton()->GetFormArray<RE::TESQuest>()) {
                 for (auto* stage : quest->stages) {
                     if (!stage) {
@@ -373,6 +374,16 @@ namespace re_bench::probe::r25_layouts
                         ++items;
                         if (item->ownerQuest != quest || item->owningStage != stage) {
                             return Step::fail(std::format("item {} of stage {} of quest {:08X} names another quest or stage", item->index, stage->data.index, quest->GetFormID()));
+                        }
+                        if (item->nextQuest) {
+                            ++followed;
+                            if (className(item->nextQuest) != "TESQuest") {
+                                return Step::fail(std::format("item {} of stage {} of quest {:08X} is followed by a {}",
+                                    item->index,
+                                    stage->data.index,
+                                    quest->GetFormID(),
+                                    className(item->nextQuest)));
+                            }
                         }
                     }
                 }
@@ -395,7 +406,7 @@ namespace re_bench::probe::r25_layouts
                     }
                 }
             }
-            ctx.note("quests", std::format("{} stage items; {} targets, {} with a queue of path answers", items, targets, queues));
+            ctx.note("quests", std::format("{} stage items, {} followed by a quest; {} targets, {} with a queue of path answers", items, followed, targets, queues));
             return items ? Step::pass() : Step::fail("no quest has a stage item");
         }
 
@@ -404,7 +415,7 @@ namespace re_bench::probe::r25_layouts
                 .kind = Kind::Layout,
                 .needs = { "world" },
                 .frameBudget = 5,
-                .description = "TESQuestStageItem's quest and stage on every quest; the path answers of the player's quest targets",
+                .description = "TESQuestStageItem's quest, stage and next quest on every quest; the path answers of the player's quest targets",
             },
             [](Context& ctx) -> Step {
                 return quests(ctx);

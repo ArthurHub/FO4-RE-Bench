@@ -141,6 +141,9 @@ namespace re_bench::probe
                 if (object.IsDynamicTriShape() != &object) {
                     census.fail("a BSDynamicTriShape's IsDynamicTriShape isn't itself");
                 }
+                if (shape->GetSegmentData() != shape->GetDynamicRuntimeData().segmentData.get()) {
+                    census.fail("a BSDynamicTriShape's segmentData isn't what its virtual gives");
+                }
                 if (!census.dynamic) {
                     census.dynamic = shape;
                 }

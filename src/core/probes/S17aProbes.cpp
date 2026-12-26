@@ -1317,7 +1317,7 @@ namespace re_bench::probe
             alignas(16) static std::byte storage[sizeof(RE::hkpLimitedHingeConstraintData)];
             static auto* hinge = [] {
                 auto* made = new (storage) RE::hkpLimitedHingeConstraintData();
-                made->refCountAndFlags = 1;
+                made->memSizeAndRefCount = 1;
                 return made;
             }();
             return *hinge;
@@ -1376,8 +1376,8 @@ namespace re_bench::probe
                 return Step::fail("SetMotorEnabled didn't switch motor and friction, or left the runtime");
             }
             RE::hkpBallAndSocketConstraintData ball{};
-            ctx.note("ball-and-socket", std::format("{}, count {:X}, pivots {} / {}", hvClass(&ball), ball.refCountAndFlags & 0xFFFF, hvText(ball.pivotA), hvText(ball.pivotB)));
-            if (hvClass(&ball) != "hkpBallAndSocketConstraintData" || (ball.refCountAndFlags & 0xFFFF) != 1 || !hvNear(ball.pivotA.x, 0.0f, 1e-6f) ||
+            ctx.note("ball-and-socket", std::format("{}, count {:X}, pivots {} / {}", hvClass(&ball), ball.memSizeAndRefCount & 0xFFFF, hvText(ball.pivotA), hvText(ball.pivotB)));
+            if (hvClass(&ball) != "hkpBallAndSocketConstraintData" || (ball.memSizeAndRefCount & 0xFFFF) != 1 || !hvNear(ball.pivotA.x, 0.0f, 1e-6f) ||
                 !hvNear(ball.pivotB.z, 0.0f, 1e-6f)) {
                 return Step::fail("the ball-and-socket's constructor didn't leave its vtable, a count of 1 and zero pivots");
             }

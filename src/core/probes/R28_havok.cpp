@@ -194,7 +194,7 @@ namespace re_bench::probe::r28
                 className(deprecated).find("hkSerializeDeprecated") == std::string::npos) {
                 return Step::fail(std::format("the singletons are {}, {}, {}", className(names), className(types), className(deprecated)));
             }
-            if (callSlot<const void*>(builtin, 5) != names || callSlot<const void*>(builtin, 4) != types || callSlot<const void*>(builtin, 6) != vtables) {
+            if (static_cast<const void*>(builtin->GetClassNameRegistry()) != names || builtin->GetTypeInfoRegistry() != types || builtin->GetVtableClassRegistry() != vtables) {
                 return Step::fail("the builtin registry has other registries");
             }
             ctx.note("old formats", std::format("{}, enabled {}", className(deprecated), deprecated->IsEnabled()));
@@ -203,8 +203,7 @@ namespace re_bench::probe::r28
             std::int32_t seen = 0;
             names->classes.ForEach([&](const char* a_name, const RE::hkClass* a_class) {
                 ++seen;
-                if (callSlot<const RE::hkClass*>(names, 5, a_name) != a_class || names->classes.GetWithDefault(a_name, nullptr) != a_class ||
-                    std::strcmp(a_class->name, a_name) != 0) {
+                if (names->GetClassByName(a_name) != a_class || names->classes.GetWithDefault(a_name, nullptr) != a_class || std::strcmp(a_class->name, a_name) != 0) {
                     wrong = std::format("class {}", a_name);
                 }
             });
@@ -215,7 +214,7 @@ namespace re_bench::probe::r28
             seen = 0;
             types->typeInfos.ForEach([&](const char* a_name, const RE::hkTypeInfo* a_info) {
                 ++seen;
-                if (callSlot<const RE::hkTypeInfo*>(types, 8, a_name) != a_info) {
+                if (types->GetTypeInfo(a_name) != a_info) {
                     wrong = std::format("type {}", a_name);
                 }
             });
@@ -760,11 +759,11 @@ namespace re_bench::probe::r28
             if (!a_resource) {
                 return "nothing was loaded";
             }
-            const auto* contents = callSlot<const char*>(a_resource, 8);
+            const auto* contents = a_resource->GetContentsTypeName();
             if (!contents || std::strcmp(contents, CLASS) != 0) {
                 return std::format("a {} was loaded", contents ? contents : "null");
             }
-            const auto* hinge = static_cast<const RE::hkpLimitedHingeConstraintData*>(callSlot<const void*>(a_resource, 7, CLASS, RE::hkTypeInfoRegistry::GetSingleton()));
+            const auto* hinge = static_cast<const RE::hkpLimitedHingeConstraintData*>(a_resource->GetContentsPointer(CLASS, RE::hkTypeInfoRegistry::GetSingleton()));
             if (!hinge || className(hinge).find(CLASS) == std::string::npos) {
                 return "the contents are a " + className(hinge);
             }
@@ -780,7 +779,7 @@ namespace re_bench::probe::r28
         Step serialize(Context& ctx)
         {
             const auto* names = RE::hkDefaultClassNameRegistry::GetSingleton();
-            const auto* hingeClass = names ? callSlot<const RE::hkClass*>(names, 5, "hkpLimitedHingeConstraintData") : nullptr;
+            const auto* hingeClass = names ? names->GetClassByName("hkpLimitedHingeConstraintData") : nullptr;
             if (!hingeClass || !hasHavokHeap()) {
                 return Step::skip("no Havok heap on this thread, or no class for a hinge");
             }

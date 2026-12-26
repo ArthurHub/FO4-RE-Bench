@@ -615,7 +615,7 @@ namespace re_bench::probe::sweep_havok
             alignas(16) static std::byte storage[sizeof(RE::hkpLimitedHingeConstraintData)];
             static auto* hinge = [] {
                 auto* made = new (storage) RE::hkpLimitedHingeConstraintData();
-                made->refCountAndFlags = 1;
+                made->memSizeAndRefCount = 1;
                 return made;
             }();
             return *hinge;
