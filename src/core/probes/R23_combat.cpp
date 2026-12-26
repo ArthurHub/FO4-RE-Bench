@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 
+#include "core/game/Equipping.h"
 #include "core/game/Placing.h"
 #include "core/probe/Probe.h"
 #include "core/probes/DCommon.h"
@@ -267,13 +268,14 @@ namespace re_bench::probe::r23_combat
                 return "CombatTargetSelector::IsValidTarget refuses the player";
             }
             ctx.note("controller",
-                std::format("stance {} (wanted {}), {} aim controllers, {} target selectors, chooser {}, fighting {}, may change target {}, should update {}",
+                std::format("stance {} (wanted {}), {} aim controllers, {} target selectors, chooser {}, fighting {}, hiding {}, may change target {}, should update {}",
                     a_controller.stance,
                     a_controller.desiredStance,
                     a_controller.aimControllers.size(),
                     a_controller.targetSelectors.size(),
                     className(a_controller.targetSelector),
                     a_controller.IsFighting(),
+                    a_controller.state->IsHiding(),
                     a_controller.CanChangeTarget(),
                     a_controller.CheckShouldUpdate()));
             for (const auto* aim : a_controller.aimControllers) {
@@ -494,19 +496,83 @@ namespace re_bench::probe::r23_combat
         {
             enum class Phase : std::uint8_t
             {
+                Settling,
+                Disarming,
                 Loading,
                 Starting,
                 Fighting,
                 Stopping,
+                Arming,
             };
 
             RE::ObjectRefHandle handle;
             std::vector<re::WatchSpec> specs;
             std::vector<re::Watch*> watches;
-            Phase phase = Phase::Loading;
+            Phase phase = Phase::Settling;
             std::uint32_t since = 0;
             std::uint32_t asked = 0;
+            // the player as the probe found it, and how the fight ended
+            RE::BGSObjectInstance weapon{ nullptr, nullptr };
+            bool drawn = false;
+            float health = 0.0f;
+            Step outcome;
         };
+
+        const RE::BGSEquipIndex MAIN_HAND{ 0 };
+
+        /**
+         * Whether the player's weapon is drawn or sheathed, with no draw or sheathe in flight.
+         */
+        bool isSettled()
+        {
+            const auto state = player().GetWeaponState();
+            return state == RE::WEAPON_STATE::kSheathed || state == RE::WEAPON_STATE::kDrawn;
+        }
+
+        /**
+         * Takes the held weapon out of the player's hand. A creature whose reach doesn't cover the two actors' collision
+         * bodies hides from a player who holds a gun and has it in view (CombatState, VR 0x1110210), for as long as he does;
+         * a radroach's reach goes with its length, which its pose at the start of the fight decides.
+         */
+        void disarm(Fight& a_fight)
+        {
+            const auto held = game::getHeldWeapon(player());
+            a_fight.drawn = player().GetWeaponMagicDrawn();
+            a_fight.health = player().GetActorValue(*RE::ActorValue::GetSingleton()->health);
+            if (held) {
+                a_fight.weapon = player().GetCurrentWeapon(MAIN_HAND);
+                const RE::BGSObjectInstance instance{ held->weapon, nullptr };
+                RE::ActorEquipManager::GetSingleton()->UnequipObject(&player(), &instance, 1, nullptr, static_cast<std::uint32_t>(-1), false, true, false, true, nullptr);
+            }
+        }
+
+        /**
+         * Gives the player back what the fight took: the weapon, drawn as it was, and the health.
+         */
+        Step arm(Context& ctx, Fight& a_fight)
+        {
+            constexpr std::uint32_t ARMING = 400;
+            const auto waited = ctx.frame() - a_fight.since;
+            if (a_fight.weapon.object) {
+                if (!game::getHeldWeapon(player()) || !isSettled()) {
+                    if (waited < ARMING) {
+                        return Step::next();
+                    }
+                    return a_fight.outcome.outcome == Step::Outcome::Pass ? Step::fail("the player's weapon didn't come back to the hand") : a_fight.outcome;
+                }
+                ctx.note("the player's weapon",
+                    std::format("{:08X} was away, back {} after {} frames, drawn {} (was {})",
+                        a_fight.weapon.object->GetFormID(),
+                        game::getHeldWeapon(player())->weapon == a_fight.weapon.object,
+                        waited,
+                        player().GetWeaponMagicDrawn(),
+                        a_fight.drawn));
+                if (player().GetWeaponMagicDrawn() != a_fight.drawn) {
+                    player().DrawWeaponMagicHands(a_fight.drawn);
+                }
+            }
+            return a_fight.outcome;
+        }
 
         RE::ObjectRefHandle placeRoach(Context& ctx)
         {
@@ -530,7 +596,10 @@ namespace re_bench::probe::r23_combat
             return {};
         }
 
-        Step endFight(Context& ctx, const Fight& a_fight, Step a_step)
+        /**
+         * Ends the radroach and has the player armed again; the probe answers a_step once he is.
+         */
+        Step endFight(Context& ctx, Fight& a_fight, Step a_step)
         {
             if (const auto reference = a_fight.handle ? a_fight.handle.get() : RE::NiPointer<RE::TESObjectREFR>()) {
                 if (auto* actor = reference->As<RE::Actor>()) {
@@ -540,7 +609,17 @@ namespace re_bench::probe::r23_combat
                     f4cf::game::deleteReference(*reference);
                 });
             }
-            return a_step;
+            auto* values = RE::ActorValue::GetSingleton();
+            if (const float lost = a_fight.health - player().GetActorValue(*values->health); lost > 0.0f) {
+                player().ModActorValue(RE::ACTOR_VALUE_MODIFIER::kDamage, *values->health, lost);
+            }
+            if (a_fight.weapon.object) {
+                RE::ActorEquipManager::GetSingleton()->EquipObject(&player(), a_fight.weapon, 0, 1, nullptr, false, false, false, true, false);
+            }
+            a_fight.outcome = std::move(a_step);
+            a_fight.phase = Fight::Phase::Arming;
+            a_fight.since = ctx.frame();
+            return Step::next();
         }
 
         Step judgeFight(Context& ctx, Fight& a_fight, RE::Actor& a_roach)
@@ -589,6 +668,7 @@ namespace re_bench::probe::r23_combat
 
         Step fight(Context& ctx)
         {
+            constexpr std::uint32_t DISARMING = 300;
             constexpr std::uint32_t LOADING = 600;
             constexpr std::uint32_t STARTING = 1200;
             constexpr std::uint32_t AGAIN = 90;
@@ -602,8 +682,28 @@ namespace re_bench::probe::r23_combat
                     watch->clear();
                 }
                 keepOwners(run.watches);
+                return Step::next();
+            }
+            if (run.phase == Fight::Phase::Settling) {
+                if (!isSettled() && ctx.frame() < DISARMING) {
+                    return Step::next();
+                }
+                disarm(run);
+                run.phase = Fight::Phase::Disarming;
+                run.since = ctx.frame();
+                return Step::next();
+            }
+            if (run.phase == Fight::Phase::Arming) {
+                return arm(ctx, run);
+            }
+            if (run.phase == Fight::Phase::Disarming) {
+                if (game::getHeldWeapon(player())) {
+                    return ctx.frame() - run.since < DISARMING ? Step::next() : endFight(ctx, run, Step::fail("the weapon doesn't leave the player's hand"));
+                }
                 run.handle = placeRoach(ctx);
-                return run.handle ? Step::next() : Step::fail("no radroach was placed");
+                run.phase = Fight::Phase::Loading;
+                run.since = ctx.frame();
+                return run.handle ? Step::next() : endFight(ctx, run, Step::fail("no radroach was placed"));
             }
             const auto reference = run.handle.get();
             auto* roach = reference ? reference->As<RE::Actor>() : nullptr;
@@ -614,7 +714,7 @@ namespace re_bench::probe::r23_combat
             switch (run.phase) {
             case Fight::Phase::Loading:
                 if (!roach->Get3D() || !roach->currentProcess || !roach->currentProcess->middleHigh) {
-                    return ctx.frame() < LOADING ? Step::next() : endFight(ctx, run, Step::fail("the radroach's 3D or AI process never came up"));
+                    return waited < LOADING ? Step::next() : endFight(ctx, run, Step::fail("the radroach's 3D or AI process never came up"));
                 }
                 run.phase = Fight::Phase::Starting;
                 run.since = ctx.frame();
@@ -644,12 +744,8 @@ namespace re_bench::probe::r23_combat
                 if (!roach->GetCombatGroup() || !roach->combatController || roach->combatController->target != player().GetActorHandle()) {
                     return waited < FIGHTING * 4 ? Step::next() : endFight(ctx, run, Step::fail("the radroach dropped the fight before it was judged"));
                 }
-                // between two attacks the radroach may turn away for a moment: it is judged while it fights a player it sees
-                if (auto& own = *roach->combatController; waited < FIGHTING * 4 && !(own.IsFighting() && own.state->CheckTargetEngaged() && own.state->CheckTargetRecentlySeen())) {
-                    return Step::next();
-                }
                 return judgeFight(ctx, run, *roach);
-            case Fight::Phase::Stopping:
+            default:
                 break;
             }
             // the group's StopCombat is each member's Actor::StopCombat: the controller goes with it
@@ -722,11 +818,11 @@ namespace re_bench::probe::r23_combat
         {
             .kind = Kind::Call,
             .needs = { "world" },
-            .frameBudget = 2700,
+            .frameBudget = 3700,
             .description =
                 "A radroach of the probe's own fights the player: CombatManager, CombatGroup, CombatController and CombatState against each other, the actors' handles and "
                 "the group's entries; pause, inactive, target and last attack change; CombatGroup::StopCombat ends it. CombatGroup::Update, UpdateTarget, SetAim and "
-                "AdjustAttackDamage are watched, their threads noted",
+                "AdjustAttackDamage are watched, their threads noted. The player's weapon is away for the fight: the radroach may hide from a gun",
         },
         fight);
 }
