@@ -112,10 +112,11 @@ A change breaks mods when their code stops compiling, or compiles and now means 
 | A new overload of an existing function | Barely: `&Class::Function` becomes ambiguous |
 | A public member or function renamed, removed or retyped | **Yes** |
 | A virtual's name, arguments or place changed | **Yes**, for everybody who overrides it |
+| A placeholder name (`unkNN`, `Unk_NN`) replaced by a proven one | **Yes**, for a mod that used it, but it needs [no question](decisions.md#about-the-library) |
 | `struct` or `namespace` to `class` | **Yes**, for forward declarations |
 | A default or an enum value changed | **Yes**, silently: say it loudly |
 
-**A breaking change needs the owner's yes before it goes in.** Bring the evidence from the exes, the choices, and which known
+**A breaking change needs the owner's yes before it goes in**, but for a placeholder's proven name. Bring the evidence from the exes, the choices, and which known
 mods use it. Then:
 
 1. Make it a commit of its own with `!` after the type: `fix!: Actor::StartCombat returns bool`. The body gives the old name and

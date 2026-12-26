@@ -118,7 +118,8 @@ A watch hooks a function's start, or one call of it, and records each call: thre
 binding that a probe can't call itself: the engine calls it, and the watch sees whether the arguments are what the
 declaration says.
 
-- It stays for the session. 1,536 watches fit, in a 192 KB trampoline; a full run writes more than 512.
+- It stays for the session. 1,536 watches fit, in a 192 KB trampoline; a full run writes about 1,240 on VR
+  and 1,170 on 1.11.240. The log's line after each run says how many are used.
 - It keeps the last 32 calls. Count in `setAfter` when more matter.
 - **It passes twelve arguments on**, whether the function has them or not, and records the first eight. Fewer would be
   dangerous: a function owns the stack places of its arguments and may write to them.
@@ -175,7 +176,7 @@ framework mod has:
 ## Probes that run by name
 
 A full run leaves out the probes that change cells, load a save, or can't be undone. `grep -rn "byName = true" src` finds all
-64. The ones with rules of their own:
+66. The ones with rules of their own:
 
 | Probe | How to run it |
 | --- | --- |
@@ -193,13 +194,19 @@ A full run leaves out the probes that change cells, load a save, or can't be und
 | `S19/wand-pick`, `S19/view-caster-pick`, `R10/pick-trace` | A fresh session, on VR with the wands posed. `pick-trace` needs first person on flat |
 | `R13/actors-camera-pov` | A fresh session on VR, before the wands are posed |
 | `R13/ui-pa-pipboy` | Early: after `R23/calls-yield` it can leave the player in power armor |
+| `R29/engine-calls-later` | After the full run, in the same session: it judges what the engine called since `R29/engine-calls` |
+| `R30/calls-save-now` | Before `R30/calls-fragments` or in another session. It makes and deletes saves of its own |
 | Crashy ones | One per session, on purpose |
 
 And some that a full run includes but that do better in some order:
 
-- `R26/watch-calls` sees most after combat: run it again last.
+- `R26/watch-calls` sees most after combat: run it again last. So does `R30/watch-calls`.
+- `R30/calls-fragments` registers a script fragment for a form that doesn't exist, until the game ends. Don't save the game after it.
+- The `R29/lab-*` probes step worlds of their own and time them. The numbers are only good when nothing else loads the CPU.
 - `R25/names-events` registers its sinks in the first run and judges in the second.
 - `R15a/ngvr-contains-character` passes in a fresh session only.
+- Outside, `R21/ui-workshop-power` needs `R13/ui-ws-mode` before it, and `R25/layouts-decals` is sure of a decal.
+  `R21/rest-weather` and `R24/engine-workshop-containers` judge only there.
 - Probes that need `exterior`: `coc SanctuaryExt` after the full run, then run them by name.
 
 ## Tests of the bench itself

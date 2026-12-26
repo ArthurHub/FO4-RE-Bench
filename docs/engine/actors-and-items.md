@@ -62,6 +62,9 @@
 | `GetBoneByName` gives a node, with index -1, for a bone that has one, and the tree and an index only for a bone without | `S23` probes |
 | Idles with a random condition answer at random: choose one without | `S12/action` |
 | `NiControllerSequence`'s first update after it is activated sets its offset to minus the time | `R12` probes |
+| The player has no default set of animations: `IsDefaultSubGraphLoaded` is false for him, `AreInitialSubGraphsLoaded` true | *read*; `R30/calls-player-answers` |
+| Closed eyes stay closed only for the sleeping and the dead: `Actor::Update` opens the others' again | *read*; `R30/calls-face` |
+| How far the upper lids follow the eyes is stored times the game setting `fLidsFollowingEyesScale` (-2.5 in the exe, -3 in the game) | *read*; `R30/calls-face` |
 
 ## Inventory and equipping
 

@@ -64,3 +64,4 @@
 | A camera placed by hand needs `UpdateWorldData` after `SetViewFrustum`, before `WorldPtToScreenPt3` | `S14/frustum-and-screen` |
 | Camera pointers the renderer keeps hold no reference and can be stale | *read*, r22 |
 | `TestParabolicCulling` gives 0, 1 or 3 | `R26/calls-render-maths` |
+| Rain and snow are one geometry with a `BSEffectShaderProperty`. Its emitter keeps a box of particles that is drawn several times around the camera: 1000 to 1200 units wide, 40 times at most | `R30/calls-precipitation` |

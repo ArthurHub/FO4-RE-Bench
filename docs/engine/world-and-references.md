@@ -17,6 +17,9 @@
 | A linked reference is held as a form ID or as a pointer: both forms are in use (100 by ID around Sanctuary) | `R18b` probes |
 | `GetMultiBoundHalfExtent` falls back to (100, 100, 100), not to zero | *read*, r21 |
 | `ExtraDataList::SetOwnership` refuses a form made in this session as the owner, unless it is a reference | `R19` probes |
+| Any reference with a node can be made a conveyor belt (`BGSConveyorBelt::Add`), driven, turned round and stopped. `Add` answers 0 for success; on a belt already there it fails | `R30/calls-conveyor-belt` |
+| `ActiveTriggers` knows which references are in which trigger volume | `R30/calls-answers` |
+| `TESObjectDOOR::CanActorUnlock` answers for the way through a lock with nothing else said: the owner, the key or a bobby pin. Its last argument is set only for the pin | `R30/calls-doors` |
 
 ## Cells and worldspaces
 
@@ -30,6 +33,9 @@
 | Merged geometry and collision: a precombined mesh holds pieces that aren't triangles, whose last three indices are equal | `R22/precombine-parts` |
 | A file's table of interior cell offsets lists only the cells it overrides. `Fallout4.esm`'s is empty | `R9` probes |
 | The console's `pcb` reaches `PurgeBufferedCells` once and takes a visited city's cells from 25 to 2 | `Sweep/worldload-purge` |
+| `bhkPickData::SetFilterInfo` picks as a layer would; `layerMask` also leaves out the layers whose bits aren't in it | `R30/pick-data` |
+| `PickObject` has a limit of picks between two updates, but nothing in any version counts them: it never acts | *read*, all four exes; `R30/pick-data` |
+| A pick ends at the first body, trigger volumes too. The collector of the characters' feet, `hknpBSFootIKCollector`, goes through those | `R30/pick-data` |
 
 ## Workshop and power
 

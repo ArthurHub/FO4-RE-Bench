@@ -10,9 +10,6 @@ How things are marked here, besides the [usual notation](engine/README.md#notati
 - **read**: in the code of the VR exe, and compared with the others as said.
 - **guide**: general advice for tuning Havok of this age, not tried in the game. Try it before relying on it.
 
-Round r29 is reading Havok's remaining unknown fields and studying what can be tuned. Its results go into
-[the marked places](#where-r29-goes) at the end.
-
 ## Units and scale
 
 Havok counts in metres, kilograms and seconds. One Havok unit is 69.99125 game units, not 70 (`HK_TO_BS_SCALE` in
@@ -82,13 +79,33 @@ A cell's `bhkWorld` holds an `hknpBSWorld`, which adds a read and write lock to 
 
 - VR at 90 frames a second: 0.66 substeps a frame, a third of the frames with none, tau between 0.48 and 0.60, 4 or 5 solver
   steps. Slowed to 31 frames a second: 1.9 substeps a frame and no frame without one.
-- On the 1.11.240 test install High FPS Physics Fix makes the substep the frame's time: one per frame, 0.002 to 0.064 s, with up to
+- On the 1.11.240 test install High FPS Physics Fix makes the substep the frame's time: one per frame, 0.002 to 0.166 s, with up to
   16 solver steps.
 - The substep length is 0 while a message box stops the time.
 - The contact callback after the solver comes once per substep, whatever the number of solver steps.
 - Gravity changed between two steps acts in the next one: half of it gives half the speed gained.
 - A hanging chain's widest gap was 0.0155 units with 2 solver steps, 0.0070 with 4 and 0.0031 with 8. **More solver steps make joints
   stiffer**, about in proportion.
+
+**The order of a frame** (read; the threads by `R29/frame-physics`):
+
+1. The main thread takes the frame's time and calls `SetDeltaTime`.
+2. While the main thread draws, the job threads run the actors' updates and then `bhkWorld::Update` (`ID 1395106`, `NG 2277710`) for the
+   player's world. It holds the world's write lock from start to end.
+3. For each step: `GenerateCollideTasks` finds the contacts and sets up the solver, `GenerateSolveTasks` solves and moves the
+   bodies. Each is called again and again until it adds no more work: three times a step.
+4. The scene's nodes are moved to where the bodies are. What a frame computes is drawn in the next one.
+
+**Step listeners** (`bhkIWorldStepListener`) are called before the update, before each step, between the contacts and the solver, after
+each step and after the update. Each comes as a pair: one that may add tasks, and one after those ran. The world's lock is held, so a
+listener may change bodies and must not take the lock. The list is emptied after each update: call `AddPhysicsStepListener` in every
+frame.
+
+**Between two steps** the engine shows a moving body where its speed takes it in the time left over
+(`hknpWorld::PredictBodyTransform`, `ID 823517`, `NG 2255685`). That is right in free flight, and wrong at a contact or on a joint, where the
+body overshoots and snaps back. For a time of 0 or less the same function uses the *last* step's speeds: asked for the time left over
+minus the length of a step, it gives the true place between the last two steps (`R29/predict-back`). A mod can show bodies
+smoothly that way, up to one step late.
 
 **What follows:**
 
@@ -109,6 +126,23 @@ A cell's `bhkWorld` holds an `hknpBSWorld`, which adds a read and write lock to 
 | In the process callback `hknpManifold` has a factor per body (+E0, +F0) for the inverse mass in this contact. The engine changes a held object's weight in contacts this way | read |
 | In the solver callback, 0x1C isn't a step number. It says whether an impulse was cut off at its maximum | read, FO4-CommonLib commit 79577630 |
 | `hknpContactSignalData`'s numbers are impulses, not speeds | read, from the reflection data |
+
+### Changing one contact
+
+A modifier's `PostContactJacobianSetup` and `PostContactJacobianReused` get the solver's data of one contact: a row for each point,
+and rows for the friction (`hknpStreamContactJacobian`). `hknpContactJacobianUtil` reads and changes it. A class derived from
+`hknpModifier` is enough, with no hook. All of this was measured by `R29/contact-jacobian`:
+
+| Change | Effect on a box that slides over a floor |
+| --- | --- |
+| `DisableContacts` | It falls through |
+| `ScaleEffectiveMass(0.02)` | It sinks in by 4 cm in half a second |
+| `ScalePenetrations(0)` | A box that starts 3 cm deep in the floor stays there and isn't pushed out |
+| `SetSurfaceVelocity` | The floor carries it like a belt |
+| `Friction::maxImpulse = 0` | It slides on without slowing |
+| `ScaleFriction` | **Next to nothing.** The function scales a copy of the masses that this solver doesn't read. Only the part against twisting and the speeds change |
+
+The friction rows aren't there yet in the step a contact is made.
 
 ## Bodies and motions
 
@@ -237,18 +271,61 @@ is copied into a global that nothing reads on VR. A tuning guide that lists them
 | --- | --- |
 | Bodies, shapes, materials, contacts, signals, the step, layers, constraints, motors | Probes on both games |
 | Layouts that the reflection data has | Checked live, class by class |
-| Runtime classes: contexts, caches, deactivation, broad phase | Read on VR; the constructors compared on all four; the main ones read live |
+| Runtime classes: contexts, caches, tasks, the solver's data, broad phase | Read on VR; the constructors compared on all four; the main ones read live |
+| The solver's settings: iterations, tau, step length, stabilization | [Measured](#what-tuning-brings) in small scenes, not in the game's own world |
 | Powered ragdolls and `hkb` | Layouts and a few functions |
 | Cloth (`hcl`) | Layouts from the reflection data |
 | Settings' defaults | Read; not tried one by one |
 | The effect of a change on how the game feels | Nobody has judged it in a headset |
 
-## Where r29 goes
+## What tuning brings
 
-Not settled yet. Round r29 works on these:
+The five `R29/lab-*` probes build the same small scenes in a world of the bench's own and run them with 17 settings of the solver.
+The results are the same on VR and 1.11.240, to the last digit, since nothing of the game is in them. Lengths are in millimetres
+(a thousandth of a Havok unit). "The game's" step takes the iterations and tau `ScaleSolverInfo` would set for its length.
 
-- **Unknown fields:** the runtime classes' remaining `unk` members, and Havok functions without a name.
-- **What can be tuned, and what it brings:** the physics study, with its experiments. It continues
-  [the idea of better physics](IDEAS.md#better-physics-on-fallout-4-and-fallout-4-vr).
-- **`hknpPhysicsSystemData`'s arrays:** whether they get their element types
-  ([a change held for the owner](open-work.md#held-for-the-owner)).
+| Setting | Stack of 8 boxes: the top sinks / drifts | Chain with a heavy end: widest gap in a joint, average | Solver's work against the first line |
+| --- | --- | --- | --- |
+| The game's, 1/60 s | 7.5 / 19.6, never still | 46.3, 9.3 | 1 |
+| The game's, 1/90 s | 4.9 / 10.1, never still | 36.0, 7.4 | 1.5 |
+| The game's, 1/180 s | 2.2 / 4.6, still after 3.6 s | 25.3, 4.3 | 3 |
+| 1/90 s, tau kept at 0.6 | 3.3 / 4.9, never still | 24.7, 4.2 | 1.5 |
+| 1/60 s, 8 iterations | 2.0 / 5.9, never still | 16.2, 2.5 | 1.2 |
+| 1/90 s, 8 iterations, tau 0.6 | 0.9 / 1.6, still after 0.3 s | 8.4, 1.2 | 1.8 |
+| The same with body quality 7 | 0.9 / 0.2, still after 0.1 s | 8.4, 1.2 | 2 |
+| 1/180 s, tau 0.6 | 0.8 / 1.8, still after 0.1 s | 10.2, 1.1 | 3 |
+| 1/60 s, 16 iterations | 0.5 / 0.2, still at once | 6.4, 0.7 | 1.8 |
+| 1/60 s, tau 0.9 | 4.4 / 24.1, never still | 25.1, 5.1 | 1 |
+| 1/60 s, tau 0.3 | falls over | 79.8, 20.2 | 1 |
+| 1/60 s, 2 micro steps | 3.8 / 15.6, never still | 22.2, 4.5 | 1.2 |
+| 1/60 s, with stabilization | 7.7 / 5.8, still after 0.2 s | 46.1, 9.3 | 1 |
+
+What this says:
+
+- **More iterations are the best buy for stacks and joints.** 16 iterations at 1/60 s beat every shorter step at the same or a
+  lower price.
+- **A shorter step alone brings little**, because the engine lowers tau with it. Keep tau at 0.6 and it helps; add iterations
+  and it helps a lot.
+- **A step in every frame is what makes moving things look right.** A ball held by a joint and drawn at 90 frames a second jumps
+  by 22 mm around its smooth path with steps of 1/60 s, and by nothing with one step a frame. Iterations don't change that: with 16
+  it still jumps by 19 mm.
+- **A higher tau doesn't help a stack**, and it drifts more. Nor do micro steps do anything that iterations don't do better.
+- **None of it calms a limp body on the ground.** The game's own 1/60 s step already leaves it nearly still (0.8 mm/s), and most
+  other settings make it move more, up to 78 mm/s. Only stabilization is better (0.4 mm/s).
+- **None of it is needed to stop fast things.** Boxes of 10 cm thrown at a wall of 4 cm, at 5 to 190 m/s, never went through nor
+  into it with any setting.
+- A step of such a scene takes 6 to 16 microseconds on 1.11.240. On VR the same took 21 to 60, with much scatter: compare settings
+  by the counts above, not by VR's times. What a step costs in the game's own world isn't measured.
+
+This is about a dozen bodies in an empty world. Whether a player feels the difference is
+[for a person to judge](open-work.md#what-needs-a-person).
+
+### Where to change it
+
+| What | Where | Mind |
+| --- | --- | --- |
+| Steps in a frame and their length | After `bhkWorld::SetDeltaTime` (`ID 12890`, `NG 2277709`), before the update | High FPS Physics Fix and ROCK change the same place |
+| Iterations, tau | A step listener's `BeforePhysicsStep_GenerateGraphImpl`, or after `ScaleSolverInfo` | The engine writes them again in every update |
+| Stabilization, damping | An entry of your own in the world's motion properties | It also slows what should move slowly |
+| Quality of a body | `hknpWorld::SetBodyQuality` (`ID 130358`, `NG 2255628`); 7 is the higher quality solving | |
+| Grip, softness, push of one contact | A `hknpModifier` and `hknpContactJacobianUtil` ([below](#changing-one-contact)) | Runs on the physics' threads |

@@ -27,13 +27,19 @@ Probes that skip or have a limit for one version may have it wrong for these two
 
 ## Bindings that are still `checked`
 
-49 bindings in FO4-CommonLib's headers still carry `// VR: checked`: proven in the exes, not seen to work on VR. The ledger has 302 rows
-with that marker. Most of them (254) are types and layouts, which have no line to mark in a header; 43 are functions, hook sites and
-helpers. This lists the rows:
+114 bindings in FO4-CommonLib's headers still carry `// VR: checked`: proven in the exes, not seen to work on VR. The ledger has 494 rows
+with that marker. Most of them (373) are types and layouts, which have no line to mark in a header; 108 are functions, hook sites
+and helpers. 45 of the functions are watched by `R30/watch-calls`: the engine didn't call them in a session of probes, so what is
+missing is a session that does what they are for (loading a save, building in the workshop, aiming, VATS). This lists the rows:
 
 ```sh
 grep '"marker":"checked"' tools/LibxseSync/ledger.jsonl
 ```
+
+Thirteen older functions are marked `tested` on a probe whose kept notes say `0 calls` for them: five of `R22/render-watch-hot`, three
+of `R16a/own-movie`, and one each of `R22/render-watch`, `R23/watch-calls`, `R13/load-graph-files`, `R16a/load-anim-graphs` and
+`R13/render-scaleform-context`. The probes only watch most of them, and no committed results file has a call: unless a new run sees
+one, the marker goes back to `checked`.
 
 A row's note says what was tried. Look first whether a newer probe already calls the function: then only the marker is late
 ([closing a round](method.md#closing-a-round)).
@@ -50,7 +56,8 @@ The outcomes in `results/`. Anything else that fails is new.
 | `D/physics-world` | Both | Old outcome. The probe waits for the engine to call a function that it doesn't call in a normal session |
 | `D/ext-cell`, `D/target-reset` | 1.11.240 | The same |
 
-The first is the only failure of the last full runs (2026-12-26): VR had one, 1.11.240 none. The three `D/` probes
+The first fails in every full run on VR. In the last ones (2026-12-26) `R26/items-gun` failed on VR and `S4/restore-and-toggle` on
+1.11.240 as well, after others had used the weapon; both pass when they are run again. The three `D/` probes
 [run by name](probes.md#probes-that-run-by-name), so a full run leaves them out, and their outcomes are of 2026-12-23. They need another
 scene or another way to look; the bindings aren't known to be wrong.
 
@@ -68,7 +75,7 @@ scene or another way to look; the bindings aren't known to be wrong.
 
 ## Pending rows
 
-1,526 rows are `pending`: 765 functions, 570 types, 128 globals, 46 hook sites and 17 layouts. Each has a note that says what
+1,481 rows are `pending`: 737 functions, 555 types, 126 globals, 46 hook sites and 17 layouts. Each has a note that says what
 is missing. They fall into a few kinds:
 
 | What is missing | Rows | How one could go on |
@@ -76,13 +83,13 @@ is missing. They fall into a few kinds:
 | **The size of a class.** No constructor call, sized delete or static object gives it | Most types in S17 to S31 and r16b, the largest group | A recorded allocation in the game (`R15/types-alloc-trace`); on 1.10.163 it has never run |
 | **The class has no vtable** of its own: the type information names it only as a base | Many types in S27, S29, S31 | Its derived classes show how far it reaches |
 | **The Bethesda.net library's** HTTP classes, only in 1.10.163 and VR | About 90, most in r16b | Little use for a mod: last |
-| **The name of a function.** No symbol, no string names it | S17, r15a, r16b | Read its callers. r30 is doing this for 235 functions |
+| **The name of a function.** No symbol, no string names it | S17, r15a, r16b | Read its callers. r30 did this for the 235 that the survey of mods had found; its rows say what each one does |
 | **The type of an argument** isn't declared | S17, S23, S28 and others | Declare the type first |
 | **A record isn't mapped:** the HUD's data, the previs and culling frames, the streamers' queues | r22, r23, r24, r26 | Map the record; most functions beside it follow |
 | **A step inside the engine** that no mod would call. The public function around it is bound | Most of r23, r24, r26 | Only when someone needs a hook there |
 | **A hook site proven on 1.11.240 only**, from a flat mod, without a twin on the others | r15a | Read the function on each version |
 
-The biggest slices are S17 (393), r15a (261), r26 (211), r16b (144) and S31 (94). To list one:
+The biggest slices are S17 (389), r15a (255), r26 (197), r16b (144) and S31 (94). To list one:
 
 ```sh
 python -c "
@@ -105,7 +112,6 @@ classes with 642 members from r25b's. They come again when the survey is repeate
 | Why does VR hang at the next change of cell after `R13/nav-cells-overlap`? | Only on VR, and only after that probe. It runs last until this is solved |
 | Where does an actor end up after `Actor::RequestRotate`? | It takes a point and a tolerance. A settler asked for a quarter turn ended somewhere else (`S23` probes) |
 | Where is `BSShadowDirectionalLight::unk260` on VR? | One function hints at 0x25C rather than 0x250. The member has no name yet |
-| What is the fourth argument of `BSShaderUtil::RenderScene` on VR? | An object only VR has, built from the camera and the accumulator by `VR 0x2812BE0`. The function stays unbound until that type is declared |
 | What size has a class on 1.10.163 where only 1.10.984 has a sized delete? | A trace of allocations would say |
 
 These answers aren't verified; each is a place to begin.
@@ -117,14 +123,12 @@ These answers aren't verified; each is a place to begin.
 | `R13/load-full-reset` on VR | Its crash comes from `po3_SpellPerkItemDistributorF4.dll`, and switching that mod off needs a hand in MO2 |
 | A session with ROCK, a physics mod for VR | Whether its hooks and the bindings of the same places get along |
 | Every change of how the game looks or feels | A probe measures; it doesn't judge |
+| [Better physics](IDEAS.md#better-physics-on-fallout-4-and-fallout-4-vr) in the headset: a step in each frame, 8 iterations | The numbers are in; whether hands and piles feel better isn't |
 
 ## Held for the owner
 
-A change that would break a mod's code or change what it means waits for the [owner](glossary.md)'s yes. Only one is left:
-
-- **`hknpPhysicsSystemData`'s arrays with their element types.** Its members are declared as arrays of an untyped element. The typed
-  form is known from the reflection data. Code that reads them now would have to change, and the bytes are right either way: it was
-  declined once, and round r29 asks again.
+A change that would break a mod's code or change what it means waits for the [owner](glossary.md)'s yes. Nothing waits now:
+`hknpPhysicsSystemData`'s arrays, declined once, got their element types in r29.
 
 ## Other things owed
 
@@ -132,8 +136,6 @@ A change that would break a mod's code or change what it means waits for the [ow
   ([giving back](sources.md#giving-back)). They are the rows of the ledger with a VR address and no row in the release's CSV.
 - **FO4-CommonLib's version.** Its work is on `Libxse-commonlib-sync`, still 2.0.0, with more than 100 breaking changes in it. A
   merge into the main branch needs a new major version and a changelog that a mod's author can follow.
-- **Rounds r29 and r30**, running as this is written: Havok's unknown fields and the physics study; functions without a name and
-  more class members.
 - **Scripts worth having in [tools/](../tools/):** launch a game and wait until the bench's tool answers; follow a run and list what
   didn't pass; compare the saves before and after a session; set, hash and restore a mod's setting; a lock for several people on one
   test install; find a circle in the allocator's free list from outside the game; and a check of the type IDs in `RTTI_IDs.h` and

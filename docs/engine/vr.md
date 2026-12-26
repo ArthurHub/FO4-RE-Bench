@@ -50,6 +50,8 @@ that matter:
 | VR draws the UI through `VR 0x284E370`, never through `DrawWorld::Render_UI`'s twin | `R22/render-watch` |
 | `Interface3D::Renderer` has a fourth camera, "UI Camera (World Space UI)" | `R8/renderer-layout` |
 | `WSScopeModel` has functions of its own for the scope's housing and visibility | `R15/mods-scope-model` |
+| `BSShaderUtil::RenderScene` takes an object more on VR, a `SceneRenderState` made on the stack from the camera and the accumulator (`VR 0x2812BE0`). The interface's renderer passes one through its own steps too | *read*; `R30/watch-calls` |
+| `HUDQuickContainerDataModel::SelectNext` and `SelectPrevious` take the hand whose controller ticks, 3 for none | *read* |
 
 ## Settings
 

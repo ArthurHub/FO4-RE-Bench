@@ -22,12 +22,12 @@ Counts of 2026-12-26. The command beside each one gives today's.
 
 | What | Count | Command |
 | --- | --- | --- |
-| Ledger rows | 17,049: 11,249 ported, 3,225 already there or needing no binding, 1,526 pending, 709 not to port, 337 where FO4-CommonLib was right and libxse wrong, 3 placeholders in libxse | `python tools/LibxseSync/libxse_sync.py check` |
-| Where the rows came from | 3,457 from libxse, 3,536 from mods, 10,056 found in the exes | the `source` field of [ledger.jsonl](../tools/LibxseSync/ledger.jsonl) |
-| Probes | 1,331 in 185 files | `grep -r "REBENCH_PROBE(" src --include=*.cpp \| wc -l` |
-| Probes with an outcome on VR | 1,325: 1,306 passed, 17 skipped, 2 failed | the command below |
-| Probes with an outcome on flat 1.11.240 | 1,292: 1,271 passed, 18 skipped, 3 failed | the same |
-| FO4-CommonLib commits of this work | 377, of them 110 with a breaking change | `git log --oneline e7f6d8e..` in the submodule |
+| Ledger rows | 17,379: 11,623 ported, 3,227 already there or needing no binding, 1,481 pending, 708 not to port, 337 where FO4-CommonLib was right and libxse wrong, 3 placeholders in libxse | `python tools/LibxseSync/libxse_sync.py check` |
+| Where the rows came from | 3,458 from libxse, 3,683 from mods, 10,238 found in the exes | the `source` field of [ledger.jsonl](../tools/LibxseSync/ledger.jsonl) |
+| Probes | 1,373 in 193 files | `grep -r "REBENCH_PROBE(" src --include=*.cpp \| wc -l` |
+| Probes with an outcome on VR | 1,367: 1,348 passed, 17 skipped, 2 failed | the command below |
+| Probes with an outcome on flat 1.11.240 | 1,334: 1,313 passed, 18 skipped, 3 failed | the same |
+| FO4-CommonLib commits of this work | 398, of them 118 with a breaking change | `git log --oneline e7f6d8e..` in the submodule |
 | Mods in the index of hard-coded addresses | 33 | `python tools/ModREIndex/mod_re_index.py report` |
 
 ```sh
@@ -115,7 +115,7 @@ quests, navigation).
 | r19 | Five bindings a mod's author needed: kill, ghost, ownership, essential, protected | |
 | r20 | The signature check became a gate | Four wrong declarations, and 28 functions that dropped the engine's result |
 
-### r21 to r28: other people's mods, rendering, gameplay, Havok
+### r21 to r30: other people's mods, rendering, gameplay, Havok
 
 | Round | What it added | What it found wrong |
 | --- | --- | --- |
@@ -127,9 +127,8 @@ quests, navigation).
 | r26 | 187 functions from the survey's leftovers | |
 | r27 | Havok's classes from the reflection data in the exes, a Havok world a mod can make, and [how the game steps its physics](havok.md) | Four Havok members had the wrong meaning, and the contact callbacks lacked their arguments |
 | r28 | Constraints and motors a mod can build, Havok's memory and containers, names and arguments for the virtuals of 50 Havok classes | `hkpConstraintData` lacked its base class; eight virtuals declared arguments that the game's code doesn't read |
-
-Rounds r29 (Havok's unknown fields and a physics study) and r30 (functions without a name, more class members) are running
-as this is written. What they add belongs in this table, in [havok.md](havok.md) and in [open work](open-work.md).
+| r29 | Names and types for what was unknown in Havok's step, solver, contacts, characters and vehicles; functions that change one contact; a study of [what tuning the solver brings](havok.md#what-tuning-brings) | `hknpSimulation::Collide` and `Solve` had no arguments; two arrays of the physics system's data were bytes; an engine function that scales friction barely does |
+| r30 | 235 functions the survey couldn't name, read one by one, and 36 classes: Papyrus's timers and sight events, conveyor belts, rain and snow, the workshop, trigger volumes | The gamepad's virtuals lacked their arguments; a pick's members had misleading names |
 
 ## What the work taught about its own method
 

@@ -19,7 +19,7 @@ What was decided, why, and what it rules out. A new proposal that goes against o
 | `EffectItem` has `Create` and `Destroy`, and no engine constructor | A constructor would break every `EffectItem{}` in mods | |
 | `VRShadowSystem` stays as an alias of `VRRenderSettings` | A mod uses the old name | |
 | Virtual functions get the names of Bethesda's debug symbols where the slot is the class's own or no override disagrees | A real name is better than `Unk_0D` | Names guessed from behaviour |
-| Opaque filler bytes of a Havok class may get their names without asking. A declared member, virtual or signature needs the owner's yes, also one that is named only `unkNN` | Naming filler can't break a mod. Anything declared can be in a mod's code, whatever it is called | Counting an `unkNN` member as unnamed |
+| A placeholder name (`unkNN`, `padNN`, `field_NN`, `Unk_NN`, `kUnkN`) may give way to a proven one without asking, with the arguments of such a virtual, as long as offset, size and slot stay. The commit is still a breaking one that lists the names | The owner wants better names everywhere, and such a rename is one edit in a mod | Guessed names. And without the owner's yes: a new name or type for something that has a real name, a moved offset, a removed member, a changed meaning |
 
 ## About proof
 

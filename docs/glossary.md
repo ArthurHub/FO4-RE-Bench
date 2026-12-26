@@ -22,7 +22,7 @@ One word for one thing, as these docs, the ledger and the commit messages use it
 | **Full run** | Every probe that isn't by name, in one session |
 | **devbench** | The mod that lets a tool outside the game drive it, over MCP or HTTP. The bench registers its own tool with it |
 | **Slice** | A group of ledger rows done together, by area: `S3` is audio. Probes carry their slice in their ID, `S3/play-then-stop` |
-| **Round** | A later batch of work, past the port: `r2` to `r28`. A round is also a slice in the ledger |
+| **Round** | A later batch of work, past the port: `r2` to `r30`. A round is also a slice in the ledger |
 | **Draft** | The first half of a round: research and code that hasn't been applied to the trees |
 | **Integrate** | The second half: apply the draft, pass the gates, run the probes, commit |
 | **Gate** | A check that must exit 0 before a round is committed |

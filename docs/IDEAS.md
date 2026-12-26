@@ -39,16 +39,20 @@ What is known:
 - The exe carries Havok's own type descriptions, with class and member names (`hknpWorldCinfo`, `solverIterations`,
   `solverTau`). FO4-CommonLib has the main `hknp` structures and `hknpWorldCinfo::SetSolverType`, with presets of 2, 4 or
   8 iterations, each soft, medium or hard.
-- [Havok](havok.md) has the rest: how the game steps its physics, which settings act while it runs, what was measured, and the
-  constraints and motors a mod can make. It answers most of steps 1 and 2 below. The world's solver type, for one, has no effect:
-  the game overwrites it in the first step.
+- [Havok](havok.md) has the rest: how the game steps its physics, which settings act while it runs, and the constraints and motors
+  a mod can make. The world's solver type, for one, has no effect: the game overwrites it in the first step.
+- **[What tuning brings](havok.md#what-tuning-brings) is measured**, in small scenes of the bench's own: a step in every frame takes the
+  jitter out of a held object, more iterations steady stacks and joints, and a tau kept at 0.6 stops the engine from undoing a
+  shorter step. Fast things don't go through walls in the first place, and a body lying on the ground is calmest as the game has it.
 
 **First steps:**
 
-1. Read what the game uses on VR and flat: solver preset, steps per frame, contact and friction settings.
-2. Find which of them can change safely while the game runs.
-3. Measure stability and frame time with a few settings: stacked objects, thrown items, ragdolls.
-4. Judge the best one in the headset. If the gain is real: a small mod, or help for ROCK.
+1. A small mod that takes one step a frame of the frame's length (two when a frame is longer than 1/60 s), with 8 iterations and tau
+   0.6, and stays off where High FPS Physics Fix or ROCK change the same place.
+2. Measure what a step costs in the game's own world, full of clutter, on both games.
+3. Judge it in the headset: a pile of clutter, a mug held against a wall, a body on stairs. If the gain is real, release it or give it
+   to ROCK.
+4. Then stabilization for clutter near the player, and softer contacts for what the hands hold.
 
 **Later option:** a second, open-source engine such as Jolt beside Havok, for what a mod adds (cloth, hair, hands,
 debris), colliding with the game's world.
