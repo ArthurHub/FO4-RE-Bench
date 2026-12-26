@@ -179,6 +179,17 @@ class CommandLine(unittest.TestCase):
                 stack.enter_context(patch)
             return round_close.main(), output.getvalue()
 
+    def test_a_claim_the_watching_probe_denies_doesnt_mark(self):
+        results = outcomes(vr="passed", ae="passed")
+        for exe in ("vr", "ae"):
+            results[exe]["R1/sound"].notes["A::Play"] = "0 calls"
+        # the probe watches A::Play and doesn't call it itself
+        with mock.patch.object(credit, "probe_code", lambda _: {"R1/sound": ""}):
+            code, text = self.run_main("credit", str(self.drafts), "--probes", "R30_*", "--write", results=results)
+        self.assertEqual((code, "NONE fn A::Play: its probe says it wasn't called" in text), (1, True))
+        draft = json.loads(self.drafts.read_text(encoding="utf-8"))[0]
+        self.assertEqual(rows.passed(draft, "vr", results), [])
+
     def test_close_writes_only_when_told_and_never_with_a_problem(self):
         before = self.ledger.read_bytes()
         code, text = self.run_main("close", str(self.drafts), results=outcomes(vr="passed"))

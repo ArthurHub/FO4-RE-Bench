@@ -59,6 +59,8 @@ The marker comes from the header and each probe's outcome from `results/`, not f
 - **A probe that was skipped proves nothing.** A mod of the test install can keep one from judging (a memory manager in
   place of the game's). Run it in a session without the mod, keep that results file, and give it with
   `--results vr=<file>`: what passed there counts too.
+- **A watching probe passes without having seen every function it watches.** Its notes say `0 calls` for those, and `credit --write`
+  then takes the draft's claim away: the marker stays `checked`. Don't skip that step.
 - **`credit` reads code, not intent.** A method called on an object (`world->Step()`) can be another class's method of
   that name. It counts for a probe the draft claims; else it is printed as a lead. Add the probe to `probes` when it is right.
 - **`mark` goes by VR only.** A pass on flat never makes a marker `tested`, and `tested` and `broken` stay as they are.

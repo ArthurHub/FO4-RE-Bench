@@ -58,7 +58,8 @@ def run_credit(args: argparse.Namespace) -> int:
         if not any(by.values()):
             lacking += 1
             maybe = f"; a method of that name is called in {', '.join(found.maybe[:6])}" if found.maybe else ""
-            why = "called, but none passed" if found.calls else "nothing calls it"
+            unseen = any(found.denies.values())
+            why = "its probe says it wasn't called" if unseen else "called, but none passed" if found.calls else "nothing calls it"
             print(f"NONE {rows.label(draft)}: {why}{maybe}")
         elif not by["vr"] or args.all:
             print(f"{rows.label(draft)}: " + "; ".join(f"{exe}: {', '.join(some) or 'none'}" for exe, some in by.items() if some or exe == "vr"))
@@ -67,6 +68,9 @@ def run_credit(args: argparse.Namespace) -> int:
             print(f"claim {rows.label(draft)}: nothing shows that {', '.join(sorted(claimed))} calls it")
         if any(by.values()):
             draft["by"], draft["probes"] = by, sorted({name for some in by.values() for name in some})
+        elif any(found.denies.values()):
+            # the probe passed without this binding: the draft's claim must not count for the marker
+            draft["by"] = by
     print(f"{lacking} rows without a probe")
     if args.write:
         rows.write_drafts(args.rows, drafts)

@@ -386,7 +386,9 @@ class Scanner:
         own_name = defined.name if defined.name != (outer.name if outer else self.names("namespace")) else ""
         if own_name:
             self.library.types.append(defined)
-            self.scopes.append(Scope("type", own_name.split("::")[-1] if "<" not in own_name else own_name.rpartition("::")[2], at + 1, defined))
+            # a nested class defined outside its class (`class Outer::Inner`) keeps the outer name
+            inside = own_name.removeprefix(f"{self.names('namespace', 'type')}::") if "<" not in own_name else own_name.rpartition("::")[2]
+            self.scopes.append(Scope("type", inside, at + 1, defined))
         else:
             self.scopes.append(Scope("type", "", at + 1, outer if not defined.kind.startswith("enum") else defined))
 

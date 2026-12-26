@@ -32,6 +32,18 @@ class ScannerTests(unittest.TestCase):
         self.assertEqual(found.types["Outer::Flag"].kind, "enum class")
         self.assertTrue(found.types["Box"].template)
 
+    def test_a_nested_class_defined_outside_keeps_its_outer_name(self):
+        found = side(
+            a="""
+            namespace RE
+            {
+                class Outer { public: class Inner; };
+                class Outer::Inner { public: static Inner* GetSingleton() { return nullptr; } };
+            }
+            """
+        )
+        self.assertIn("Outer::Inner::GetSingleton", {f"{function.owner}::{function.name}" for function in found.library.functions})
+
     def test_enumerator_values(self):
         values = cpp.parse_enumerators("kA, kB = 1 << 4, kC, kD = kB | kC, kE = 0X9u, kF = static_cast<std::underlying_type_t<E>>(-1), kG = sizeof(int),")
         self.assertEqual(values, {"kA": 0, "kB": 16, "kC": 17, "kD": 17, "kE": 9, "kF": -1, "kG": "sizeof(int)"})
