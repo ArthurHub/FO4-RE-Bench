@@ -8,7 +8,7 @@
       "frames": 1,
       "message": "",
       "notes": {
-        "file": "C:\\Users\\tepar\\Documents\\My Games\\Fallout4VR\\REBenchProbe_ControlMap.txt: 1 lines",
+        "file": "%USERPROFILE%\\Documents\\My Games\\Fallout4VR\\REBenchProbe_ControlMap.txt: 1 lines",
         "setting": "ControlMap_Custom.txt"
       },
       "runId": 1,
@@ -5917,7 +5917,7 @@
       "message": "the Xbox save became the save in the (probe's) saves folder, header and gaps dropped, and left XBoxSaves; the numbers' list held it alone and was freed again",
       "notes": {
         "CalculateSaveGameNumbers": "BuildSaveGameList 1 calls: (manager|player|count|files) 0x225b5a5e080|0|1|REBenchConvert-61;; after: list empty, unbuilt, count 0 true",
-        "ConvertSaveGames": "36691968 bytes to C:\\Users\\tepar\\Documents\\My Games\\Fallout4VR\\REBenchProbeLoad\\REBenchConvert-61.fos: arrived as converted true, gone from XBoxSaves true",
+        "ConvertSaveGames": "36691968 bytes to %USERPROFILE%\\Documents\\My Games\\Fallout4VR\\REBenchProbeLoad\\REBenchConvert-61.fos: arrived as converted true, gone from XBoxSaves true",
         "Xbox layout": "the 36184199-byte save in 36691968 bytes (36204544 converted)",
         "usvfs (MO2)": "loaded: XBoxSaves is the overwrite folder's"
       },
@@ -16848,7 +16848,7 @@
         "DeleteGame": "file gone true, list 18 to 17",
         "deviceID": "-1",
         "entry": "REBench-12-S18b-save-list-1: player -, level 1, number 2, version 15, screenshot 512x384, loaded true, corrupt false",
-        "file": "C:\\Users\\tepar\\Documents\\My Games\\Fallout4VR\\__MO_Saves\\REBench-12-S18b-save-list-1.fos",
+        "file": "%USERPROFILE%\\Documents\\My Games\\Fallout4VR\\__MO_Saves\\REBench-12-S18b-save-list-1.fos",
         "list": "18 saves, built true",
         "metadata": "Save3_D545B084_416C6578_Commonwealth_000030_20261212232320_1_2: valid true, number 3 (entry 3), level 1",
         "strings": "player '(null)' (game ''), title '(null)', location 'REBench-12-S18b-save-list-1', play time '0d.0h.10m.0 days.0 hours.10 minutes', race 'Human'"
@@ -16946,7 +16946,7 @@
       "message": "the subtitle source is its class, Papyrus's log reads right, the handle lists end in null",
       "notes": {
         "biped handle lists": "3",
-        "papyrus log": "Papyrus in C:\\Users\\tepar\\Documents\\My Games\\Fallout4VR\\Logs\\Script\\, buffer 2048",
+        "papyrus log": "Papyrus in %USERPROFILE%\\Documents\\My Games\\Fallout4VR\\Logs\\Script\\, buffer 2048",
         "subtitle event source": ".?AV?$BSTValueEventSource@VHUDSubtitleDisplayEvent@@@@",
         "subtitles queued": "0"
       },
@@ -18478,7 +18478,7 @@
       "message": "the save buffer's bytes match the format and read back",
       "notes": {
         "allowed": "saving true, loading true, saves true",
-        "versions": "15.68: 'tepar - 12/26/2026 07:31:01, EXE Version: 1.2.72.0, Save Version 15.68'"
+        "versions": "15.68: '<user> - 12/26/2026 07:31:01, EXE Version: 1.2.72.0, Save Version 15.68'"
       },
       "runId": 1,
       "safety": "mutating",

@@ -1,6 +1,7 @@
 #include "core/probe/ProbeTool.h"
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <filesystem>
@@ -16,6 +17,7 @@
 #include "core/game/PlayerNodes.h"
 #include "core/probe/AtomicFile.h"
 #include "core/probe/Registry.h"
+#include "core/probe/UserText.h"
 #include "core/re/Watch.h"
 
 namespace
@@ -132,6 +134,31 @@ namespace
             probes.push_back(resultJson(result));
         }
         return { { "runId", run.id }, { "done", run.done }, { "setUpAgain", run.setUpAgain }, { "probes", std::move(probes) } };
+    }
+
+    /**
+     * A Windows environment variable, empty when it isn't set.
+     */
+    std::string environmentVariable(const char* name)
+    {
+        std::array<char, 0x200> value{};
+        const auto length = GetEnvironmentVariableA(name, value.data(), static_cast<DWORD>(value.size()));
+        return length < value.size() ? std::string(value.data(), length) : std::string();
+    }
+
+    /**
+     * The outcome as results/ keeps it: the repo is public, so no text of a probe names the Windows user or their folders.
+     */
+    ProbeResult forResults(ProbeResult result)
+    {
+        static const auto profile = environmentVariable("USERPROFILE");
+        static const auto user = environmentVariable("USERNAME");
+        result.message = withoutUser(result.message, profile, user);
+        for (auto& [key, value] : result.notes) {
+            key = withoutUser(key, profile, user);
+            value = withoutUser(value, profile, user);
+        }
+        return result;
     }
 
     std::string utcNow()
@@ -339,7 +366,7 @@ namespace re_bench::probe
                     _merged["probes"] = nlohmann::json::object();
                 }
             }
-            auto entry = resultJson(result);
+            auto entry = resultJson(forResults(result));
             entry.erase("slice");
             entry.erase("name");
             entry["runId"] = run.id;
