@@ -1965,11 +1965,11 @@ namespace re_bench::probe::r8_held
             if (bodies != &spring->bodyId || count != 1) {
                 return "GetBodies (slot 04) doesn't give the one body at bodyId";
             }
-            spring->Unk_05(OTHER_BODY);
+            spring->OnBodyDestroyed(OTHER_BODY);
             if (spring->bodyId.value != BODY) {
                 return "slot 05 with another body changes bodyId";
             }
-            spring->Unk_05(BODY);
+            spring->OnBodyDestroyed(BODY);
             if (spring->bodyId.value != INVALID_BODY) {
                 return std::format("slot 05 with its body leaves bodyId {:X}, not invalid", spring->bodyId.value);
             }

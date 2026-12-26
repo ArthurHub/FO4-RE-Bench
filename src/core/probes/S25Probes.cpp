@@ -185,7 +185,7 @@ namespace re_bench::probe
             if (system->GetBodyCinfo(index) != &system->data->bodyCinfos[static_cast<std::int32_t>(index)] || system->GetMotionCinfo(0) != &system->data->motionCinfos[0]) {
                 return Step::fail("GetBodyCinfo or GetMotionCinfo isn't the data's");
             }
-            if (system->GetNumConstraintCinfo() > 0 && system->GetConstraintCinfo(0) != system->data->constraintDescs) {
+            if (system->GetNumConstraintCinfo() > 0 && system->GetConstraintCinfo(0) != system->data->constraintCinfos.data()) {
                 return Step::fail("GetConstraintCinfo isn't the data's");
             }
             if (collision->IsBodyConstrained() || collision->IsBodyConstrainedToWorld()) {

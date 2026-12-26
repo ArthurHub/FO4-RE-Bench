@@ -2514,7 +2514,11 @@ namespace re_bench::probe::r14_misc_d
                 }
             }
             ctx.note("ctor",
-                std::format("returned this {}, the singleton pointed at it {} (put back), class '{}', +1C {}", returned == made, pointed == made, className(made), made->unk01C));
+                std::format("returned this {}, the singleton pointed at it {} (put back), class '{}', +1C {}",
+                    returned == made,
+                    pointed == made,
+                    className(made),
+                    made->nextSystemGroup));
             ctx.note("names",
                 std::format("layers unlike the exe's table or not empty {} (first {}), biped parts {}; the game's filter (renamed by the data load) "
                             "differs in {} of 64, first {}",
@@ -2526,7 +2530,7 @@ namespace re_bench::probe::r14_misc_d
             if (returned != made || pointed != made || className(made) != "bhkCollisionFilter") {
                 return Step::fail("the constructor didn't make a bhkCollisionFilter at this and point the singleton at it");
             }
-            return wrongLayers == 0 && wrongParts == 0 && made->unk01C == 10
+            return wrongLayers == 0 && wrongParts == 0 && made->nextSystemGroup == 10
                        ? Step::pass()
                        : Step::fail("the new filter's layer or part names, or its +1C, aren't what the constructor's tables give");
         }

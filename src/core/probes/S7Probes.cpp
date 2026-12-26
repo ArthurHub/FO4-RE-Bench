@@ -447,11 +447,11 @@ namespace re_bench::probe
             const auto& data = *system->data;
             ctx.note("data",
                 std::format("{} materials, {} motion properties, {} motions, {} bodies, {} constraints, {} objects, name {}",
-                    data.materialCount,
+                    data.materials.size(),
                     data.motionProperties.size(),
                     data.motionCinfos.size(),
                     data.bodyCinfos.size(),
-                    data.constraintCount,
+                    data.constraintCinfos.size(),
                     data.referencedObjects.size(),
                     data.name.c_str() ? data.name.c_str() : "-"));
             RE::hknpBodyId first{ NO_BODY };
@@ -470,7 +470,7 @@ namespace re_bench::probe
             if (!className(data.bodyCinfos[0].shape).starts_with("hknp")) {
                 return Step::fail("the first body's creation info has no shape");
             }
-            if (data.materialCount > 0 && system->GetMaterialCinfo(0) != data.materialCinfos) {
+            if (!data.materials.empty() && system->GetMaterialCinfo(0) != data.materials.data()) {
                 return Step::fail("GetMaterialCinfo isn't the data's first material");
             }
             RE::hknpMotionCinfo motion;
@@ -497,7 +497,7 @@ namespace re_bench::probe
                 return Step::fail("the probe's own system kept its reference on the data");
             }
             auto* empty = RE::hknpPhysicsSystemData::Create();
-            if (className(empty) != "hknpPhysicsSystemData" || !empty->bodyCinfos.empty() || empty->constraintCount != 0 || !empty->name.empty()) {
+            if (className(empty) != "hknpPhysicsSystemData" || !empty->bodyCinfos.empty() || !empty->constraintCinfos.empty() || !empty->name.empty()) {
                 return Step::fail("Create doesn't make empty data");
             }
             {
