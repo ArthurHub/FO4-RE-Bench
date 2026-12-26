@@ -2040,7 +2040,8 @@ namespace re_bench::probe::r16a_load
         /**
          * A save of the probe's own and its load: the load reads each actor's equipped items (EquippedItem::LoadGame) through
          * BGSObjectInstance::LoadGame(BGSLoadFormBuffer*), watched: on the engine's form buffers, and at least once the
-         * weapon the player held. The save is deleted.
+         * weapon the player held. An unarmed player gets the 10mm pistol first (lasting), as an unarmed save has no instance
+         * to read. The save is deleted.
          */
         Step saveInstancesStep(Context& ctx)
         {
@@ -2056,7 +2057,17 @@ namespace re_bench::probe::r16a_load
                 if (!watch.written()) {
                     return Step::fail("no hook: " + watch.failure());
                 }
+                constexpr RE::TESFormID PISTOL = 0x4822;
+                constexpr std::uint32_t MOST_EQUIP_FRAMES = 300;
                 const auto weapon = player->GetCurrentWeapon(mainHand);
+                if (!weapon.object && ctx.step() < MOST_EQUIP_FRAMES) {
+                    if (ctx.step() == 0) {
+                        auto* pistol = RE::TESForm::GetFormByID<RE::TESObjectWEAP>(PISTOL);
+                        player->AddObjectToContainer(pistol, nullptr, 1, nullptr, RE::ITEM_REMOVE_REASON::kNone);
+                        RE::ActorEquipManager::GetSingleton()->EquipObject(player, RE::BGSObjectInstance(pistol, nullptr), 0, 1, nullptr, false, false, false, true, false);
+                    }
+                    return Step::next();
+                }
                 tally.calls = 0;
                 tally.wrong = 0;
                 tally.weapon = 0;

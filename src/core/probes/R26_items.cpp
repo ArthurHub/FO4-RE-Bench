@@ -539,7 +539,7 @@ namespace re_bench::probe::r26_items
 
         /**
          * A settler with a pistol: drawn by the action, by the function that gives the file, and once more with that file, and put
-         * away in between; his gun's aim model fired once; and what he wears reset.
+         * away in between (a sheathe can take more than a second); his gun's aim model fired once; and what he wears reset.
          */
         Step gun(Context& ctx)
         {
@@ -560,7 +560,7 @@ namespace re_bench::probe::r26_items
                 run.since = ctx.step();
                 return Step::next();
             };
-            constexpr std::uint32_t PATIENCE = 200;
+            constexpr std::uint32_t PATIENCE = 400;
             using enum RE::DEFAULT_OBJECT;
             // The graph refuses an action while the last one's animation still runs: asked each frame until it takes it.
             const auto step = [&](const RE::DEFAULT_OBJECT a_action, const How a_how, const std::string_view a_binding) {
@@ -600,14 +600,14 @@ namespace re_bench::probe::r26_items
                 actor->DrawWeaponMagicHands(false);
                 return next();
             case 4:
-                return waited < 90 ? Step::next() : step(kActionDraw, How::kGetFile, GET_FILE);
+                return waited < 90 || (drawn && waited < PATIENCE) ? Step::next() : step(kActionDraw, How::kGetFile, GET_FILE);
             case 5:
                 return judge(true, GET_FILE);
             case 6:
                 actor->DrawWeaponMagicHands(false);
                 return next();
             case 7:
-                return waited < 90 ? Step::next() : step(kActionDraw, How::kWithFile, WITH_FILE);
+                return waited < 90 || (drawn && waited < PATIENCE) ? Step::next() : step(kActionDraw, How::kWithFile, WITH_FILE);
             case 8:
                 return judge(true, WITH_FILE);
             default: {

@@ -135,12 +135,28 @@ namespace re_bench::probe
             }
             std::uint32_t found = 0, same = 0;
             std::string differ;
+            // the graph maps a bone without a node as the bone tree and its index; a mod may have the tree make the node later (FRIK
+            // does for the fingers), and the bone is then found as that node
+            const auto isSame = [](const RE::BSFlattenedBoneRef& a_mapped, const RE::BSFlattenedBoneRef& a_now) {
+                if (a_mapped.object == a_now.object && a_mapped.boneIndex == a_now.boneIndex) {
+                    return true;
+                }
+                return a_mapped.object && a_mapped.boneIndex >= 0 && a_now.object && a_now.boneIndex == -1 &&
+                       static_cast<RE::BSFlattenedBoneTree*>(a_mapped.object.get())->GetBoneNode(a_mapped.boneIndex) == a_now.object.get();
+            };
+            const auto describe = [](const RE::BSFlattenedBoneRef& a_bone) {
+                return a_bone.object ? std::format("{} {}", graphRtti(a_bone.object.get()), a_bone.boneIndex) : std::string("none");
+            };
             for (std::uint32_t i = 0; i < bones.size(); ++i) {
                 found += bones[i].object ? 1 : 0;
-                if (bones[i].object == a_graph.boneNodes[i].object && bones[i].boneIndex == a_graph.boneNodes[i].boneIndex) {
+                if (isSame(a_graph.boneNodes[i], bones[i])) {
                     ++same;
                 } else {
-                    differ += std::format("{} {} ", i, skeleton->bones[i].name.c_str() ? skeleton->bones[i].name.c_str() : "");
+                    differ += std::format("{} {} ({}, now {}) ",
+                        i,
+                        skeleton->bones[i].name.c_str() ? skeleton->bones[i].name.c_str() : "",
+                        describe(a_graph.boneNodes[i]),
+                        describe(bones[i]));
                 }
             }
             ctx.note(std::format("graph {} bones", a_index),

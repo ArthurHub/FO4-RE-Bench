@@ -15,7 +15,7 @@ namespace re_bench::re
     namespace
     {
         // the slots the generated hooks serve; a watch past them is refused
-        constexpr std::size_t SLOTS = 1024;
+        constexpr std::size_t SLOTS = 1536;
 
         std::atomic<std::uint64_t> g_frames{ 0 };
 

@@ -268,7 +268,8 @@ namespace re_bench::probe::r15a_f4se
 
         /**
          * Gives the player a perk it lacks (Actor::AddPerk, tested), then walks its perks with ForEachPerk: the new perk
-         * is among them, every entry is a perk, and GetPerkRank (tested) answers a rank for each.
+         * is among them, every entry is a perk, and GetPerkRank (tested) answers a rank for each. The perk goes at the end: one
+         * left behind changes what later probes measure on the player.
          */
         Step perksStep(Context& ctx)
         {
@@ -290,20 +291,24 @@ namespace re_bench::probe::r15a_f4se
             player->AddPerk(added, 0);
             PerkCollector collector;
             player->ForEachPerk(reinterpret_cast<RE::PerkRankVisitor&>(collector));
+            const auto finish = [&](Step a_step) {
+                player->RemovePerk(added);
+                return a_step;
+            };
             ctx.note("added", std::format("{:08X}", added->GetFormID()));
             ctx.note("visited", std::to_string(collector.seen.size()));
             if (std::ranges::find(collector.seen, added) == collector.seen.end()) {
-                return Step::fail("the perk just added was not visited");
+                return finish(Step::fail("the perk just added was not visited"));
             }
             for (auto* perk : collector.seen) {
                 if (!perk || perk->GetFormType() != RE::ENUM_FORM_ID::kPERK) {
-                    return Step::fail("an entry is not a perk");
+                    return finish(Step::fail("an entry is not a perk"));
                 }
                 if (player->GetPerkRank(perk) == 0) {
-                    return Step::fail(std::format("perk {:08X} was visited but GetPerkRank says the player lacks it", perk->GetFormID()));
+                    return finish(Step::fail(std::format("perk {:08X} was visited but GetPerkRank says the player lacks it", perk->GetFormID())));
                 }
             }
-            return Step::pass(std::format("{} perks visited, the added one among them, each with a rank", collector.seen.size()));
+            return finish(Step::pass(std::format("{} perks visited, the added one among them, each with a rank", collector.seen.size())));
         }
 
         // ---------------------------------------------------------------------------------------------------------

@@ -14,7 +14,7 @@ namespace re_bench
     {
     public:
         REBench()
-            : ModBase(Version::PROJECT, Version::NAME, &g_config, { .trampolineAllocationSize = 131072, .setupMainGameLoop = true, .modsConfigClient = false })
+            : ModBase(Version::PROJECT, Version::NAME, &g_config, { .trampolineAllocationSize = 196608, .setupMainGameLoop = true, .modsConfigClient = false })
         {}
 
     protected:

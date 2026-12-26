@@ -55,7 +55,8 @@ namespace re_bench::probe
             return false;
         }
 
-        // The player's weapon, the pistol when the main hand has none (added and equipped: lasting, which is fine).
+        // The player's weapon, the pistol when the main hand has none (added and equipped: lasting, which is fine). Not a
+        // forced equip: that locks the pistol in the hand, and no later probe can equip another.
         bool animEnsureWeapon(RE::PlayerCharacter& a_player)
         {
             if (a_player.GetCurrentWeapon(ANIM_MAIN_HAND).object) {
@@ -64,7 +65,7 @@ namespace re_bench::probe
             auto* pistol = RE::TESForm::GetFormByID<RE::TESObjectWEAP>(ANIM_PISTOL);
             a_player.AddObjectToContainer(pistol, nullptr, 1, nullptr, RE::ITEM_REMOVE_REASON::kNone);
             const RE::BGSObjectInstance instance(pistol, nullptr);
-            RE::ActorEquipManager::GetSingleton()->EquipObject(&a_player, instance, 0, 1, nullptr, false, true, false, true, false);
+            RE::ActorEquipManager::GetSingleton()->EquipObject(&a_player, instance, 0, 1, nullptr, false, false, false, true, false);
             return false;
         }
 

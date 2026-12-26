@@ -30,6 +30,7 @@ namespace re_bench::probe::r26_actors
         using namespace d_common;
         using r26_common::Checks;
         using r26_common::isNear;
+        using r26_common::LANDED;
 
         constexpr std::uint32_t GUN = 0x4822;
 
@@ -189,7 +190,7 @@ namespace re_bench::probe::r26_actors
                 std::format("no criminal {}, the player {}, a faction that ignores it {} ({})", nobody, stranger, ignoring, faction ? "tracked" : "none"));
         }
 
-        void checkValues(Checks& a_checks, RE::Actor& a_actor, RE::PlayerCharacter& a_player)
+        void checkValues(Checks& a_checks, RE::Actor& a_actor)
         {
             auto* values = RE::ActorValue::GetSingleton();
 
@@ -207,7 +208,8 @@ namespace re_bench::probe::r26_actors
                 a_checks.that(false, "ResetDerivedActorValues", std::format("carry weight isn't a derived value: flags {:08X}", derived ? derived->flags.underlying() : 0));
             }
 
-            auto& owner = static_cast<RE::ActorValueOwner&>(a_player);
+            // the settler, not the player: a perk of the player's can scale the rads' part to nothing
+            auto& owner = static_cast<RE::ActorValueOwner&>(a_actor);
             const float clean = RE::AiFormulas::AVDeriveRadHealthMax(&owner, *values->health);
             const float permanent = owner.GetPermanentActorValue(*values->health);
             owner.ModActorValue(RE::ACTOR_VALUE_MODIFIER::kDamage, *values->rads, 100.0F);
@@ -266,10 +268,10 @@ namespace re_bench::probe::r26_actors
             };
             switch (a_run.phase) {
             case 1:
-                tasks->QueueActorSetFlyState(&a_actor, 2);
+                tasks->QueueActorSetFlyState(&a_actor, LANDED);
                 return next();
             case 2:
-                return judge(fly == 2, "QueueActorSetFlyState", std::format("2 asked, {} there", fly));
+                return judge(fly == LANDED, "QueueActorSetFlyState", std::format("{} asked, {} there", LANDED, fly));
             case 3:
                 tasks->QueueActorSetFlyState(&a_actor, 0);
                 return next();
@@ -350,7 +352,7 @@ namespace re_bench::probe::r26_actors
             checkCommands(run.checks, *actor, player);
             checkTalkAndCast(run.checks, *actor);
             checkCrime(run.checks, *actor, player);
-            checkValues(run.checks, *actor, player);
+            checkValues(run.checks, *actor);
             run.phase = 1;
             run.since = ctx.step();
             return Step::next();

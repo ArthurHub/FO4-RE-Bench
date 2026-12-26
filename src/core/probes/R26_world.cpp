@@ -39,6 +39,7 @@ namespace re_bench::probe::r26_world
         using namespace d_common;
         using r26_common::Checks;
         using r26_common::isNear;
+        using r26_common::LANDED;
 
         constexpr std::uint32_t BOBBY_PIN = 0xA;
         constexpr std::uint32_t STIMPAK = 0x23736;
@@ -142,13 +143,13 @@ namespace re_bench::probe::r26_world
                 return static_cast<std::uint32_t>(a_actor.flyState);
             };
             tasks->ForceFlushQueues();
-            tasks->QueueActorSetFlyState(&a_actor, 2);
+            tasks->QueueActorSetFlyState(&a_actor, LANDED);
             const auto queued = fly();
             tasks->ForceFlushQueues();
             const auto flushed = fly();
             tasks->QueueActorSetFlyState(&a_actor, 0);
             tasks->ForceFlushQueues();
-            a_checks.that(queued == 0 && flushed == 2 && fly() == 0,
+            a_checks.that(queued == 0 && flushed == LANDED && fly() == 0,
                 "TaskQueueInterface::ForceFlushQueues",
                 std::format("fly state {} while queued, {} flushed, {} put back", queued, flushed, fly()));
         }
@@ -443,12 +444,15 @@ namespace re_bench::probe::r26_world
                 const auto lost = [&](RE::ActorValueInfo& a_value) {
                     return player.GetModifier(RE::ACTOR_VALUE_MODIFIER::kDamage, a_value);
                 };
+                const bool god = player.IsGodMode(); // nothing is lost in it
+                RE::PlayerCharacter::SetGodMode(false);
                 player.ModActorValue(RE::ACTOR_VALUE_MODIFIER::kDamage, *values->health, -5.0F);
                 player.ModActorValue(RE::ACTOR_VALUE_MODIFIER::kDamage, *values->actionPoints, -5.0F);
                 player.skillTrainingsThisLevel = 3;
                 const float health = lost(*values->health);
                 const float points = lost(*values->actionPoints);
                 player.FinishLevelUp();
+                RE::PlayerCharacter::SetGodMode(god);
                 Checks checks;
                 checks.that(player.skillTrainingsThisLevel == 0 && health < 0.0F && isNear(lost(*values->health), 0.0F, 0.01F) && isNear(lost(*values->actionPoints), 0.0F, 0.01F),
                     "PlayerCharacter::FinishLevelUp",

@@ -651,16 +651,17 @@ namespace re_bench::probe
         {
             RE::SpellItem* spell = nullptr;
             std::size_t before = 0;
+            std::uint32_t castAt = 0;
         };
     }
 
     // 1.10.984 and 1.11.x have neither function: there the probe says so and passes without a call. The cast's effect is
-    // applied in a later frame.
+    // applied in a later frame. An unarmed player gets the 10mm pistol first (lasting).
     REBENCH_PROBE("ogonly", "og-vr-only", Safety::Mutating,
         {
             .kind = Kind::Call,
             .needs = { "world" },
-            .frameBudget = 40,
+            .frameBudget = 340,
             .description = "SpellItem::Cast adds an active effect to the player; GetComparisonItems gives items of the player's inventory (1.10.163 and VR)",
         },
         [](Context& ctx) -> Step {
@@ -671,7 +672,16 @@ namespace re_bench::probe
             auto* player = RE::PlayerCharacter::GetSingleton();
             auto* effects = player->GetActiveEffectList();
             auto& state = ctx.state<CastState>();
-            if (ctx.step() == 0) {
+            if (!state.spell) {
+                constexpr std::uint32_t MOST_EQUIP_FRAMES = 300;
+                if (!player->GetEquippedItem(RE::BGSEquipIndex{ 0 }).object && ctx.step() < MOST_EQUIP_FRAMES) {
+                    if (ctx.step() == 0) {
+                        auto* pistol = RE::TESForm::GetFormByID<RE::TESObjectWEAP>(PISTOL);
+                        player->AddObjectToContainer(pistol, nullptr, 1, nullptr, RE::ITEM_REMOVE_REASON::kNone);
+                        RE::ActorEquipManager::GetSingleton()->EquipObject(player, RE::BGSObjectInstance(pistol, nullptr), 0, 1, nullptr, false, false, false, true, false);
+                    }
+                    return Step::next();
+                }
                 if (const auto problem = checkOgVrOnly(ctx); !problem.empty()) {
                     return Step::fail(problem);
                 }
@@ -680,16 +690,17 @@ namespace re_bench::probe
                     return Step::fail("no lasting self spell, or no active effect list");
                 }
                 state.before = effects->data.size();
+                state.castAt = ctx.step();
                 const auto vm = RE::GameVM::GetSingleton()->GetVM();
                 const bool cast = state.spell->Cast(player, player, player, vm.get());
                 ctx.note("cast", std::format("{:08X}: {}, {} active effects before", state.spell->GetFormID(), cast, state.before));
                 return cast ? Step::next() : Step::fail("Cast says it didn't cast");
             }
             if (effects->data.size() > state.before) {
-                ctx.note("effect", std::format("{} active effects from frame {}", effects->data.size(), ctx.step()));
+                ctx.note("effect", std::format("{} active effects from frame {}", effects->data.size(), ctx.step() - state.castAt));
                 return Step::pass();
             }
-            return ctx.step() < 30 ? Step::next() : Step::fail("the cast added no active effect in 30 frames");
+            return ctx.step() - state.castAt < 30 ? Step::next() : Step::fail("the cast added no active effect in 30 frames");
         });
 
     // Handles, range and the cell: the player's handle looks up the player as an Actor and as a reference, the actors

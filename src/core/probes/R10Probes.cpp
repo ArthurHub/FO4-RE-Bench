@@ -457,6 +457,13 @@ namespace re_bench::probe::r10
             auto& state = ctx.state<State>();
             auto& t = trace();
             if (ctx.step() == 0) {
+#ifndef ENABLE_FALLOUT_VR
+                // the third person's cast starts behind the player and passes over what lies before it
+                const auto* camera = RE::PlayerCamera::GetSingleton();
+                if (!camera || !camera->currentState || classOf(camera->currentState.get()) != "FirstPersonState") {
+                    return Step::skip("the camera is in the third person: go to the first person and run it again");
+                }
+#endif
                 if (const auto failed = installPickHooks(); !failed.empty()) {
                     return Step::fail("hooks not written: " + failed);
                 }

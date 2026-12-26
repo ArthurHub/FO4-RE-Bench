@@ -118,6 +118,8 @@ add_library(${PROJECT_NAME} SHARED
   "${ROOT_DIR}/.clang-format"
   "${ROOT_DIR}/.editorconfig"
 )
+# a hook function per watch slot and shape: more sections than a plain object file holds
+set_source_files_properties("${SOURCE_DIR}/core/re/Watch.cpp" PROPERTIES COMPILE_OPTIONS "/bigobj")
 
 # >>> BenchBuild.h: the FO4-CommonLib commit a probe result records, and the repo's results/ folder the DLL writes them to.
 # Written on every build (only when it changes), as the commit moves without a reconfigure; see cmake/bench-build.cmake

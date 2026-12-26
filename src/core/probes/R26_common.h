@@ -22,6 +22,12 @@ namespace re_bench::probe::r26_common
     }
 
     /**
+     * The one fly state besides 0 that isn't in the air. A walker can't be given another: when its movement is motion-driven,
+     * MovementControllerAI::ActivateSet finds no flying set and its message ends the game.
+     */
+    inline constexpr std::uint32_t LANDED = 5;
+
+    /**
      * True on the thread that calls a watched binding for a probe, on an object only the probe knows how to read: the
      * watches neither judge nor count such a call as the engine's.
      */
