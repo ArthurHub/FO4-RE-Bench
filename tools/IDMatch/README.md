@@ -1,7 +1,7 @@
 # IDMatch
 
 Finds the same function or data in two of the game's exes, from the decrypted exes and their Address Libraries. The
-port uses it for the IDs libxse doesn't have (plan §5.2): the 1.10.163 (OG) ID of an NG ID, the VR address of an OG ID
+port uses it for the IDs libxse doesn't have: the 1.10.163 (OG) ID of an NG ID, the VR address of an OG ID
 the VR library lacks, the flat IDs of a VR mod's address. Its `check` is the address check for FO4-CommonLib's flat IDs.
 
 ```bash
@@ -50,8 +50,8 @@ alike. OG and VR are almost the same code.
 | 1.10.163 and VR, functions | 8,736 | 8,586 | 7 | 143 |
 | 1.10.163 and VR, data | 10,252 | 9,919 | 145 | 188 |
 
-"Says otherwise" is a disagreement, not an error of one side: the 17 functions among NG's 20 include NG IDs the
-plan lists as disputed, and for each the support is on the matcher's side. Many of VR's 145 are strings, which the
+"Says otherwise" is a disagreement, not an error of one side: the 17 functions among NG's 20 include NG IDs that
+FO4-CommonLib or libxse bound to another function, and for each the support is on the matcher's side. Many of VR's 145 are strings, which the
 library gives another string's ID.
 
 The 20-instruction limit is from the same measurement. Without the rule, small functions with no caller or slot that

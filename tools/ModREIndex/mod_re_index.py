@@ -4,7 +4,7 @@
     python tools/ModREIndex/mod_re_index.py report [--out <file>]      the counts per mod and per slice
     python tools/ModREIndex/mod_re_index.py report --slice S3          one slice's entries, what is left first
 
-The mods are read from the Modding-Reference library (inputs/sources.toml), checked against the VR exe and the
+The mods are read from the mod library ([mod_library] in inputs/sources.toml), checked against the VR exe and the
 Address Library in inputs/. Needs Python 3.11+, git, and nothing else. See README.md.
 """
 
@@ -31,7 +31,7 @@ def run_build(_: argparse.Namespace) -> int:
     """
     Rebuilds the index and prints what changed since the last build.
     """
-    library = trees.source_path("modding_reference") / "F4VR"
+    library = trees.source_path("mod_library")
     mods = index.read_mods()
     commonlib = trees.read_commonlib()
     entries = index.build(mods, library, index.read_known(commonlib, trees.read_libxse()))

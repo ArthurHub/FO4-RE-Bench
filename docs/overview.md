@@ -1,0 +1,142 @@
+# Overview and history
+
+## The goal
+
+FO4-CommonLib is the C++ library that Fallout 4 VR mods and flat Fallout 4 mods use to reach the game. It is a fork of
+CommonLibF4. When the work started, a sister library for flat Fallout 4 only,
+[libxse/commonlibf4](https://github.com/libxse/commonlibf4), had 676 types and 383 function IDs that FO4-CommonLib
+lacked, and nobody could say which of FO4-CommonLib's own declarations were right on VR.
+
+The work set out to do three things, in this order:
+
+1. **Bring over everything libxse has**, on every runtime: Fallout 4 VR 1.2.72 and flat 1.10.163, 1.10.984 and 1.11.240.
+2. **Prove it**, first in the exes, then in the running game, and correct what FO4-CommonLib already had wrong.
+3. **Go past libxse:** what the VR mods reverse engineered, what other mods hard-code, what the engine's own type
+   information names, and Havok's internals.
+
+The first two are done. The third is open-ended, and is what the later rounds are.
+
+## What exists now
+
+Counts of 2026-12-26. The command beside each one gives today's.
+
+| What | Count | Command |
+| --- | --- | --- |
+| Ledger rows | 17,049: 11,249 ported, 3,225 already there or needing no binding, 1,526 pending, 709 not to port, 337 where FO4-CommonLib was right and libxse wrong, 3 placeholders in libxse | `python tools/LibxseSync/libxse_sync.py check` |
+| Where the rows came from | 3,457 from libxse, 3,536 from mods, 10,056 found in the exes | the `source` field of [ledger.jsonl](../tools/LibxseSync/ledger.jsonl) |
+| Probes | 1,331 in 185 files | `grep -r "REBENCH_PROBE(" src --include=*.cpp \| wc -l` |
+| Probes with an outcome on VR | 1,325: 1,306 passed, 17 skipped, 2 failed | the command below |
+| Probes with an outcome on flat 1.11.240 | 1,292: 1,271 passed, 18 skipped, 3 failed | the same |
+| FO4-CommonLib commits of this work | 377, of them 110 with a breaking change | `git log --oneline e7f6d8e..` in the submodule |
+| Mods in the index of hard-coded addresses | 33 | `python tools/ModREIndex/mod_re_index.py report` |
+
+```sh
+python -c "
+import collections, glob, json
+for f in sorted(glob.glob('results/*.json')):
+    p = json.load(open(f, encoding='utf-8'))['probes']
+    print(f, len(p), dict(collections.Counter(v['status'] for v in p.values())))"
+```
+
+The failures and their reasons are in [open work](open-work.md#probes-that-fail-or-skip).
+
+**Two things to keep in mind when reading those numbers:**
+
+- On flat 1.10.163 and 1.10.984 only the first seven probes ever ran, before the first slice was ported. Everything later
+  is proven on those two by the static checks alone.
+- FO4-CommonLib's work is on its branch `Libxse-commonlib-sync`. It hasn't been merged into the library's main branch,
+  and the library's version is still 2.0.0.
+
+## The pieces
+
+| Piece | Where | What it does |
+| --- | --- | --- |
+| FO4-CommonLib | `external/FO4-CommonFramework/external/FO4-CommonLib` | The product: the declarations |
+| The bench's DLL | [src/](../src/) | Runs the probes in the game. A developer's tool: it isn't released |
+| The static tools | [tools/](../tools/) | Read the exes and compare them with the declarations |
+| The ledger | [tools/LibxseSync/ledger.jsonl](../tools/LibxseSync/ledger.jsonl) | One row per item: where it came from, what became of it, and the evidence |
+| The results | [results/](../results/README.md) | The latest outcome of each probe, per runtime |
+
+## How it went
+
+The work ran from 2026-12-17 to now, in slices and rounds. A slice is an area of libxse, `S1` to `S31`; a round is a later
+batch, `r2` onwards. Both names are slices in the ledger, and a probe's ID starts with its slice (`S3/play-then-stop`,
+`R14/misc-render-line-shapes`), so the name leads from a probe to its rows and back. The commits of both repos have a body
+that says what a change is for: `git log` is the detailed history, and this page only the map.
+
+### Tooling (2026-12-18)
+
+The bench, its checked input folder, the probe model, and the four tools. The first run of the tools over the existing
+library already found wrong IDs of another class's vtable on 1.10.984 and wrong VR layouts of the input devices, the
+cameras, the menus and the renderer.
+
+### libxse parity: S1 to S18, `ogonly`, `audit`
+
+| Slices | Area | What was wrong in FO4-CommonLib before |
+| --- | --- | --- |
+| S1 | Fixes and layouts | Input event handlers in the wrong VR slots; VR layouts of input devices, projectiles, cameras, the player and the menus; the archive index's size on 1.11.x |
+| S2 | Helpers for transforms, handles, collision filters | |
+| S3 | Audio, the pilot of the whole pipeline | Class results of member functions weren't returned as the engine returns them |
+| S4 | Inventory and equipping | |
+| S5 to S7 | Havok: bodies and the world, shapes, physics systems and signals | Several body and motion fields had misleading names; Havok's own reflection data gave the right ones |
+| S8, S10, S11, S12, S13 | Detection and AI, events, input handlers, actors and forms, the world | Two flat IDs missing |
+| S14, S15 | Rendering and culling; menus, HUD, Pip-Boy, Scaleform | |
+| S9 | Papyrus registries, the F4SE interface | `GetSaveFolderName` tested its flag the wrong way round |
+| S18 | Dialogue and quests, character editor, magic, saves, formulas, console, radio, and 1,600 RTTI and vtable IDs of 1.11.x | |
+| `ogonly` | Bindings that had only a 1.10.163 ID | Each stopped a 1.10.984 or 1.11.240 game with the missing-ID box |
+| S17, `audit` | The questions only the exes could answer; a check of every ID in the library | `ConsoleLog::Print` on 1.10.984 and later; three wrong IDs; every default object from index 230 on was read one slot early |
+
+### Past libxse: S19 to S31 and r2 to r13
+
+A search of the exes listed what the library still lacked: 3,581 classes with type information and no declaration, 3,275
+functions without a binding, and 1,970 places that mods hard-code. S19 to S31 took them by area (VR interaction, events,
+rendering, scene graph, actors, extra data, the rest of Havok, animation, menus, the data handler, files and memory,
+quests, navigation).
+
+| Round | What it added | What it found wrong |
+| --- | --- | --- |
+| r2, r4 | Workers, form owners, strings, threads, files, scripts, references, Scaleform, Havok helpers | `BGSLocalizedString`'s assignment kept a trailing NUL; a constructor takes one more argument on 1.10.984 and later |
+| r3, r6 | `HookSites`: the call sites and patch sites that mods write to, one declaration for every runtime | |
+| r5, r7, r8, r9 | About 1,000 classes from the engine's type information, by group | 216 NetImmerse type entries named other data on VR; `Interface3D::Renderer`'s VR layout; two extra data classes with no type of their own |
+| Held items | Breaking corrections that waited for approval | REL called a member function with a small class result the wrong way; `BSInputEnableManager`'s flags were 4 bytes early everywhere |
+| `small`, `Sweep` | Leftovers, and 417 bindings moved from `checked` to `tested` | `TESDataHandler`'s data sits 8 bytes further on 1.10.984 and later; `RenderPassArray` called VR with flat's order; camera functions declared as members were static |
+| r10, r11 | Types of 32 extra data classes; probes that record while the game loads or draws | `GetByType<T>` on those 32 always answered null |
+| r12, r13 | Sizes of 245 classes from the engine's sized delete, more classes, 93 VR type entries | Seven classes with a wrong size; a function that returned a list declared as returning a pass |
+| `ovl` | A scan of every overloaded virtual | Five pairs of overloads each called the other, on every runtime |
+
+### r14 to r20: what mods bind, and names
+
+| Round | What it added | What it found wrong |
+| --- | --- | --- |
+| r14 | Havok's reflection, streams, saves, and what VR mods hard-code | `AutoScrapBuffer` was freed twice when returned |
+| r15 | Engine functions that F4SE, Buffout 4 and flat mods reach | |
+| r16 | 83 more classes; probes for the last unproven bindings | 12 IDs that 1.11.240 lacks |
+| r17, r18 | 741 and then 104 virtual functions renamed from placeholders to the names in Bethesda's debug symbols | `IAITarget`'s virtuals overrode another class's by accident |
+| r19 | Five bindings a mod's author needed: kill, ghost, ownership, essential, protected | |
+| r20 | The signature check became a gate | Four wrong declarations, and 28 functions that dropped the engine's result |
+
+### r21 to r28: other people's mods, rendering, gameplay, Havok
+
+| Round | What it added | What it found wrong |
+| --- | --- | --- |
+| r21 | A survey of 497 public mod repositories; 443 bindings | `BSPreCulledObjects::QEnabled` answered another question; `Actor::StartCombat` dropped its result |
+| r22 | Its own fixes first: handles passed by value; then shadows, lights, precombined meshes, terrain, water, draw calls | Eight functions read a handle as an address |
+| r23 | Combat, detection, movement, power armor | VR layouts of the camera state and the image space manager |
+| r24 | Sounds, books, containers, plugin list, the headset's rotation | `ClampFadeTimeSeconds` gave seconds where the engine takes milliseconds |
+| r25, r25b | Names for 700 members that were `unk`, from mods' own struct declarations | Members of three classes sat too low; `BSInputEnableManager`'s event sources and the depth of field's settings had wrong offsets |
+| r26 | 187 functions from the survey's leftovers | |
+| r27 | Havok's classes from the reflection data in the exes, a Havok world a mod can make, and [how the game steps its physics](havok.md) | Four Havok members had the wrong meaning, and the contact callbacks lacked their arguments |
+| r28 | Constraints and motors a mod can build, Havok's memory and containers, names and arguments for the virtuals of 50 Havok classes | `hkpConstraintData` lacked its base class; eight virtuals declared arguments that the game's code doesn't read |
+
+Rounds r29 (Havok's unknown fields and a physics study) and r30 (functions without a name, more class members) are running
+as this is written. What they add belongs in this table, in [havok.md](havok.md) and in [open work](open-work.md).
+
+## What the work taught about its own method
+
+- **Reading beats copying.** Every source was wrong somewhere: libxse, mods, address databases, Bethesda's symbols applied
+  to another version, and FO4-CommonLib. The exe decides.
+- **Two games catch more than one.** A binding that passes on VR says nothing about its 1.11.240 ID.
+- **About half of the probe failures were the probe's own wrong guess, the other half real bugs.** Read the engine's code
+  before changing either side.
+- **A class of error found once is worth a tool.** Overload order, handles by value and dropped results each became a check
+  that now runs on the whole library ([method](method.md#the-static-gates)).

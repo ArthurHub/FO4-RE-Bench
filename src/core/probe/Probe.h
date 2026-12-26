@@ -25,7 +25,7 @@ namespace re_bench::probe
     };
 
     /**
-     * What a probe does (plan §6.3): reads fields, calls a ported function, counts a hook, counts an event, or reads a
+     * What a probe does: reads fields, calls a ported function, counts a hook, counts an event, or reads a
      * live object field by field.
      */
     enum class Kind : std::uint8_t

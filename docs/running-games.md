@@ -1,0 +1,137 @@
+# Running the games
+
+How to start, drive and stop a game for probes, and how to read what is left after a crash.
+
+A **test install** is a [Mod Organizer 2](https://github.com/ModOrganizer2/modorganizer) (MO2) instance used only for this: one for
+Fallout 4 VR, one for each flat version. Each has its game's F4SE and Address Library, devbench, MO2's launch plugin, and a mod
+folder that the bench's build copies its DLL into ([setup](../README.md#setup)). The paths are your own, in `CMakeUserPresets.json`.
+Where this page names a mod's effect, it means the installs the results in this repo come from; yours may have other mods.
+
+[devbench](https://github.com/ArthurHub/devbench) is a mod that lets a program outside the game send console commands, read the
+game's state and call the bench's tool: over MCP, for an AI agent, or over plain HTTP. Its port is 8931 for VR and 8930 for flat.
+
+## Never
+
+| Never | Because |
+| --- | --- |
+| Send the console `help` command to Fallout 4 VR, in any form | BakaFramework's replacement crashes the game. Look commands up elsewhere |
+| Send `tfc` to Fallout 4 VR, with or without an argument | `PlayerCamera::ToggleFreeCameraMode` (`VR 0x12CCBB0`) writes through a null pointer |
+| Launch a second game before the first has fully loaded | One MO2 file system starts at a time. And run probes with one game alone: some wait in real time |
+| Overwrite or delete a save that isn't a probe's | Everything else in a session is thrown away; the player's saves aren't |
+| Send a call again that timed out, without looking | A timeout doesn't cancel: the command may still run when the game thread is free |
+| Stop SteamVR, except in [the one case below](#steamvr) | |
+| Restart an MO2 that is open | Its launch plugin is how a tool starts the game |
+
+Lasting effects inside a session are fine: a bounty, an empty inventory, a dead settler. The session is never saved, so they are
+no reason to skip a probe.
+
+## A session
+
+1. **Deploy.** The game must be closed, or the copy fails and leaves a half-built library behind.
+
+   ```sh
+   cmake --build --preset custom-debug        # VR
+   cmake --build --preset custom-flat-debug   # flat
+   ```
+
+   Look at the exit code: a failed build leaves the old DLL in the game, and the run then tests old code.
+2. **SteamVR first**, for VR ([below](#steamvr)).
+3. **Launch** through MO2: `python <devbench>/tools/mo2-launch/mo2_launch.py fo4vr run`, or `fo4`. `<devbench>` is a checkout of
+   the devbench repo, whose README explains the plugin `devbench_launch.py`. The plugin is in the `plugins` folder of each test
+   install that is launched this way, and starts the profile that MO2 has selected.
+4. **Wait for the main menu:** devbench `inspect kind=ui` lists `MainMenu` and no `LoadingMenu`. The bench's log then has
+   `registered the 'rebenchfo4vr' tool`. An MCP client drops the tool when the game stops: load it again.
+5. **Enter the test cell:** console `coc qasmoke`. The first one takes 60 to 100 seconds. If nothing happens after 20
+   seconds, send it once more: a command right after the menu appears is sometimes ignored.
+6. **On flat 1.11.240** a box "SKK Fast Start New Game" follows: `menu action=accept`. It can also say that it can't start:
+   accept it as well.
+7. **Give the player a gun**, which several probes expect: `player.additem 4822 1`, `player.equipitem 4822`.
+8. **Run** the probes ([how](probes.md#running-them)), one call at a time.
+9. **Quit** with devbench `quit` (`killAfterMs` 30000), and wait until the process is gone.
+
+Outside scenes: `coc SanctuaryExt`. On VR it can take up to 4 minutes, with the game thread busy the whole time. That is a slow
+load and no hang.
+
+### Before a full run
+
+- A fresh session, in `qasmoke`, with the gun in the hand.
+- **VR: both wands switched on, or posed** through devbench `input action=pose` with a `holdMs` longer than the run (7
+  minutes). They switch off when nobody holds them, and then the pause menu gets no events.
+- **Back up the saves.** The game's own timed autosave comes after about 10 minutes and drops the oldest autosave. Compare the
+  saves after the session.
+- One console command that returns its output, sent before the run: without it the probes of the console's print fail.
+- A quiet machine: no build, no gate.
+- After it, on VR, run no by-name probe that needs a clean player without looking at [its rules](probes.md#probes-that-run-by-name).
+
+## Several sessions at once
+
+Two people or agents that use the same test installs agree on a lock file: who holds the games, since when, who is next. The rules
+that worked:
+
+- Take the lock only when it says free and no game runs. Give it back as soon as the run ends, also between two runs.
+- While another holds it, don't deploy. To check that the bench compiles, run
+  `py -3.13 tools/Gates/gates.py compile`, which stops before the link and the copy.
+- Stop only processes you started yourself.
+
+## SteamVR
+
+SteamVR has to run *before* Fallout 4 VR starts. Otherwise the game starts it inside MO2's launch, it outlives the game, and MO2
+stays locked on "launching".
+
+1. Before a VR launch, see whether `vrserver.exe` runs. If not, start it through Steam: PowerShell
+   `Start-Process 'steam://rungameid/250820'`, then wait about 30 seconds.
+2. If MO2 stays on "launching" after the game's process is gone **and** `vrserver.exe`'s parent is that dead process: stop
+   `vrmonitor`, `vrserver`, `vrcompositor`, `vrdashboard` and `vrwebhelper`, check that `mo2_launch.py fo4vr info` shows no
+   launch any more, and start SteamVR as in step 1.
+3. Otherwise leave SteamVR alone, and never touch it while the game runs.
+
+## Mods that change what a probe sees
+
+| Install | Mod | Effect |
+| --- | --- | --- |
+| VR | Buffout 4 | Replaces the game's memory manager, `ScrapHeap` and Havok's memory system. Probes of those skip or note it |
+| VR | `XDI.dll` | Hooks `UpdateVRUI`: `Sweep/actors-update-vrui` always fails |
+| VR | FRIK, Virtual Holsters, F4VR Comfort Swim, Inventory 3D Fix, VR Vanilla Fixes, Shadow Boost, Daytripper, Place in Red | Redirect hook sites or rewrite patch sites. The probes know their writes |
+| VR | `po3_SpellPerkItemDistributorF4.dll` | Crashes the full data reset |
+| VR | FalloutVRESL | Keeps the first bytes of `AddFileLoop` and jumps away behind them |
+| 1.11.240 | Addictol | Replaces the memory manager like Buffout 4; keeps data-file IDs outside `Archive2::Index`; hooks a slot of `MagicItemFindKeywordFunctor` |
+| 1.11.240 | Fusion framework | Hooks `BSFile::SetPageCache` and ends the process for a file it doesn't know |
+| 1.11.240 | Garden of Eden Papyrus Extender | Stops a second data load with an error box |
+| 1.11.240 | EmptyBarterMenuEngineBugFix | Crashes when its hook runs outside a dialogue |
+| 1.11.240 | SKK Fast Start | The box after `coc qasmoke` |
+
+**Changing an install's settings to prove more is allowed.** Copy the file first, note its hash, restore it, and compare the hash
+after. What worked:
+
+- Buffout 4: `MemoryManager = false` in its `.toml`. Addictol: `bMemoryManager = false`. Then the memory probes judge the
+  game's own code.
+- `[Main] aLoadTimeProbes` in the bench's config, for [load-time probes](probes.md#load-time-probes).
+- The full reset on 1.11.240 passes with Addictol, the Fusion family and Garden of Eden switched off in the profile.
+- An open MO2 may ignore an outside change of a profile's `modlist.txt` and write its own copy back at the next launch. The
+  VR install did. Such a change needs a person in MO2.
+
+## When something goes wrong
+
+| Sign | Meaning | Do |
+| --- | --- | --- |
+| The tool's `state` shows a growing `ageMs`, and the log ends with "has no address library id" | A binding without an ID for this game opened F4SE's box | End the process. The log names the 1.10.163 ID; find its twin |
+| The same, without that line | An `assert` of the Debug build, or a hang | Look for a message box; then read the stacks |
+| The game is gone, a new `crash-*.log` in `Documents/My Games/<game>/F4SE` | A crash | The bench's log ends with the probe and its step |
+| The game is gone, no crash log | A fast-fail: the C library refuses a null string or a short buffer | Same: the bench's log |
+| Physics and AI probes all fail, "1.98 s by the physics in 0.67" | A menu is open, or a tutorial box paused the game | `menu action=describe`, close it, start a fresh session |
+| Many probes skip with "no world loaded" in the middle | The session fell back to the main menu | The last probe that changed the player or placed an NPC |
+| VR hangs minutes after a mutating probe | A freed block is in the allocator's list twice, and it runs in a circle | Suspect the last new probe that hands memory back. |
+| `coc` leaves the loading screen on forever | Wait 4 minutes on VR first. Then: a menu that was open during the `coc` | |
+
+### Reading a crash's addresses
+
+A frame in a crash log is an address in the running process.
+
+1. Subtract the base address that the plugin's log gives at its start. The rest is the address in the exe, as the tools write
+   it (`0x...` for `VR 0x...`). For a tool that wants the exe's own base, add `0x140000000`.
+2. Name the function: `py -3.13 tools/Disasm/disasm.py where vr 0x764637` gives the function an address is in, and the offset.
+   By hand: `fo4_database.csv` names VR functions, `fo4_fovr_offsets.csv` has each one's start and length and so gives the
+   function that *contains* an address, both in the folder of `[address_library_db]`.
+3. A crash logger's own names are the nearest symbol before the address, and can be the neighbour's.
+
+Read code only from the decrypted exe in `inputs/exe/`. The Steam copy's code is encrypted.

@@ -1,8 +1,8 @@
-"""Reproduces the plan's counts (§5.2b) for the two address files it measured, at the commits it measured them.
+"""Reproduces the counts by hand of two address files, at the commits they were measured at.
 
-The plan counted the distinct 5 to 8 digit hex numbers of a file, comments included, from 0x1000 up to a rough end
+That count took the distinct 5 to 8 digit hex numbers of a file, comments included, from 0x1000 up to a rough end
 of the image, 0x6800000. The index must hold each of them, and the ones between there and the real end. It finds more of ROCK's in
-FO4-CommonLib: the plan's pattern skipped an ID kept as a named constant (`REL::ID SetTransformID{ … }`), and took
+FO4-CommonLib: the old pattern skipped an ID kept as a named constant (`REL::ID SetTransformID{ … }`), and took
 one from a comment.
 """
 
@@ -14,7 +14,7 @@ from tools.ModREIndex import engine, scan
 from tools.ModREIndex.image import EXE, Image
 
 COMMONLIB = "1249f7a"
-# the plan's own patterns for FO4-CommonLib: the IDs the CSV is asked for, and any hex number outside the ID tables
+# the old count's own patterns for FO4-CommonLib: the IDs the CSV is asked for, and any hex number outside the ID tables
 OLD_IDS = (re.compile(r"REL::RelocationID\s*[({]\s*(\d+)\s*,\s*\d+\s*(?:,\s*(\d+))?"), re.compile(r"REL::ID\s*[({]\s*(\d+)(\s*)[)}]"))
 OLD_HEX = re.compile(r"0x([0-9A-Fa-f]{5,7})\b")
 FILES = {
@@ -34,9 +34,12 @@ class Baseline(unittest.TestCase):
         for match in (match for text in tree.files.values() for pattern in OLD_IDS for match in pattern.finditer(text)):
             cls.old.add(cls.ids.get(int((match.group(2) or "").strip() or match.group(1)), 0))
         cls.evidence = scan.Evidence(Image(), set(cls.ids.values()))
-        cls.library = trees.source_path("modding_reference") / "F4VR" / "github-repos" / "gold"
+        try:
+            cls.library = trees.source_path("mod_library") / "github-repos" / "gold"
+        except trees.SourceError as missing:
+            raise unittest.SkipTest(str(missing)) from missing
 
-    def test_the_plans_counts(self):
+    def test_the_known_counts(self):
         for name, (repo, commit, path, count, old_shared, shared) in FILES.items():
             with self.subTest(name):
                 text = trees.git(self.library / repo, "show", f"{commit}:{path}").decode("utf-8").replace("\r\n", "\n")

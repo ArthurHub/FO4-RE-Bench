@@ -1,0 +1,197 @@
+# Method
+
+An item is found, read in the four exes, declared in FO4-CommonLib, checked by the gates, proven by a probe in the running
+game, and recorded in the ledger. This page says what each step proves, how the steps fit into a round, and how to run them.
+
+## Levels of proof
+
+| Level | Proves | How | What it misses |
+| --- | --- | --- | --- |
+| **Builds** | The declaration compiles for VR, for flat and for both at once | FO4-CommonLib's three builds | Everything about the game |
+| **Address** | The ID leads to the start of a function, or to data, in each exe | VRAddressCheck (VR), IDMatch's `check` (flat) | Whether it is the *right* function: a wrong ID also leads to a real function |
+| **Signature** | The arguments the code reads and the result its callers use | VRLayoutCheck's `signature`, and reading | Meaning: units, ownership, which of two handles |
+| **Layout** | Size, member offsets, slots | VRLayoutCheck's `check` and `overloads` | A member no constructor or function touches; most structs without type information |
+| **Runtime** | The function does what the comment says | A probe that observes it another way | Every path the probe didn't take |
+| **Consumer** | A mod that ships it works | A mod's author moves to the binding | |
+
+A function is **checked** when its address and its signature are proven. It is **tested** when a probe or a shipping mod
+has seen it work on VR. The marker on its line says which ([markers](writing-bindings.md#markers)).
+
+"It can't be probed" is not an end state. Such a binding stays `checked`, its row says why, and a later round looks for a way:
+a hook that records the engine's own calls, a probe at load time, a call inside the draw. Of the 174 bindings once given up on,
+nearly all were proven that way.
+
+## Which game proves which ID
+
+A binding has up to four IDs, and each game reads one of them. A pass proves only the one it reads.
+
+| Game | Reads | A probe that passes there proves |
+| --- | --- | --- |
+| VR 1.2.72 | The 1.10.163 ID through the VR library's CSV, or a VR offset | That the CSV maps it to the right function; the VR signature and layout |
+| Flat 1.10.163 | The 1.10.163 ID | That ID, and the old flat layout |
+| Flat 1.10.984 | The 1.10.984 ID | That ID |
+| Flat 1.11.240 | The 1.10.984 ID, or the 1.11 one where there is one | That ID, on the version players have |
+
+Rounds are run on **VR and 1.11.240**: together they cover every ID the work finds, except that VR stands in for 1.10.163
+(same IDs, nearly the same code) and 1.11.240 for 1.10.984. Both older versions still go through the static gates. A run on
+them is [open work](open-work.md#never-run-on-110163-and-110984).
+
+Two rules of thumb for a failure:
+
+- It fails on 1.11.240 and passes on VR: suspect the 1.10.984 or 1.11 ID first, then a member that moved in 1.11.
+- It fails on VR and passes on flat: suspect the VR address, an extra VR argument, or VR's layout.
+
+## A round
+
+1. **Pick the items.** From [open work](open-work.md), from the ledger's `pending` rows, or from a survey of mods.
+   `python tools/ModREIndex/mod_re_index.py report --slice <S>` lists what mods know about an area.
+2. **Draft.** Read each item in all four exes ([static analysis](static-analysis.md)). Write the declaration, the probe and the
+   ledger row, each with its evidence. A draft doesn't touch the tree: keep it apart so that it can be reviewed.
+3. **Hold what breaks mods.** A renamed or removed member, a changed signature, or a change of meaning is
+   [the owner's decision](writing-bindings.md#breaking-changes). Set it aside with the evidence and the choices, and go on.
+4. **Integrate.** Apply the draft, build FO4-CommonLib first and then the bench, and run the gates below.
+5. **Run the new probes alone** on one game, fix what fails, then on the other ([running the games](running-games.md)).
+6. **Full run** on both games: every probe that isn't by name. It finds probes that disturb each other.
+7. **Close.** Markers, ledger rows with their evidence, results. The ledger check must pass.
+8. **Commit**, one change at a time: first in FO4-CommonLib, then the bench's probes, then results and ledger.
+
+Two people, or two agents, can draft at the same time. Only one integrates at a time, because the tree, the builds and the
+games are shared.
+
+### Reviewing a draft
+
+Look for these; each was a real mistake more than once:
+
+- An address given where `RelocationID` wants an ID.
+- A probe that proves a binding by calling the same binding, or that checks an offset with the same offset.
+- A struct made in the probe with zeros where the engine's constructor sets defaults.
+- A probe that changes the player's own things and doesn't put them back.
+- An ID pair "settled by hand" that is really the caller, with the function inlined into it.
+- A comment that says what the function's name suggests, not what its code does.
+
+## The static gates
+
+The gates read the exes and the sources, never the game. Run them after every change to a declaration. `<commit>` is
+FO4-CommonLib's commit before the round.
+
+| Gate | Command | Takes |
+| --- | --- | --- |
+| Layouts | `py -3.13 tools/VRLayoutCheck/layout_check.py check --since <commit>` | 1 minute |
+| Overload order | `py -3.13 tools/VRLayoutCheck/layout_check.py overloads` | 1 minute |
+| Signatures, four times | `py -3.13 tools/VRLayoutCheck/layout_check.py signature --runtime vr` (then `og`, `ng`, `ae`) | 20 s each |
+| Flat IDs | `py -3.13 tools/IDMatch/id_match.py check --since <commit>` | 15 to 40 s |
+| VR addresses | VRAddressCheck, below | seconds |
+| Ledger | `python tools/LibxseSync/libxse_sync.py check` | 10 s |
+| Tool tests | `py -3.13 -m unittest` | 3 minutes |
+| Library builds with their tests | below | 3 minutes each |
+| Bench tests | `ctest --test-dir build -C Debug --output-on-failure`, and `build-flat` | 1 minute |
+| Formatting | `pre-commit run --files <changed files>`, in the repo the files are in | seconds |
+
+[Gates](../tools/Gates/README.md) runs them for you, each judged by its own exit code. Exit 0 means that every one ran and passed:
+
+```sh
+py -3.13 tools/Gates/gates.py static --since <commit>   # layouts, flat IDs, overloads, VR addresses, signatures, ledger
+py -3.13 tools/Gates/gates.py builds                    # FO4-CommonLib for vr, flat and all, with its tests
+py -3.13 tools/Gates/gates.py tests                     # the tools' tests and the bench's
+```
+
+`static` also checks the ledger, which fails until the round's rows are in it: `--skip ledger` until then. What follows is each
+check by hand.
+
+```sh
+CL=external/FO4-CommonFramework/external/FO4-CommonLib
+py -3.13 $CL/VRAddressCheck/vr_address_check.py --exe inputs/exe/Fallout4VR-1.2.72.exe \
+  --csv inputs/vr-csv/1.14.0/version-1-2-72-0.csv --db <fallout_vr_address_library>/fo4_database.csv --out address.md
+```
+
+It lists one known problem and exits 0: `RE/msvc/typeinfo.h:17`, a binding that has no VR address by design.
+`<fallout_vr_address_library>` is the folder `[address_library_db]` names in `inputs/sources.toml`.
+
+FO4-CommonLib's builds, one after another in its own folder, for `vr`, `flat` and `all`:
+
+```sh
+cmake --preset build-debug-msvc-vcpkg-vr && cmake --build --preset debug-msvc-vcpkg-vr && ctest --preset vr
+```
+
+`all` is the cross build: one library for VR and flat. It catches a VR-only member used where it can't exist.
+
+### Reading a failure
+
+| Gate says | Likely cause | Do |
+| --- | --- | --- |
+| `check`: size | The class has members nobody declared, or a derived class's allocation was taken for it | Read the constructor and the sized delete ([sizes](static-analysis.md#how-big-a-class-is)) |
+| `check`: padding | A field is missing, or a byte block after a one-byte base landed too early | `show <class>`; give the block `alignas(8)` |
+| `check`: field declared at | VR moved it | Read both offsets, then use a [runtime switch](writing-bindings.md#layouts) |
+| `overloads` | Overloads declared in slot order | Declare them in reverse ([overload order](static-analysis.md#overloaded-virtuals-sit-in-reverse-order)) |
+| `signature`: the code says otherwise | A missing argument, a dropped result, a value the game reads as an address | Read the function and two callers |
+| `signature`: for a look | Weak evidence | Read it, then fix it or add an entry to `accepted.toml` with the reason |
+| `ids`: different | The two IDs are different functions | Disassemble both. If the tool is wrong, `accepted.toml` with the evidence |
+| `ids`: nothing proves the pair | Too small or too changed to match | Read both; add `{"by": "manual", "result": "<how>"}` to the evidence of the row with these IDs |
+| VR addresses: ID missing in VR CSV | The VR library has no such ID | `REL::VariantID(og, ng, 0x...)` with the VR offset |
+| VR addresses: exit 1 on a `broken` line | The binding resolves after all | Try it again: its marker is out of date |
+| Ledger: doesn't bind | The row's IDs aren't the header's; or the row's kind is wrong | A virtual is `exists`, a C++ body is `helper`, a binding through an ID constant is `global` |
+| Tool tests: IDMatch's baseline | A pair it pins as wrong was fixed | Drop it from the pinned set |
+
+### Traps in running the gates
+
+- **Look at each gate's own exit code.** Piping into `tail` or chaining with `;` hides it, and a commit chained behind such
+  a line went in once with a gate failing.
+- **Run the library's three builds one after another.** Side by side they corrupt each other's `CommonLibF4.lib` (`LNK1235`,
+  or "corrupt COFF symbol table"). Cure: delete that file and build again.
+- **Run `signature` after the other VRLayoutCheck commands**, not beside them: they compile in the same cache folder.
+- **Don't write the ledger while the tool tests run.** One test compares the file with its own copy.
+- **Use `py -3.13`** for the tools that disassemble: `capstone` is installed there. Without it some tests are skipped or
+  fail.
+- **Don't build while a time-based probe runs.** Load slows the game, and waits in real time fail.
+- **After changing VRLayoutCheck's `flow.py`, run all gates.** It feeds three of them.
+
+## Full runs
+
+A full run is one `run` action without a slice, on a fresh session in `qasmoke`. It takes about 7 minutes on VR. Prepare it
+as [running the games](running-games.md#before-a-full-run) says. Judge it so:
+
+- The known failures and skips are listed in [open work](open-work.md#probes-that-fail-or-skip). Anything else is new.
+- A probe that passes alone and fails in the full run was disturbed by an earlier one. Find it with a *canary*: a tiny
+  read-only probe that reports the state in question, registered from files whose names sort between the probe files, since
+  a run keeps file order. An equipping canary once hid the bug it looked for; read, don't fix.
+- A probe that fails only sometimes has a cause. Add notes that tell the possible causes apart and run it until it fails
+  again. Every probe once written off as flaky and then looked into turned out to have a reason.
+
+By-name probes run after the full run, in the order [probes](probes.md#probes-that-run-by-name) gives.
+
+## Closing a round
+
+1. **Markers.** Turn `// VR: checked` into `// VR: tested` where a probe passed on VR *and judged that binding*. A probe can
+   pass while it notes "not judged" for one of several bindings: read the notes.
+2. **Ledger rows.** One per item: status, IDs, marker, and evidence that names the tool, the runtime, the date and
+   FO4-CommonLib's commit. Close rows that stay `pending` first, then the ported ones, so that a stale draft row can't
+   overwrite a decided one.
+3. `python tools/LibxseSync/libxse_sync.py update`, which adds rows where the library now differs from libxse. Decide each.
+   Then `check` until it prints `PASSED`. It stops early on malformed rows and shows more problems once those are fixed.
+4. `python tools/ModREIndex/mod_re_index.py build`, and commit the rebuilt index by itself.
+
+[RoundClose](../tools/RoundClose/README.md) does the mechanical part of steps 1 and 2, from rows drafted in a JSON file. `credit`,
+`mark` and `close` write only with `--write`, and never with a problem open:
+
+```sh
+py -3.13 tools/RoundClose/round_close.py outcomes vr --slice R28             # what didn't pass; then the same for ae
+py -3.13 tools/RoundClose/round_close.py credit rows.json --probes "R28_*"   # which probe judges which function
+py -3.13 tools/RoundClose/round_close.py mark rows.json                      # `checked` to `tested` in the headers
+py -3.13 tools/RoundClose/round_close.py close rows.json                     # the rows into the ledger
+```
+
+What each `kind` and `status` in the ledger means is in [LibxseSync's README](../tools/LibxseSync/README.md#the-ledger).
+
+## Keeping up with libxse
+
+libxse follows the newest flat version and keeps adding. When its clone is refreshed:
+
+1. `python tools/LibxseSync/libxse_sync.py update` adds a `pending` row for each new type, ID and helper, and for each commit
+   that reads like a fix.
+2. `check` also lists ported items whose libxse declaration changed since: libxse corrected something we took over.
+3. Port *into* FO4-CommonLib's form. Pasting libxse's declaration over ours would drop the VR layout and the markers.
+
+The last comparison was at libxse commit `5bf0ee91` (2026-11-17), as [sync.json](../tools/LibxseSync/sync.json) says.
+
+A new patch of flat Fallout 4 moves every address of the 1.11 line. It needs its own `.bin` and exe in `inputs/`, a run of
+FO4-CommonLib's `AEAddressMatch`, and a full run. VR 1.2.72 is the last version, so VR proofs don't expire.

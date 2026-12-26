@@ -1,13 +1,13 @@
-# Which slice of the plan (§8.3 to §8.7) takes an index entry. The rules under [[first]] are tried first, then
+# Which slice of the work takes an index entry. The rules under [[first]] are tried first, then
 # LibxseSync's slices.toml on the engine's own name for it, then [[rule]] on the mod's names for it and, last, on the
 # file it is in. Patterns are Python regexes, found anywhere, whatever the case. The first that matches wins.
 
-# what no rule matches: the plan's Phase 5, the entries that fit no area
+# what no rule matches: the entries that fit no area
 default = "Phase 5"
 
 [[first]]
 slice = "Ragdoll"
-what = "the fourth Havok slice (§8.4): the ragdoll driver and Havok's animation and behavior"
+what = "the fourth Havok slice: the ragdoll driver and Havok's animation and behavior"
 match = ["\\bhkb", "\\bhka", "ragdoll", "BShkb"]
 
 [[rule]]

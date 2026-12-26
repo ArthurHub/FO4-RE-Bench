@@ -40,7 +40,7 @@ type like `ActorKill::Event` behind any other `Event`, and skipped two `IDs.h` e
 ## The ledger
 
 `ledger.jsonl` has one JSON object per line, sorted by source, kind, ID and name, with the fields in one order, so a
-decision changes one line. The plan's §7 is its spec. `sync.json` is the libxse commit it was last updated to.
+decision changes one line. `sync.json` is the libxse commit it was last updated to.
 
 | Field | Content |
 | --- | --- |
@@ -71,7 +71,7 @@ A Python package, so its modules are imported as `tools.LibxseSync.<module>`.
 | `trees.py` | Reads a library's files, from the working tree or a commit |
 | `cpp.py` | The scope scanner: types, members, virtuals, functions, enumerators. Not a C++ parser: it relies on both libraries being clang-formatted, and reads both branches of an `#if` |
 | `compare.py` | The comparisons |
-| `history.py` | libxse's fix-like commits since the fork point, and the ID pairs its history gives (plan §5.2a), which IDMatch is measured with |
+| `history.py` | libxse's fix-like commits since the fork point, and the ID pairs its history gives, which IDMatch is measured with |
 | `ledger.py`, `slices.toml` | The rows, their schema and checks, and the rules that place a new row in a slice |
 | `pdb.py` | Bethesda's names by Address Library ID |
 | `report.py` | The Markdown report |

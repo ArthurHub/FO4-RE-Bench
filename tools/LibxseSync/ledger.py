@@ -63,8 +63,8 @@ def save(rows: list[Row], path: Path = LEDGER) -> None:
 
 def is_slice(name: object) -> bool:
     """
-    Whether a slice is one of the plan's numbers (S19 to S31: the mod-sourced slices after the plan's), or a named
-    one such as the ragdoll slice. There is no S16.
+    Whether a slice is a number (S1 to S18: libxse's areas; S19 to S31: what came after them), or a named one such as
+    a round's. There is no S16.
     """
     if not isinstance(name, str) or not name:
         return False
@@ -347,7 +347,7 @@ def check_relocation(row: Row, found: Findings) -> list[str]:
 
 def coverage(rows: list[Row]) -> str:
     """
-    A table of the rows per slice and status, in the plan's order.
+    A table of the rows per slice and status, the numbered slices first.
     """
     statuses = [status for status in STATUSES if any(row["status"] == status for row in rows)]
     counts = defaultdict(Counter)

@@ -1,9 +1,9 @@
-# The source trees the RE tools read, by this machine's path. tools/setup_inputs.py copies this file to
+# The source trees the RE tools read, with example paths. tools/setup_inputs.py copies this file to
 # inputs/sources.toml (gitignored) on its first run; edit the paths there, not here, where your machine differs.
 #
 # Each table is one source:
 # - path:     the tree's folder. A relative path is from the repo root, or from the source named by `under`.
-# - under:    the source whose folder `path` is inside (the Modding-Reference library is one root path).
+# - under:    the source whose folder `path` is inside (source_trees is one root for all the clones).
 # - check:    a file or folder inside the tree that must exist, so a wrong or empty folder is caught.
 # - optional: true when no tool needs it to run; a missing optional source is a warning, not a failure.
 # No source is an MO2 or game folder: MO2 only launches the games, and no tool reads a file from one.
@@ -14,45 +14,59 @@ path = "external/FO4-CommonFramework/external/FO4-CommonLib"
 check = "CommonLibF4/include/RE/Fallout.h"
 fix = "git submodule update --init --recursive"
 
-[modding_reference]
-what = "the Modding-Reference library; the sources below are under it (F4VR/CLAUDE.md is its index)"
-path = "C:/Stuff/GitHub/Mine/Modding-Reference"
-check = "F4VR/CLAUDE.md"
+[source_trees]
+what = "the folder you clone the sources below into. A source can also have a path of its own, without `under`"
+path = "../fo4-sources"
+fix = "make the folder, or change its path"
+
+[mod_library]
+what = """the VR mods ModREIndex reads: the folder that `path` and `doc` in tools/ModREIndex/mods.toml start from. Only its `build` \
+and its baseline test need it; the committed index.jsonl is enough for everything else"""
+under = "source_trees"
+path = "mods"
+check = "github-repos"
+optional = true
 
 [libxse_commonlibf4]
-what = "libxse/commonlibf4, the library being ported from (refreshed by f4vr-update-repo)"
-under = "modding_reference"
-path = "F4VR/github-repos/gold/libxse-commonlibf4"
+what = "libxse/commonlibf4, the library the first part of the work ported from"
+under = "source_trees"
+path = "commonlibf4"
+fix = "git clone https://github.com/libxse/commonlibf4"
 check = "include/RE/IDs.h"
 
 [address_library_db]
 what = "alandtse/fallout_vr_address_library: fo4_database.csv and the Ghidra version-tracking CSVs (read from its clone; a pull updates it)"
-under = "modding_reference"
-path = "F4VR/github-repos/gold/fallout_vr_address_library"
+under = "source_trees"
+path = "fallout_vr_address_library"
+fix = "git clone https://github.com/alandtse/fallout_vr_address_library"
 check = "fo4_database.csv"
 
 [f4sevr]
 what = "f4sevr 0.6.21 source (its VR offsets past the first members are flat layouts carried over: don't trust them)"
-under = "modding_reference"
-path = "F4VR/manual-repos/gold/f4sevr_0_6_21"
+under = "source_trees"
+path = "f4sevr_0_6_21"
+fix = "the source archive of f4sevr 0.6.21 from https://f4se.silverlock.org"
+optional = true
 check = "src/f4sevr"
 
 [bethesda_ghidra_scripts]
 what = "alandtse/BethesdaGhidraScripts: the 1.11.221 debug PDB's public names, VR vtable slot maps, Havok layouts (its data files only)"
-under = "modding_reference"
-path = "RE/github-repos/BethesdaGhidraScripts"
+under = "source_trees"
+path = "BethesdaGhidraScripts"
+fix = "git clone https://github.com/alandtse/BethesdaGhidraScripts"
 check = "scripts/commonlibf4/refs/f4_221_pdb_publics.txt"
 
 [vr_address_tools]
 what = "alandtse/vr_address_tools: how release CSVs are made from the database; needed only to send mappings upstream"
-under = "modding_reference"
-path = "F4VR/github-repos/gold/vr_address_tools"
+under = "source_trees"
+path = "vr_address_tools"
+fix = "git clone https://github.com/alandtse/vr_address_tools"
 check = "README.md"
 optional = true
 
 [f4se_menu_framework_ids]
 what = "F4SEMenuFramework's IDs.h and IDs_NiRTTI.h: a second source of { 1.10.163, 1.10.984, 1.11.x } ID triples"
-under = "modding_reference"
-path = "Fallout4/github-repos/gold/F4SEMenuFramework/extern/commonlibf4/include/RE"
+under = "source_trees"
+path = "F4SEMenuFramework/extern/commonlibf4/include/RE"
 check = "IDs.h"
 optional = true

@@ -1,7 +1,12 @@
 # FO4-RE-Bench
 
 A mod on the [FO4 Common Framework](external/FO4-CommonFramework/README.md) that hosts reverse-engineering tools and
-runtime probes for FO4-CommonLib, on Fallout 4 VR and flat Fallout 4. It is never shipped.
+runtime probes for FO4-CommonLib, on Fallout 4 VR and flat Fallout 4. FO4-CommonLib declares the game's functions and classes
+in C++ for mods to use; the bench finds what it lacks or has wrong, and proves each item in the game's exes and in the running game.
+
+It is a developer's tool, not a mod for players: there is no release and no package.
+
+**[Documentation](docs/README.md)**: what was done and how, what was learned about the engine and its physics, and what is open.
 
 One source builds two DLLs:
 
@@ -25,9 +30,8 @@ Needs Visual Studio 2022 or 2026 (x64), CMake 4.2+, `VCPKG_ROOT` set to a vcpkg 
      [VR Address Library for F4SEVR Plugins](https://www.nexusmods.com/fallout4/mods/64879).
 
    On its first run it also makes `inputs/sources.toml` from [inputs/sources.example.toml](inputs/sources.example.toml):
-   the paths of the source trees the tools read (the Modding-Reference library, libxse, the address-library database,
-   f4sevr). Edit the paths there where your machine differs. Fill what it lists and run it again until it prints
-   `PASSED`.
+   the paths of the source trees the tools read: clones of libxse, the address-library database and a few more, each with
+   the place it comes from. Edit the paths there. Fill what it lists and run it again until it prints `PASSED`.
 3. **Presets.** Copy `CMakeUserPresets.json.template` to `CMakeUserPresets.json`, delete its comment block, and set each
    `COPY_PLUGIN_BASE_PATH` to the test installs' MO2 mod folders: the VR one for `custom`, the flat ones for
    `custom-flat`.
@@ -38,9 +42,10 @@ Needs Visual Studio 2022 or 2026 (x64), CMake 4.2+, `VCPKG_ROOT` set to a vcpkg 
    cmake --preset custom-flat && cmake --build --preset custom-flat-debug   # flat
    ```
 
-5. **Test installs.** Each has devbench, its game's Address Library and the MO2 launch plugin
-   (`devbench_launch.py` in the instance's `plugins\` folder), with the bench's mod folder enabled. MO2 only launches
-   the games: no tool reads a file from an MO2 or game folder.
+5. **Test installs.** Each is a Mod Organizer 2 (MO2) instance with [devbench](https://github.com/ArthurHub/devbench), its game's
+   Address Library and devbench's MO2 launch plugin (`devbench_launch.py` in the instance's `plugins\` folder), with the bench's
+   mod folder enabled. MO2 only launches the games: no tool reads a file from an MO2 or game folder.
+   [Running the games](docs/running-games.md) goes on from here.
 
 ## License
 

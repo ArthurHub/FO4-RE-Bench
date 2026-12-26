@@ -13,7 +13,7 @@ What exists (from the projects' READMEs, December 2026; none was run or read in 
 | [Fallout 4 Community Shaders](https://github.com/northaxosky/fallout4-community-shaders) | Flat only | About 30 features: indirect lighting, skylighting, terrain and cloud shadows, water, PBR, DLSS and FSR |
 | [CSAH VR](https://github.com/brunocatani/CSAH-VR) | VR | Community shaders for VR, with DLSS; lists cloud shadows and godrays as not working |
 | [BlurAway VR](https://github.com/rollingrock/Fo4VR-Upscaler) (repo `Fo4VR-Upscaler`) | VR | DLSS and DLAA, with an experimental foveated DLAA |
-| [Open Shaders](https://github.com/alandtse/open-shaders) | Skyrim, VR too | The Skyrim fork of Community Shaders; a clone is in the Modding-Reference library |
+| [Open Shaders](https://github.com/alandtse/open-shaders) | Skyrim, VR too | The Skyrim fork of Community Shaders |
 
 **First steps:**
 
@@ -38,7 +38,10 @@ What is known:
 - Both games have Havok 2014.1.0 compiled into the exe, mainly its newer physics engine, `hknp`.
 - The exe carries Havok's own type descriptions, with class and member names (`hknpWorldCinfo`, `solverIterations`,
   `solverTau`). FO4-CommonLib has the main `hknp` structures and `hknpWorldCinfo::SetSolverType`, with presets of 2, 4 or
-  8 iterations, each soft, medium or hard. Many other Havok classes there have no named fields yet.
+  8 iterations, each soft, medium or hard.
+- [Havok](havok.md) has the rest: how the game steps its physics, which settings act while it runs, what was measured, and the
+  constraints and motors a mod can make. It answers most of steps 1 and 2 below. The world's solver type, for one, has no effect:
+  the game overwrites it in the first step.
 
 **First steps:**
 
@@ -54,5 +57,3 @@ debris), colliding with the game's world.
 
 - Replacing Havok or moving to a newer version. Bethesda's code reads its structures directly, animation, ragdolls,
   character movement and cloth are built on the same version, and the collision data in every mesh is in its format.
-- Using the free Havok "PC XS" SDK as a source. Its physics is the older Physics 2012, not `hknp`, and its licence forbids
-  disclosure, reverse engineering and derived works. Nothing from it goes into FO4-CommonLib or this repo.

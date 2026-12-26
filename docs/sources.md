@@ -1,0 +1,73 @@
+# Sources
+
+Where the facts came from, how far each source can be trusted, and what may be copied. The rule for all: **a source is a claim until
+the exe agrees.**
+
+## The sources, and where the exe said otherwise
+
+| Source | Good for | Watch out for |
+| --- | --- | --- |
+| The four exes | The last word | |
+| [libxse/commonlibf4](https://github.com/libxse/commonlibf4), read at `5bf0ee91` | Flat 1.11: declarations, IDs, enums | It knows nothing of VR. `Actor::IsPathing`'s ID and the order of the two `CreateObject` overloads differed from the exe |
+| VR Address Library ([files](https://www.nexusmods.com/fallout4/mods/64879), [database](https://github.com/alandtse/fallout_vr_address_library)) | IDs to addresses on VR | Some 300 type descriptors, and many strings, map to other objects. The database's `status` says how sure a pairing is: 4 is identical code, 1 a suggestion |
+| Address Library for flat ([files](https://www.nexusmods.com/fallout4/mods/47327)) | IDs to addresses on flat | Some files were replaced after release. FO4-CommonLib refuses the old ones |
+| VR mods ([below](#mods)) | What a VR mod needs, with VR addresses | Written for one version, by hand |
+| f4sevr 0.6.21's headers | Names | Past the first members its VR offsets are flat's, carried over |
+| F4SE's headers | Names and layouts of flat | Address comments are an older version's |
+| Other CommonLibF4 forks and mods' `IDs.h` files | Hints for ID pairs and layouts | Of 22 layouts that differed from ours, the exe agreed with the fork in one |
+| Addresses in flat mods | Hints | Each is for one version. A 1.11.191 address doesn't fit 1.11.240 |
+
+## Mods
+
+The mods, their repositories' commits and what is left out of each are in [mods.toml](../tools/ModREIndex/mods.toml) and
+[commits.json](../tools/ModREIndex/commits.json). [ModREIndex](../tools/ModREIndex/README.md) lists every VR address and layout they
+hard-code, with its file and line. Much of the work rests on what their authors found out first:
+
+| Mods | Used for |
+| --- | --- |
+| [ROCK](https://github.com/brunocatani), SCISSORS, RPS UI Framework, RobCo PALM, CollisionVisualizer, RobCo Patcher VR (brunocatani) | Havok, damage, dismemberment, UI |
+| [True Scopes, FRIK, Better Scopes](https://github.com/rollingrock) (rollingrock and co-authors) | Rendering, scopes, the player's body |
+| [Heisenberg](https://github.com/1001Bits) (1001Bits) | Havok bodies at runtime, grabbing |
+| [Virtual Holsters, Virtual Reloads](https://github.com/CylonSurfer) (CylonSurfer) | Weapons in VR |
+| [devbench, FO4-Cheats-Tools, FO4-CommonFramework, Immersive Flashlight](https://github.com/ArthurHub) (ArthurHub) | Everything |
+| Buffout 4 | Engine bugs and the places of their patches |
+
+Round r21 went through 497 public repositories for IDs and addresses, r25 for struct declarations. What had no clear name is in
+[open work](open-work.md).
+
+## Bethesda's debug symbols
+
+There is a symbol file for flat 1.11.221 with public names: 33,633 functions with their parameter types, but no return types, no
+layouts, and nothing for inlined functions. The list comes from
+[BethesdaGhidraScripts](https://github.com/alandtse/BethesdaGhidraScripts)
+(`scripts/commonlibf4/refs/f4_221_pdb_publics.txt`). LibxseSync's `pdb.py` maps it to IDs through the 1.11.221 Address Library.
+
+- A name holds for the same ID on 1.11 and 1.10.984, and through a matched pair on 1.10.163 and VR.
+- The addresses are 1.11.221's. Never use them on 1.11.240.
+- That repository's own names for 1.10.163 and VR are matches by similarity: claims.
+
+## Havok
+
+What is written here and in FO4-CommonLib about Havok rests on [the game's own reflection data](havok.md#the-reflection-data) and on
+its code: each fact is checked against the exes. What isn't, is marked so in [Havok](havok.md).
+
+## What may be copied
+
+| From | Into FO4-CommonLib or this repo |
+| --- | --- |
+| A fact: an address, an offset, a size, a name of the engine's, what a function does | Yes, once checked against the exe, in your own words |
+| libxse's declarations | Yes, under its licence, in FO4-CommonLib's form. The commit body names the source |
+| A mod's code | No. Most are GPL without FO4-CommonLib's linking and modding exceptions |
+| Text or code of middleware (Havok, Scaleform), and of articles | No |
+| Listings of the game's code, and the game's files | No. The tools print what is needed, from your own copy |
+
+[CopyCheck](../tools/CopyCheck/README.md) finds the text and code a change shares with a source it must not copy. Run it before a commit
+that was written with such a source at hand: `py -3.13 tools/CopyCheck/copy_check.py <folder> --since <commit>`.
+
+This repo is under [GPL-3.0-or-later](../LICENSE) with the [modding and linking exceptions](../EXCEPTIONS.md).
+
+## Giving back
+
+- VR addresses proven here go to the VR Address Library's database, so that later releases have them. The first batch is in release
+  1.15.0. [A second is owed](open-work.md#other-things-owed).
+- Fixes to libxse can be offered there. None has been so far.

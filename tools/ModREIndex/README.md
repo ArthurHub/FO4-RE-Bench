@@ -1,7 +1,7 @@
 # ModREIndex
 
 Every Fallout 4 VR address and struct layout the analysed VR mods hard-code, with the file and line it is from, what
-the engine and FO4-CommonLib call it, and the slice of the port that takes it (plan §5.2b, §8.7). A slice reads its
+the engine and FO4-CommonLib call it, and the slice of the work that takes it. A slice reads its
 part before it starts: an entry is evidence for a libxse item, or something FO4-CommonLib should have.
 
 ```bash
@@ -11,9 +11,13 @@ python tools/ModREIndex/mod_re_index.py report --slice S3      # one slice's ent
 grep 0x1DF7120 tools/ModREIndex/index.jsonl                    # one address: upper-case hex, no leading zeros
 ```
 
-`build` takes about 15 seconds. It reads the mods' clones and analysis docs from the Modding-Reference library, the
+`build` takes about 15 seconds. It reads the mods' clones and analysis docs from `[mod_library]` in `inputs/sources.toml`, the
 VR exe and the newest VR CSV from `inputs/`, and FO4-CommonLib's working tree. Run it again after a mod's clone is
 refreshed or a slice lands. Python 3.11+ and git; no packages.
+
+The analysis docs are the notes of whoever reads the mods, not part of the mods, and aren't in this repo. An entry whose only place is
+`Analysis/...` rests on such a note alone. `build` leaves a doc that isn't there out and says so: without the notes the index is
+smaller, so don't commit one built that way over the full one.
 
 **An entry is a claim.** A mod's address or offset goes through the same checks as everything else before it gets a
 `// VR:` marker. Take the facts, not the mod's code: its license doesn't cover FO4-CommonLib's exceptions.
@@ -67,6 +71,6 @@ and a hook site written as a bare number with nothing around it that says so.
 | `scan.py`, `layouts.py` | Finds the addresses and the layouts in source and docs |
 | `index.py`, `report.py` | Builds the index; reports it |
 
-`tests/test_baseline.py` reproduces the plan's counts for ROCK's and True Scopes' address files (147 and 46, with 44
+`tests/test_baseline.py` reproduces an earlier count by hand of ROCK's and True Scopes' address files (147 and 46, with 44
 and 3 in FO4-CommonLib) at the commits they were measured at, and checks that the scanner finds every one. The tool
-finds 47 of ROCK's in FO4-CommonLib: the plan's count skipped the IDs kept as named constants.
+finds 47 of ROCK's in FO4-CommonLib: the count by hand skipped the IDs kept as named constants.

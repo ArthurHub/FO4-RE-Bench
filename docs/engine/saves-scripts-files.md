@@ -1,0 +1,58 @@
+# Saves, scripts and files
+
+[Notation](README.md#notation).
+
+## Saves
+
+| Fact | Known from |
+| --- | --- |
+| The game autosaves about 10 minutes into a session and drops the oldest autosave | seen on VR |
+| A save made by name has that name as its entry's location, an empty player name when the player has none, and device -1 on PC | `S18b/save-list` |
+| `BGSLoadGameBuffer::LoadFormID` answers true when the form is lost: the saved ID wasn't 0 and is 0 now | `S29` probes |
+| `BGSSaveLoadManager::ConvertSaveGames` (`OG 1318566`) reads Xbox saves from `<game>\XBoxSaves`, overwrites saves of the same name, and hangs on any other file | `R16a/load-save-convert`, `R17a` |
+
+## The full reset
+
+The game reloads all its data when the plugin list changes at the main menu. `TESDataHandler::ClearData` (`OG 440700`) then
+leaves no form, and the data loads again (`R16a/load-full-reset-run`, on 1.11.240: 504,177 forms down to 0). It is proven there
+with three mods off. On VR it never ran to its end: a mod's hook crashes it
+([mods](../running-games.md#mods-that-change-what-a-probe-sees)). `ClearData` therefore is still `checked`.
+
+## Papyrus
+
+| Fact | Known from |
+| --- | --- |
+| The script engine keeps a type's name as it was first written: F4SE's `MatSwap` is stored as `matswap`. Compare without case | `S9/type-ids` |
+| An array's `type()` is the array's type (`Int[]`), its `elementType` that of its elements | `S9` probes |
+| An alias's script type is called `Ref`, `Loc` or `RefColl` | `S9` probes |
+| A struct from `CreateStruct` has 2 references from the start; a new script object too, one of them for its queued `OnInit` | `R18b`, `R4` probes |
+| `Variable::Cleanup` releases what the variable holds and leaves its type and pointer as they are | `R18b` probes |
+| `ClearRefVariables` sets the value to null and keeps the type | `R4` probes |
+| A child script can declare a variable of its ancestor's name. A search by name then finds one of them: the initial value is the ancestor's | `R4`, `R9` probes |
+| `ObjectTypeInfo` counts a variable by its own index plus its parents' counts | `R9` probes |
+| A native method called on a script object without a handle, such as `GetPositionX`, writes a line to the script log and goes on | `R16a/papyrus-format-error` |
+| Converting a value to text into a short buffer ends the process: the C library refuses it | `R16a` probes |
+
+## F4SE
+
+| Fact | Known from |
+| --- | --- |
+| F4SE's tasks run in its hook of the game's message pump (`OG 882638`, `NG 2229181`). Three functions call that pump, so on 1.11.240 a permanent task runs twice a frame | `S9/task-permanent` |
+| On 1.10.984 and later `ConsoleLog::Print` is a function of its own with a format and arguments. Handing it a `va_list` prints garbage | `audit` probes; `R15a/f4se-console-print` |
+| The console's buffer drops lines past 65,534 characters until the console is opened once | `R13` UI probes |
+| A console command given through `Console::ExecuteCommand` runs one or more frames later | *read*, r20 |
+
+## Archives and files
+
+| Fact | Known from |
+| --- | --- |
+| `BSResource::GetInfoAndLocation` looks in the location tree only, so a file that is only in an archive "doesn't exist". `Exists` asks the archives first | `S29` probes |
+| 1.11 allows 1,024 archives and widened an index entry's file number to two bytes: each member after it moves, and an entry is 0x30 bytes. FO4-CommonLib's `Get` accessors read the running game's | *read*; `Sweep` file probes |
+| A stream on an archive's file reads on past the file's end | `R17a` probes |
+| `BSResource`'s reading cursor belongs to a thread. Ending a thread's record from another thread leaves it dangling, and the next archive read crashes | `R14/misc-mem-thread` |
+| On 1.10.984 and later, `BSFile` never calls the ten-argument request of the streamer. It splits reads inside the eleven-argument one | `R14/files-core-streamer` |
+| `NiStream`'s header strings can hold leftovers of another file on 1.11.240 | `D/nistream-helpers` |
+| A plain `NiStream` doesn't load the game's own `.nif` files | `D/nistream-helpers` |
+| The data load hands parts of `TESDataHandler` a copy of a `TESFile` that belongs to the reading thread: compare names, not pointers | `D` load probes |
+| `PluginsFile::WriteOut` leaves out files without masters and the ones the game loads by itself | `R24/own-plugins-write` |
+| BGSLocalizedString: one name of 52,523 on the VR test install carries an `<ID=...>` prefix. `c_str()` keeps it, `QString` skips it | `R4` probes |

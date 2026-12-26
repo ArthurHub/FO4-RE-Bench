@@ -30,7 +30,7 @@ Entry = dict[str, object]
 @dataclass
 class Mod:
     """
-    One mod of mods.toml. `path` and `doc` are under the Modding-Reference library's F4VR folder.
+    One mod of mods.toml. `path` starts from the mod library, `doc` from its Analysis folder.
     """
 
     name: str
@@ -195,7 +195,8 @@ def build(mods: list[Mod], library: Path, known: Known) -> list[Entry]:
     for mod in mods:
         doc = library / "Analysis" / mod.doc if mod.doc else None
         if doc and not doc.is_file():
-            raise trees.SourceError(f"{mod.name}: {doc} does not exist")
+            print(f"  left out: {mod.name}'s analysis doc, {doc} does not exist")
+            doc = None
         doc_text = doc.read_text(encoding="utf-8") if doc else ""
         doc_name = f"Analysis/{mod.doc}"
         for path, text in mod.files(library).items():

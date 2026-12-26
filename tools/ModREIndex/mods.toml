@@ -1,7 +1,7 @@
 # The VR mods ModREIndex reads, strongest evidence first. Each is one table:
 # - name:     the mod, as it is in the index.
-# - path:     its source folder, under the Modding-Reference library's F4VR/. Empty for a mod with only a doc.
-# - doc:      its RE reference, under F4VR/Analysis/. Left out when it lists another game's addresses.
+# - path:     its source folder, under [mod_library] of inputs/sources.toml. Empty for a mod with only a doc.
+# - doc:      its RE reference, under [mod_library]'s Analysis/. Left out when it lists another game's addresses.
 # - author:   mods of one author share their findings, so two of them agreeing is one source, not two. Default: the name.
 # - mixed:    true when it also holds flat addresses: one counts only under a VR label.
 # - skip:     a regex of the files that hold offsets into another DLL, such as f4sevr_1_2_72.dll.
@@ -9,7 +9,7 @@
 # - comments: false when its comments give another game's addresses.
 #
 # A mod that only goes through FO4-CommonLib or the Address Library hard-codes nothing and isn't listed. ROCK_private
-# and ROCK-legacy are older trees of ROCK. f4sevr is no mod: fo4_commonlib_f4sevr_gap_analysis.md covers it.
+# and ROCK-legacy are older trees of ROCK. f4sevr is no mod.
 
 [[mod]]
 name = "ROCK"

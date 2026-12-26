@@ -8,5 +8,5 @@ and the FO4-CommonLib commit it was built from (`+dirty` when that tree had chan
 outcome in place.
 
 A regression run overwrites the outcomes it ran, and the ledger stays as it is. The files are committed with the probes
-they prove (plan §9). The DLL finds this folder by the path it was built with, so a DLL built from another checkout
+they prove. The DLL finds this folder by the path it was built with, so a DLL built from another checkout
 writes there instead.

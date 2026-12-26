@@ -1,4 +1,4 @@
-"""The known cases of the plan (§8.2 T5), read off the real exes. Skipped until cache/ has them.
+"""The known cases, read off the real exes. Skipped until cache/ has them.
 
 It takes about 15 seconds.
 """

@@ -78,7 +78,7 @@ more as stale.
 **`signature`** lists the argument registers a function reads before it writes them, with the width; the ones it only
 hands on; the stack arguments; and what is in the result register. It compares them with the declaration, or with the
 `func_t` a wrapper spells out. It reads VR, or the version `--runtime` names: a function can take more on one version
-than on another. It narrows the manual read of plan §5.4 and doesn't replace it.
+than on another. It narrows [the manual read](../../docs/static-analysis.md) and doesn't replace it.
 
 It also reads up to 40 of the function's callers in the game:
 
@@ -114,7 +114,7 @@ order of the set fits the game's functions clearly better than the declared one;
 tell apart (identical bodies, no vtable without RTTI, as Scaleform's) is listed, not failed. `--all` lists every set. A set of up to eight
 overloads is tried in every order; a larger one goes through a search that gives the same verdicts.
 
-## The plan's known cases
+## The known cases
 
 `tests/test_baseline.py` checks them on the real exes, in about 15 seconds; it is skipped until the cache has them.
 

@@ -47,7 +47,7 @@ class Rows:
 
     def settled(self, entry: Entry) -> bool:
         """
-        Whether nothing is left to do: FO4-CommonLib has the entry, or a decided row says why not (plan §1.1).
+        Whether nothing is left to do: FO4-CommonLib has the entry, or a decided row says why not.
         """
         return bool(entry.get("cl")) or self.status(entry) not in ("", *ledger.OPEN)
 

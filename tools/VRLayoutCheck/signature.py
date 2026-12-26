@@ -1,5 +1,5 @@
 """What a function's code, and the game's own calls of it, say of its signature: the arguments it reads, and what it
-returns. It narrows the manual read of plan §5.4; it doesn't replace it."""
+returns. It narrows the manual read of the code; it doesn't replace it."""
 
 import re
 from dataclasses import dataclass, field, replace

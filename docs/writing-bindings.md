@@ -1,0 +1,137 @@
+# Writing into FO4-CommonLib
+
+FO4-CommonLib's own [CLAUDE.md](../external/FO4-CommonFramework/external/FO4-CommonLib/CLAUDE.md) has the library's rules.
+This page adds what this work settled: which form to use when, what a change does to mods, and the traps.
+
+Write in the copy inside this repo, `external/FO4-CommonFramework/external/FO4-CommonLib`. The bench builds and tests that copy.
+
+## Relocation forms
+
+| Form | Use it for |
+| --- | --- |
+| `REL::RelocationID(og, ng)` | The usual case. VR reads the 1.10.163 ID through its library, 1.11 the 1.10.984 one |
+| `REL::RelocationID(og, ng, og, ae)` | 1.11 moved it: the fourth argument is the 1.11 ID. The third is VR's **ID**, the 1.10.163 one again. It is never an address |
+| `REL::VariantID(og, ng, 0x...)` | The VR library lacks the ID or maps it wrongly. The third argument is VR's address |
+| `REL::VariantID(0, 0, 0x...)` | A function only VR has. Not `VariantOffset`: the ledger's check and IDMatch don't read that one |
+| `REL::RelocationID(og, 0)` | A function 1.10.984 and later don't have. A call there stops the game with the missing-ID box: say so in the comment |
+| `REL::ID(x)` alone | Avoid. It resolves on 1.10.163 and VR only |
+| `REL::RelocateVirtual<Fn>(flatSlot, vrSlot, this, ...)` | A NetImmerse or Havok virtual, called through its own vtable |
+
+A call to an ID a game doesn't have stops the game with a message box that names the binding. The ID has to be in the VR
+Address Library release that `IDDB::MINIMUM_VR_ADDRESS_LIBRARY` names, 1.14.0. `F4SE::Init` checks the player's copy at the start
+and says which version to install, so no player meets a missing ID in the middle of a game.
+
+A typical binding:
+
+```cpp
+bool Play()
+{
+	using func_t = decltype(&BSSoundHandle::Play);
+	static REL::Relocation<func_t> func{ REL::RelocationID(384073, 2267042) };  // VR: tested
+	return func(this);
+}
+```
+
+## Markers
+
+The marker stands at the end of the relocation's line.
+
+| Marker | Means |
+| --- | --- |
+| `// VR: tested` | A probe passed on VR, or a mod that ships it uses it |
+| `// VR: checked` | Address and signature are read from the VR exe. Nobody has called it there |
+| `// VR: broken (why)` | It can't work on VR: VR has no such function, or its signature differs |
+| none | Nobody has looked |
+
+- **A `tested` from before this bench means that a mod proved it.** Keep it, whether a probe covers it or not. The one exception:
+  when the ID or the address changes, it goes back to `checked` until its probe passes.
+- **A hook or patch site a mod has rewritten** is `tested` when a probe reads that mod's known write live *and* the exe's own
+  bytes were proven statically.
+- A type has no marker. Its ledger row says what is proven, and the header comment says what isn't.
+
+## Layouts
+
+- **A member at another offset on VR** goes through an accessor that switches at runtime: `REL::RelocateMember<T>(this,
+  flat, vr)`, or the class's `GetRuntimeData()`. A plain member under `#ifdef ENABLE_FALLOUT_VR` is right only in a build for
+  VR alone.
+- **A member that moved in 1.11** uses `RelocateMemberIfNewer(version, this, older, newer)`, or an accessor that asks
+  `REL::Module::IsNG()` or `IsAE()`.
+- **A VR-only member that would break the cross build** goes under
+  `#if defined(ENABLE_FALLOUT_VR) && !defined(FALLOUT_CROSS_VR)`.
+- **Unknown bytes** keep the name `unk` plus the offset. Don't guess a name: write what is known in the comment.
+- **Size asserts** state the size with its evidence. Keep them: they catch a wrong base.
+- Use `class` or `struct` as the first declaration has it, or MSVC warns (C4099).
+- A handle by value, a class result, overloaded virtuals and padding each have a trap: see
+  [static analysis](static-analysis.md#classes-by-value).
+
+## Hook sites and patch sites
+
+They live in `RE/Bethesda/HookSites.h`, one declaration per site for every game version:
+
+- `CallSite`: the function, the offset of the call in it, and the function it calls. `Verify()` is true while it is still
+  the game's own call.
+- `PatchSite`: the function, the offset of the first byte a mod writes, and the bytes the unpatched game has there, per
+  version, as hex text that is checked when compiling. `Verify()` is true while they are untouched.
+
+A version without the site has function ID 0, and `address()` is 0 there. The comment says what the site does and which mod
+writes it. `VRHookSites.h` and `FlatHookSites.h` keep the sites they already had.
+
+A mod must call `Verify()` before it writes, and leave the game alone when it is false: another mod is there, or it is another
+build.
+
+## Comments
+
+- Say what the engine *does*, above all where the name misleads. Many probes failed because a name was believed:
+  `BGSTerminal::Show`'s object is the terminal, not the reference; `MainRunMessageLoop` is only the message pump.
+- State units, who owns a result, on which thread it may be called, and what a null argument does.
+- A name of ours, for a function whose real name nobody knows, is marked as ours in the comment.
+- Present tense, no history. A changed declaration is the one exception: a `RENAMED:`, `RETYPED:` or `CHANGED:` line at the
+  member tells a mod's author what the old name was.
+- Write it in your own words. No text or code is copied from a mod, from middleware (Havok, Scaleform), from an article, or
+  from libxse beyond its licence
+  ([sources](sources.md#what-may-be-copied)).
+
+## New and removed files
+
+Run `python CommonLibF4/scripts/glob_files.py` in the library, which writes the umbrella headers and the source lists. Build the
+library before the bench: a checker that only reads headers never compiles `src/`.
+
+A class with an inline constructor and without `__declspec(novtable)` puts its own vtable into the mod, and then every
+virtual needs a body. The mod fails to link otherwise (`LNK2001`).
+
+## Breaking changes
+
+A change breaks mods when their code stops compiling, or compiles and now means something else. The second is worse.
+
+| Change | Breaking? |
+| --- | --- |
+| A new binding, class, member name for unknown filler bytes | No |
+| Another ID or offset, so that the binding does what it says | No, it is a fix |
+| Overloads put in the game's order | No, it is a fix: the calls reached the wrong function |
+| A result where there was `void` | No. Callers that drop it compile as before |
+| A new overload of an existing function | Barely: `&Class::Function` becomes ambiguous |
+| A public member or function renamed, removed or retyped | **Yes** |
+| A virtual's name, arguments or place changed | **Yes**, for everybody who overrides it |
+| `struct` or `namespace` to `class` | **Yes**, for forward declarations |
+| A default or an enum value changed | **Yes**, silently: say it loudly |
+
+**A breaking change needs the owner's yes before it goes in.** Bring the evidence from the exes, the choices, and which known
+mods use it. Then:
+
+1. Make it a commit of its own with `!` after the type: `fix!: Actor::StartCombat returns bool`. The body gives the old name and
+   the new one, and what a mod has to do.
+2. Put a `RENAMED:` line at the member. Keep the old name as an alias where that works; it doesn't for a forward declaration.
+3. Add it to **Unreleased** in the framework's `docs/CHANGELOG.md`, with what to change, when the framework takes the new
+   library.
+4. Look for uses in the framework itself: its `src/core/game/GameEvents.cpp` reads event members and has needed an edit twice.
+
+## Commits, versions, branches
+
+- FO4-CommonLib and the framework are both on the branch `Libxse-commonlib-sync`. **Never push either without asking.**
+- Conventional Commits with a body that says what and why. A change that only turns markers to `tested` is
+  `chore: <what> tested on VR`.
+- One subject per commit. When several drafts were tested together, commit them one by one from a separate `git worktree`, then
+  move the branch with `git reset <hash>` in the main tree: no file is touched, so nothing rebuilds.
+- The version is in three places that move together. It is still 2.0.0; the first merge into the main branch raises it.
+- The bench's pointer to the framework is committed once the commit it points at is pushed. Until then
+  ` M external/FO4-CommonFramework` in `git status` is normal.

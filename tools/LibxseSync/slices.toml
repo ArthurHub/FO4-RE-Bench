@@ -1,4 +1,4 @@
-# Which slice of the plan (§8.3 to §8.6) a new ledger row goes to. The first rule that matches the item's qualified name
+# Which slice a new ledger row goes to. The first rule that matches the item's qualified name
 # wins, so a narrow rule stands above a wide one. Patterns are Python regexes, matched from the start of the name.
 # It only places new rows: to move a row that exists, edit its `slice` in ledger.jsonl.
 
