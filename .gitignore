@@ -21,6 +21,7 @@ ipch/
 __pycache__/
 *.pyc
 /tools/IDMatch/cache/
+/tools/Gates/cache/
 
 # Release archives
 *.7z

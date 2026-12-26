@@ -1,0 +1,226 @@
+"""The close of a round on made-up rows, headers, results and probes: nothing of the repo's own is read or written."""
+
+import contextlib
+import copy
+import io
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from tools.LibxseSync import ledger, trees
+from tools.LibxseSync.tests.support import side
+from tools.RoundClose import close, credit, round_close, rows
+from tools.RoundClose.rows import Outcome
+
+HEADER = """class A
+{
+void Play()
+{
+	using func_t = decltype(&A::Play);
+	static REL::Relocation<func_t> func{ REL::RelocationID(55, 2267101) };  // VR: checked
+	return func(this);
+}
+void Stop()
+{
+	using func_t = decltype(&A::Stop);
+	static REL::Relocation<func_t> func{ REL::RelocationID(56, 2267102) };  // VR: broken (why)
+	return func(this);
+}
+};
+"""
+DRAFT = {
+    "name": "A::Play",
+    "kind": "fn",
+    "status": "ported",
+    "cl_name": "RE::A::Play",
+    "ids": {"og": 55, "ng": 2267101, "vr": "id", "ae": 2267101},
+    "exe": "Starts the sound.",
+    "probes": ["R1/sound"],
+}
+PENDING = {"source": "libxse", "kind": "fn", "name": "A::Play", "libxse_id": 2267101, "slice": "R1", "status": "pending", "note": "later"}
+PROBES = """
+    bool heard(RE::A* a)
+    {
+        a->Play();
+        return RE::A::IsOn();
+    }
+    Step sound(Context& ctx)
+    {
+        return heard(nullptr) ? Step::pass("ok") : Step::fail("no");
+    }
+    REBENCH_PROBE("R1", "sound", Safety::Safe, { .description = "calls A::Unused" }, sound);
+    REBENCH_PROBE("R1", "other", Safety::Safe, {}, [](Context& ctx) { return Step::pass("ok"); });
+"""
+
+
+def outcomes(**statuses: str) -> rows.Results:
+    """
+    Results with the probe R1/sound at a status on each exe named, and none on the others.
+    """
+    return {exe: {"R1/sound": Outcome(statuses[exe], "2026-01-02T03:04:05Z", "said", {})} if exe in statuses else {} for exe in rows.FILES}
+
+
+class Close(unittest.TestCase):
+    def setUp(self):
+        self.side = side(CommonLibF4__A=HEADER)
+
+    def close(self, draft: dict, results: rows.Results, row: dict = PENDING, **more: object) -> tuple[ledger.Row, close.Plan]:
+        found = [copy.deepcopy(row)]
+        plan = close.close([draft], found, self.side, results, "abcd1234", **more)
+        return found[-1], plan
+
+    def test_a_row_gets_its_proof_and_the_headers_marker(self):
+        row, plan = self.close(DRAFT, outcomes(vr="passed", ae="passed"))
+        self.assertEqual((plan.problems, row["status"], row["marker"], "note" in row), ([], "ported", "checked", False))
+        self.assertEqual([item["by"] for item in row["evidence"]], ["exe", "probe R1/sound", "probe R1/sound"])
+        self.assertEqual(row["evidence"][2], {"by": "probe R1/sound", "runtime": "1.11.240", "date": "2026-01-02", "commit": "abcd1234", "result": "pass"})
+
+    def test_closing_twice_changes_nothing(self):
+        once, _ = self.close(DRAFT, outcomes(vr="passed"))
+        twice, plan = self.close(DRAFT, outcomes(vr="passed"), row=once)
+        self.assertEqual((twice, plan.done, plan.problems), (once, [], []))
+
+    def test_a_port_no_probe_passed_for_is_a_problem(self):
+        _, plan = self.close(DRAFT, outcomes(vr="failed"))
+        self.assertIn("ported, but none of its probes passed", plan.problems[0])
+        _, plan = self.close(DRAFT, outcomes())
+        self.assertIn("R1/sound has no result on any exe", plan.problems[0])
+
+    def test_a_row_that_isnt_there_or_is_closed_is_a_problem(self):
+        self.assertIn("no such row", self.close({**DRAFT, "name": "A::Pley"}, outcomes(vr="passed"))[1].problems[0])
+        closed, _ = self.close(DRAFT, outcomes(vr="passed"))
+        self.assertIn("is ported, the draft says pending", self.close({**DRAFT, "status": "pending"}, outcomes(), row=closed)[1].problems[0])
+
+    def test_no_ids_dont_replace_the_rows(self):
+        draft = {**DRAFT, "ids": dict.fromkeys(("og", "ng", "vr", "ae"))}
+        self.assertEqual(self.close(draft, outcomes(vr="passed"), row={**PENDING, "ids": DRAFT["ids"]})[0]["ids"], DRAFT["ids"])
+
+    def test_a_fix_names_the_layout_check_only_when_it_ran(self):
+        draft = {"name": "A: size", "kind": "fix", "status": "ported", "new": True, "source": "re", "slice": "R1", "cl_name": "RE::A", "exe": "0x10 bytes.", "note": "it was 0x8"}
+        for checked in (False, True):
+            row, plan = self.close(draft, outcomes(), layout_checked=checked)
+            self.assertEqual((plan.problems, "VRLayoutCheck" in [item["by"] for item in row["evidence"]]), ([], checked))
+        self.assertEqual(row["note"], "FO4-CommonLib's own error: it was 0x8")
+
+
+class Mark(unittest.TestCase):
+    def mark(self, *drafts: dict, **statuses: str) -> tuple[str, close.Plan]:
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / "CommonLibF4").mkdir()
+            (Path(folder) / "CommonLibF4/A.h").write_text(HEADER, encoding="utf-8", newline="")
+            files, plan = close.mark(list(drafts), side(CommonLibF4__A=HEADER), Path(folder), outcomes(**statuses))
+            self.assertEqual((Path(folder) / "CommonLibF4/A.h").read_text(encoding="utf-8"), HEADER)
+            return b"".join(files.values()).decode(), plan
+
+    def test_only_a_pass_on_vr_marks(self):
+        self.assertEqual(self.mark(DRAFT, vr="passed")[0], HEADER.replace("VR: checked", "VR: tested"))
+        self.assertEqual(self.mark(DRAFT, vr="failed", ae="passed")[0], "")
+
+    def test_another_marker_stays(self):
+        self.assertEqual(self.mark({**DRAFT, "cl_name": "RE::A::Stop", "ids": {"og": 56}}, vr="passed")[0], "")
+
+    def test_a_function_without_its_marker_is_a_problem(self):
+        self.assertIn("no `// VR:` marker by RE::A::Play", self.mark({**DRAFT, "ids": {"og": 57}}, vr="passed")[1].problems[0])
+
+
+class Credit(unittest.TestCase):
+    def setUp(self):
+        self.code = credit.probe_code({"R1_a.cpp": PROBES})
+
+    def test_a_call_counts_through_the_files_functions_and_a_text_doesnt(self):
+        self.assertEqual(credit.credit({"name": "A::IsOn"}, self.code, outcomes()).calls, ["R1/sound"])
+        self.assertEqual(credit.credit({"name": "A::Unused"}, self.code, outcomes()).calls, [])
+
+    def test_a_method_of_that_name_counts_only_when_the_draft_claims_the_probe(self):
+        found = credit.credit({"name": "A::Play"}, self.code, outcomes())
+        self.assertEqual((found.calls, found.maybe), ([], ["R1/sound"]))
+        self.assertEqual(credit.credit({"name": "A::Play", "probes": ["r1/sound"]}, self.code, outcomes()).calls, ["R1/sound"])
+
+    def test_what_a_watching_probe_saw_is_by_exe(self):
+        results = outcomes(vr="passed", ae="passed")
+        results["vr"]["R1/sound"].notes["A::Seen"] = "3 calls, all right"
+        results["ae"]["R1/sound"].notes["A::Seen"] = "0 calls"
+        found = credit.by_exe(credit.credit({"name": "A::Seen"}, self.code, results), results)
+        self.assertEqual((found["vr"], found["ae"]), (["R1/sound"], []))
+
+    def test_a_failed_probe_isnt_credited(self):
+        results = outcomes(vr="failed")
+        self.assertEqual(credit.by_exe(credit.credit({"name": "A::IsOn"}, self.code, results), results)["vr"], [])
+
+
+class CommandLine(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+        self.drafts, self.ledger = self.folder / "rows.json", self.folder / "ledger.jsonl"
+        self.drafts.write_text(json.dumps([DRAFT]), encoding="utf-8")
+        ledger.save([copy.deepcopy(PENDING)], self.ledger)
+
+    def run_main(self, *arguments: str, results: rows.Results) -> tuple[int, str]:
+        library = side(CommonLibF4__A=HEADER)
+        output, load, save = io.StringIO(), ledger.load, ledger.save
+        output.reconfigure = lambda **_: None
+        patches = [
+            mock.patch.object(sys, "argv", ["round_close.py", *arguments]),
+            mock.patch.object(rows, "read_results", lambda since="", others=None: results),
+            mock.patch.object(round_close.compare, "load", lambda _: library),
+            mock.patch.object(trees, "read_commonlib", lambda: None),
+            mock.patch.object(trees, "source_path", lambda _: self.folder),
+            mock.patch.object(trees, "git", lambda *_: b"abcd1234\n"),
+            mock.patch.object(ledger, "load", lambda: load(self.ledger)),
+            mock.patch.object(ledger, "save", lambda some: save(some, self.ledger)),
+        ]
+        with contextlib.ExitStack() as stack, contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+            for patch in patches:
+                stack.enter_context(patch)
+            return round_close.main(), output.getvalue()
+
+    def test_close_writes_only_when_told_and_never_with_a_problem(self):
+        before = self.ledger.read_bytes()
+        code, text = self.run_main("close", str(self.drafts), results=outcomes(vr="passed"))
+        self.assertEqual((code, self.ledger.read_bytes()), (0, before))
+        self.assertIn("nothing written: give --write", text)
+        code, text = self.run_main("close", str(self.drafts), "--write", results=outcomes(vr="failed"))
+        self.assertEqual((code, self.ledger.read_bytes()), (1, before))
+        self.assertIn("NOT written", text)
+        code, _ = self.run_main("close", str(self.drafts), "--write", results=outcomes(vr="passed"))
+        self.assertEqual(code, 0)
+        self.assertEqual(ledger.load(self.ledger)[0]["status"], "ported")
+
+    def test_outcomes_fails_on_a_failed_probe_and_not_on_a_skipped_one(self):
+        self.assertEqual(self.run_main("outcomes", "vr", results=outcomes(vr="failed"))[0], 1)
+        self.assertEqual(self.run_main("outcomes", "vr", results=outcomes(vr="skipped"))[0], 0)
+        self.assertEqual(self.run_main("outcomes", "vr", results=outcomes())[0], 2)
+
+    def test_a_draft_with_a_typing_error_is_refused(self):
+        self.drafts.write_text(json.dumps([{**DRAFT, "probe": []}]), encoding="utf-8")
+        code, text = self.run_main("close", str(self.drafts), "--write", results=outcomes(vr="passed"))
+        self.assertEqual(code, 2)
+        self.assertIn("unknown field probe", text)
+
+
+class Results(unittest.TestCase):
+    def test_another_sessions_pass_counts_and_its_failure_doesnt(self):
+        with tempfile.TemporaryDirectory() as name:
+            folder = Path(name)
+
+            def write(path: str, **statuses: str) -> None:
+                probes = {probe: {"status": status, "at": "2026-01-02T03:04:05Z"} for probe, status in statuses.items()}
+                (folder / path).write_text(json.dumps({"probes": probes}), encoding="utf-8")
+
+            write("vr-1.2.72.json", a="skipped", b="passed", c="failed")
+            write("clean.json", a="passed", b="failed", d="failed")
+            found = rows.read_results(folder=folder, others=[f"vr={folder / 'clean.json'}"])
+            self.assertEqual({probe: item.status for probe, item in found["vr"].items()}, {"a": "passed", "b": "passed", "c": "failed"})
+            self.assertEqual(rows.read_results("2026-01-03", folder)["vr"], {})
+            for wrong in ("clean.json", "vr=nothing.json"):
+                with self.assertRaises(trees.SourceError):
+                    rows.read_results(folder=folder, others=[wrong])
+
+
+if __name__ == "__main__":
+    unittest.main()

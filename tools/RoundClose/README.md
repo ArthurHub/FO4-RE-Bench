@@ -1,0 +1,75 @@
+# RoundClose
+
+The steps that end a round of work on FO4-CommonLib: from the probes' outcomes in `results/` to the headers' `// VR:`
+markers and the ledger's rows. A round's rows are drafted in a JSON file while the work goes on, and written in one go.
+
+```bash
+py -3.13 tools/RoundClose/round_close.py outcomes vr --slice R28              # what didn't pass
+py -3.13 tools/RoundClose/round_close.py credit rows.json --probes "R28_*"    # which probe judges which function
+py -3.13 tools/RoundClose/round_close.py mark rows.json                       # `// VR: checked` to `tested`
+py -3.13 tools/RoundClose/round_close.py close rows.json                      # the rows into the ledger
+```
+
+**`credit`, `mark` and `close` write nothing without `--write`**, and never while they have a problem to show. The exit
+code is 0, 1 when something is wrong (a failed probe, a function without a probe, a problem), or 2 when an input can't be
+read.
+
+A round's end, in this order:
+
+1. The probes have run on each game: `outcomes vr`, `outcomes ae`. `--since 2026-12-26T06:45` (UTC) leaves out old runs.
+2. `credit`, then with `--write`. It puts into each draft the probes that call its function, by exe.
+3. `mark --write`, then commit FO4-CommonLib.
+4. `py -3.13 tools/Gates/gates.py static --since <commit> --skip ledger` passes.
+5. `close --layout-checked --write`. Then `tools/LibxseSync/libxse_sync.py update` and `check`.
+
+```text
+$ py -3.13 tools/RoundClose/round_close.py outcomes ae --slice R28
+skipped R28/havok-heap 2026-12-26T15:45:16Z | skipped: a mod's allocator is in place of the heap
+20 probes on ae: 19 passed, 1 skipped
+
+$ py -3.13 tools/RoundClose/round_close.py credit rows.json --probes "R28_*"
+21 probes in 4 files
+NONE fn hkUFloat8::GetEncodedFloat: nothing calls it
+claim fn hkUFloat8::GetEncodedFloat: nothing shows that r28/havok-bits-floats calls it
+1 rows without a probe
+
+$ py -3.13 tools/RoundClose/round_close.py close rows.json
+  ...
+PROBLEM: type bhkThreadMemorySource: ported, but none of its probes passed
+549 changes, 6 notes, 1 problems; NOT written: solve the problems first
+```
+
+## The drafts
+
+A list of rows, with a ledger row's fields and these:
+
+| Field | What |
+| --- | --- |
+| `name`, `kind`, `status` | Needed. They find the ledger's row; `libxse_id` or `source` tells rows of one name apart |
+| `new` | `true` for a row the ledger doesn't have yet; it needs `source` and `slice` |
+| `exe` | What the exes show, in a sentence: becomes the row's evidence |
+| `probes` | The probes that judge it, as `"R28/havok-heap"` |
+| `by` | The same by exe, from `credit`: `{"vr": [...], "ae": [...]}`. A flat exe it lacks takes `ae`'s |
+| `reopen` | `true` to set a ported row back |
+
+The marker comes from the header and each probe's outcome from `results/`, not from the draft.
+
+## Traps
+
+- **A probe that was skipped proves nothing.** A mod of the test install can keep one from judging (a memory manager in
+  place of the game's). Run it in a session without the mod, keep that results file, and give it with
+  `--results vr=<file>`: what passed there counts too.
+- **`credit` reads code, not intent.** A method called on an object (`world->Step()`) can be another class's method of
+  that name. It counts for a probe the draft claims; else it is printed as a lead. Add the probe to `probes` when it is right.
+- **`mark` goes by VR only.** A pass on flat never makes a marker `tested`, and `tested` and `broken` stay as they are.
+- **`--layout-checked` is your word** that the static gates passed at `--commit` (default HEAD); nothing checks it.
+- `close` twice adds nothing twice.
+
+## Files
+
+| File | What |
+| --- | --- |
+| `round_close.py` | The command line |
+| `rows.py` | Reads the drafts and the results |
+| `credit.py` | Which probe calls, or saw called, which function |
+| `close.py` | The markers and the rows, as a plan that the command line prints or writes |
