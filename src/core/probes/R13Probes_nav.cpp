@@ -1436,8 +1436,7 @@ namespace re_bench::probe::r13_nav_cells
         gridInitStep);
 
     REBENCH_PROBE("R13", "nav-cells-overlap", Safety::Mutating,
-        // byName: on VR a console coc into an exterior after this probe hangs in LoadingMenu for good (five sessions of
-        // five; it alone, in qasmoke, is enough; 1.11.240 doesn't). The cause isn't found: run it last in a session
+        // byName: some VR sessions hung in LoadingMenu at the coc after this probe, others didn't: run it last
         { .kind = Kind::Call,
             .frameBudget = 5,
             .byName = true,
