@@ -25,6 +25,8 @@ namespace re_bench::re
      * (xmm2, xmm3), then the stack, for ProcessLists::UpdateClothLOD(Actor&, float, float, uint32_t&, float&).
      * ThreeIntsFloat: three integers or pointers, one float (xmm3), then the stack, for a function such as
      * TESWaterSystem::AddWaterRecurse(this, object, form, float, ...).
+     * FloatInts: one float (xmm0), then integers (rdx, r8, r9, the stack), for a free function such as
+     * EyeTrackingService::UpdateEyeTracking(float).
      * FloatResult: Ints' arguments, for a function that returns a float: the result (xmm0) is recorded in
      * floats[0] and handed back. Ints on a float-returning function hands its callers whatever xmm0 the hook left.
      */
@@ -37,6 +39,7 @@ namespace re_bench::re
         ThisIntTwoFloats,
         ThreeIntsFloat,
         FloatResult,
+        FloatInts,
     };
 
     /**

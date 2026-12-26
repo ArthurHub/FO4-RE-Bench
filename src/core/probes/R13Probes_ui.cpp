@@ -23,6 +23,7 @@
 #include <set>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #include "REL/Guarded.h"
@@ -1343,6 +1344,48 @@ namespace re_bench::probe::r13_ui_ws
             return std::nullopt;
         }
 
+        /**
+         * ShouldShowTagForSearch for the selected recipe, with its first component tagged and not: a tag there is found first, and
+         * without tags the answer is whether the workshop is short of a component, as an empty one is.
+         */
+        std::optional<std::string> checkTagForSearch(Context& a_ctx, RE::WorkshopMenu& a_menu, const RE::BGSConstructibleObject& a_recipe, RE::TESObjectREFR* a_workshop)
+        {
+            using enum RE::WorkshopMenu::TAG_FOR_SEARCH_RESULT;
+            auto* manager = RE::FavoritesManager::GetSingleton();
+            const auto* items = a_recipe.requiredItems;
+            auto* first = items && !items->empty() && (*items)[0].first ? (*items)[0].first->As<RE::TESBoundObject>() : nullptr;
+            if (!first) {
+                a_ctx.note("tag for search", "the recipe needs nothing");
+                return a_menu.ShouldShowTagForSearch() == kNone ? std::nullopt : std::optional<std::string>("ShouldShowTagForSearch answers for a recipe without components");
+            }
+            std::vector<RE::TESBoundObject*> untagged;
+            for (const auto& [form, count] : *items) {
+                auto* component = form ? form->As<RE::TESBoundObject>() : nullptr;
+                if (component && manager->IsComponentFavorite(component)) {
+                    manager->ToggleComponentFavorite(component);
+                    untagged.push_back(component);
+                }
+            }
+            const auto without = a_menu.ShouldShowTagForSearch();
+            manager->ToggleComponentFavorite(first);
+            const auto with = a_menu.ShouldShowTagForSearch();
+            manager->ToggleComponentFavorite(first);
+            const auto again = a_menu.ShouldShowTagForSearch();
+            for (auto* component : untagged) {
+                manager->ToggleComponentFavorite(component);
+            }
+            const bool isEmpty = a_workshop && (!a_workshop->inventoryList || a_workshop->inventoryList->data.empty());
+            a_ctx.note("tag for search",
+                std::format("{} components: {} untagged, {} with the first tagged, {} after; the workshop is empty {}",
+                    items->size(),
+                    std::to_underlying(without),
+                    std::to_underlying(with),
+                    std::to_underlying(again),
+                    isEmpty));
+            const bool holds = with == kTaggedComponents && without != kTaggedComponents && again == without && (!isEmpty || without == kUntaggedComponents);
+            return holds ? std::nullopt : std::optional<std::string>("ShouldShowTagForSearch doesn't follow the recipe's first component's tag");
+        }
+
         Step finishMode(Context& a_ctx, ModeState& a_state)
         {
             if (a_state.rowBefore) {
@@ -1520,6 +1563,7 @@ namespace re_bench::probe::r13_ui_ws
                 const RE::TESForm* expected = leaf->second->form ? leaf->second->form : created;
                 state.rowBefore = *RE::Workshop::CurrentRow;
                 *RE::Workshop::CurrentRow = leaf->first;
+                state.checks.push_back(checkTagForSearch(ctx, *menu, *recipe, state.workshop.get().get()));
                 for (const std::size_t index : { 2u, 3u }) {
                     state.watches[index]->clear();
                 }
@@ -1902,7 +1946,8 @@ namespace re_bench::probe::r13_ui_ws
             .needs = { "world", "exterior" },
             .frameBudget = 2400,
             .description = "enters workshop mode in the settlement around the player (coc SanctuaryExt): the two event sources by WorkshopMenu's own sinks, the menu's placement "
-                           "path (CheckAndSetItemForPlacement, ToggleEditMode, InitializePlacementReference, UpdateButtonText, watched), SetSelectedEditItem and "
+                           "path (CheckAndSetItemForPlacement, ToggleEditMode, InitializePlacementReference, UpdateButtonText, watched), ShouldShowTagForSearch with a component "
+                           "tagged and not, SetSelectedEditItem and "
                            "UpdateActiveEdit on an item of the probe's own (the grab and move events), UpdateItemHoldDistance / UpdateItemPanDistance on the grabbed item "
                            "(their globals), RequestRepairItem before and after DamageObject destroys it" },
         modeStep);

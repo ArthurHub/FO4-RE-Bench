@@ -39,6 +39,8 @@ namespace re_bench::re
             std::uint64_t, std::uint64_t, std::uint64_t);
         using ThreeIntsFloatFn = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t, float, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t,
             std::uint64_t, std::uint64_t, std::uint64_t);
+        using FloatFirstFn = std::uint64_t (*)(float, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t,
+            std::uint64_t, std::uint64_t, std::uint64_t);
         using FloatResultFn = float (*)(std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t,
             std::uint64_t, std::uint64_t, std::uint64_t);
 
@@ -128,6 +130,20 @@ namespace re_bench::re
         }
 
         /**
+         * Slot I's hook for WatchShape::FloatInts: the float (xmm0) is recorded in floats[0], not in args.
+         */
+        template <std::size_t I>
+        std::uint64_t hookFloatFirst(const float a, const std::uint64_t b, const std::uint64_t c, const std::uint64_t d, const std::uint64_t e, const std::uint64_t f,
+            const std::uint64_t g, const std::uint64_t h, const std::uint64_t i, const std::uint64_t j, const std::uint64_t k, const std::uint64_t l)
+        {
+            auto& watch = slots()[I];
+            const auto result = reinterpret_cast<FloatFirstFn>(watch.original)(a, b, c, d, e, f, g, h, i, j, k, l);
+            WatchCall call{ .args = { 0, b, c, d, e, f, g, h }, .floats = { a, 0.0F, 0.0F }, .result = result, .thread = GetCurrentThreadId(), .frame = frameCount() };
+            watch.record(call);
+            return result;
+        }
+
+        /**
          * Slot I's hook for WatchShape::FloatResult: the original's float result goes back in xmm0, and into floats[0]
          * (its bits also in result).
          */
@@ -200,6 +216,14 @@ namespace re_bench::re
         }
 
         constexpr auto FLOAT_RESULT = floatResultTable(std::make_index_sequence<SLOTS>{});
+
+        template <std::size_t... I>
+        constexpr std::array<FloatFirstFn, SLOTS> floatFirstTable(std::index_sequence<I...>)
+        {
+            return { &hookFloatFirst<I>... };
+        }
+
+        constexpr auto FLOAT_FIRST = floatFirstTable(std::make_index_sequence<SLOTS>{});
 
         // each call site a watch was written on, and what its hook calls on to
         std::map<std::uintptr_t, std::uintptr_t>& chained()
@@ -350,6 +374,9 @@ namespace re_bench::re
             break;
         case WatchShape::FloatResult:
             hook = reinterpret_cast<std::uintptr_t>(FLOAT_RESULT[index]);
+            break;
+        case WatchShape::FloatInts:
+            hook = reinterpret_cast<std::uintptr_t>(FLOAT_FIRST[index]);
             break;
         }
         if (spec.site) {

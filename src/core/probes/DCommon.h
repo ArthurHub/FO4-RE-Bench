@@ -55,6 +55,56 @@ namespace re_bench::probe::d_common
     }
 
     /**
+     * The movie of an open menu, the HUD's where it has one (VR's HUD has none: its parts are menus of their own); null for none.
+     */
+    inline RE::Scaleform::GFx::Movie* anyMovie()
+    {
+        auto* ui = RE::UI::GetSingleton();
+        for (const char* name : { "HUDMenu", "WSHMDHUDInfo", "WSPrimaryWandHUD", "ButtonBarMenu", "CursorMenu" }) {
+            const auto menu = ui->GetMenuOpen(name) ? ui->GetMenu(name) : nullptr;
+            if (menu && menu->uiMovie && menu->uiMovie->asMovieRoot) {
+                return menu->uiMovie.get();
+            }
+        }
+        return nullptr;
+    }
+
+    /**
+     * Turns the game's two subtitle settings on, and puts the user's own back when it ends.
+     */
+    class SubtitlesOn
+    {
+    public:
+        SubtitlesOn()
+        {
+            for (std::size_t i = 0; i < _settings.size(); ++i) {
+                _settings[i] = RE::GetINISetting(NAMES[i]);
+                if (_settings[i]) {
+                    _before[i] = _settings[i]->GetBinary();
+                    _settings[i]->SetBinary(true);
+                }
+            }
+        }
+
+        SubtitlesOn(const SubtitlesOn&) = delete;
+        SubtitlesOn& operator=(const SubtitlesOn&) = delete;
+
+        ~SubtitlesOn()
+        {
+            for (std::size_t i = 0; i < _settings.size(); ++i) {
+                if (_settings[i]) {
+                    _settings[i]->SetBinary(_before[i]);
+                }
+            }
+        }
+
+    private:
+        static constexpr std::array NAMES{ "bGeneralSubtitles:Interface", "bDialogueSubtitles:Interface" };
+        std::array<RE::Setting*, NAMES.size()> _settings{};
+        std::array<bool, NAMES.size()> _before{};
+    };
+
+    /**
      * Deletes a file the probe wrote, then its folder if that is left empty (under MO2 both land in the overwrite folder).
      */
     inline void removeProbeFile(const std::filesystem::path& a_file)
