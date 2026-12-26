@@ -2015,13 +2015,13 @@ namespace re_bench::probe::r9_control
             std::string wrong;
 
             // Set1stPersonCameraPitchOverride: the first person state's flag at +0x81
-            const bool pitchOverride = first->unk81;
+            const bool pitchOverride = first->cameraPitchOverride;
             camera->Set1stPersonCameraPitchOverride(!pitchOverride);
-            if (first->unk81 != !pitchOverride) {
+            if (first->cameraPitchOverride != !pitchOverride) {
                 wrong += " pitch override not set";
             }
             camera->Set1stPersonCameraPitchOverride(pitchOverride);
-            if (first->unk81 != pitchOverride) {
+            if (first->cameraPitchOverride != pitchOverride) {
                 wrong += " pitch override not restored";
             }
 

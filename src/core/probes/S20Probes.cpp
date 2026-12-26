@@ -618,7 +618,7 @@ namespace re_bench::probe
                 state.sinks.push_back(listen(RE::TESOpenCloseEvent::GetEventSource(), [log = state.log, mine](const RE::TESOpenCloseEvent& event) {
                     if (event.ref.get() == mine || event.activeRef.get() == mine) {
                         log->add("openclose",
-                            std::format("ref {}, activeRef {}, 10 {}", who(event.ref.get(), mine, "door"), who(event.activeRef.get(), mine, "door"), event.unk10));
+                            std::format("ref {}, activeRef {}, opened {}", who(event.ref.get(), mine, "door"), who(event.activeRef.get(), mine, "door"), event.opened));
                         if (event.ref.get() == mine && event.activeRef.get() == RE::PlayerCharacter::GetSingleton()) {
                             log->add("openclose-door-player", "");
                         } else if (event.activeRef.get() == mine && event.ref.get() == RE::PlayerCharacter::GetSingleton()) {
@@ -628,7 +628,7 @@ namespace re_bench::probe
                 }));
                 state.sinks.push_back(listen(RE::TESObjectREFRTranslationEvent::GetEventSource(), [log = state.log, mine](const RE::TESObjectREFRTranslationEvent& event) {
                     if (event.ref.get() == mine) {
-                        log->add("translation", std::format("ref is the door, 08 {}", event.unk08));
+                        log->add("translation", std::format("ref is the door, eventType {}", event.eventType));
                     }
                 }));
                 return Step::next();
@@ -811,7 +811,7 @@ namespace re_bench::probe
                 };
                 state.sinks.push_back(listen(RE::TESQuestStartStopEvent::GetEventSource(), [log = state.log, mark, id](const RE::TESQuestStartStopEvent& event) {
                     log->add(event.formID == id ? "startstop-quest" : "startstop",
-                        std::format("formID {:08X}{}, started {}, 05 {}", event.formID, mark(event.formID), event.started, event.unk05));
+                        std::format("formID {:08X}{}, started {}, failed {}", event.formID, mark(event.formID), event.started, event.failed));
                 }));
                 state.sinks.push_back(listen(RE::TESQuestInitEvent::GetEventSource(), [log = state.log, mark](const RE::TESQuestInitEvent& event) {
                     log->add("init", std::format("formID {:08X}{}", event.formID, mark(event.formID)));

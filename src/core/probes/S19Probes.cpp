@@ -116,6 +116,17 @@ namespace re_bench::probe
                 return Step::next();
             }
             ctx.note("frames", std::to_string(ctx.step()));
+            bool isPart = true;
+            if (picked) {
+                // the 3D the pick hit is a part of the reference it gives
+                const auto& data = caster->GetViewCasterDataRef();
+                const RE::NiAVObject* part = data.pickObject;
+                while (part && part != reference->Get3D()) {
+                    part = part->parent;
+                }
+                isPart = !data.pickObject || part;
+                ctx.note("ViewCasterData::pickObject", data.pickObject ? std::format("a {}, a part of the pick {}", classOf(data.pickObject), part != nullptr) : "none");
+            }
             if (!picked) {
                 const auto* camera = RE::PlayerCamera::GetSingleton();
                 ctx.note("pick", std::format("{:08X}", caster->QActivatePickRef().native_handle()));
@@ -125,6 +136,9 @@ namespace re_bench::probe
                 ctx.destroyRef(state.formId, [&] {
                     f4cf::game::deleteReference(*reference);
                 });
+            }
+            if (!isPart) {
+                return Step::fail("the caster's pickObject is no part of the reference it picked");
             }
             return picked ? Step::pass("QActivatePickRef gives the container placed on the look caster's ray")
                           : Step::fail("the container placed on the look caster's ray was never picked in 300 frames");

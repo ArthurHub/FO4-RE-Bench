@@ -267,7 +267,7 @@ namespace re_bench::probe::r15b_classes
             }
             RE::BGSLoadFormData data{};
             data.formID = player->GetFormID();
-            data.unk20 = 2;
+            data.flags = 2;
             auto* reference = data.GetReference();
             const bool cached = data.form == player;
             auto* actor = data.GetActor();
@@ -279,7 +279,7 @@ namespace re_bench::probe::r15b_classes
                 return Step::fail("GetActor didn't return the player");
             }
             data.form = nullptr;
-            data.unk20 = 0;
+            data.flags = 0;
             if (data.GetReference()) {
                 return Step::fail("GetReference resolved with flag 2 at 20 clear");
             }

@@ -36,10 +36,10 @@ namespace re_bench::probe::r24_headset
         {
             const auto* camera = RE::Main::WorldRootCamera();
             a_apart = 0.0F;
-            if (!camera || camera->numViews < 2 || camera->unk1B8.size() < 2) {
+            if (!camera || camera->numViews < 2 || camera->viewPositions.size() < 2) {
                 return -2.0F;
             }
-            const auto between = camera->unk1B8[1] - camera->unk1B8[0];
+            const auto between = camera->viewPositions[1] - camera->viewPositions[0];
             a_apart = std::sqrt(between.x * between.x + between.y * between.y + between.z * between.z);
             if (a_apart < 0.01F) {
                 return -2.0F;

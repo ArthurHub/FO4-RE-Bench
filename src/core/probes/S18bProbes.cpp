@@ -70,8 +70,8 @@ namespace re_bench::probe
                 !isClass(static_cast<RE::BSTEventSink<RE::BSAnimationGraphEvent>*>(actorCaster), "ActorMagicCaster")) {
                 return "a base of ActorMagicCaster isn't at its offset";
             }
-            if (!isClass(&actorCaster->unk68, "RefAttachTechniqueInput")) {
-                return std::format("unk68 is a {}", classOf(&actorCaster->unk68));
+            if (!isClass(&actorCaster->castingArtData, "RefAttachTechniqueInput")) {
+                return std::format("castingArtData is a {}", classOf(&actorCaster->castingArtData));
             }
             return std::nullopt;
         }

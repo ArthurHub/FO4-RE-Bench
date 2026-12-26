@@ -1493,7 +1493,46 @@ namespace re_bench::probe
             Placed frame;
             std::uint32_t entered = 0; // the step SwitchToPowerArmor ran
             std::uint32_t inside = 0; // the step the settler was first in power armor
+            std::optional<std::string> wrong;
         };
+
+        /**
+         * The mods on the frame the actor wears, by its stack's instance data; -1 without the frame in his inventory.
+         */
+        std::int64_t frameMods(RE::Actor& a_actor)
+        {
+            const auto* frame = RE::PowerArmor::GetPowerArmorArmorObject(a_actor, false);
+            const auto* item = frame ? a_actor.GetInventoryItem(frame) : nullptr;
+            for (const auto* stack = item ? item->stackData.get() : nullptr; stack; stack = stack->nextStack.get()) {
+                if (stack->IsEquipped() && stack->extra) {
+                    auto* mods = stack->extra->GetByType<RE::BGSObjectInstanceExtra>();
+                    return mods ? mods->GetNumMods(false) : 0;
+                }
+            }
+            return -1;
+        }
+
+        /**
+         * The battery's mod put on the frame he wears and taken off, and the frame put on anew: still worn, still in power armor.
+         */
+        std::optional<std::string> checkFrame(Context& ctx, RE::Actor& a_actor)
+        {
+            RE::PowerArmor::AddRemoveBatteryMod(a_actor, false);
+            const auto without = frameMods(a_actor);
+            RE::PowerArmor::AddRemoveBatteryMod(a_actor, true);
+            const auto with = frameMods(a_actor);
+            RE::PowerArmor::AddRemoveBatteryMod(a_actor, false);
+            const auto again = frameMods(a_actor);
+            RE::PowerArmor::ReEquipArmor(a_actor);
+            const auto anew = frameMods(a_actor);
+            const bool inside = RE::PowerArmor::ActorInPowerArmor(a_actor);
+            ctx.note("the frame's mods",
+                std::format("{} without the battery's, {} with it, {} without again; {} put on anew, in power armor {}", without, with, again, anew, inside));
+            if (without < 0 || with != without + 1 || again != without) {
+                return "AddRemoveBatteryMod didn't put one mod on the frame and take it off";
+            }
+            return anew == again && inside ? std::nullopt : std::optional<std::string>("ReEquipArmor didn't leave the frame worn as it was");
+        }
 
         Step finishArmor(Context& ctx, ArmorState& a_state, Step a_outcome)
         {
@@ -1546,6 +1585,7 @@ namespace re_bench::probe
                 }
                 state.inside = ctx.step();
                 ctx.note("in power armor", std::format("from frame {} after the switch", state.inside - state.entered));
+                state.wrong = checkFrame(ctx, *actor);
                 RE::PowerArmor::SwitchFromPowerArmorFurnitureLoaded(*actor, PROCESS_TYPE_OWN);
                 return Step::next();
             }
@@ -1553,7 +1593,7 @@ namespace re_bench::probe
                 return ctx.step() < state.inside + WAIT ? Step::next() : finishArmor(ctx, state, Step::fail("the settler is still in power armor"));
             }
             ctx.note("out of power armor", std::format("from frame {} after the switch back", ctx.step() - state.inside));
-            return finishArmor(ctx, state, Step::pass());
+            return finishArmor(ctx, state, state.wrong ? Step::fail(*state.wrong) : Step::pass());
         });
 
     // The ID members VRCodeMatches reads resolve on every runtime: each Ni function is in its class's vtable, the dynamic

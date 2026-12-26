@@ -178,11 +178,13 @@ namespace re_bench::probe::r15_events
                 state.displayed.reset();
                 return Step::fail(std::format("ShowHUDMessage sent {} ShowHUDMessageEvent(s), none with the probe's text in message (+00)", shown.size()));
             }
-            if (ours->throttle || !ours->warning || ours->unk12 || !ours->sound.empty()) {
+            if (ours->throttle || !ours->warning || ours->isRadioMessage || !ours->sound.empty()) {
                 state.shown.reset();
                 state.displayed.reset();
-                return Step::fail(
-                    std::format("the event's flags are throttle {} warning {} unk12 {} (sent false, true; the engine adds false)", ours->throttle, ours->warning, ours->unk12));
+                return Step::fail(std::format("the event's flags are throttle {} warning {} isRadioMessage {} (sent false, true; the engine adds false)",
+                    ours->throttle,
+                    ours->warning,
+                    ours->isRadioMessage));
             }
             const auto displayed = state.displayed->events();
             const auto shownOnHud = std::find_if(displayed.begin(), displayed.end(), [](const auto& a_event) {

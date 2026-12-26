@@ -520,11 +520,7 @@ namespace re_bench::probe::r21_rest
             auto* cell = player().GetParentCell();
             const auto read = [&]() -> RE::TESImageSpace* {
                 const auto* extra = cell->extraList ? cell->extraList->GetByType<RE::ExtraCellImageSpace>() : nullptr;
-                RE::TESImageSpace* form = nullptr;
-                if (extra) {
-                    std::memcpy(&form, &extra->unk18, sizeof(form));
-                }
-                return form;
+                return extra ? extra->imageSpace : nullptr;
             };
             auto* const before = read();
             RE::TESImageSpace* other = nullptr;
@@ -861,7 +857,10 @@ namespace re_bench::probe::r21_rest
             std::string sinks;
             // the source keeps its sinks after its lock
             for (const auto* sink : *reinterpret_cast<const RE::BSTArray<const void*>*>(reinterpret_cast<const std::byte*>(source) + 8)) {
-                sinks += className(sink) + " ";
+                // the bench's own sinks (R25/names-events) say nothing about the source
+                if (const auto name = className(sink); !name.contains("re_bench")) {
+                    sinks += name + " ";
+                }
             }
             ctx.note("the trigger events' sinks", sinks.empty() ? "GetEventSource not judged: nothing listens in this session" : sinks);
             return sinks.empty() || sinks.contains("Script") || sinks.contains("GameVM") ? std::nullopt

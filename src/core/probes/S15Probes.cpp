@@ -283,6 +283,21 @@ namespace re_bench::probe
             if (favorites->storedFavTypes[slot] != &weapon) {
                 return "SetQuickkey didn't make the weapon the slot's favorite";
             }
+            // the row says which slot it is the favorite of; the slot's 3D is queued from it
+            favorites->QueueBufferedGeometry(static_cast<std::int32_t>(slot));
+            const auto* loaded = favorites->bufferedFavGeometries[slot].get();
+            std::size_t others = 0;
+            for (std::size_t i = 0; i < 12; ++i) {
+                if (!favorites->storedFavTypes[i]) {
+                    favorites->QueueBufferedGeometry(static_cast<std::int32_t>(i));
+                    others += favorites->bufferedFavGeometries[i] != nullptr;
+                }
+            }
+            ctx.note("QueueBufferedGeometry",
+                std::format("the row's favorite {}, its 3D queued {}, that of {} empty slots", member(row, "favorite").value_or(-99.0), loaded != nullptr, others));
+            if (!loaded || others) {
+                return "QueueBufferedGeometry didn't queue the weapon's 3D, or one for an empty slot";
+            }
             favorites->ClearCurrentAmmoCount();
             if (!favorites->UseQuickkeyItem(static_cast<std::uint32_t>(slot))) {
                 return "UseQuickkeyItem didn't use the favorite";
@@ -971,6 +986,45 @@ namespace re_bench::probe
         });
 
     /**
+     * CreateSweetSpot makes the spot GetSweetSpotAngle works out for the menu's easy lock, the player's perception and the picks
+     * broken, and puts it inside the half circle the pick turns; CheckForLockpickingCrime finds no crime at a lock nobody owns
+     * and answers the menu's crimeDetected.
+     */
+    static std::optional<std::string> checkSweetSpot(Context& ctx, RE::LockpickingMenu& a_menu)
+    {
+        auto& player = *RE::PlayerCharacter::GetSingleton();
+        const float skill = player.GetActorValue(*RE::ActorValue::GetSingleton()->lockpicking);
+        const auto broken = a_menu.picksBroken;
+        bool isRight = true;
+        for (const std::uint32_t picks : { broken, broken + 3 }) {
+            a_menu.picksBroken = static_cast<decltype(a_menu.picksBroken)>(picks);
+            a_menu.sweetSpotLength = -1.0f;
+            a_menu.sweetSpotCenter = -1000.0f;
+            a_menu.CreateSweetSpot();
+            const float want = RE::GamePlayFormulas::GetSweetSpotAngle(skill, RE::LOCK_LEVEL::kEasy, picks, 1.0f);
+            const float partial = RE::GamePlayFormulas::GetPartialPickAngle(skill, RE::LOCK_LEVEL::kEasy);
+            ctx.note(std::format("sweet spot with {} broken", picks),
+                std::format("{} (the formula {}) at {}, partial {} (the formula {})", a_menu.sweetSpotLength, want, a_menu.sweetSpotCenter, a_menu.partialPickLength, partial));
+            isRight = isRight && std::abs(a_menu.sweetSpotLength - want) < 0.01f && std::abs(a_menu.partialPickLength - partial) < 0.01f &&
+                      std::abs(a_menu.sweetSpotCenter) <= 90.0f - want * 0.5f + 0.01f;
+        }
+        a_menu.picksBroken = broken;
+        a_menu.CreateSweetSpot();
+        const bool crime = a_menu.CheckForLockpickingCrime();
+        a_menu.crimeDetected = true;
+        const bool kept = a_menu.CheckForLockpickingCrime();
+        a_menu.crimeDetected = false;
+        ctx.note("crime", std::format("{} at nobody's lock, {} with the menu's flag set", crime, kept));
+        if (!isRight) {
+            return std::string("CreateSweetSpot's spot isn't the formula's, or outside the half circle");
+        }
+        if (crime || !kept) {
+            return std::string("CheckForLockpickingCrime doesn't answer the menu's crimeDetected");
+        }
+        return std::nullopt;
+    }
+
+    /**
      * The lockpicking menu on a container of the probe's: SendLockInfoToMenu runs, and DamageLockpick, called until it
      * does, breaks one of the five bobby pins given.
      */
@@ -1048,6 +1102,11 @@ namespace re_bench::probe
                 return ctx.frame() - state.since < 300 ? Step::next() : Step::fail("LockpickingMenu didn't open");
             }
             menu->SendLockInfoToMenu();
+            if (auto wrong = checkSweetSpot(ctx, *menu)) {
+                state.outcome = Step::fail(std::move(*wrong));
+                state.since = ctx.frame();
+                return Step::next();
+            }
             const auto broken = menu->picksBroken;
             for (int i = 0; i < 2000 && player.GetInventoryObjectCount(pin) == state.pins && menu->picksBroken == broken; ++i) {
                 menu->DamageLockpick();

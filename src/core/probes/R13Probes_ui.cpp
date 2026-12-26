@@ -664,8 +664,8 @@ namespace re_bench::probe::r13_ui_ws
 
         /**
          * A connect point of a reference's model, in world space: its CPA extra data (BSConnectPoint::Parents) holds the
-         * points behind its 0x18 bytes as a BSTArray of pointers, each point {parent name, name, rotation, position,
-         * scale} (f4sevr's layout, checked here on the values: a point whose fields don't read as such is passed over).
+         * points behind its 0x18 bytes as a BSTArray of pointers, each point {reference count, parent name, name, rotation,
+         * position, scale} (checked here on the values: a point whose fields don't read as such is passed over).
          */
         std::optional<RE::NiPoint3> connectPoint(RE::TESObjectREFR& a_reference, Context& a_ctx)
         {
@@ -681,16 +681,15 @@ namespace re_bench::probe::r13_ui_ws
             const auto count = REL::guarded_read<std::uint32_t>(base + 0x28).value_or(0);
             for (std::uint32_t i = 0; i < std::min(count, 32u); ++i) {
                 const auto point = REL::guarded_read<std::uintptr_t>(data + i * 8).value_or(0);
-                const auto x = REL::guarded_read<float>(point + 0x20);
-                const auto y = REL::guarded_read<float>(point + 0x24);
-                const auto z = REL::guarded_read<float>(point + 0x28);
-                const auto scale = REL::guarded_read<float>(point + 0x2C);
+                const auto x = REL::guarded_read<float>(point + 0x28);
+                const auto y = REL::guarded_read<float>(point + 0x2C);
+                const auto z = REL::guarded_read<float>(point + 0x30);
+                const auto scale = REL::guarded_read<float>(point + 0x34);
                 if (!point || !x || !y || !z || !scale || !std::isfinite(*x) || std::fabs(*x) > 1000.0F || std::fabs(*y) > 1000.0F || std::fabs(*z) > 1000.0F) {
                     continue;
                 }
-                // the parent's name, read guarded: on VR the first field doesn't always hold a pool entry (a c_str() crashed)
                 std::string parentText;
-                if (const auto entry = REL::guarded_read<std::uintptr_t>(point).value_or(0)) {
+                if (const auto entry = REL::guarded_read<std::uintptr_t>(point + 0x8).value_or(0)) {
                     for (std::uintptr_t c = 0; c < 64; ++c) {
                         const auto ch = REL::guarded_read<char>(entry + 0x18 + c);
                         if (!ch || *ch == '\0' || *ch < 0x20 || *ch > 0x7E) {
@@ -1033,6 +1032,28 @@ namespace re_bench::probe::r13_ui_ws
                                          : std::optional<std::string>("EstablishTerminalLinks didn't link the wired lamp and terminal"));
                 } else {
                     ctx.note("TerminalUtils::EstablishTerminalLinks", "no terminal base: called on the wire only");
+                }
+                {
+                    RE::Workshop::ContextData context(RE::PlayerCharacter::GetSingleton());
+                    const bool near = RE::Workshop::UpdateAttachedSplines(context, generator.get());
+                    auto* root = generator->Get3D();
+                    const float x = generator->data.location.x;
+                    generator->data.location.x = x + 20000.0F;
+                    if (root) {
+                        root->world.translate.x += 20000.0F;
+                    }
+                    const bool far = RE::Workshop::UpdateAttachedSplines(context, generator.get());
+                    generator->data.location.x = x;
+                    if (root) {
+                        root->world.translate.x -= 20000.0F;
+                    }
+                    const bool back = RE::Workshop::UpdateAttachedSplines(context, generator.get());
+                    ctx.note("attached splines", std::format("{} where it is, {} 20000 units off, {} put back", near, far, back));
+                    // a mod that lifts the length limit (Place in Red) leaves every wire in reach
+                    const bool limited = RE::HookSites::WorkshopSplineLengthTest.Verify();
+                    ctx.note("a wire's length limit", limited ? "the game's" : "patched out by a mod");
+                    checks.push_back(
+                        near && far != limited && back ? std::nullopt : std::optional<std::string>("UpdateAttachedSplines doesn't tell a wire in reach from one too long"));
                 }
                 // asked for the generator (or the lamp), which has no WorkshopSnapTransmitsPower
                 checks.push_back(checkSnapped(ctx, { generator.get(), radiator.get(), terminal.get(), lamp.get() }, { generator.get(), lamp.get() }));
@@ -1660,7 +1681,7 @@ namespace re_bench::probe::r13_ui_ws
                 const auto item = state.item.get();
                 const auto grabbed = state.grabbed->events();
                 const bool sawGrab = std::ranges::any_of(grabbed, [&](const RE::Workshop::ItemGrabbedEvent& a_event) {
-                    return a_event.unk00.get() == item.get() || a_event.unk08.get() == item.get();
+                    return a_event.item.get() == item.get() && a_event.workshop && a_event.workshop.get() != item.get();
                 });
                 ctx.note("ItemGrabbedEvent", std::format("{} events, the item's {}", grabbed.size(), sawGrab));
                 state.checks.push_back(sawGrab ? std::nullopt : std::optional<std::string>("no ItemGrabbedEvent for the item UpdateActiveEdit grabbed"));
@@ -1676,6 +1697,7 @@ namespace re_bench::probe::r13_ui_ws
                     }
                     state.checks.push_back(judgeItemStep(ctx, context, pan));
                 }
+                ctx.note("free move position, held", std::format("{}", RE::Workshop::CheckFreeMovePosition(context)));
                 // and drop it where the update moved it: UpdateActiveEdit again, ItemMovedEvent (0x21C595) when it is placed
                 RE::Workshop::UpdateActiveEdit(context, false);
                 advance(state, ctx, 7);
@@ -1693,6 +1715,10 @@ namespace re_bench::probe::r13_ui_ws
                 ctx.note("released", std::format("HasActiveEditItem {}, ItemMovedEvent for the item {}", hasActiveEditItem(), sawMove));
                 // with no item moving, CheckFreeMovePosition lets every step stand: the hold and pan steps judged again
                 if (!hasActiveEditItem()) {
+                    if (!placementItem()) {
+                        state.checks.push_back(
+                            RE::Workshop::CheckFreeMovePosition(context) ? std::nullopt : std::optional<std::string>("CheckFreeMovePosition refuses with nothing held"));
+                    }
                     for (const bool pan : { false, true }) {
                         ctx.note(pan ? "pan, released" : "hold, released", "steps below");
                         state.checks.push_back(judgeItemStep(ctx, context, pan, " (released)"));

@@ -95,7 +95,7 @@ namespace re_bench::probe
             RE::NiTexture* textures[16]{};
             const auto count = material.GetTextures(textures, 16);
             if (std::find(textures, textures + std::min<std::uint32_t>(count, 16), texture) == textures + std::min<std::uint32_t>(count, 16)) {
-                census.fail(name + "'s unkC0/unkC8 is not among the textures GetTextures gives");
+                census.fail(name + "'s own texture is not among the textures GetTextures gives");
             }
             ++census.materialTextures;
         }
@@ -161,18 +161,18 @@ namespace re_bench::probe
                     checkMaterialTexture(census,
                         *static_cast<RE::BSLightingShaderMaterialBase*>(material),
                         materialName,
-                        static_cast<RE::BSLightingShaderMaterialFace*>(material)->unkC0.get());
+                        static_cast<RE::BSLightingShaderMaterialFace*>(material)->faceTexture.get());
                 }
                 if (materialName == "BSLightingShaderMaterialGlowmap") {
                     checkMaterialTexture(census,
                         *static_cast<RE::BSLightingShaderMaterialBase*>(material),
                         materialName,
-                        static_cast<RE::BSLightingShaderMaterialGlowmap*>(material)->unkC0.get());
+                        static_cast<RE::BSLightingShaderMaterialGlowmap*>(material)->glowTexture.get());
                 }
                 if (materialName == "BSLightingShaderMaterialEnvmap") {
                     auto* envmap = static_cast<RE::BSLightingShaderMaterialEnvmap*>(material);
-                    checkMaterialTexture(census, *envmap, materialName, envmap->unkC0.get());
-                    checkMaterialTexture(census, *envmap, materialName, envmap->unkC8.get());
+                    checkMaterialTexture(census, *envmap, materialName, envmap->envTexture.get());
+                    checkMaterialTexture(census, *envmap, materialName, envmap->envMaskTexture.get());
                 }
             }
         }

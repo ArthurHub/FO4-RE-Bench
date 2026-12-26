@@ -685,7 +685,7 @@ namespace re_bench::probe::r21_ui
             }
             CountingSink<RE::ShowHUDMessageEvent> messages;
             messages.read = [](const RE::ShowHUDMessageEvent& a_event) {
-                return std::format("{}|{}", a_event.message.c_str(), a_event.unk12);
+                return std::format("{}|{}", a_event.message.c_str(), a_event.isRadioMessage);
             };
             CountingSink<RE::HUDNotificationEvent> notes;
             notes.read = [](const RE::HUDNotificationEvent& a_event) {

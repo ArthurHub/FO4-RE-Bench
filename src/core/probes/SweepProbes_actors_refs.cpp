@@ -906,11 +906,11 @@ namespace re_bench::probe::sweep_actors
                 return Step::fail(std::format("cameraStates[kFirstPerson] is a {}", refs_className(first)));
             }
             auto& state = *static_cast<RE::FirstPersonState*>(first);
-            const bool before = state.unk80;
+            const bool before = state.cameraOverride;
             camera->SetCameraOverride(!before);
-            const bool flipped = state.unk80 == !before;
+            const bool flipped = state.cameraOverride == !before;
             camera->SetCameraOverride(before);
-            const bool back = state.unk80 == before;
+            const bool back = state.cameraOverride == before;
             if (!flipped || !back) {
                 return Step::fail(std::format("SetCameraOverride doesn't write the first-person state's flag (flipped {}, back {})", flipped, back));
             }
