@@ -127,6 +127,7 @@ namespace re_bench::re
      * thread, or plugin load with atLoad. A spec that can't be written keeps its failure().
      */
     Watch& installWatch(const WatchSpec& spec, bool atLoad = false);
+    std::string watchRoom();
     std::uintptr_t chainedTarget(std::uintptr_t site);
 
     /**

@@ -16,6 +16,7 @@ namespace re_bench::re
     {
         // the slots the generated hooks serve; a watch past them is refused
         constexpr std::size_t SLOTS = 1536;
+        std::size_t nextSlot = 0;
 
         std::atomic<std::uint64_t> g_frames{ 0 };
 
@@ -268,6 +269,15 @@ namespace re_bench::re
         return calls;
     }
 
+    /**
+     * What the watches of this session have taken, for the log: a full run has to leave room.
+     */
+    std::string watchRoom()
+    {
+        const auto& trampoline = F4SE::GetTrampoline();
+        return std::format("{} of {} watch slots and {} of {} KB of the trampoline used", nextSlot, SLOTS, trampoline.allocated_size() / 1024, trampoline.capacity() / 1024);
+    }
+
     void Watch::setAfter(std::function<void(const WatchCall&)> after)
     {
         const std::scoped_lock lock(_lock);
@@ -311,7 +321,6 @@ namespace re_bench::re
     Watch& installWatch(const WatchSpec& spec, const bool atLoad)
     {
         static std::map<std::pair<std::string, std::uintptr_t>, std::size_t> byKey;
-        static std::size_t next = 0;
         static Watch refused;
         static std::map<std::string, Watch> groups;
         if (!spec.sites.empty()) {
@@ -339,12 +348,12 @@ namespace re_bench::re
         const auto key = std::make_pair(std::string(spec.binding), spec.site);
         auto found = byKey.find(key);
         if (found == byKey.end()) {
-            if (next == SLOTS) {
+            if (nextSlot == SLOTS) {
                 refused._tried = true;
                 refused._failure = "no free watch slot";
                 return refused;
             }
-            found = byKey.emplace(key, next++).first;
+            found = byKey.emplace(key, nextSlot++).first;
         }
         const auto index = found->second;
         auto& watch = slots()[index];

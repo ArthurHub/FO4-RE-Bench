@@ -402,6 +402,7 @@ namespace re_bench::probe
             return;
         }
         _merged = nlohmann::json();
+        logger::info("probe run {}: {}", run.id, re::watchRoom());
         if (_resultsError.empty()) {
             logger::info("probe run {} done: {} probes merged into '{}'", run.id, _recorded, _resultsFile);
         } else {
