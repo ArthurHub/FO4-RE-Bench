@@ -7,6 +7,9 @@
 #include <fstream>
 #include <ranges>
 
+#ifdef ENABLE_FALLOUT_VR
+#include "../../../external/FO4-CommonFramework/external/openvr/openvr.h"
+#endif
 #include "BenchBuild.h"
 #include "Config.h"
 #include "core/devbench/DevBench.h"
@@ -38,6 +41,7 @@ namespace
      * - "exterior": the player is in an exterior cell.
      * - "menu:A|B": one of the named menus is open, for a menu the probe can't open itself.
      * - "plugin:<file>": the load order has that plugin.
+     * - "wands": on VR, OpenVR has both controllers connected (posed through devbench counts); always holds on flat.
      */
     std::optional<std::string> unmetNeed(const std::string_view need)
     {
@@ -77,6 +81,18 @@ namespace
                 return std::nullopt;
             }
             return std::format("load {} first", need.substr(PLUGIN.size()));
+        }
+        if (need == "wands") {
+#ifdef ENABLE_FALLOUT_VR
+            auto* system = vr::VRSystem();
+            for (const auto role : { vr::TrackedControllerRole_LeftHand, vr::TrackedControllerRole_RightHand }) {
+                const auto index = system ? system->GetTrackedDeviceIndexForControllerRole(role) : vr::k_unTrackedDeviceIndexInvalid;
+                if (index == vr::k_unTrackedDeviceIndexInvalid || !system->IsTrackedDeviceConnected(index)) {
+                    return "a wand is off: pose both through devbench's input, or switch them on";
+                }
+            }
+#endif
+            return std::nullopt;
         }
         return std::format("unknown need '{}'", need);
     }

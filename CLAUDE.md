@@ -67,8 +67,9 @@ written in that FO4-CommonLib copy, so what is ported is what the bench builds a
   then `ctx.destroySave()` / `ctx.destroyRef()`, which refuse anything else. `Crashy` runs only alone, named by slice and
   name with `safety=crashy`, after the slice's static gate passed.
 - **Needs** are checked before the first step; one that doesn't hold skips the probe. Known: `world`, `exterior` (the
-  player in an exterior cell), `menu:<A>|<B>` for a menu the probe can't open itself, and `plugin:<file>` for a plugin
-  the load order must have (`plugin:DLCRobot.esm`). A new need goes in `unmetNeed` in `ProbeTool.cpp`.
+  player in an exterior cell), `menu:<A>|<B>` for a menu the probe can't open itself, `plugin:<file>` for a plugin
+  the load order must have (`plugin:DLCRobot.esm`), and `wands` (VR: both controllers connected; a pose held through
+  devbench counts). A new need goes in `unmetNeed` in `ProbeTool.cpp`.
 - **byName:** a probe that leaves the cell or loads a save sets `.byName = true`, and runs only when `run` names it.
 - **Hooks:** a probe may install a recording hook (`re::Watch`) to see the engine call a binding on its own thread (draw,
   load, save paths). The hooks stay for the session, so the mod asks for a 128 KB trampoline in `REBench.h`; a full run

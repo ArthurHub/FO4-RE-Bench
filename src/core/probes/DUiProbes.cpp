@@ -651,10 +651,11 @@ namespace re_bench::probe::d_ui
             .description = "OnHUDModesChanged as the engine calls it while PauseMenu opens and closes, asked again in the call on the same modes: the same answer" },
         hudModesStep);
 
+    // VR's PauseMenu gets the wands' events, not the key: with both off the engine never makes the call
     REBENCH_PROBE("D", "ui-scaleform-event", Safety::Mutating,
         { .kind = Kind::Hook,
-            .needs = { "world" },
+            .needs = { "world", "wands" },
             .frameBudget = 1500,
-            .description = "SendUIScaleformEvent as the engine sends a key (Down) to the open PauseMenu: a menu name and an event" },
+            .description = "SendUIScaleformEvent as the engine sends the open PauseMenu an event (flat: the key Down; VR: the wands'): a menu name and an event" },
         uiEventStep);
 }
