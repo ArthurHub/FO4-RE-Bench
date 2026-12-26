@@ -2502,8 +2502,8 @@ namespace re_bench::probe::r14_misc_d
                 }
             }
             std::size_t wrongParts = 0;
-            for (std::size_t i = 0; i < std::size(made->unk6B0); ++i) {
-                const bool right = i < NAMED_PARTS ? _stricmp(made->unk6B0[i].c_str(), partTable.get()[i]) == 0 : made->unk6B0[i].empty();
+            for (std::size_t i = 0; i < std::size(made->partNames); ++i) {
+                const bool right = i < NAMED_PARTS ? _stricmp(made->partNames[i].c_str(), partTable.get()[i]) == 0 : made->partNames[i].empty();
                 wrongParts += right ? 0 : 1;
             }
             std::size_t renamed = 0;

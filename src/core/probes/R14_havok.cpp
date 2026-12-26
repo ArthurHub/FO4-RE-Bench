@@ -590,17 +590,17 @@ namespace re_bench::probe::r14_havok
             constraint->Init(cinfo, id);
             const auto references = word & 0xFFFF;
             ctx.note("after Init",
-                std::format("bodies {} / {}, data {}, id {}, link {:#x}, type {}, runtime {} bytes, references {}",
+                std::format("bodies {} / {}, data {}, id {}, immediate id {:#x}, type {}, runtime {} bytes, references {}",
                     constraint->bodyIdA,
                     constraint->bodyIdB,
                     static_cast<const void*>(constraint->constraintData),
                     constraint->constraintId,
-                    constraint->nextFreeLink,
+                    constraint->immediateId,
                     constraint->constraintType,
                     constraint->runtimeSize,
                     references));
             const bool initOk = constraint->bodyIdA == 5 && constraint->bodyIdB == 6 && constraint->constraintData == data && constraint->constraintId == 42 &&
-                                constraint->nextFreeLink == 0xFFFF && constraint->constraintType == 0 && references == 2;
+                                constraint->immediateId == 0xFFFF && constraint->constraintType == 0 && references == 2;
 
             Recorder recorder{ router->heap };
             const auto runtime = constraint->runtimeData;

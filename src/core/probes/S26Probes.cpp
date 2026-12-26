@@ -1076,8 +1076,7 @@ namespace re_bench::probe
             // SetRigidBodyDisabled marks the bone of the body, and clears it again
             const auto body = ragdoll->bodyIds[ragdoll->boneToBodyMap[firstBone]];
             const auto bit = [&] {
-                const auto word = firstBone / 32;
-                return word < static_cast<std::int32_t>(iface->disabledBones.size()) && (iface->disabledBones[word] >> (firstBone % 32) & 1) != 0;
+                return iface->disabledBones.Get(firstBone);
             };
             const bool before = bit();
             iface->SetRigidBodyDisabled(body, true);

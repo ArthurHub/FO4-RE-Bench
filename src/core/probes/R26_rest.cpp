@@ -172,8 +172,7 @@ namespace re_bench::probe::r26_rest
         }
 
         /**
-         * The connect point of the radiator's model named P-WS-Snap, from its extra data {reference count, parent, name,
-         * rotation, position at 28}, in the world; and an object without a point of the kind gives where it stands.
+         * The connect point of the radiator's model named P-WS-Snap, from its extra data, in the world; and an object without a point of the kind gives where it stands.
          */
         void checkSnapPoint(Checks& a_checks, RE::TESObjectREFR& a_radiator)
         {
@@ -182,12 +181,11 @@ namespace re_bench::probe::r26_rest
             std::optional<RE::NiPoint3> expected;
             std::string names;
             if (parents) {
-                for (const auto* point : parents->points) {
-                    const auto base = reinterpret_cast<std::uintptr_t>(point);
-                    const auto& name = *reinterpret_cast<const RE::BSFixedString*>(base + 0x10);
+                for (const auto& point : parents->points) {
+                    const auto& name = point->name;
                     names += std::string(name.c_str()) + " ";
                     if (std::string_view(name.c_str()) == "P-WS-Snap" && !expected) {
-                        const auto& local = *reinterpret_cast<const RE::NiPoint3*>(base + 0x28);
+                        const auto& local = point->translation;
                         RE::NiPoint3 world = a_radiator.data.location;
                         const float sine = std::sin(a_radiator.data.angle.z);
                         const float cosine = std::cos(a_radiator.data.angle.z);
