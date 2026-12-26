@@ -1443,10 +1443,22 @@ namespace re_bench::probe::r13_render_dynamic
                 // the place of the shape's own
                 auto* other = renderer->CreateTriShape(view->vertexBuffer, desc, indices.data(), 3);
                 if (other && other->indexBuffer) {
-                    renderer->DrawDynamicTriShape(dynamic, drawData, 0, 1, other->indexBuffer);
-                    const auto given = readInput(a_frame);
-                    judge.expect(given.indexBuffer == reinterpret_cast<ID3D11Buffer*>(other->indexBuffer->buffer),
-                        "DrawDynamicTriShape with an index buffer didn't bind that index buffer");
+                    // a worker uploads a new shape's buffers; until then the draw binds a null one without a wait (1.11.240 0x1819860)
+                    const auto buffer = [&] {
+                        return reinterpret_cast<ID3D11Buffer*>(std::atomic_ref(other->indexBuffer->buffer).load());
+                    };
+                    const bool isThere = buffer() != nullptr;
+                    ID3D11Buffer* bound = nullptr;
+                    std::uint32_t draws = 0;
+                    while (draws < 40 && !(bound && bound == buffer())) {
+                        if (draws++ > 0) {
+                            Sleep(5);
+                        }
+                        renderer->DrawDynamicTriShape(dynamic, drawData, 0, 1, other->indexBuffer);
+                        bound = readInput(a_frame).indexBuffer;
+                    }
+                    ctx.note("the other index buffer", std::format("{} at first; bound {} after {} draws, its own {}", isThere, hex(bound), draws, hex(buffer())));
+                    judge.expect(bound && bound == buffer(), "DrawDynamicTriShape with an index buffer didn't bind that index buffer");
                     renderer->DecRef(other->indexBuffer);
                     renderer->DecRef(other->vertexBuffer);
                 } else {

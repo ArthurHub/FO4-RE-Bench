@@ -5,6 +5,8 @@
 #include <array>
 #include <cmath>
 #include <cstring>
+#include <map>
+#include <optional>
 #include <ranges>
 
 #include "core/game/Inventory.h"
@@ -75,9 +77,44 @@ namespace re_bench::probe
 
         // --- ContainerMenu::TakeAllItems
 
+        using ItemCounts = std::map<RE::TESBoundObject*, std::uint32_t>;
+
+        /**
+         * How many of each item the player has.
+         */
+        ItemCounts playerItems()
+        {
+            ItemCounts counts;
+            if (auto* list = RE::PlayerCharacter::GetSingleton()->inventoryList) {
+                const RE::BSAutoReadLock lock{ list->rwLock };
+                for (const auto& item : list->data) {
+                    counts[item.object] += item.GetCount();
+                }
+            }
+            return counts;
+        }
+
+        /**
+         * Takes from the player what it has beyond a_before; says how many kinds of items that were.
+         */
+        std::uint32_t takeBack(const ItemCounts& a_before)
+        {
+            std::uint32_t kinds = 0;
+            for (const auto& [object, count] : playerItems()) {
+                const auto had = a_before.contains(object) ? a_before.at(object) : 0;
+                if (object && count > had) {
+                    RE::TESObjectREFR::RemoveItemData data(object, static_cast<std::int32_t>(count - had));
+                    RE::PlayerCharacter::GetSingleton()->RemoveItem(data);
+                    ++kinds;
+                }
+            }
+            return kinds;
+        }
+
         /**
          * Places a container, puts bobby pins in it, opens ContainerMenu on it and takes all: the pins move to the player
-         * and the menu closes. VR takes them over the next frames (a queued job), flat at once.
+         * and the menu closes. VR takes them over the next frames (a queued job), flat at once. The player gives everything
+         * back: a test cell's container holds hundreds of each item, under whose weight the game refuses fast travel.
          */
         Step takeAllItems(Context& ctx)
         {
@@ -86,6 +123,7 @@ namespace re_bench::probe
                 RE::ObjectRefHandle container;
                 std::uint32_t since = 0;
                 std::uint32_t playerBefore = 0;
+                std::optional<ItemCounts> itemsBefore;
                 int phase = 0;
             };
 
@@ -102,6 +140,9 @@ namespace re_bench::probe
                     RE::UIMessageQueue::GetSingleton()->AddMessage(RE::ContainerMenu::MENU_NAME, RE::UI_MESSAGE_TYPE::kHide);
                 }
                 deleteOwn(ctx, state.container);
+                if (state.itemsBefore) {
+                    ctx.note("taken back from the player", std::format("{} kinds of items", takeBack(*state.itemsBefore)));
+                }
                 return a_outcome;
             };
 
@@ -143,6 +184,7 @@ namespace re_bench::probe
                 }
                 if (const auto menu = openMenu<RE::ContainerMenu>()) {
                     state.playerBefore = player.GetInventoryObjectCount(pin);
+                    state.itemsBefore = playerItems();
                     menu->TakeAllItems();
                     state.phase = 3;
                     state.since = ctx.frame();
@@ -636,8 +678,8 @@ namespace re_bench::probe
             .kind = Kind::Call,
             .needs = { "world" },
             .frameBudget = 1500,
-            .description =
-                "places a container with 7 bobby pins, opens ContainerMenu on it and calls TakeAllItems: the pins move to the player and the menu closes; the container is deleted",
+            .description = "places a container with 7 bobby pins, opens ContainerMenu on it and calls TakeAllItems: the pins move to the player and the menu closes; the player "
+                           "gives all back and the container is deleted",
         },
         takeAllItems);
 

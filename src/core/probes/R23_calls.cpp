@@ -483,6 +483,15 @@ namespace re_bench::probe::r23_calls
                 if (!faction || !actor->GetNPC()) {
                     return finish(Step::fail("no faction charges for an assault"));
                 }
+                // an earlier probe's assault leaves a bounty and the player the faction's enemy, who is charged with no new crime
+                const bool wasEnemy = faction->GetPCAnEnemy();
+                player().SetCrimeGoldValue(faction, true, 0);
+                player().SetCrimeGoldValue(faction, false, 0);
+                if (wasEnemy) {
+                    faction->SetPCAnEnemy(false, true);
+                }
+                ctx.note("before: the faction's enemy / crimes / jail sentence / escaping",
+                    std::format("{:08X} {} / {} / {} / {}", faction->GetFormID(), wasEnemy, crimes(), player().jailSentence, player().escaping != 0));
                 actor->GetNPC()->crimeFaction = faction;
                 actor->SetFactionRank(faction, 0);
                 player().crimeReporting = true;

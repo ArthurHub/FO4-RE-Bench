@@ -644,6 +644,10 @@ namespace re_bench::probe::r23_combat
                 if (!roach->GetCombatGroup() || !roach->combatController || roach->combatController->target != player().GetActorHandle()) {
                     return waited < FIGHTING * 4 ? Step::next() : endFight(ctx, run, Step::fail("the radroach dropped the fight before it was judged"));
                 }
+                // between two attacks the radroach may turn away for a moment: it is judged while it fights a player it sees
+                if (auto& own = *roach->combatController; waited < FIGHTING * 4 && !(own.IsFighting() && own.state->CheckTargetEngaged() && own.state->CheckTargetRecentlySeen())) {
+                    return Step::next();
+                }
                 return judgeFight(ctx, run, *roach);
             case Fight::Phase::Stopping:
                 break;

@@ -1394,7 +1394,14 @@ namespace re_bench::probe::r12_r9
             const auto firstRefs = first->refCount;
             const auto secondRefs = second->refCount;
             renderer->SetVertexBuffer(shape, second);
-            const bool swapped = shape->vertexBuffer == second && second->refCount == secondRefs + 1 && first->refCount == firstRefs - 1;
+            const auto isSwapped = [&] {
+                return shape->vertexBuffer == second && second->refCount == secondRefs + 1 && first->refCount == firstRefs - 1;
+            };
+            // the worker that uploads a new buffer holds it for a moment
+            for (int i = 0; i < 50 && !isSwapped(); ++i) {
+                Sleep(1);
+            }
+            const bool swapped = isSwapped();
             ctx.note("SetVertexBuffer", std::format("swapped {} (references {} -> {}, {} -> {})", swapped, firstRefs, first->refCount, secondRefs, second->refCount));
             renderer->DecRef(first);
             renderer->DecRef(second);

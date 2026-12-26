@@ -21,6 +21,7 @@ namespace re_bench::probe
         void onFrameUpdate();
 
     private:
+        void logCarriedWeight(const ProbeResult& result);
         void onProbeFinished(const Run& run, const ProbeResult& result);
         void onRunFinished(const Run& run);
 
@@ -32,5 +33,7 @@ namespace re_bench::probe
         // the results file the latest run is written to, or why its last write failed
         std::string _resultsFile;
         std::string _resultsError;
+        // what the player carried when the last probe ended
+        float _carriedWeight = 0.0F;
     };
 }

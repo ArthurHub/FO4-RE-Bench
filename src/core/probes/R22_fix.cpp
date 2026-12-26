@@ -284,6 +284,9 @@ namespace re_bench::probe::r22_fix
         {
             auto& state = ctx.state<TravelState>();
             if (ctx.step() == 0) {
+                if (player().IsOverEncumbered()) {
+                    return Step::fail(std::format("the player is over-encumbered ({:.0f} carried) and stays: an earlier probe left items", player().GetWeightInContainer()));
+                }
                 auto* base = RE::TESForm::GetFormByID(0xA); // a bobby pin
                 auto* object = base ? base->As<RE::TESBoundObject>() : nullptr;
                 if (!object) {

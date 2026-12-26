@@ -5,6 +5,7 @@
 //   linked-area preload and preemptive unload settings in one byName cycle, a save of the probe's own, a quit);
 // - worlds (r13_nav_world): TESWorldSpace's clears and editors on worlds of the probe's own, filled first.
 
+#include <chrono>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -1645,7 +1646,12 @@ namespace re_bench::probe::r13_nav_world
             const auto fixed = a_world.fixedPersistentRefMap.size();
             const auto mobile = a_world.mobilePersistentRefs.size();
             a_world.ClearPersistentRefData();
-            const auto after = toolbox->QRefCount();
+            auto after = toolbox->QRefCount();
+            // a loader's thread may hold the new toolbox for a moment
+            for (int i = 0; i < 50 && after > before; ++i) {
+                std::this_thread::sleep_for(std::chrono::milliseconds(1));
+                after = toolbox->QRefCount();
+            }
             ctx.note("ClearPersistentRefData",
                 std::format("toolbox references {} -> {} held ({} fixed keys, {} mobile) -> {} after; {} fixed keys, {} mobile left",
                     before,

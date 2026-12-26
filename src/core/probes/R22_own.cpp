@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <cstring>
 #include <format>
+#include <numbers>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -245,12 +246,16 @@ namespace re_bench::probe::r22_own
                 return ctx.step() < 240 ? Step::next() : finish(Step::skip("the placed light never lit"));
             }
             auto& own = extra->lightData.light;
-            // the light's three flicker phases, which a new light may leave unset: far off, they give no movement at all
-            auto& phases = static_cast<RE::NiPointLight*>(own.get())->unk17C;
-            std::array<float, 3> first{};
-            std::memcpy(first.data(), phases, sizeof(first));
-            ctx.note("the flicker phases it had", std::format("{} {} {}", first[0], first[1], first[2]));
-            std::memset(phases, 0, sizeof(first));
+            // a new light leaves its flicker phases unset: far off, they give no movement at all
+            auto& phases = static_cast<RE::NiPointLight*>(own.get())->flickerPhases;
+            ctx.note("the flicker phases it had", std::format("{} {} {}", phases[0], phases[1], phases[2]));
+            std::ranges::fill(phases, 0.0F);
+            run.form->Update(own, reference.get(), 0.01F);
+            const std::array step{ phases[0], phases[1], phases[2] };
+            ctx.note("the phases after one update", std::format("{} {} {}", step[0], step[1], step[2]));
+            const bool advances = std::ranges::all_of(step, [](const float a_phase) {
+                return a_phase > 0.0F && a_phase < 2.0F * std::numbers::pi_v<float>;
+            });
             const auto before = own->local.translate;
             std::uint32_t moved = 0;
             float farthest = 0.0F;
@@ -265,6 +270,12 @@ namespace re_bench::probe::r22_own
             ctx.note("20 updates: moved / farthest / the record's amplitude", std::format("{} / {} / {}", moved, farthest, amplitude));
             ctx.note("dimmer / the record's fade", std::format("{} / {}", own->dimmer, run.form->fade));
             own->local.translate = before;
+            const bool isKept = std::ranges::all_of(phases, [](const float a_phase) {
+                return a_phase >= 0.0F && a_phase <= 2.0F * std::numbers::pi_v<float>;
+            });
+            if (!advances || !isKept) {
+                return finish(Step::fail("Update doesn't step the three flicker phases within 2 pi"));
+            }
             const bool dims = own->dimmer >= 0.0F && own->dimmer <= run.form->fade * 1.01F + 0.001F;
             // each axis goes up to half the amplitude, by a wave of its own
             return finish(moved > 10 && farthest <= amplitude * 0.9F && dims ? Step::pass("the light flickers as its record says")

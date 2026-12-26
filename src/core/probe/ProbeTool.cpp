@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <ranges>
@@ -264,6 +265,23 @@ namespace re_bench::probe
     }
 
     /**
+     * Logs what the player carries when it changed since the last probe ended: a probe that leaves items behind can weigh
+     * the player down, and an over-encumbered player neither runs nor fast travels in a later probe.
+     */
+    void ProbeTool::logCarriedWeight(const ProbeResult& result)
+    {
+        auto* player = RE::PlayerCharacter::GetSingleton();
+        if (!player || !player->inventoryList) {
+            return;
+        }
+        const float weight = player->GetWeightInContainer();
+        if (std::abs(weight - _carriedWeight) > 0.05F) {
+            logger::info("the player carries {:.1f} after {}/{}, {:.1f} before; over-encumbered {}", weight, result.slice, result.name, _carriedWeight, player->IsOverEncumbered());
+            _carriedWeight = weight;
+        }
+    }
+
+    /**
      * Merges one probe's outcome into results/<runtime>.json, the latest outcome of each probe on this runtime, with the
      * run, the time, the bench version and the FO4-CommonLib commit, as soon as the probe ends: a crash later in the run
      * keeps it. The file is read once a run and rewritten whole through a temp file each time. A probe a need skipped
@@ -274,6 +292,7 @@ namespace re_bench::probe
         if (notRun(result)) {
             return;
         }
+        logCarriedWeight(result);
         if (run.id != _recordedRun) {
             _recordedRun = run.id;
             _merged = nlohmann::json();

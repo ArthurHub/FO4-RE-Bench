@@ -4087,23 +4087,31 @@ namespace re_bench::probe::r4_misc
         }
 
         /**
-         * QUsingGamepad against the device list (VR: and unk46); OtherEventEnabled against the cached and forced flags.
+         * QUsingGamepad against IsGamepadConnected (VR: with unk46 both ways); OtherEventEnabled against the cached and forced flags.
          */
         std::optional<std::string> checkInput(Context& ctx)
         {
-            const auto* devices = RE::BSInputDeviceManager::GetSingleton();
+            auto* devices = RE::BSInputDeviceManager::GetSingleton();
             if (!devices) {
                 return std::string("no input device manager");
             }
-            bool expected = devices->IsGamepadConnected();
-#if defined(ENABLE_FALLOUT_VR) && !defined(FALLOUT_CROSS_VR)
-            expected = expected && !devices->unk46;
-#endif
             const bool usingGamepad = devices->QUsingGamepad();
             ctx.note("QUsingGamepad", usingGamepad ? "true" : "false");
-            if (usingGamepad != expected) {
-                return std::string("QUsingGamepad disagrees with the device list");
+            if (usingGamepad != devices->IsGamepadConnected()) {
+                return std::string("QUsingGamepad disagrees with IsGamepadConnected");
             }
+#if defined(ENABLE_FALLOUT_VR) && !defined(FALLOUT_CROSS_VR)
+            // both again with the other value of the byte that switches the gamepad off
+            const bool saved = devices->unk46;
+            devices->unk46 = !saved;
+            const bool usingOther = devices->QUsingGamepad();
+            const bool own = devices->IsGamepadConnected();
+            devices->unk46 = saved;
+            ctx.note("with unk46 the other way", std::format("unk46 {} -> {}: {} / {}", saved, !saved, usingOther, own));
+            if (usingOther != own) {
+                return std::string("QUsingGamepad disagrees with IsGamepadConnected once unk46 is the other way");
+            }
+#endif
             auto* enable = RE::BSInputEnableManager::GetSingleton();
             if (!enable) {
                 return std::string("no input enable manager");
@@ -4279,12 +4287,13 @@ namespace re_bench::probe::r4_misc
         });
 
     // QUsingGamepad agrees with the device list (and, on VR, unk46); OtherEventEnabled with the cached and forced flags
-    REBENCH_PROBE("R4", "misc-input", Safety::Safe,
+    REBENCH_PROBE("R4", "misc-input", Safety::Mutating,
         {
             .kind = Kind::Read,
             .frameBudget = 10,
-            .description = "BSInputDeviceManager::QUsingGamepad agrees with IsGamepadConnected (VR: and unk46); BSInputEnableManager::OtherEventEnabled with the cached and forced "
-                           "flags, flag by flag",
+            .description =
+                "BSInputDeviceManager::QUsingGamepad agrees with IsGamepadConnected (VR: with unk46 both ways); BSInputEnableManager::OtherEventEnabled with the cached and forced "
+                "flags, flag by flag",
         },
         [](Context& ctx) -> Step {
             if (const auto error = checkInput(ctx)) {

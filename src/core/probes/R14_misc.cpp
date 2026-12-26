@@ -1649,7 +1649,17 @@ namespace re_bench::probe::r14_misc_c
                 judge(ctx, a_specs[kDoDeathStuff], died, thisIsActor),
                 judgeSeen(ctx, a_specs[kApplyCriticalStage], *a_death.watches[kApplyCriticalStage], thisIsActor),
                 judgeSeen(ctx, a_specs[kCreateDismemberedLimbs], *a_death.watches[kCreateDismemberedLimbs], thisIsActor),
-                judgeSeen(ctx, a_specs[kUpdateDismemberedLimbVel], *a_death.watches[kUpdateDismemberedLimbVel], thisIsActor),
+                judgeSeen(ctx,
+                    a_specs[kUpdateDismemberedLimbVel],
+                    *a_death.watches[kUpdateDismemberedLimbVel],
+                    [&](const re::WatchCall& a_call) -> std::optional<std::string> {
+                        // an actor another probe killed and deleted has no class to read any more: one that still lives has to be among the calls
+                        const auto calls = a_death.watches[kUpdateDismemberedLimbVel]->recent();
+                        const bool isOneAlive = std::ranges::any_of(calls, [](const re::WatchCall& a_each) {
+                            return isActorClass(a_each.args[0]);
+                        });
+                        return isOneAlive && className(reinterpret_cast<const void*>(a_call.args[0])) == "?" ? std::nullopt : thisIsActor(a_call);
+                    }),
                 judgeSeen(ctx,
                     a_specs[kPollItemEquip],
                     *a_death.watches[kPollItemEquip],
