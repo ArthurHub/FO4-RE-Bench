@@ -56,7 +56,7 @@ namespace re_bench::probe::r16a_combat
             return { .binding = a_binding, .function = at.address(), .prologues = a_prologues, .shape = a_shape };
         }
 
-        // The watches, prologues og / ng / ae / vr (pro.py, R/combat/notes.md). None is on a function that returns a float:
+        // The watches, prologues og / ng / ae / vr. None is on a function that returns a float:
         // the hook hands back rax only, so DetermineCriticalDamage and CalcBlockActionPointsDrain are called, never watched.
 
         re::WatchSpec staggerSpec()

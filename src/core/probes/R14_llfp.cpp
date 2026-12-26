@@ -1,4 +1,4 @@
-// r14 llfp: the engine items behind LLFP-VR's flat addresses (r14/llfp/notes.md). The Papyrus array-limit patch sites
+// r14 llfp: the engine items behind LLFP-VR's flat addresses. The Papyrus array-limit patch sites
 // are read against the game's own test; the FX-camera flag is found through the console's tfc code; the functions CL
 // lacked are judged on a settler of the probe's own, through the fields and tested bindings they change.
 

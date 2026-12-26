@@ -4,7 +4,6 @@
 // shapes and the particle draw in the draw pass, judged by D3D11 state. r13_render_rest: BSFadeNode, texture degrade
 // and purges, CleanPools, the sky, the Pip-Boy mask, texture swaps, NiTexture::Create(path). r13_render_calls: the
 // calls a plain cell never makes (an Interface3D renderer and a Scaleform movie of the probe's, LostDevice).
-// See port/r13/render/notes.md.
 
 #include <Windows.h>
 
@@ -696,7 +695,7 @@ namespace re_bench::probe::r13_render_targets
                     ctx.note("C after copy", std::format("{}; last mip {}; references {} -> {}", text(copied), text(copiedMip), refsBefore, refsAfter));
                     expect(isColour(copied, P) && isColour(copiedMip, P), "after CopyRenderTargetToRenderTargetCopy(A, C) C isn't A's colour");
                     if (refsAfter == refsBefore + 1) {
-                        texture->Release(); // the GetResource reference the engine keeps (notes.md), so C's release frees it
+                        texture->Release(); // the GetResource reference the engine keeps, so C's release frees it
                     }
                 } else {
                     ctx.note("C", "not made (" + *cMade + "): CopyRenderTargetToRenderTargetCopy not called");
@@ -1745,7 +1744,7 @@ namespace re_bench::probe::r13_render_rest
         /**
          * The fade globals the three BSFadeNode steps read: OnVisible's gate (OG 1445134), the fade switch CheckFadeRadius
          * and OnVisible test (OG 1220201), and the culler's frame counter OnVisible stamps into frameCounter (OG 734919).
-         * Read off GetMeshLODFadeDistances / CheckFadeRadius / OnVisible on all four exes (notes.md).
+         * Read off GetMeshLODFadeDistances / CheckFadeRadius / OnVisible on all four exes.
          */
         std::uint8_t fadeUpdateOn()
         {

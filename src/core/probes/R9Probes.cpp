@@ -224,7 +224,7 @@ namespace re_bench::probe::r9_c_main
         }
     }
 
-    // every vtable entry the draft writes, through the running game's RTTI
+    // every vtable entry this round writes, through the running game's RTTI
     REBENCH_PROBE("R9", "c_main-vtable-ids", Safety::Safe,
         {
             .kind = Kind::Read,
@@ -235,7 +235,7 @@ namespace re_bench::probe::r9_c_main
             return checkVtableIds(ctx);
         });
 
-    // MenuControls' handlers are objects of the classes the draft declares
+    // MenuControls' handlers are objects of the classes this round declares
     REBENCH_PROBE("R9", "c_main-menu-handlers", Safety::Safe,
         {
             .kind = Kind::Read,
@@ -940,7 +940,7 @@ namespace re_bench::probe::r9_c_havok
         }
     }
 
-    // every vtable entry the draft writes, through the running game's RTTI
+    // every vtable entry this round writes, through the running game's RTTI
     REBENCH_PROBE("R9", "c_havok-vtable-ids", Safety::Safe,
         {
             .kind = Kind::Read,
@@ -955,18 +955,18 @@ namespace re_bench::probe::r9_c_havok
     namespace
     {
         /**
-         * A drafted class the graph walk can meet: its decorated RTTI name, its vtable's ID entry and its size.
+         * A declared class the graph walk can meet: its decorated RTTI name, its vtable's ID entry and its size.
          */
-        struct Drafted
+        struct DeclaredNode
         {
             std::string_view decorated;
             REL::RelocationID vtable;
             std::size_t size;
         };
 
-        const std::vector<Drafted>& draftedNodes()
+        const std::vector<DeclaredNode>& declaredNodes()
         {
-            static const std::vector<Drafted> table{
+            static const std::vector<DeclaredNode> table{
                 { ".?AVhkbExtrapolatingTransitionEffect@@", RE::VTABLE::hkbExtrapolatingTransitionEffect[0], sizeof(RE::hkbExtrapolatingTransitionEffect) },
                 { ".?AVhkbHoldFromBlendingTransitionEffect@@", RE::VTABLE::hkbHoldFromBlendingTransitionEffect[0], sizeof(RE::hkbHoldFromBlendingTransitionEffect) },
                 { ".?AVhkbGeneratorTransitionEffect@@", RE::VTABLE::hkbGeneratorTransitionEffect[0], sizeof(RE::hkbGeneratorTransitionEffect) },
@@ -1064,7 +1064,7 @@ namespace re_bench::probe::r9_c_havok
         }
 
         /**
-         * What the walk saw: the drafted classes met, the sizes checked, and the first mismatch.
+         * What the walk saw: the declared classes met, the sizes checked, and the first mismatch.
          */
         struct GraphWalk
         {
@@ -1075,7 +1075,7 @@ namespace re_bench::probe::r9_c_havok
             std::set<const void*> seen;
 
             /**
-             * One node: when RTTI names a drafted class, its vtable must be the entry's address and a size Havok's
+             * One node: when RTTI names a declared class, its vtable must be the entry's address and a size Havok's
              * clone recorded (hkReferencedObject's memory size, 0 or 0xFFFF when unset) must be the class's.
              */
             void node(const RE::hkReferencedObject* a_node)
@@ -1088,7 +1088,7 @@ namespace re_bench::probe::r9_c_havok
                 if (!name) {
                     return;
                 }
-                for (const auto& d : draftedNodes()) {
+                for (const auto& d : declaredNodes()) {
                     if (d.decorated != name->decorated) {
                         continue;
                     }
@@ -1142,13 +1142,13 @@ namespace re_bench::probe::r9_c_havok
         };
     }
 
-    // the player's behavior graphs: every drafted node class met, by RTTI, vtable and Havok's recorded size
+    // the player's behavior graphs: every declared node class met, by RTTI, vtable and Havok's recorded size
     REBENCH_PROBE("R9", "c_havok-graph-nodes", Safety::Safe,
         {
             .kind = Kind::Read,
             .needs = { "world" },
             .frameBudget = 10,
-            .description = "The player's behavior graphs' template and clone nodes: each one RTTI names a drafted Havok class has the "
+            .description = "The player's behavior graphs' template and clone nodes: each one RTTI names a declared Havok class has the "
                            "class's vtable, and the size Havok's clone recorded in it is the class's sizeof",
         },
         [](Context& ctx) -> Step {
@@ -1169,15 +1169,15 @@ namespace re_bench::probe::r9_c_havok
                 met += std::string(met.empty() ? "" : " ") + std::string(name);
             }
             ctx.note("nodes", std::to_string(walk.nodes));
-            ctx.note("drafted classes met", met);
+            ctx.note("declared classes met", met);
             ctx.note("sizes checked", std::to_string(walk.sizes));
             if (!walk.problem.empty()) {
                 return Step::fail(walk.problem);
             }
             if (walk.met.empty()) {
-                return Step::fail(std::format("{} nodes, none of a drafted class", walk.nodes));
+                return Step::fail(std::format("{} nodes, none of a declared class", walk.nodes));
             }
-            return Step::pass(std::format("{} nodes, {} drafted classes met, {} sizes checked", walk.nodes, walk.met.size(), walk.sizes));
+            return Step::pass(std::format("{} nodes, {} declared classes met, {} sizes checked", walk.nodes, walk.met.size(), walk.sizes));
         });
 }
 

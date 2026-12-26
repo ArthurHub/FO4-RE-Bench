@@ -1,6 +1,6 @@
 // The D markers of the renderer: the draw-thread calls run by the probe inside the frame's own draw pass (re::DrawPass)
 // and checked through D3D11 itself; the render-target slots on a logical slot the probe sizes; files and the clipboard
-// the probe owns; and the frame steps, watched as the engine calls them (re::Watch). See port/r11/notes.md.
+// the probe owns; and the frame steps, watched as the engine calls them (re::Watch).
 
 #include <Windows.h>
 

@@ -1,4 +1,4 @@
-// Round 16b (r16b), part leads: the bindings r15a's leads carried (port/r16b/leads/notes.md). InterfaceStrings::QPipboyMenu
+// Round 16b (r16b), part leads: the bindings r15a's leads carried. InterfaceStrings::QPipboyMenu
 // against the interned menu name; BSPreCulledObjects::SetWantEnabled against the engine's own flag byte (a data ID, not
 // QWantEnabled's code); ImageSpaceEffectVatsTarget's UpdateParams slot on the live effect, found by RTTI.
 

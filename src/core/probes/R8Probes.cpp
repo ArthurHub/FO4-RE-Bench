@@ -235,7 +235,7 @@ namespace re_bench::probe::r8_classes
         }
     }
 
-    // every vtable entry the draft writes, through the running game's RTTI
+    // every vtable entry this round writes, through the running game's RTTI
     REBENCH_PROBE("R8", "classes-vtable-ids", Safety::Safe,
         {
             .kind = Kind::Read,
@@ -1750,7 +1750,7 @@ namespace re_bench::probe::r8_misc
         });
 }
 
-// ---- the integrator's fixes
+// ---- fixes
 namespace re_bench::probe::r8_fixes
 {
     namespace

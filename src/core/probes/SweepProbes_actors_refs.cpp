@@ -67,7 +67,7 @@ namespace re_bench::probe::sweep_actors
             return std::numeric_limits<float>::quiet_NaN();
         }
 
-        // ---- a placed stimpak with its Havok body (as the round-1 havok draft places it) ----
+        // ---- a placed stimpak with its Havok body (as the first Havok probes place it) ----
 
         /**
          * The stimpak a probe placed, with what Havok has of it once its 3D is loaded.

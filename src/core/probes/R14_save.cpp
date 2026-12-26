@@ -1,4 +1,4 @@
-// r14 save area probes (R14/save-*), four families merged from port/r14/save/<family>/probes.cpp: form (the inventory's,
+// r14 save area probes (R14/save-*), four families: form (the inventory's,
 // object instances', camera's, AI data's and actor values' writers and readers, the save buffer's shift, the form system's
 // load steps), extra (ExtraDataList's save/load/LOD steps and the extras' writers), vm (the Papyrus VM's object lifecycle,
 // save/load, linker and natives), quest (TESQuest's load/fill internals, scenes, aliases, the story teller's sink).
@@ -2032,7 +2032,7 @@ namespace re_bench::probe::r14_save_extra
 }
 
 // r14 save/vm: the Papyrus VM's object lifecycle and save/load, the linker's type steps, the debug dumps, the
-// GameScript natives' bodies and SetMotionTypeFunctor's slots. Evidence: port/r14/save/vm/notes.md.
+// GameScript natives' bodies and SetMotionTypeFunctor's slots.
 
 namespace re_bench::probe::r14_save_vm
 {
@@ -3459,7 +3459,7 @@ namespace re_bench::probe::r14_save_quest
 
         /**
          * BGSBaseAlias::LinkToAlias opens with `test rdx, rdx; je`, so its calls are watched: 8 on og and VR, 2 on
-         * 1.10.984 and 1.11.240 (their callers inline the rest), read off the exes (save/quest/work/sites.py).
+         * 1.10.984 and 1.11.240 (their callers inline the rest), read off the exes.
          */
         re::WatchSpec linkToAliasSpec()
         {

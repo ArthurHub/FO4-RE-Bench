@@ -156,7 +156,7 @@ namespace re_bench::probe::r7_classes
         }
     }
 
-    // every vtable entry the draft writes, through the running game's RTTI
+    // every vtable entry this round writes, through the running game's RTTI
     REBENCH_PROBE("R7", "classes-vtable-ids", Safety::Safe,
         {
             .kind = Kind::Read,
@@ -2823,7 +2823,7 @@ namespace re_bench::probe::r7_scene
             return Step::fail("no phase");
         });
 
-    // The player's active effects through the vtable the draft declares: ShouldDispelOnDeath (slot 13) is the effect
+    // The player's active effects through the declared vtable: ShouldDispelOnDeath (slot 13) is the effect
     // setting's !kNoDeathDispel read here, for each; CanFinish (slot 18) is only noted, with each effect's class (RTTI).
     REBENCH_PROBE("R7", "scene-effects", Safety::Safe,
         {

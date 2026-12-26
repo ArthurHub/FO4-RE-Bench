@@ -2,8 +2,7 @@
 // events-sent judges them: CL's GetEventSource() must be the BSTEventSource the engine's Notify was called on. The engine's
 // own path first (the door trigger's callback, the difficulty check a load runs, the melee and VATS buttons through the
 // input queue, a Bink played to its end); where it sends nothing, the engine's standalone sender of the event (it makes the
-// source through its own global if there is none, then calls Notify) with a payload of the probe's. See
-// port/r17a/events/notes.md.
+// source through its own global if there is none, then calls Notify) with a payload of the probe's.
 
 #include <Windows.h>
 

@@ -1,4 +1,4 @@
-// Round 24 (R24), what the drafted probes left: a sound's effect chain and reverb, the audio cache, the speed of slow
+// Round 24 (R24), what the other probes left: a sound's effect chain and reverb, the audio cache, the speed of slow
 // time's sounds, a subtitle's distance, a text field, a book read and turned, an examined weapon, the Pip-Boy's rows, a
 // workshop's switch, and Plugins.txt written anew.
 

@@ -1,7 +1,7 @@
-// Round 15b (r15b), part classes: the missing RTTI classes r15b declares (port/r15b/classes/notes.md).
+// Round 15b (r15b), part classes: the missing RTTI classes r15b declares.
 // classes-vtable-ids checks every vtable entry through the live RTTI; classes-slot-ids each slot named from the 1.11.221
 // PDB against its function's own ID; the three member probes give a probe-made object the engine's vtable and read
-// the member through the engine's own getter. Generated in part by port/r15b/classes/work/genprobe.py.
+// the member through the engine's own getter. Generated in part from the exes.
 
 #include <array>
 #include <cmath>
@@ -144,7 +144,7 @@ namespace re_bench::probe::r15b_classes
         // ------------------------------------------------------------------------------------- R15b/classes-slot-ids
 
         /**
-         * A vtable slot the draft names from the 1.11.221 PDB, and the address of the function of that name by its own
+         * A vtable slot this round names from the 1.11.221 PDB, and the address of the function of that name by its own
          * Address Library ID (VR: the IDMatch twin's address, or the VR library's ID).
          */
         struct NamedSlot

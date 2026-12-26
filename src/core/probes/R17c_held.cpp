@@ -1,4 +1,4 @@
-// Round 17c (int23): the user-approved r15a items the held draft left undrafted. held-node-update runs
+// Round 17c: the items of round 15a that waited for the owner's decision. held-node-update runs
 // NiAVObject::Update (now the engine's function) on two nodes of its own; held-extra-dtor runs ExtraDataList's engine
 // destructor (CL binds it privately, so the probe calls the same IDs) on a list of its own.
 

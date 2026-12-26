@@ -1581,7 +1581,7 @@ namespace re_bench::probe::r13_actors_camera
          * VR only: clears the game's IVRSystem pointer (0x5BBEAB0, written once by its OpenVR start-up at 0x1BAB9B6) for
          * this object's life and puts it back after. VR's PlayerCamera::PushState, PopState and Set1stPerson return at
          * once while it is set. Every other reader null-checks it or runs on the main thread, where this object lives
-         * within one probe step, so nothing else sees the null (notes.md lists the 50 readers).
+         * within one probe step, so nothing else sees the null (50 functions read it).
          */
         class OpenVRGateOff
         {

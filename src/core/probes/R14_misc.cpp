@@ -1,5 +1,5 @@
-// r14 misc: probes of the reopened engine rows of area misc, five parts (misc/parts/<P>/probes.cpp), each in its own
-// namespace re_bench::probe::r14_misc_<p>. See port/r14/misc/notes.md.
+// r14 misc: probes of the reopened engine rows of area misc, five parts, each in its own
+// namespace re_bench::probe::r14_misc_<p>.
 
 // ==============================================================================================================
 // part A: render
@@ -7,7 +7,7 @@
 
 // r14 misc, part A (render): the renderer's, the render target manager's and the texture streamer's steps r14 binds,
 // the line shapes, Renderer::Init, BSShaderProperty's fade and pass list helpers, BSFadeNode's two and
-// BSTempEffectGeometryDecal::SkinningCS. See port/r14/misc/parts/A/notes.md.
+// BSTempEffectGeometryDecal::SkinningCS.
 
 #include <Windows.h>
 
@@ -173,7 +173,7 @@ namespace re_bench::probe::r14_misc_a
         };
 
         /**
-         * ProcessFadingLODFeature's six-argument form against the computation its body makes (notes.md) and against the
+         * ProcessFadingLODFeature's six-argument form against the computation its body makes and against the
          * tested four-argument form for the same distance.
          */
         std::optional<std::string> fadeCases(Context& ctx)
@@ -748,7 +748,6 @@ namespace re_bench::probe::r14_misc_a
 // r14 misc part B: the memory and thread bindings on objects of the probe's own (a ScrapHeap, a page region of a live
 // MemoryHeap's, a BSReadWriteLock, a thread, a NiFixedAllocator chunk, a Scaleform string's data), each judged by the
 // heap's or Windows' own account (VirtualQuery, the heap's counters, GetExitCodeThread, the Scaleform heap's lookup).
-// See port/r14/misc/parts/B/notes.md.
 
 #include <Windows.h>
 
@@ -1441,7 +1440,6 @@ namespace re_bench::probe::r14_misc_b
 // r14 misc part C (actors, input, UI): the reopened Actor / AIProcess steps on a settler of the probe's own, the death
 // and actor update steps watched while the engine runs them, BSInputEnableManager's user event test and layer
 // allocation, the interned favorites menu name, the HUD ammo counter's constructor and the menu mode's sound pause.
-// See port/r14/misc/parts/C/notes.md.
 
 #include <array>
 #include <cmath>
@@ -2047,7 +2045,7 @@ namespace re_bench::probe::r14_misc_c
 
 // r14 misc part D: NetImmerse math and extra data, Havok objects, handles, the model processor and the StartWorkshop
 // console command. Pure functions are judged by an independent computation or a tested binding; the toolbox probes
-// place a toolbox of their own and delete it again. See port/r14/misc/parts/D/notes.md.
+// place a toolbox of their own and delete it again.
 
 #include <array>
 #include <bit>
@@ -2916,7 +2914,7 @@ namespace re_bench::probe::r14_misc_d
 // r14 misc part E: the world's per-frame cell steps (watched on the engine's own calls, and called on the probe's own
 // scrap arrays), Sky::SetColor on a blend of the probe's, the land data pool, the empty land and marker functions,
 // LoadRenderFailureData on a file of the probe's, TESNPC::ReplaceRefModel on a settler of the probe's, and Scaleform's
-// render context on a movie of the probe's. See port/r14/misc/parts/E/notes.md.
+// render context on a movie of the probe's.
 
 #include <Windows.h>
 
@@ -2950,7 +2948,7 @@ namespace re_bench::probe::r14_misc_e
         // the frames a watch probe lets the engine run its steps
         constexpr std::uint32_t WATCH_FRAMES = 30;
 
-        // ---- the engine functions the probes watch (prologues og, ng, ae, vr, read off the exes: pro.py)
+        // ---- the engine functions the probes watch (prologues og, ng, ae, vr, read off the exes)
 
         re::WatchSpec gridRunReferenceMovementSpec()
         {

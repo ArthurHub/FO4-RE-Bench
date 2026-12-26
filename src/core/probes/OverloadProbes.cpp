@@ -1,4 +1,4 @@
-// The overload order (int18): MSVC lays a class's overloaded virtuals of one name out in the reverse of their declared
+// The overload order: MSVC lays a class's overloaded virtuals of one name out in the reverse of their declared
 // order. Each probe calls every overload of a family through a vtable of recorders, which says the slot the call took,
 // and compares it with the slot the exes give that overload; the live object's function in that slot must be the one
 // of that overload by its Address Library ID; and where the effect tells the overloads apart, the real call shows it.

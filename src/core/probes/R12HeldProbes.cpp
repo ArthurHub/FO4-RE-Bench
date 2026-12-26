@@ -1,5 +1,4 @@
-// Round 12 (R12), held part cls_sd: the classes whose sizes rest on the sized-delete rule (FOR_INTEGRATOR 1). Goes in
-// with that part only.
+// Round 12 (R12), the classes whose sizes rest on the sized-delete rule.
 
 #ifndef NOMINMAX
 #define NOMINMAX
@@ -328,7 +327,7 @@ namespace re_bench::probe::r12_cls_sd
 
     }
 
-    // every vtable entry the draft writes, through the running game's RTTI
+    // every vtable entry this round writes, through the running game's RTTI
     REBENCH_PROBE("R12", "cls-sd-vtable-ids", Safety::Safe,
         {
             .kind = Kind::Read,

@@ -1,4 +1,4 @@
-// Round 18b (R18b), part pending: the bindings drafted for pending rows whose blocker a later round removed. Each is
+// Round 18b (R18b), part pending: the bindings added for pending rows whose blocker a later round removed. Each is
 // judged through something its own code doesn't read: the object's RTTI, the name the engine's constructor gave a
 // default object, TESForm::GetFormByID (tested), NiNode's children (tested), a cell's interior flag and StartWorkshop (tested).
 #ifndef NOMINMAX

@@ -1,5 +1,5 @@
 // Round 15b (r15b), part members: the ShadowSceneNode, BSShadowLight and BSSkyShaderProperty members named from exe
-// evidence (port/r15b/members/notes.md). Each probe checks a named member through something else: the RTTI of what it
+// evidence. Each probe checks a named member through something else: the RTTI of what it
 // points to, the engine's own getter, the setting the constructor read, BSShaderManager::State's index.
 #include <algorithm>
 #include <cmath>

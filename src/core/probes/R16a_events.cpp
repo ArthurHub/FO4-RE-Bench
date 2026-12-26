@@ -1,6 +1,6 @@
 // r16a events: the global event sources of Events.h and Actor.h (25, 27 on VR), judged through the engine's own sends: a
 // watch from plugin load on each event's BSTEventSource<T>::Notify keeps the sources the engine notifies, and each
-// GetEventSource() must be one of them, noted engine-made (vtable in the game) or made by a DLL. See port/r16a/events/notes.md.
+// GetEventSource() must be one of them, noted engine-made (vtable in the game) or made by a DLL.
 
 #include <Windows.h>
 

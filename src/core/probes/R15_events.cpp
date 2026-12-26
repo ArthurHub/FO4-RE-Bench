@@ -1,5 +1,5 @@
 // r15c events: the global events r15c declares (their sources and payloads, judged through the engine's own sends).
-// Scaleform's Event::Wait / WaitCondition::Wait are R16a/own-scaleform-waits'. See port/r15c/events/notes.md.
+// Scaleform's Event::Wait / WaitCondition::Wait are R16a/own-scaleform-waits'.
 
 #include <algorithm>
 #include <array>

@@ -1,6 +1,6 @@
-// Round 16a (r16a), the coordinator's own part: Scaleform's Event::Wait / WaitCondition::Wait on objects of the probe's
+// Round 16a (r16a), Scaleform's Event::Wait / WaitCondition::Wait on objects of the probe's
 // own (the engine never calls them), the Bink player Movie's functions as the engine runs them, and the two engine
-// constructors bound as Ctor() (HUDComponentBase, TESNPC). See port/r16a/notes.md.
+// constructors bound as Ctor() (HUDComponentBase, TESNPC).
 
 #include <Windows.h>
 
