@@ -176,18 +176,19 @@ framework mod has:
 ## Probes that run by name
 
 A full run leaves out the probes that change cells, load a save, or can't be undone. `grep -rn "byName = true" src` finds all
-66. The ones with rules of their own:
+67. The ones with rules of their own:
 
 | Probe | How to run it |
 | --- | --- |
 | `S10/cell-change`, `S10/load-game`, `S20/cell-events`, `S18b/save-list` | After the full run. They end in `qasmoke` |
-| `R13/load-change-world` | On VR not right before `S10/cell-change`: the game crashes. Run that one first, or load a save between them |
+| `R13/load-change-world` | It goes through several places, so after it `coc` to an exterior cell can crash VR: see `R31/cell-by-name` |
+| `R31/cell-by-name` | On VR before a `coc` to an exterior cell, late in a session. It fails when the [map of editor IDs](engine/world-and-references.md#cells-and-worldspaces) has `SanctuaryExt` as a freed cell, which that `coc` would load. Go there with `cow Commonwealth -20 21` instead, or load a save first |
 | `R13/load-hot-plugin` | It leaves its test plugin in MO2's `overwrite` folder and in the profile's load order: put both back after the session |
 | `Sweep/worldload-*` | One after another, in a session of their own. Each goes through Sanctuary, Diamond City and back |
 | `R14/save-*`, `R16a/events-sent-save-load` | After the full run. They make and delete saves of their own |
 | `R26/scene-scrap-all`, `R26/world-steal-alarm`, `R26/world-level-up` | Each in a session that is thrown away |
 | `R23/calls-yield` | Last: the player can end up dead |
-| `R13/nav-cells-overlap` | Last on VR: the next change of cell hangs there. The cause is unknown |
+| `R13/nav-cells-overlap` | Last on VR: some sessions hung at the next change of cell ([open](open-work.md#open-questions)) |
 | `R13/nav-cells-kill-statics` | Arms itself, then quit the game in the normal way, then run it in the next session |
 | `R13/load-full-reset`, `R16a/load-full-reset-run` | At the main menu, alone, restart after. Needs some mods off ([running the games](running-games.md#mods-that-change-what-a-probe-sees)) |
 | `R15/types-alloc-trace`, `R16a/types-alloc-tour`, `R16a/papyrus-gc-save`, `R16a/own-scaleform-waits` | Need `aLoadTimeProbes`; the first two also the mods' memory patches off |
@@ -203,6 +204,11 @@ And some that a full run includes but that do better in some order:
 - `R26/watch-calls` sees most after combat: run it again last. So does `R30/watch-calls`.
 - `R30/calls-fragments` registers a script fragment for a form that doesn't exist, until the game ends. Don't save the game after it.
 - The `R29/lab-*` probes step worlds of their own and time them. The numbers are only good when nothing else loads the CPU.
+- `R22/render-watch-hot` sees `BSShaderAccumulator::RegisterObject_OcclusionMap` only while it rains outside: `coc SanctuaryExt`, then
+  `fw 1CA7E4`.
+- A watching probe's outcome holds one session: the next run replaces it, and a function the engine called then may show `0 calls` now.
+  The history of `results/` has the earlier ones. `0 calls` also doesn't count the probes' own calls.
+- `R31/older-movie` plays the game's smallest video to its end: the game stands still for 11 seconds.
 - `R25/names-events` registers its sinks in the first run and judges in the second.
 - `R15a/ngvr-contains-character` passes in a fresh session only.
 - Outside, `R21/ui-workshop-power` needs `R13/ui-ws-mode` before it, and `R25/layouts-decals` is sure of a decal.

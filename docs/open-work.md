@@ -36,11 +36,6 @@ missing is a session that does what they are for (loading a save, building in th
 grep '"marker":"checked"' tools/LibxseSync/ledger.jsonl
 ```
 
-Thirteen older functions are marked `tested` on a probe whose kept notes say `0 calls` for them: five of `R22/render-watch-hot`, three
-of `R16a/own-movie`, and one each of `R22/render-watch`, `R23/watch-calls`, `R13/load-graph-files`, `R16a/load-anim-graphs` and
-`R13/render-scaleform-context`. The probes only watch most of them, and no committed results file has a call: unless a new run sees
-one, the marker goes back to `checked`.
-
 A row's note says what was tried. Look first whether a newer probe already calls the function: then only the marker is late
 ([closing a round](method.md#closing-a-round)).
 
@@ -107,9 +102,7 @@ classes with 642 members from r25b's. They come again when the survey is repeate
 
 | Question | What is known |
 | --- | --- |
-| Why does VR crash when `S10/cell-change` runs right after `R13/load-change-world`? | `coc SanctuaryExt` then loads a cell that was already freed. Who frees it isn't known. Run `S10/cell-change` first, or load a save between the two |
-| What arguments do the virtuals of `hkDataArrayImpl`, `hkDataClassImpl`, `hkDataObjectImpl` and `hkDataWorld` take? | They have their names and are declared `()`. In 15 of them the exes read two or three arguments, so the signatures can be found |
-| Why does VR hang at the next change of cell after `R13/nav-cells-overlap`? | Only on VR, and only after that probe. It runs last until this is solved |
+| Why did VR hang at the next change of cell after `R13/nav-cells-overlap`? | Five sessions did, on 2026-12-23. On 2026-12-26 two didn't, one of them fresh with that probe alone, and nothing in the probe or in the engine's function frees a block twice. A load can take almost 4 minutes on VR, so the five may have been ended too soon. It still runs last |
 | Where does an actor end up after `Actor::RequestRotate`? | It takes a point and a tolerance. A settler asked for a quarter turn ended somewhere else (`S23` probes) |
 | Where is `BSShadowDirectionalLight::unk260` on VR? | One function hints at 0x25C rather than 0x250. The member has no name yet |
 | What size has a class on 1.10.163 where only 1.10.984 has a sized delete? | A trace of allocations would say |

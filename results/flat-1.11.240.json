@@ -9822,27 +9822,27 @@
       "steps": 31
     },
     "R22/render-watch-hot": {
-      "at": "2026-12-26T20:59:22Z",
+      "at": "2026-12-26T23:23:11Z",
       "benchVersion": "0.1.0",
-      "commonlib": "158adea02a81",
+      "commonlib": "c185fce1cc7b+dirty",
       "frames": 61,
-      "message": "8 of 13 bindings seen, each called as declared",
+      "message": "11 of 13 bindings seen, each called as declared",
       "notes": {
-        "BGSTerrainNode::CheckNodeVisible": "0 calls",
-        "BSCullingGroup::Add": "29220 calls",
+        "BGSTerrainNode::CheckNodeVisible": "10200 calls",
+        "BSCullingGroup::Add": "226380 calls",
         "BSCullingProcess::Process": "0 calls",
         "BSGraphics::RenderTargetManager::SetTextureRenderTargetAddressMode": "60 calls",
-        "BSGraphics::Renderer::DrawInstancedTriShape": "0 calls",
-        "BSGraphics::Renderer::DrawTriShapeIndexed": "120 calls",
+        "BSGraphics::Renderer::DrawInstancedTriShape": "7680 calls",
+        "BSGraphics::Renderer::DrawTriShapeIndexed": "1200 calls",
         "BSGraphics::Renderer::DrawTriShapeLargeIndices": "0 calls",
-        "BSGraphics::Renderer::GetShaderConstantGroup": "12721 calls",
-        "BSGraphics::SetDirtyStates": "10642 calls",
-        "BSShader::SetBoneMatrices": "120 calls",
-        "BSShaderAccumulator::RegisterObject_OcclusionMap": "0 calls",
-        "BSShaderAccumulator::RegisterObject_ShadowMapOrMask": "28260 calls",
-        "BSShaderAccumulator::RegisterObject_Standard": "18060 calls"
+        "BSGraphics::Renderer::GetShaderConstantGroup": "36886 calls",
+        "BSGraphics::SetDirtyStates": "32210 calls",
+        "BSShader::SetBoneMatrices": "462 calls",
+        "BSShaderAccumulator::RegisterObject_OcclusionMap": "8588 calls",
+        "BSShaderAccumulator::RegisterObject_ShadowMapOrMask": "204846 calls",
+        "BSShaderAccumulator::RegisterObject_Standard": "91032 calls"
       },
-      "runId": 1,
+      "runId": 3,
       "safety": "mutating",
       "status": "passed",
       "steps": 61
@@ -13361,6 +13361,145 @@
       "safety": "mutating",
       "status": "passed",
       "steps": 31
+    },
+    "R31/cell-by-name": {
+      "at": "2026-12-26T23:24:36Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "c185fce1cc7b+dirty",
+      "frames": 1,
+      "message": "the map has the cell, alive",
+      "notes": {
+        "SanctuaryExt": "0x1e47482cc20, TESObjectCELL",
+        "TESObjectCELL::SetFormEditorID": "Hydra.dll"
+      },
+      "runId": 4,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
+    "R31/older-bone-matrices": {
+      "at": "2026-12-26T23:22:25Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "c185fce1cc7b+dirty",
+      "frames": 2,
+      "message": "",
+      "notes": {
+        "constant buffers": "10 has the matrices, 9 has the frame before's",
+        "skin": "\"AAVault111Suit (0001F0E0)[0]/Armor_Vault111_Underwear (0001EED7)\", 18 bones"
+      },
+      "runId": 1,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 2
+    },
+    "R31/older-culling": {
+      "at": "2026-12-26T23:22:25Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "c185fce1cc7b+dirty",
+      "frames": 1,
+      "message": "",
+      "notes": {
+        "seen": "in front 1, behind 0, too far 0; all pass, behind 1; all fail, in front 0"
+      },
+      "runId": 1,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 1
+    },
+    "R31/older-draw-indexed": {
+      "at": "2026-12-26T23:22:25Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "c185fce1cc7b+dirty",
+      "frames": 2,
+      "message": "",
+      "notes": {
+        "Direct3D": "7 triangles of 21 vertices, the probe's index buffer"
+      },
+      "runId": 1,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 2
+    },
+    "R31/older-face-file": {
+      "at": "2026-12-26T23:22:25Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "c185fce1cc7b+dirty",
+      "frames": 1,
+      "message": "",
+      "notes": {
+        "data": "1 references, \"REBenchProbe.fg\", basis 2001 60901",
+        "modes 0": "1 -2.5 0.5 ",
+        "modes 1": "0.25 ",
+        "modes 2": "4 0.125 ",
+        "modes 3": "-0.75 "
+      },
+      "runId": 1,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 1
+    },
+    "R31/older-hkx-kinds": {
+      "at": "2026-12-26T23:22:14Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "c185fce1cc7b+dirty",
+      "frames": 1,
+      "message": "",
+      "notes": {
+        "answers": "hkxDBData true, ProjectDBData true, AnimationStanceDataSingletonDBData false"
+      },
+      "runId": 1,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
+    "R31/older-limbs": {
+      "at": "2026-12-26T23:22:25Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "c185fce1cc7b+dirty",
+      "frames": 1,
+      "message": "the sixth argument is cutting off, the seventh is exploding",
+      "notes": {
+        "both, both wished": "sixth argument true, seventh true",
+        "explodable, both wished": "sixth argument false, seventh true",
+        "explodes for certain, nothing wished": "sixth argument false, seventh true",
+        "neither, both wished": "sixth argument false, seventh false",
+        "neither, nothing wished": "sixth argument false, seventh false",
+        "severable, both wished": "sixth argument true, seventh false"
+      },
+      "runId": 1,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 1
+    },
+    "R31/older-movie": {
+      "at": "2026-12-26T23:22:25Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "c185fce1cc7b+dirty",
+      "frames": 1,
+      "message": "",
+      "notes": {
+        "BinkSetVolume": "1 calls, track 1, volume 16773, expected 16773",
+        "Play": "true after 10922 ms",
+        "video": "GameIntro_V3_B.bk2, 27330800 bytes"
+      },
+      "runId": 1,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 1
+    },
+    "R31/older-texture-size": {
+      "at": "2026-12-26T23:22:25Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "c185fce1cc7b+dirty",
+      "frames": 2,
+      "message": "",
+      "notes": {
+        "64 x 32, 3 mip levels, 5 slices": "64 32 3 5"
+      },
+      "runId": 1,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 2
     },
     "R4/core-formfactory": {
       "at": "2026-12-26T21:00:16Z",

@@ -93,11 +93,13 @@ stays locked on "launching".
 | VR | `XDI.dll` | Hooks `UpdateVRUI`: `Sweep/actors-update-vrui` always fails |
 | VR | FRIK, Virtual Holsters, F4VR Comfort Swim, Inventory 3D Fix, VR Vanilla Fixes, Shadow Boost, Daytripper, Place in Red | Redirect hook sites or rewrite patch sites. The probes know their writes |
 | VR | `po3_SpellPerkItemDistributorF4.dll` | Crashes the full data reset |
+| VR | Papyrus Common Library VR | Its editor ID patch (`bEnableEditorIDCachePatch`) adds exterior cells to the game's map of editor IDs and leaves them there when the engine frees them: `coc` can then load a freed cell and crash |
 | VR | FalloutVRESL | Keeps the first bytes of `AddFileLoop` and jumps away behind them |
 | 1.11.240 | Addictol | Replaces the memory manager like Buffout 4; keeps data-file IDs outside `Archive2::Index`; hooks a slot of `MagicItemFindKeywordFunctor` |
 | 1.11.240 | Fusion framework | Hooks `BSFile::SetPageCache` and ends the process for a file it doesn't know |
 | 1.11.240 | Garden of Eden Papyrus Extender | Stops a second data load with an error box |
 | 1.11.240 | EmptyBarterMenuEngineBugFix | Crashes when its hook runs outside a dialogue |
+| 1.11.240 | Hydra | Adds exterior cells to the map of editor IDs too. No freed one was seen there, after three loads |
 | 1.11.240 | SKK Fast Start | The box after `coc qasmoke` |
 
 **Changing an install's settings to prove more is allowed.** Copy the file first, note its hash, restore it, and compare the hash
@@ -121,6 +123,7 @@ after. What worked:
 | Physics and AI probes all fail, "1.98 s by the physics in 0.67" | A menu is open, or a tutorial box paused the game | `menu action=describe`, close it, start a fresh session |
 | Many probes skip with "no world loaded" in the middle | The session fell back to the main menu | The last probe that changed the player or placed an NPC |
 | VR hangs minutes after a mutating probe | A freed block is in the allocator's list twice, and it runs in a circle | Suspect the last new probe that hands memory back. |
+| VR crashes in `TESObjectCELL::LoadAllTempData` after a `coc` | The cell of that name was freed ([Papyrus Common Library VR](#mods-that-change-what-a-probe-sees)) | `R31/cell-by-name` tells before; go by `cow <world> <x> <y>` |
 | `coc` leaves the loading screen on forever | Wait 4 minutes on VR first. Then: a menu that was open during the `coc` | |
 
 ### Reading a crash's addresses

@@ -30,6 +30,7 @@
 | `TESWorldSpace::LoadCell` (`OG 318817`) loads a cell from the plugins at once, between `CancelMasterFileLoads` and `ResumeMasterFileLoads`. Those two count: pair them | a shipping mod; `R21/engine-load-cell` |
 | `TESWorldSpace::GetCellFromKey` takes x and y on 1.10.984 and later, a packed key before | `S28/exterior-cells` |
 | `ClearCellMap` destroys the cells in the map, though the name suggests it only empties it | `D` probes |
+| The game's map of editor IDs (`TESForm::GetFormByEditorID`) never has an exterior cell: `TESObjectCELL::SetFormEditorID` only keeps the name in the cell. A mod that adds them must take them out again: the engine frees an exterior cell once its buffer is full (`uExterior Cell Buffer`), and `coc` loads what the map gives | *read*, `VR 0x395BD0`, `VR 0xF03900`; `R31/cell-by-name` |
 | Merged geometry and collision: a precombined mesh holds pieces that aren't triangles, whose last three indices are equal | `R22/precombine-parts` |
 | A file's table of interior cell offsets lists only the cells it overrides. `Fallout4.esm`'s is empty | `R9` probes |
 | The console's `pcb` reaches `PurgeBufferedCells` once and takes a visited city's cells from 25 to 2 | `Sweep/worldload-purge` |
