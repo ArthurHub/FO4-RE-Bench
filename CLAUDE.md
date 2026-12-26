@@ -114,8 +114,9 @@ written in that FO4-CommonLib copy, so what is ported is what the bench builds a
 
 - MO2 launches the games, but no tool or script looks a file up in an MO2 or game folder.
 - Drive the game through the devbench MCP servers `devbench-fo4vr` (port 8931) and `devbench-fo4` (port 8930), one
-  call at a time. Never send the console `help` command to Fallout 4 VR. After a load, wait until `inspect kind=ui`
-  shows no `LoadingMenu`. A timed-out call may still run: check before retrying.
+  call at a time. Never send the console `help` or `tfc` command to Fallout 4 VR (`tfc 0` crashes it, a null write in
+  `PlayerCamera::ToggleFreeCameraMode`). After a load, wait until `inspect kind=ui` shows no `LoadingMenu`. A timed-out
+  call may still run: check before retrying.
 - Test installs: VR `C:\Stuff\Fallout4VR\MO2 - Testing - VR`; flat 1.11.240 `C:\Stuff\Fallout4\MO2 - TMR`; flat 1.10.163
   and 1.10.984 `MO2 - OG` and `MO2 - NG`.
 
