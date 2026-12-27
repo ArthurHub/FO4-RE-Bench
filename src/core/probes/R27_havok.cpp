@@ -356,7 +356,9 @@ namespace re_bench::probe::r27_havok
             std::uint32_t processed = 0;
             std::uint32_t impulses = 0;
             std::uint32_t steps = 0;
+            std::int32_t points = 0; // of the last manifold processed
             std::string manifold;
+            std::string range;
             std::string wrong;
 
             void expect(const bool a_right, const std::string_view a_what)
@@ -434,6 +436,7 @@ namespace re_bench::probe::r27_havok
             ++g_heard.processed;
             judgePair(a_context, a_shared, a_bodyA, a_bodyB);
             const auto& points = a_manifold->points;
+            g_heard.points = static_cast<std::int32_t>(points.numPoints);
             if (g_heard.processed == 1) {
                 g_heard.manifold += std::format("{} points, normal z {:.3f}, distance {:.4f}", points.numPoints, points.normal.z, points.minDistance);
             }
@@ -465,6 +468,22 @@ namespace re_bench::probe::r27_havok
         void onPreSolve(RE::hknpWorld*, RE::hknpSolverData* a_solverData)
         {
             g_heard.expect(a_solverData && a_solverData->simulationContext == g_heard.world->simulationContext, "the solver data's simulation context isn't the world's");
+            if (!a_solverData) {
+                return;
+            }
+            // the one manifold's range: its bytes and its greatest number of points follow from the points the modifier saw
+            std::int32_t bytes = 0;
+            std::int32_t most = 0;
+            for (const auto* ranges : { &a_solverData->contactJacobians, &a_solverData->secondRoundJacobians }) {
+                for (const auto& range : *ranges) {
+                    if (range.numElements > 0) {
+                        bytes += range.numTempBytes;
+                        most = (std::max)(most, range.maxManifoldPoints);
+                    }
+                }
+            }
+            g_heard.range = std::format("{} temp bytes, at most {} points, for a manifold of {}", bytes, most, g_heard.points);
+            g_heard.expect(most == g_heard.points && bytes == 4 * g_heard.points + 4, "the contact range isn't one manifold's: " + g_heard.range);
         }
 
         Step ownWorldContact(Context& ctx)
@@ -510,6 +529,7 @@ namespace re_bench::probe::r27_havok
             }
             ctx.note("heard", std::format("{} steps, {} manifolds created, {} processed, {} impulses", g_heard.steps, g_heard.created, g_heard.processed, g_heard.impulses));
             ctx.note("contact", g_heard.manifold);
+            ctx.note("contact range", g_heard.range);
             if (!g_heard.wrong.empty()) {
                 return Step::fail(g_heard.wrong);
             }
@@ -1041,7 +1061,7 @@ namespace re_bench::probe::r27_havok
             .kind = Kind::Call,
             .needs = { "world" },
             .description = "a world of the probe's own, three steps of a ball on another: a modifier and handlers of the probe's get the world, contexts, bodies, caches, "
-                           "manifold and events as declared",
+                           "manifold and events as declared, and the solver data the manifold's bytes and points",
         },
         ownWorldContact);
 
