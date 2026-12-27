@@ -7,6 +7,7 @@ today's.
 | --- | --- |
 | [Run the probes on 1.10.163 and 1.10.984](#never-run-on-110163-and-110984) | Two more test installs |
 | [Run round 31's probes](#round-31-hasnt-run), on both games | A game |
+| [Run the proof audit's probes](#the-proof-audits-probes-havent-run), on both games | A game |
 | [Prove what is still only `checked`](#bindings-that-are-still-checked) | A game |
 | [Settle the probes that fail or skip](#probes-that-fail-or-skip) | A game, some with a mod's setting changed |
 | [Take a group of pending rows](#pending-rows) | Only the exes |
@@ -40,10 +41,32 @@ order:
 
 Then [close the round](method.md#closing-a-round) for what they judged. A failure is as likely an error of the binding as of the probe.
 
+## The proof audit's probes haven't run
+
+The audit read what the probe of each `tested` binding compares ([kinds of proof](method.md#kinds-of-proof)). 252 rows
+have a `kept` in their `proof`: a probe only ran them, or none looked at them, and they keep the marker from before the rule. Twelve
+probes of the slice `audit` judge what the audit found weak or wrong. None has run. On VR and on 1.11.240, all in `qasmoke`:
+
+1. `audit/default-objects`, `world-records`, `magic-records`, `reference-members`, `own-objects`, `actor-answers`, `head-tracking`,
+   `process-values`, `gun-rounds`, `clip-generators`, `knock-down`: `run` with the slice `audit` takes all eleven.
+2. `audit/save-buffers`, by its name, after the full run: it makes and deletes saves of its own.
+
+Nine functions are `tested` in the headers with no probe that judged them, and no mod proved them. Each keeps the marker only until its
+probe has run. If it fails, or there is none, the marker goes back to `checked`:
+
+| Function | Its probe |
+| --- | --- |
+| `BGSLoadGameBuffer::Load`, `BGSSaveGameBuffer::Save` | `audit/save-buffers` |
+| `Actor::SetCurrentAmmoCount` | `audit/gun-rounds` |
+| `Actor::SetRelationshipRank` | `audit/actor-answers` |
+| `BSStringT::Set`, `TESQuestTarget::REF_DATA::GetReference` | `audit/own-objects` |
+| `TESWaterSystem::IsWaterObjectVisible` | `R22/own-water`, at a water that has bounds of its own |
+| `ControlMap::DoLoadControlMapFile`, `TaskQueueInterface::QueueWorkshopItemRepair` | None yet |
+
 ## Bindings that are still `checked`
 
-839 lines of FO4-CommonLib's headers carry `// VR: checked`: proven in the exes, not seen to work on VR. Most are of round 31, whose probes
-[haven't run](#round-31-hasnt-run). The ledger has 1,639 rows with that marker: 726 functions, 516 types, 227 layouts, 113 globals, 39 hook
+840 lines of FO4-CommonLib's headers carry `// VR: checked`: proven in the exes, not seen to work on VR. Most are of round 31, whose probes
+[haven't run](#round-31-hasnt-run). The ledger has 1,640 rows with that marker: 726 functions, 516 types, 227 layouts, 114 globals, 39 hook
 sites and 18 fixes and helpers. A type or a layout has no line to mark in a header.
 
 Of the ones from before, 45 functions are watched by `R30/watch-calls`: the engine didn't call them in a session of probes, so what is
@@ -94,7 +117,7 @@ from before that: run it on both games, then mark the ledger row that names it.
 
 ## Pending rows
 
-181 rows are `pending`: 165 types, 14 layouts, a hook site and a global. Each has a note that says what is missing.
+178 rows are `pending`: 163 types, 14 layouts and a hook site. Each has a note that says what is missing.
 
 | What is missing | Rows | How one could go on |
 | --- | --- | --- |
@@ -102,9 +125,11 @@ from before that: run it on both games, then mark the ledger row that names it.
 | **Members of classes the library has** | 14 layouts: the VATS menu, the container's quick view, `MoviePlayer` and `Movie`, two Havok queries, three maps and shapes | Read the offset on each version. The best ones to take next: mods use them |
 | **Events nothing sends** (`BSSysMonFrameCaptured`, `ChargenCharacterUpdateEvent`, `VRDeviceConnectionChanged`, `VRModelSkinSettingsChanged`, `VROverlayChanged`) | 5 types | Their size can't be known from the exes: no code makes one, and a sink reads a bool at most |
 | **Types built on the Bethesda.net library** | 4 types | With that library |
-| **A size without a proof** | `CalcContainerWeight` and `BSSteamSystemUtility::BSDAUUpdateThread`; with them waits `HelpMessageManager`'s getter, drafted beside them | The first is made on the stack only and the second inside a static object, so no trace of allocations sees them. [ClassSizes](../tools/ClassSizes/README.md) has what lies behind them, right 320 of 323 times |
 | **Something that uses it** | `BGSDialogueBranch::Flag`, `BSJobs::BSJobFunction` | No code that tests the flag's bits, and none that makes a job function, was found |
 | **What the mod meant** | Fusion Tools' contour key | Its IDs lead to a function that has nothing to do with contours: ask its author |
+
+`CalcContainerWeight` and `BSSteamSystemUtility::BSDAUUpdateThread` stay out for good. The first is made on the stack only and the second
+inside a static object, so no trace of allocations can prove their size. Their rows are `wont-port` and say what is known.
 
 To list one slice's:
 

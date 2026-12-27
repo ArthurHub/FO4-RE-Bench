@@ -614,7 +614,7 @@ namespace re_bench::probe::r13_render_targets
                 expect(depthTexel && (*depthTexel)[0] == 0xFF && (*depthTexel)[1] == 0xFF && (*depthTexel)[2] == 0xFF, "after ClearDepthStencil D's depth isn't 1");
 
                 // the next draw binds A and D's writable view
-                manager->ApplyRenderTargets();
+                manager->SetCurrentViewportDefault();
                 flush(*drawable);
                 auto [colour, depth] = outputViews(d3d);
                 ctx.note("bound", std::format("colour {}, depth {}", colour == holder(colourA.rtView) ? "A" : "other", depth == holder(depthD.dsView[0]) ? "D" : "other"));

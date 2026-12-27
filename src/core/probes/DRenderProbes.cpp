@@ -157,7 +157,7 @@ namespace re_bench::probe::d_render
 
         /**
          * Binds a_target as the engine's colour target 0, the step every draw job starts with: SetCurrentRenderTarget
-         * and ApplyRenderTargets (which sets the viewport from the target and marks it changed, OG 158420 -> 689998),
+         * and SetCurrentViewportDefault (which sets the viewport from the target and marks it changed, OG 158420 -> 689998),
          * then a draw of no triangles, which applies the shadow state to D3D11. Answers whether D3D11 then has the
          * target's view and a viewport of the target's size.
          */
@@ -171,7 +171,7 @@ namespace re_bench::probe::d_render
             }
             manager->SetEnableDynamicResolution(false);
             manager->SetCurrentRenderTarget(0, a_target.logical, SetRenderTargetMode::kNoClear);
-            manager->ApplyRenderTargets();
+            manager->SetCurrentViewportDefault();
             const auto drawable = findDrawable();
             if (!drawable) {
                 manager->SetEnableDynamicResolution(true);
@@ -184,7 +184,7 @@ namespace re_bench::probe::d_render
             a_frame.context->RSGetViewports(&viewports, &viewport);
             if (viewports < 1 || !f4cf::common::fEqual(viewport.Width, static_cast<float>(a_target.desc.Width)) ||
                 !f4cf::common::fEqual(viewport.Height, static_cast<float>(a_target.desc.Height))) {
-                return std::format("after ApplyRenderTargets and a draw the viewport is {} x {}, not the target's {} x {}",
+                return std::format("after SetCurrentViewportDefault and a draw the viewport is {} x {}, not the target's {} x {}",
                     viewport.Width,
                     viewport.Height,
                     a_target.desc.Width,
@@ -207,7 +207,7 @@ namespace re_bench::probe::d_render
                     holder = std::to_string(i);
                 }
             }
-            return std::format("after SetCurrentRenderTarget(0, {}) and ApplyRenderTargets D3D11 binds view {:p} (platform slot {}), not {:p} (platform {})",
+            return std::format("after SetCurrentRenderTarget(0, {}) and SetCurrentViewportDefault D3D11 binds view {:p} (platform slot {}), not {:p} (platform {})",
                 a_target.logical,
                 static_cast<void*>(bound),
                 holder,
@@ -224,7 +224,7 @@ namespace re_bench::probe::d_render
             auto* manager = RenderTargetManager::GetSingleton();
             if (const auto logical = logicalOfView(a_view); logical >= 0) {
                 manager->SetCurrentRenderTarget(0, logical, SetRenderTargetMode::kNoClear);
-                manager->ApplyRenderTargets();
+                manager->SetCurrentViewportDefault();
             }
             if (auto* context = RE::BSGraphics::GetCurrentContext()) {
                 context->shadowState.Invalidate();
@@ -241,7 +241,7 @@ namespace re_bench::probe::d_render
             return bound;
         }
 
-        // ---- D/draw-targets: SetCurrentRenderTarget, SetCurrentDepthStencilTarget, ApplyRenderTargets, SetEnableDynamicResolution
+        // ---- D/draw-targets: SetCurrentRenderTarget, SetCurrentDepthStencilTarget, SetCurrentViewportDefault, SetEnableDynamicResolution
 
         std::optional<std::string> targetsJob(Context& ctx, const f4cf::render::DrawFrame& a_frame)
         {
@@ -265,7 +265,7 @@ namespace re_bench::probe::d_render
                     continue;
                 }
                 manager->SetCurrentDepthStencilTarget(i, SetRenderTargetMode::kNoClear, 0);
-                manager->ApplyRenderTargets();
+                manager->SetCurrentViewportDefault();
                 ID3D11RenderTargetView* colour = nullptr;
                 ID3D11DepthStencilView* depth = nullptr;
                 a_frame.context->OMGetRenderTargets(1, &colour, &depth);
@@ -1155,7 +1155,7 @@ namespace re_bench::probe::d_render
         { .kind = Kind::Call,
             .needs = { "world" },
             .frameBudget = 200,
-            .description = "in the frame's draw pass: SetCurrentRenderTarget / SetCurrentDepthStencilTarget + ApplyRenderTargets bind the targets' views (D3D11 "
+            .description = "in the frame's draw pass: SetCurrentRenderTarget / SetCurrentDepthStencilTarget + SetCurrentViewportDefault bind the targets' views (D3D11 "
                            "OMGetRenderTargets); dynamic resolution off gives the target's width" },
         drawProbe(&targetsJob));
 

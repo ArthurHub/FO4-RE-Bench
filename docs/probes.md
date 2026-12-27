@@ -52,6 +52,15 @@ function of the engine, devbench.
 | An event source | It isn't null | An event arrives after the thing happened |
 | An overload | It returns | A call on an object with a vtable of 256 recorders lands in the right slot (`OVL/...` probes) |
 
+What the check sees decides the [kind of proof](method.md#kinds-of-proof) the binding gets, so plan it when writing the probe. A probe that
+only calls a function leaves it at `checked`:
+
+- Give arguments values that can be told apart: 64 x 32 with 3 mip levels and 5 slices, not four times the same number. Then swapped answers show.
+- Give each argument a value that means something at least once. One that is always null, 0 or false stays unproven.
+- Look at every answer: the result, and each output argument.
+- For a yes-or-no question, make a case for each answer.
+- A note is no check. When the scene lacks what a call needs, note that it was not called, by the function's name: RoundClose reads that.
+
 ### Helpers in `src/core/re/`
 
 | Helper | For |
@@ -149,7 +158,7 @@ There is no separate render thread during play; VR draws on the game thread. A p
 does it inside the frame's pass with `re::runInDrawPass(ctx, job)`.
 
 - The job runs a frame later: it must not hold a reference to a local of the step.
-- `ApplyRenderTargets` sets only the viewport. The targets reach Direct3D at the next draw: draw something before reading them.
+- `SetCurrentViewportDefault` sets only the viewport. The targets reach Direct3D at the next draw: draw something before reading them.
 - Leave the engine's own state as it was. The framework saves only Direct3D's.
 - `LostDevice` in the middle of a frame, and `NiTexture::Create` by path, crash the running game.
 
@@ -176,7 +185,7 @@ framework mod has:
 ## Probes that run by name
 
 A full run leaves out the probes that change cells, load a save, or can't be undone. `grep -rn "byName = true" src` finds all
-69. The ones with rules of their own:
+70. The ones with rules of their own:
 
 | Probe | How to run it |
 | --- | --- |
@@ -185,7 +194,7 @@ A full run leaves out the probes that change cells, load a save, or can't be und
 | `R31/cell-by-name` | On VR before a `coc` to an exterior cell, late in a session. It fails when the [map of editor IDs](engine/world-and-references.md#cells-and-worldspaces) has `SanctuaryExt` as a freed cell, which that `coc` would load. Go there with `cow Commonwealth -20 21` instead, or load a save first. With the [patch that causes it](running-games.md#mods-that-change-what-a-probe-sees) off it passes |
 | `R13/load-hot-plugin` | It leaves its test plugin in MO2's `overwrite` folder and in the profile's load order: put both back after the session |
 | `Sweep/worldload-*` | One after another, in a session of their own. Each goes through Sanctuary, Diamond City and back |
-| `R14/save-*`, `R16a/events-sent-save-load` | After the full run. They make and delete saves of their own |
+| `R14/save-*`, `R16a/events-sent-save-load`, `audit/save-buffers` | After the full run. They make and delete saves of their own |
 | `R26/scene-scrap-all`, `R26/world-steal-alarm`, `R26/world-level-up` | Each in a session that is thrown away |
 | `R23/calls-yield` | Last: the player can end up dead |
 | `R13/nav-cells-overlap` | Last on VR: some sessions hung at the next change of cell ([open](open-work.md#open-questions)) |

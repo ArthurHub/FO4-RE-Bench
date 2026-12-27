@@ -419,6 +419,18 @@ namespace re_bench::probe::r31_globals
                         const auto& v = RE::VatsEffectControl::GetTargets();
                         return read(v);
                     } },
+                { "HelpMessageManager::GetSingleton",
+                    { true, true, true, true },
+                    [] {
+                        const auto v = RE::HelpMessageManager::GetSingleton();
+                        return read(v);
+                    } },
+                { "HelpMessageManager::GetSingleton",
+                    { true, true, true, true },
+                    [] {
+                        const auto v = RE::HelpMessageManager::GetSingleton();
+                        return read(v);
+                    } },
                 { "ImageSpaceEffectVatsTarget::GetOverrideColorActive",
                     { true, true, true, true },
                     [] {

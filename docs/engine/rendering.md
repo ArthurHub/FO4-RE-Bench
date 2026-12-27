@@ -7,7 +7,7 @@
 | Fact | Known from |
 | --- | --- |
 | There is no separate render thread during play. VR draws on the game thread | `D` draw probes |
-| `ApplyRenderTargets` sets only the viewport. The targets reach Direct3D at the next draw | `D/draw-targets` |
+| `SetCurrentViewportDefault` sets only the viewport. The targets reach Direct3D at the next draw | `D/draw-targets` |
 | `UI::BeginRender`, `Renderer::Begin`, `End` and `ResetZPrePass` each run about once a frame, on their singleton | `D/watch-frame`, `D/watch-ui` |
 | `Interface3D`'s renderers each have a scene of their own, and the engine processes that scene's queued lights and depth pass too | `R13/render-interface3d-passes` |
 | `BSScaleformRenderer::DisplayMovie` takes a display handle, not a movie | *read*; `D/watch-scaleform` |
