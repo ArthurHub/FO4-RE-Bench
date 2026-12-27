@@ -176,13 +176,13 @@ framework mod has:
 ## Probes that run by name
 
 A full run leaves out the probes that change cells, load a save, or can't be undone. `grep -rn "byName = true" src` finds all
-67. The ones with rules of their own:
+68. The ones with rules of their own:
 
 | Probe | How to run it |
 | --- | --- |
 | `S10/cell-change`, `S10/load-game`, `S20/cell-events`, `S18b/save-list` | After the full run. They end in `qasmoke` |
 | `R13/load-change-world` | It goes through several places, so after it `coc` to an exterior cell can crash VR: see `R31/cell-by-name` |
-| `R31/cell-by-name` | On VR before a `coc` to an exterior cell, late in a session. It fails when the [map of editor IDs](engine/world-and-references.md#cells-and-worldspaces) has `SanctuaryExt` as a freed cell, which that `coc` would load. Go there with `cow Commonwealth -20 21` instead, or load a save first |
+| `R31/cell-by-name` | On VR before a `coc` to an exterior cell, late in a session. It fails when the [map of editor IDs](engine/world-and-references.md#cells-and-worldspaces) has `SanctuaryExt` as a freed cell, which that `coc` would load. Go there with `cow Commonwealth -20 21` instead, or load a save first. With the [patch that causes it](running-games.md#mods-that-change-what-a-probe-sees) off it passes |
 | `R13/load-hot-plugin` | It leaves its test plugin in MO2's `overwrite` folder and in the profile's load order: put both back after the session |
 | `Sweep/worldload-*` | One after another, in a session of their own. Each goes through Sanctuary, Diamond City and back |
 | `R14/save-*`, `R16a/events-sent-save-load` | After the full run. They make and delete saves of their own |
@@ -197,6 +197,7 @@ A full run leaves out the probes that change cells, load a save, or can't be und
 | `R13/ui-pa-pipboy` | Early: after `R23/calls-yield` it can leave the player in power armor |
 | `R29/engine-calls-later` | After the full run, in the same session: it judges what the engine called since `R29/engine-calls` |
 | `R30/calls-save-now` | Before `R30/calls-fragments` or in another session. It makes and deletes saves of its own |
+| `physics/pile-rests` | Any time in `qasmoke`. It takes two minutes, and its numbers are for the reader |
 | Crashy ones | One per session, on purpose |
 
 And some that a full run includes but that do better in some order:

@@ -48,11 +48,13 @@ The outcomes in `results/`. Anything else that fails is new.
 | Probe | Game | Why |
 | --- | --- | --- |
 | `Sweep/actors-update-vrui` | VR | `XDI.dll` hooks `UpdateVRUI` first. Passes only without that mod |
+| `R31/cell-by-name` | VR | It fails late in a session as it should: [a mod](running-games.md#mods-that-change-what-a-probe-sees) leaves freed cells in the map |
 | `D/physics-world` | Both | Old outcome. The probe waits for the engine to call a function that it doesn't call in a normal session |
 | `D/ext-cell`, `D/target-reset` | 1.11.240 | The same |
 
 The first fails in every full run on VR. In the last ones (2026-12-26) `R26/items-gun` failed on VR and `S4/restore-and-toggle` on
-1.11.240 as well, after others had used the weapon; both pass when they are run again. The three `D/` probes
+1.11.240 as well, after others had used the weapon; both pass when they are run again. So did `R14/misc-actor-death` on 1.11.240 on 2026-12-27: it had read an
+actor of the engine's as no actor, once. The three `D/` probes
 [run by name](probes.md#probes-that-run-by-name), so a full run leaves them out, and their outcomes are of 2026-12-23. They need another
 scene or another way to look; the bindings aren't known to be wrong.
 
@@ -116,7 +118,7 @@ These answers aren't verified; each is a place to begin.
 | `R13/load-full-reset` on VR | Its crash comes from `po3_SpellPerkItemDistributorF4.dll`, and switching that mod off needs a hand in MO2 |
 | A session with ROCK, a physics mod for VR | Whether its hooks and the bindings of the same places get along, and the prototype's solver beside its steps. Its profile has to be chosen in MO2 |
 | Every change of how the game looks or feels | A probe measures; it doesn't judge |
-| [The physics prototype](physics-prototype.md) in the headset, by [its checklist](physics-headset-checklist.md) | The numbers are in; whether hands and piles feel better isn't |
+| [The physics prototype](physics-prototype.md) in the headset, by [its checklist](physics-headset-checklist.md) | The numbers are in; whether hands and piles feel better isn't. Stairs, elevators, grenades and a real sign that breaks were not measured at all |
 
 ## Held for the owner
 

@@ -54,6 +54,15 @@ What is known:
 3. On flat, High FPS Physics Fix takes one step a frame already. What a mod could add there is the stronger solver.
 4. Then softer contacts for what the hands hold.
 
+**Hands that hold and handle things in VR** (not started). What it would take:
+
+- a body for the hand that stops at walls
+- a joint of limited strength from the hand to the thing, so that heavy things lag and a blocked one doesn't push through
+- the thing grabbed where the hand touches it, with the fingers closed on its surface
+- the hand's real speed given to the thing at release
+
+To be tried in the bench with one hand, once the steadier step has been judged in the headset: the joint and the contacts depend on it.
+
 **Later option:** a second, open-source engine such as Jolt beside Havok, for what a mod adds (cloth, hair, hands,
 debris), colliding with the game's world.
 

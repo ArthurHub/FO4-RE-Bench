@@ -25,4 +25,10 @@ nobody under `stepsKeptOffBy`: with ROCK in the profile, `A` and `B` have the sa
 
 For each: better, worse, the same, can't tell. Worse in 3, 6, 8, 9 or 10 counts more than better in 1.
 
-**What the numbers let you expect:** 1 and 4 clearly better with `B`; 6 steadier; 3, 7, 10 and 11 the same.
+**What the numbers let you expect** ([measured on VR](physics-prototype.md#what-it-brings-measured)):
+
+- 8: a jump is 0.35 m higher with `B`, 1.22 m against 0.87. That one can't be missed. Walking measured the same.
+- 1 and 4: smoother with `B`, but on VR by little: a held ball is off by 1.0 mm without it and 0.3 with it. Perhaps nobody sees it.
+- 6: steadier, the joints don't open any more (2.1 mm, then 0.25).
+- 3, 7, 10 and 11: the same.
+- Stairs, elevators and a real sign that breaks were not measured: only you can tell.

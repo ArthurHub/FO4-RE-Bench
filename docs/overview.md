@@ -24,9 +24,9 @@ Counts of 2026-12-26. The command beside each one gives today's.
 | --- | --- | --- |
 | Ledger rows | 17,379: 11,623 ported, 3,227 already there or needing no binding, 1,481 pending, 708 not to port, 337 where FO4-CommonLib was right and libxse wrong, 3 placeholders in libxse | `python tools/LibxseSync/libxse_sync.py check` |
 | Where the rows came from | 3,458 from libxse, 3,683 from mods, 10,238 found in the exes | the `source` field of [ledger.jsonl](../tools/LibxseSync/ledger.jsonl) |
-| Probes | 1,373 in 193 files | `grep -r "REBENCH_PROBE(" src --include=*.cpp \| wc -l` |
-| Probes with an outcome on VR | 1,367: 1,348 passed, 17 skipped, 2 failed | the command below |
-| Probes with an outcome on flat 1.11.240 | 1,334: 1,313 passed, 18 skipped, 3 failed | the same |
+| Probes | 1,389 in 197 files | `grep -r "REBENCH_PROBE(" src --include=*.cpp \| wc -l` |
+| Probes with an outcome on VR | 1,383: 1,363 passed, 17 skipped, 3 failed | the command below |
+| Probes with an outcome on flat 1.11.240 | 1,350: 1,326 passed, 21 skipped, 3 failed | the same |
 | FO4-CommonLib commits of this work | 398, of them 118 with a breaking change | `git log --oneline e7f6d8e..` in the submodule |
 | Mods in the index of hard-coded addresses | 33 | `python tools/ModREIndex/mod_re_index.py report` |
 

@@ -59,6 +59,7 @@ load and no hang.
   minutes). They switch off when nobody holds them, and then the pause menu gets no events.
 - **Back up the saves.** The game's own timed autosave comes after about 10 minutes and drops the oldest autosave. Compare the
   saves after the session.
+- **God mode off.** With `tgm` on, `R15a/ngvr-vats-ap`, `S12/sprint` and `S18b/cast-spell` fail: nothing costs or hurts.
 - One console command that returns its output, sent before the run: without it the probes of the console's print fail.
 - A quiet machine: no build, no gate.
 - After it, on VR, run no by-name probe that needs a clean player without looking at [its rules](probes.md#probes-that-run-by-name).
@@ -93,7 +94,7 @@ stays locked on "launching".
 | VR | `XDI.dll` | Hooks `UpdateVRUI`: `Sweep/actors-update-vrui` always fails |
 | VR | FRIK, Virtual Holsters, F4VR Comfort Swim, Inventory 3D Fix, VR Vanilla Fixes, Shadow Boost, Daytripper, Place in Red | Redirect hook sites or rewrite patch sites. The probes know their writes |
 | VR | `po3_SpellPerkItemDistributorF4.dll` | Crashes the full data reset |
-| VR | Papyrus Common Library VR | Its editor ID patch (`bEnableEditorIDCachePatch`) adds exterior cells to the game's map of editor IDs and leaves them there when the engine frees them: `coc` can then load a freed cell and crash |
+| VR | Papyrus Common Library VR | Its editor ID patch (`bEnableEditorIDCachePatch`) adds exterior cells to the game's map of editor IDs and leaves them there when the engine frees them: `coc` then loads a freed cell and crashes. Proven both ways: `coc SanctuaryExt`, `cow Commonwealth 0 0`, `coc SanctuaryExt` crashes with the patch, and without it the map stays clean |
 | VR | FalloutVRESL | Keeps the first bytes of `AddFileLoop` and jumps away behind them |
 | 1.11.240 | Addictol | Replaces the memory manager like Buffout 4; keeps data-file IDs outside `Archive2::Index`; hooks a slot of `MagicItemFindKeywordFunctor` |
 | 1.11.240 | High FPS Physics Fix | Makes the physics' step the frame's time |
@@ -110,6 +111,8 @@ after. What worked:
   game's own code.
 - High FPS Physics Fix: `UntieSpeedFromFPS` and `FixStuttering` both `false` in its `.ini` give the game's own physics steps.
   `InGameFPS` holds the frame rate, for a run at 60.
+- Papyrus Common Library VR: `bEnableEditorIDCachePatch = false` in its `.ini` ends the crashes after a `coc`. The mod reads the file
+  only at startup.
 - `[Main] aLoadTimeProbes` in the bench's config, for [load-time probes](probes.md#load-time-probes).
 - The full reset on 1.11.240 passes with Addictol, the Fusion family and Garden of Eden switched off in the profile.
 - An open MO2 may ignore an outside change of a profile's `modlist.txt` and write its own copy back at the next launch. The
