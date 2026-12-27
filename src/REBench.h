@@ -2,6 +2,7 @@
 
 #include "Config.h"
 #include "core/ModBase.h"
+#include "core/physics/PhysicsTool.h"
 #include "core/probe/ProbeTool.h"
 
 namespace re_bench
@@ -20,8 +21,7 @@ namespace re_bench
     protected:
         virtual void onModLoaded(const F4SE::LoadInterface* f4SE) override;
 
-        virtual void onGameLoaded() override
-        {}
+        virtual void onGameLoaded() override;
 
         virtual void onGameSessionLoaded() override
         {}
@@ -31,6 +31,8 @@ namespace re_bench
     private:
         // the probe actions, the runner, and the results file
         probe::ProbeTool _probeTool;
+        // the physics prototype's switches, measurements and comparison
+        physics::PhysicsTool _physicsTool;
     };
 
     // The mod's one instance: constructing it makes it ModBase::get(), which the F4SE exports call

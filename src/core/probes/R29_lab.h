@@ -8,6 +8,8 @@
 #include <chrono>
 #include <limits>
 
+#include "core/physics/SleepClock.h"
+
 namespace re_bench::probe::r29
 {
     using namespace r28;
@@ -24,6 +26,8 @@ namespace re_bench::probe::r29
         std::uint8_t quality = 0xFF;
         std::int32_t microSteps = 1;
         bool stabilized = false; // the solver slows down what hardly moves, as it does for debris
+        bool sleeps = false; // bodies may fall asleep
+        bool timedSleep = false; // only as many steps count towards sleep as there are at 60 a second
     };
 
     /**
@@ -107,15 +111,20 @@ namespace re_bench::probe::r29
         }
 
         /**
-         * Joins two bodies at a point of the world, by a ball and socket.
+         * Joins two bodies at a point of the world, by a ball and socket, which breaks at a_threshold when that is above 0.
          */
-        bool join(const RE::hknpBodyId a_bodyA, const RE::hknpBodyId a_bodyB, const RE::hkVector4f& a_pivot)
+        bool join(const RE::hknpBodyId a_bodyA, const RE::hknpBodyId a_bodyB, const RE::hkVector4f& a_pivot, const float a_threshold = 0.0F)
         {
             auto* data = RE::hkpBallAndSocketConstraintData::Create();
             if (!data) {
                 return false;
             }
             data->SetInWorldSpace(transformOf(world().GetBody(a_bodyA)), transformOf(world().GetBody(a_bodyB)), a_pivot);
+            if (a_threshold > 0.0F) {
+                auto* breakable = RE::hknpBreakableConstraintData::Create(data, a_threshold);
+                data->RemoveReference();
+                return breakable && add(breakable, a_bodyA, a_bodyB);
+            }
             return add(data, a_bodyA, a_bodyB);
         }
 
@@ -150,9 +159,13 @@ namespace re_bench::probe::r29
             const auto start = std::chrono::steady_clock::now();
             void* collided = nullptr;
             world().StepCollide(input, nullptr, collided);
+            if (_setting.timedSleep) {
+                _sleep.beforeSolve(world(), _setting.substep, 1.0F);
+            }
             if (auto* solverData = static_cast<RE::hknpSolverData*>(collided)) {
                 world().StepSolve(solverData, nullptr);
             }
+            _sleep.afterStep(world());
             _spent += std::chrono::steady_clock::now() - start;
             ++_steps;
         }
@@ -166,6 +179,11 @@ namespace re_bench::probe::r29
         {
             const auto& body = world().GetBody(a_body);
             return { body.translation[0], body.translation[1], body.translation[2] };
+        }
+
+        [[nodiscard]] bool isAwake(const RE::hknpBodyId a_body) const
+        {
+            return (world().GetBody(a_body).flags & std::to_underlying(RE::hknpCollisionFlagsEnum::kIsActive)) != 0;
         }
 
         [[nodiscard]] float speedOf(const RE::hknpBodyId a_body) const
@@ -199,7 +217,7 @@ namespace re_bench::probe::r29
                 } else {
                     motion.InitializeWithMass(&info, 1, a_mass);
                 }
-                motion.enableDeactivation = false;
+                motion.enableDeactivation = _setting.sleeps;
                 if (_setting.stabilized && !a_keyframed) {
                     motion.motionPropertiesId = stabilizedProperties();
                 }
@@ -238,6 +256,7 @@ namespace re_bench::probe::r29
         OwnWorld _own;
         bool _failed = false;
         std::uint32_t _steps = 0;
+        physics::SleepClock _sleep;
         std::chrono::steady_clock::duration _spent{};
     };
 }

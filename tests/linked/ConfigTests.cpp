@@ -10,4 +10,11 @@ TEST_CASE("Config: the shipped config loads")
 
     // the embedded default alone, with no file in the user's Documents read or written
     REQUIRE_NOTHROW(config.loadEmbeddedDefaultOnly());
+
+    // the physics prototype changes nothing as it ships
+    CHECK(config.physics().steps == re_bench::physics::StepMode::Game);
+    CHECK_FALSE(config.physics().solver);
+    CHECK_FALSE(config.physics().timedSleep);
+    CHECK_FALSE(config.physics().changesBodies());
+    CHECK(config.physics().iterations == 8);
 }

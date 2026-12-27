@@ -19,6 +19,36 @@
 aLoadTimeProbes = []
 
 
+[Physics]
+
+# The physics prototype: off as it ships. The bench's devbench action "physics" switches the same values for a session,
+# measures them and compares them in a scene. A part whose place in the game another mod has changed, as High FPS Physics
+# Fix and ROCK do, stays off; the log says whose change it is.
+
+# How the physics' steps and the frames go together:
+#   "game"    - the game's own steps of 1/60 to 1/30 s: above 60 frames a second some frames have none
+#   "frame"   - one step in each frame, of the frame's length; two in a frame longer than 1/60 s
+#   "between" - the game's own steps, but moving things are shown between the last two of them: smooth, and up to
+#               1/60 s behind. Ragdolls, characters and what the player holds are shown as the game shows them
+sSteps = "game"
+
+# The solver's own iterations (1 to 32) and tau (the share of an error an iteration takes out, 0.05 to 1), in place of the
+# game's 4 and a tau that goes down as the steps get shorter. Slow motion lowers tau with the step.
+bSolver = false
+iSolverIterations = 8
+fSolverTau = 0.6
+
+# The engine lets a body sleep after so many calm steps, however short they are: with more steps a second, things that lean or
+# roll slowly stop sooner. With this on, only as many steps count as there would be at 60 a second.
+bTimedSleep = false
+
+# For clutter and weapons within fNearRadius game units of the player, and for what the player holds: the solver slows down
+# what hardly moves (bStabilizeNear), and solves them with the engine's higher quality 7 (bHighQualityNear).
+bStabilizeNear = false
+bHighQualityNear = false
+fNearRadius = 500.0
+
+
 [Debug]
 
 # The level of log message to output; 2 - info (basic), 1 - debug (more logs), 0 - trace (A LOT of logs)
@@ -80,4 +110,4 @@ bSceneDepthDiagnostics = false
 bVRUIShowFingerTip = false
 
 # Internal use for versioning
-iVersion = 1
+iVersion = 2

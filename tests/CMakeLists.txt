@@ -12,11 +12,15 @@ if(NOT TARGET F4CF::test_main)
 endif()
 
 add_executable(${PROJECT_NAME}_tests
+  physics/MeasuresTests.cpp
+  physics/StepPlanTests.cpp
   probe/AtomicFileTests.cpp
   probe/RunnerTests.cpp
   probe/UserTextTests.cpp
   re/RttiNameTests.cpp
   # the plain-std sources under test
+  ${SOURCE_DIR}/core/physics/Measures.cpp
+  ${SOURCE_DIR}/core/physics/StepPlan.cpp
   ${SOURCE_DIR}/core/probe/AtomicFile.cpp
   ${SOURCE_DIR}/core/probe/Probe.cpp
   ${SOURCE_DIR}/core/probe/Registry.cpp
@@ -42,6 +46,7 @@ add_executable(${PROJECT_NAME}_linked_tests
   linked/ConfigTests.cpp
   # the mod's sources under test
   ${SOURCE_DIR}/Config.cpp
+  ${SOURCE_DIR}/core/physics/PhysicsSettings.cpp
   # the mod's embedded resources, which the tests read from the executable as the mod does from its DLL
   ${BUILD_DIR}/resources.rc
 )

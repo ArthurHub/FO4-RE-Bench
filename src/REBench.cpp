@@ -19,13 +19,24 @@ namespace re_bench
 
         _probeTool.addActions();
         _probeTool.installAtLoad();
+        _physicsTool.addAction();
     }
 
     /**
-     * Every frame, from the game's main loop, at the main menu and during loads too: one step of the probe running.
+     * The game's data is loaded, and every mod's hooks of the game's start are written.
+     */
+    void REBench::onGameLoaded()
+    {
+        _physicsTool.onGameLoaded();
+    }
+
+    /**
+     * Every frame, from the game's main loop, at the main menu and during loads too: one step of the probe running, and
+     * the physics prototype's part of the frame.
      */
     void REBench::onFrameUpdate()
     {
         _probeTool.onFrameUpdate();
+        _physicsTool.onFrameUpdate();
     }
 }
