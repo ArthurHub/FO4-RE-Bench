@@ -39,3 +39,9 @@ name = "NVGodrays::GetQualityPresets"
 ids = { og = 1066080, ng = 2395775 }
 reason = "The IDs name the same table of four presets. IDMatch pairs data by its readers, which 1.10.984 inlined."
 evidence = "Both hold {2,1,32,2} {2,2,32,2} {2,4,16,2} {1,1,8,1}."
+
+[[accepted]]
+name = "BSPathManager::GetSingletonData"
+ids = { og = 265402, ng = 2688750 }
+reason = "Both are the static object BSPathManager::QInstance builds and returns. IDMatch pairs data by its readers, and 1.10.984 inlined QInstance into other ones."
+evidence = "1.10.163 1381662: a guard bit, the constructor and atexit on 0x58CD0A8 (265402), which it returns. 1.10.984 2188695: the same with a thread-safe guard on 0x2E63040 (2688750). VR 265402 and 1.11.240 4796014 are read the same way."
