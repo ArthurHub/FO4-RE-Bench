@@ -91,8 +91,9 @@ How far it can be trusted was measured against the exe:
 | Offsets of members | 2,647 of the 2,683 members that Havok's own descriptions in the exe cover are right, and 98 of 100 of the others agree with FO4-CommonLib |
 | Sizes of classes | Good where a `static_assert` states one. A class is otherwise declared as far as one function needs it |
 
-Where it and FO4-CommonLib differed, FO4-CommonLib was right far more often. But `BSLightingShaderProperty::stencilRef`, declared as 32 bits at
-0xE4, is 16 bits at 0xE2, and two members of `hknpCsContactJacRange` had the wrong meaning: a difference is worth a look at the exe.
+Where it and FO4-CommonLib differed, FO4-CommonLib was right far more often. But `BSLightingShaderProperty::stencilRef`, once declared
+as 32 bits at 0xE4, is 16 bits at 0xE2, and two members of `hknpCsContactJacRange` had the wrong meaning: a difference is worth a look at the
+exe.
 
 - It is about 1.10.163 only. An offset or a signature can differ on 1.10.984, 1.11 and VR.
 - What may be taken is the fact, in your own words, once the exe agrees. Its code and its comments may not be copied: that a repository is
