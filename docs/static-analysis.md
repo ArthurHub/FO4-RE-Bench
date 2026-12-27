@@ -16,6 +16,7 @@ and what went wrong here before.
 | `inputs/vr-csv/1.14.0/version-1-2-72-0.csv` | IDs to addresses on VR |
 | `fo4_database.csv` | About every VR address with a name and how sure the pairing is. A lead, not proof |
 | The 1.11.221 public symbols | Bethesda's own names, by ID ([sources](sources.md#bethesdas-debug-symbols)) |
+| The 1.11.240 name list | About 9,000 names the 1.11.221 list lacks, by an unknown author. A hint only ([sources](sources.md#the-name-list-for-111240)) |
 | f4_decomp | A decompilation of 1.10.163, function by function. A lead, not proof ([sources](sources.md#f4_decomp)) |
 
 ID ranges tell where an ID comes from:

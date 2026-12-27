@@ -22,6 +22,7 @@ Library, or an address as `0x...`, with or without the image base.
 | `start 1340948:2267045` | Which bytes does a 5-byte hook at the start replace, on each exe? |
 | `where vr 0x835510` | What is this address? |
 | `names "^PlayerCamera::"` | Which IDs have such a name? |
+| `hint 2222410`, `hint "^PlayerCamera::"` | What does the unproven [name list for 1.11.240](../../docs/sources.md#the-name-list-for-111240) call it? No other command reads that list |
 
 ```text
 $ py -3.13 tools/Disasm/disasm.py show vr 1340948 --max 7
@@ -62,7 +63,7 @@ or an input that doesn't exist.
 - **`fields` follows the argument through the function only**, not into those it hands it to; the listing says to
   whom. It reads a loop once.
 - **An ID the database or the PDB names is a lead**: the name can be of another function on the same address, or
-  wrong. The code decides.
+  wrong. The code decides. A name from `hint` is less than that: nobody knows who made the list, or from what.
 - Not for a whole class or library: VRLayoutCheck's `show` and `check` compare the declarations, and IDMatch finds a
   function on another version.
 

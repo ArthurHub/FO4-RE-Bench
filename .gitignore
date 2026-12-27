@@ -32,4 +32,5 @@ __pycache__/
 /inputs/exe/
 /inputs/addresslib/
 /inputs/vr-csv/
+/inputs/name-lists/
 /inputs/sources.toml

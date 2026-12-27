@@ -59,6 +59,14 @@ def public_names() -> dict[int, str]:
     return pdb.names_by_id()
 
 
+@functools.cache
+def hint_names() -> dict[int, str]:
+    """
+    The names of the 1.11.240 hint list by address. Nothing but the `hint` command reads them.
+    """
+    return pdb.hints_by_address()
+
+
 class Code:
     """
     One exe with what reading its code needs.

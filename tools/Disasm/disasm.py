@@ -14,6 +14,7 @@
     py -3.13 tools/Disasm/disasm.py start 1340948:2267045              the bytes a hook at the start replaces
     py -3.13 tools/Disasm/disasm.py where vr 0x835510                  what an address is
     py -3.13 tools/Disasm/disasm.py names "^PlayerCamera::"            IDs by name
+    py -3.13 tools/Disasm/disasm.py hint 2222410 "^PlayerCamera::"     names of an unproven list for 1.11.240: hints only
 
 The exes are og (1.10.163), ng (1.10.984), ae (1.11.240) and vr. A target is an ID of that exe's Address Library or an
 address as 0x..., with or without the image base. See README.md.
@@ -199,6 +200,22 @@ def run_names(args: argparse.Namespace) -> int:
     return 0 if found else 1
 
 
+def run_hint(args: argparse.Namespace) -> int:
+    """
+    Prints what the 1.11.240 hint list has for each target, and exits 1 when it has nothing for one.
+    """
+    code = open_exe("ae")
+    missing = 0
+    for wanted in args.target:
+        found = search.hinted(code, wanted)
+        print("\n".join(found[: args.max] or [f"no hint for {wanted}"]))
+        if len(found) > args.max:
+            print(f"{len(found)} names match, {args.max} shown: --max shows more")
+        missing += not found
+    print("A hint proves nothing: read the function in the exe before you use its name.")
+    return 1 if missing else 0
+
+
 def main() -> int:
     """
     Parses the command line and runs the command. Exit 2 when an input can't be read or a target doesn't exist.
@@ -259,6 +276,8 @@ def main() -> int:
     command.add_argument("target", nargs="+", help=target)
     command = add("names", run_names, "find IDs by name in the address-library database and the 1.11.221 PDB; exit 1 when none matches", exe="", most=100)
     command.add_argument("pattern", help="a regular expression on the name")
+    command = add("hint", run_hint, "print what an unproven name list for 1.11.240 calls a function; exit 1 when it has nothing", exe="", most=100)
+    command.add_argument("target", nargs="+", help="an ID or address of 1.11.240, or a regular expression on the name")
     args = parser.parse_args()
     try:
         return args.run(args)

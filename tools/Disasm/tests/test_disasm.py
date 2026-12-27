@@ -81,6 +81,16 @@ class Disasm(unittest.TestCase):
     def test_names(self):
         self.assertEqual(search.named("::Run"), [(1, "1.10.163, VR", "Thing::Run(int)"), (2000001, "1.10.984, 1.11.x", "Other::Run(void)")])
 
+    def test_a_hint_says_what_it_is_and_nothing_else_reads_the_list(self):
+        exe = code("ae")
+        exe.exe.by_address[0x1000] = 2000001
+        with mock.patch.object(reader, "hint_names", lambda: {0x1000: "Guess::Run(void)", 0x1020: "Guess::Stop(void)"}):
+            self.assertEqual(search.hinted(exe, "0x1005"), ["hint 2000001 0x1000 Guess::Run(void) | the 1.11.221 list has Other::Run(void)"])
+            self.assertEqual(len(search.hinted(exe, "^Guess::")), 2)
+            self.assertEqual(search.hinted(exe, "Other"), [])
+            self.assertEqual(search.named("Guess"), [])
+            self.assertNotIn("Guess", listing.show(exe, "0x1000", 100))
+
 
 if __name__ == "__main__":
     unittest.main()

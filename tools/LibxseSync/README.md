@@ -73,5 +73,5 @@ A Python package, so its modules are imported as `tools.LibxseSync.<module>`.
 | `compare.py` | The comparisons |
 | `history.py` | libxse's fix-like commits since the fork point, and the ID pairs its history gives, which IDMatch is measured with |
 | `ledger.py`, `slices.toml` | The rows, their schema and checks, and the rules that place a new row in a slice |
-| `pdb.py` | Bethesda's names by Address Library ID |
+| `pdb.py` | The 1.11.221 PDB's names by Address Library ID, and the hint list for 1.11.240 by address, which only Disasm's `hint` reads |
 | `report.py` | The Markdown report |

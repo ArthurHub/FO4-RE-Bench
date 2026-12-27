@@ -16,6 +16,7 @@ the exe agrees.**
 | F4SE's headers | Names and layouts of flat | Address comments are an older version's |
 | Other CommonLibF4 forks and mods' `IDs.h` files | Hints for ID pairs and layouts | Of 22 layouts that differed from ours, the exe agreed with the fork in one |
 | [f4_decomp](https://github.com/momusdigital/f4_decomp), read at `8f4beea9` | 1.10.163: names, callers, member offsets | A name it marks as made up is a description, and its classes are partial copies that can disagree ([below](#f4_decomp)) |
+| [1001Bits' name list for 1.11.240](https://github.com/1001Bits/BethesdaGhidraScripts), read at `5b9edf30` | Hints for what a function is called | Author unknown: a name from it proves nothing ([below](#the-name-list-for-111240)) |
 | Addresses in flat mods | Hints | Each is for one version. A 1.11.191 address doesn't fit 1.11.240 |
 
 ## Mods
@@ -46,6 +47,34 @@ layouts, and nothing for inlined functions. The list comes from
 - A name holds for the same ID on 1.11 and 1.10.984, and through a matched pair on 1.10.163 and VR.
 - The addresses are 1.11.221's. Never use them on 1.11.240.
 - That repository's own names for 1.10.163 and VR are matches by similarity: claims.
+
+## The name list for 1.11.240
+
+A list of public symbols with 1.11.240's addresses: 42,636 IDs with a name, 9,264 of them without one in the 1.11.221 list. It is
+`scripts/commonlibf4/refs/f4_240_pdb_publics.txt` in 1001Bits' fork of BethesdaGhidraScripts. The note beside it calls it a community
+reconstruction whose author and licence nobody has established, so the file is not in this repo and may not be put there
+([how to get it](../inputs/sources.example.toml), the table `[name_list_240]`).
+
+**A name from it is a hint.** It is never the evidence for a ledger row, a marker or a rename. The exe, its RTTI or a probe has to agree,
+and the evidence says what was read there. Disasm's `hint` looks one up, and no other command reads the list:
+
+```sh
+py -3.13 tools/Disasm/disasm.py hint 2222410 "^PlayerCamera::Set"   # an ID or address of 1.11.240, or a pattern
+```
+
+How often it agrees with what was there before (the function's name alone, by a text search near each binding):
+
+| Compared with | Names the 1.11.221 list has too | Names it lacks |
+| --- | --- | --- |
+| FO4-CommonLib's bindings | 419 of 423 | 181 of 203 |
+| f4_decomp | 132 of 158 | 80 of 82 |
+
+- Many of the differences look like two names for one function.
+- It may have taken names from CommonLibF4 or f4_decomp, so agreement with those is not independent proof.
+- Its addresses are 1.11.240's alone. `hint` takes an ID through that version's library.
+- Many of its long names are cut off after 95 characters or so.
+- The note beside its copy of the 1.11.221 list says the same of that file: a community reconstruction. The list this work uses comes from
+  a file with the same GUID ([above](#bethesdas-debug-symbols)).
 
 ## f4_decomp
 

@@ -341,3 +341,25 @@ def named(pattern: str) -> list[tuple[int, str, str]]:
     for library, names in (("1.10.163, VR", reader.database()), ("1.10.984, 1.11.x", reader.public_names())):
         found += sorted((number, library, name) for number, name in names.items() if wanted.search(name))
     return found
+
+
+def hinted(code: Code, wanted: str) -> list[str]:
+    """
+    What the 1.11.240 hint list calls an ID or an address, or which of its names match a regular expression: a line for
+    each, with what the 1.11.221 PDB says of the same ID.
+    """
+    hints = reader.hint_names()
+    if wanted.isdigit() or wanted.lower().startswith("0x"):
+        rva = code.resolve(wanted)
+        places = [place for place in (rva, code.owner(rva)) if place in hints][:1]
+    else:
+        pattern = re.compile(wanted)
+        places = sorted(place for place, name in hints.items() if pattern.search(name))
+    lines = []
+    for place in places:
+        number = code.exe.by_address.get(place)
+        known = code.name_of_id(number) if number else ""
+        # many of the hint list's long names are cut off
+        said = "has the same" if known == hints[place] else f"has {known}" if known else "has no name"
+        lines.append(f"hint {number or '(no ID)'} {place:#x} {hints[place]} | the 1.11.221 list {said}")
+    return lines

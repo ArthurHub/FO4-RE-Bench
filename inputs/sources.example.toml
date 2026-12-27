@@ -72,6 +72,14 @@ fix = "git -c core.symlinks=false clone --depth 1 https://github.com/momusdigita
 check = "build/units"
 optional = true
 
+[name_list_240]
+what = "names for 1.11.240 from 1001Bits/BethesdaGhidraScripts, for Disasm's `hint`: author unknown, hints only (docs/sources.md). It has no licence for a copy here"
+under = "source_trees"
+path = "1001Bits-BethesdaGhidraScripts/scripts/commonlibf4/refs"
+fix = "git clone https://github.com/1001Bits/BethesdaGhidraScripts 1001Bits-BethesdaGhidraScripts, then git checkout 5b9edf309b37d86a92fe2897a6073cebce73894f in it"
+check = "f4_240_pdb_publics.txt"
+optional = true
+
 [f4se_menu_framework_ids]
 what = "F4SEMenuFramework's IDs.h and IDs_NiRTTI.h: a second source of { 1.10.163, 1.10.984, 1.11.x } ID triples"
 under = "source_trees"
