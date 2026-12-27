@@ -118,7 +118,7 @@ A watch hooks a function's start, or one call of it, and records each call: thre
 binding that a probe can't call itself: the engine calls it, and the watch sees whether the arguments are what the
 declaration says.
 
-- It stays for the session. 1,536 watches fit, in a 192 KB trampoline; a full run writes about 1,240 on VR
+- It stays for the session. 2,048 watches fit, in a 192 KB trampoline; a full run writes about 1,240 on VR
   and 1,170 on 1.11.240. The log's line after each run says how many are used.
 - It keeps the last 32 calls. Count in `setAfter` when more matter.
 - **It passes twelve arguments on**, whether the function has them or not, and records the first eight. Fewer would be
@@ -176,7 +176,7 @@ framework mod has:
 ## Probes that run by name
 
 A full run leaves out the probes that change cells, load a save, or can't be undone. `grep -rn "byName = true" src` finds all
-68. The ones with rules of their own:
+69. The ones with rules of their own:
 
 | Probe | How to run it |
 | --- | --- |
@@ -191,6 +191,7 @@ A full run leaves out the probes that change cells, load a save, or can't be und
 | `R13/nav-cells-overlap` | Last on VR: some sessions hung at the next change of cell ([open](open-work.md#open-questions)) |
 | `R13/nav-cells-kill-statics` | Arms itself, then quit the game in the normal way, then run it in the next session |
 | `R13/load-full-reset`, `R16a/load-full-reset-run` | At the main menu, alone, restart after. Needs some mods off ([running the games](running-games.md#mods-that-change-what-a-probe-sees)) |
+| `R31/types-sizes` | Last, in a session that saw a load, a workshop, combat with a companion, VATS, the Pip-Boy, a terminal, a holotape and a save. Needs `aLoadTimeProbes` and the mods' memory patches off |
 | `R15/types-alloc-trace`, `R16a/types-alloc-tour`, `R16a/papyrus-gc-save`, `R16a/own-scaleform-waits` | Need `aLoadTimeProbes`; the first two also the mods' memory patches off |
 | `S19/wand-pick`, `S19/view-caster-pick`, `R10/pick-trace` | A fresh session, on VR with the wands posed. `pick-trace` needs first person on flat |
 | `R13/actors-camera-pov` | A fresh session on VR, before the wands are posed |
@@ -202,7 +203,7 @@ A full run leaves out the probes that change cells, load a save, or can't be und
 
 And some that a full run includes but that do better in some order:
 
-- `R26/watch-calls` sees most after combat: run it again last. So does `R30/watch-calls`.
+- `R26/watch-calls` sees most after combat: run it again last. So do `R30/watch-calls` and `R31/watch-functions`.
 - `R30/calls-fragments` registers a script fragment for a form that doesn't exist, until the game ends. Don't save the game after it.
 - `physics/step-each-frame` judges only where no mod sets the steps ([High FPS Physics Fix](running-games.md#mods-that-change-what-a-probe-sees)
   does), and `physics/sites` skips there.
