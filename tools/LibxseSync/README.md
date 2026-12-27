@@ -50,12 +50,21 @@ decision changes one line. `sync.json` is the libxse commit it was last updated 
 | `slice` | `S1` to `S18` without `S16`, or a named slice. `slices.toml` places a new row by its name; an existing row is moved by editing it |
 | `status` | Open: `pending`, `in-progress`. Decided: `ported`, `exists` (FO4-CommonLib has it, or there is nothing to do), `cl-correct` (libxse is wrong), `wont-port`, `ae-only`, `vr-missing`, `libxse-placeholder` |
 | `cl_name`, `ids`, `marker` | Where it is in FO4-CommonLib, its `og` / `ng` / `ae` / `vr` IDs (`vr` is `"id"` or a `"0x…"` offset), and its `// VR:` marker |
+| `proof` | How well the best probe proves a tested binding: `{ kind, by, gap, kept }`, below |
 | `evidence` | A list of `{ by, result }`; a probe's also has `runtime`, `date` and `commit`. A new row starts with the name the 1.11.221 list has for its ID, if any |
 | `src_hash` | libxse's declaration when the row was ported; `update` fills it in |
 | `note` | Why, and what the comparison saw |
 
+`proof.kind` is one of the [kinds of proof](../../docs/method.md#kinds-of-proof): `effect`, `partial`, `watched`, `result`, `ran`, `mod`, `site` or
+`none`. `by` is the probe that shows it, and `gap` what it leaves out, which a `partial` and a `result` one have to say. A function, a helper,
+a global and a hook site need it as soon as their marker is `tested`. A type, a layout and a fix don't.
+
+`ran` and `none` aren't enough for `tested`: such a binding stays `checked`. The rows that had the marker before this rule keep it and say why
+in `kept`: `older` (tested before 2026-12-27), `mod` (a mod or its library has it) or `owed` (a new probe is waiting to run; when it doesn't pass,
+the marker goes back to `checked`). A new row never gets `kept`.
+
 - **`update`** never changes a decision: it adds rows for items that have none, as `pending`, and moves `sync.json`.
-- **`check`** fails on a malformed or repeated row, an item without a row, an open row whose item FO4-CommonLib now has,
+- **`check`** fails on a malformed or repeated row, a tested binding without `proof` or with one that is too weak, an item without a row, an open row whose item FO4-CommonLib now has,
   a ported function whose header doesn't hold the row's IDs and marker, a row of any other kind (a global, a hook site,
   a fix) whose marker isn't the one on the line it names, and a ported item libxse has changed since. It also lists
   libxse's commits since `sync.json`. Only commits that read like a fix get a row; other changes show up as new items.

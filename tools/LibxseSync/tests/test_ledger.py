@@ -78,6 +78,35 @@ class LedgerTests(unittest.TestCase):
             self.assertIn(problem, ledger.problems(PORTED | change))
         self.assertEqual(ledger.problems({"source": "mod:ROCK", "kind": "hook-site", "name": "x", "slice": "ragdoll", "status": "pending"}), [])
 
+    def test_a_tested_binding_says_how_well_it_is_proven(self):
+        tested = PORTED | {"marker": "tested"}
+        self.assertEqual(ledger.problems(tested), ["tested without proof"])
+        self.assertEqual(ledger.problems(tested | {"proof": {"kind": "effect", "by": "R1/sound"}}), [])
+        for proof, problem in (
+            ({"kind": "good", "by": "R1/sound"}, "proof {'kind': 'good', 'by': 'R1/sound'}"),
+            ("effect", "proof effect"),
+            ({"kind": "watched"}, "proof watched names no probe"),
+            ({"kind": "partial", "by": "R1/sound"}, "proof partial doesn't say what is left out"),
+            ({"kind": "result", "by": "R1/sound"}, "proof result doesn't say what is left out"),
+            ({"kind": "effect", "by": "R1/sound", "why": ""}, "proof has an unknown field why"),
+        ):
+            self.assertEqual(ledger.problems(tested | {"proof": proof}), [problem])
+        layout = {"source": "re", "kind": "layout", "name": "A: size", "slice": "R1", "status": "ported", "cl_name": "RE::A", "marker": "tested", "evidence": [{"by": "exe", "result": "0x10"}]}
+        self.assertEqual(ledger.problems(layout), [])
+        self.assertEqual(ledger.proofs([tested | {"proof": {"kind": "ran", "by": "R1/sound"}}, layout]), "Proof of the tested bindings: ran 1")
+
+    def test_a_proof_that_saw_nothing_isnt_enough_for_tested(self):
+        ran, none = {"kind": "ran", "by": "R1/sound"}, {"kind": "none"}
+        for proof in (ran, none):
+            row = PORTED | {"marker": "tested", "proof": proof}
+            self.assertEqual(ledger.problems(row), [f"tested with proof {proof['kind']}: it stays `checked` until a probe sees what it does"])
+            self.assertEqual(ledger.problems(row | {"marker": "checked"}), [])
+            # a marker from before the rule stays, and says why
+            for why in ledger.KEPT:
+                self.assertEqual(ledger.problems(row | {"proof": proof | {"kept": why}}), [])
+            self.assertEqual(ledger.problems(row | {"proof": proof | {"kept": "please"}}), [f"proof {proof['kind']} with kept please"])
+        self.assertEqual(ledger.problems(PORTED | {"marker": "tested", "proof": {"kind": "effect", "by": "R1/sound", "kept": "older"}}), ["proof effect with kept older"])
+
     def test_an_own_finding_needs_no_libxse_id(self):
         row = {"source": "re", "kind": "fn", "name": "A::Play (11)", "slice": "audit", "status": "exists"}
         self.assertEqual(ledger.problems(row), [])

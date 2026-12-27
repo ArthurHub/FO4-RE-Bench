@@ -15,7 +15,30 @@ game, and recorded in the ledger. This page says what each step proves, how the 
 | **Consumer** | A mod that ships it works | A mod's author moves to the binding | |
 
 A function is **checked** when its address and its signature are proven. It is **tested** when a probe or a shipping mod
-has seen it work on VR. The marker on its line says which ([markers](writing-bindings.md#markers)).
+has seen it work on VR; that it ran without a crash isn't enough. The marker on its line says which ([markers](writing-bindings.md#markers)).
+
+### Kinds of proof
+
+`tested` says that a probe passed. How much the probe saw is in the ledger's `proof`. Ask in this order and stop at the first answer:
+
+1. **Does a passing probe reach the function?** It calls it, itself or through an inline function that only hands on, or its
+   notes count a call of the engine's. A call its notes say was left out doesn't count. If none does: `mod` when a mod ships it, else `none`.
+2. **Did only a hook see it?** `watched`, when the hook judged an argument or the answer. If it judged nothing: 3.
+3. **Would the probe fail if the function did something else?** That takes a check against something the function didn't make: what the
+   probe put in, a member read directly, another function of the engine, the class in the type information, Direct3D, a file. Without one it is
+   `result` when a check looks at the answer but any plausible one passes (not null, above 0, "true"), and `ran` when no check looks at it.
+4. **Is anything left out?** An answer that is dropped, an output argument nobody reads, an argument that was always null, 0 or false, a
+   yes-or-no question of which one answer was seen. Then `partial`, else `effect`.
+
+A hook or patch site has `site`: its bytes, or a mod's write there, were read. The best probe decides. A getter's effect is its answer. A
+setter read back only through its own getter is `result`. A note in the results is no check: nobody fails on it.
+
+**`ran` and `none` aren't enough for `tested`.** Such a function stays `checked` until a probe sees what it does; the ledger's `check` and
+RoundClose refuse the marker. `result` is allowed, and its `gap` says what wasn't checked. About 250 functions were marked before this rule. They
+keep `tested`, and their `proof` says so with `kept`.
+
+Aim for `effect` where a mod will call the function. `partial` is enough when the gap is an argument nobody uses. `result` and the old `ran` are
+leads for a later round: a swapped pair of answers or a name that says the wrong thing passes both.
 
 "It can't be probed" is not an end state. Such a binding stays `checked`, its row says why, and a later round looks for a way:
 a hook that records the engine's own calls, a probe at load time, a call inside the draw. Of the 174 bindings once given up on,
@@ -68,6 +91,8 @@ Look for these; each was a real mistake more than once:
 - A probe that changes the player's own things and doesn't put them back.
 - An ID pair "settled by hand" that is really the caller, with the function inlined into it.
 - A comment that says what the function's name suggests, not what its code does.
+- Two arguments or answers of one type in a row, named in the wrong order. A probe finds it only when it gives them different values
+  and looks at each: `CheckLimbExplodeOrDismember` had its two answers swapped, and its watch passed.
 
 ## The static gates
 
@@ -162,7 +187,8 @@ By-name probes run after the full run, in the order [probes](probes.md#probes-th
 ## Closing a round
 
 1. **Markers.** Turn `// VR: checked` into `// VR: tested` where a probe passed on VR *and judged that binding*. A probe can
-   pass while it notes "not judged" for one of several bindings: read the notes.
+   pass while it notes "not judged" for one of several bindings: read the notes. Say for each binding what
+   [kind of proof](#kinds-of-proof) it has: the ledger's check refuses a tested one without, and one that only `ran`.
 2. **Ledger rows.** One per item: status, IDs, marker, and evidence that names the tool, the runtime, the date and
    FO4-CommonLib's commit. Close rows that stay `pending` first, then the ported ones, so that a stale draft row can't
    overwrite a decided one.

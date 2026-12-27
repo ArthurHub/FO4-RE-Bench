@@ -84,6 +84,7 @@ def run_check(args: argparse.Namespace) -> int:
     wrong = ledger.check(rows, found)
     print(f"{libxse.tree.label()}, {commonlib.tree.label()}\n")
     print(ledger.coverage(rows))
+    print("\n" + ledger.proofs(rows))
     log = trees.git(trees.source_path("libxse_commonlibf4"), "log", "--no-merges", "--format=%h %cs %s", f"{point}..{libxse.tree.commit}")
     if subjects := log.decode("utf-8", "replace").splitlines():
         print(f"\n{len(subjects)} libxse commits since the sync point:")

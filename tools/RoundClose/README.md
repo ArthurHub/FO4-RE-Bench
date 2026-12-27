@@ -17,7 +17,10 @@ read.
 A round's end, in this order:
 
 1. The probes have run on each game: `outcomes vr`, `outcomes ae`. `--since 2026-12-26T06:45` (UTC) leaves out old runs.
-2. `credit`, then with `--write`. It puts into each draft the probes that call its function, by exe.
+2. `credit`, then with `--write`. It puts into each draft the probes that call its function, by exe. For each one it asks for a word:
+   `proof?`. Read the probe and write `"proof": "effect"`, `partial` with its `gap`, `result` or `ran` into the draft
+   ([kinds of proof](../../docs/method.md#kinds-of-proof)). `partial` and `result` say in `gap` what wasn't checked. What only a watch saw
+   gets `watched` by itself.
 3. `mark --write`, then commit FO4-CommonLib.
 4. `py -3.13 tools/Gates/gates.py static --since <commit> --skip ledger` passes.
 5. `close --layout-checked --write`. Then `tools/LibxseSync/libxse_sync.py update` and `check`.
@@ -50,6 +53,7 @@ A list of rows, with a ledger row's fields and these:
 | `exe` | What the exes show, in a sentence: becomes the row's evidence |
 | `probes` | The probes that judge it, as `"R28/havok-heap"` |
 | `by` | The same by exe, from `credit`: `{"vr": [...], "ae": [...]}`. A flat exe it lacks takes `ae`'s |
+| `proof` | How well the probe proves it: a word, or `{"kind": "partial", "by": "R28/havok-heap", "gap": "the second answer"}`. `by` is filled in when it's left out |
 | `reopen` | `true` to set a ported row back |
 
 The marker comes from the header and each probe's outcome from `results/`, not from the draft.
@@ -65,6 +69,9 @@ The marker comes from the header and each probe's outcome from `results/`, not f
   that name. It counts for a probe the draft claims; else it is printed as a lead. Add the probe to `probes` when it is right.
 - **`mark` goes by VR only.** A pass on flat never makes a marker `tested`, and `tested` and `broken` stay as they are.
 - **`--layout-checked` is your word** that the static gates passed at `--commit` (default HEAD); nothing checks it.
+- **A function that only ran isn't tested.** `mark` leaves one with the word `ran` or `none` at `checked`, and stops at one without a word.
+  `close` refuses both when the header says `tested` anyway. A row that has a word keeps it unless the draft gives a better one. When
+  a new probe proves more, give the new word.
 - `close` twice adds nothing twice.
 
 ## Files

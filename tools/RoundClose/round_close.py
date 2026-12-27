@@ -49,7 +49,7 @@ def run_credit(args: argparse.Namespace) -> int:
         raise trees.SourceError(f"src/ has no file {', '.join(args.probes)}")
     code = credit.probe_code({path.relative_to(folder).as_posix(): path.read_text(encoding="utf-8").replace("\r\n", "\n") for path in paths})
     print(f"{len(code)} probes in {len(paths)} files")
-    lacking = 0
+    lacking = unrated = 0
     for draft in drafts:
         if draft["kind"] not in ("fn", "global") or draft["status"] != "ported":
             continue
@@ -68,10 +68,16 @@ def run_credit(args: argparse.Namespace) -> int:
             print(f"claim {rows.label(draft)}: nothing shows that {', '.join(sorted(claimed))} calls it")
         if any(by.values()):
             draft["by"], draft["probes"] = by, sorted({name for some in by.values() for name in some})
+            if not draft.get("proof"):
+                if by["vr"] and not set(by["vr"]) & set(found.calls):
+                    draft["proof"] = {"kind": "watched", "by": by["vr"][0]}
+                elif by["vr"]:
+                    unrated += 1
+                    print(f"proof? {rows.label(draft)}: read {', '.join(by['vr'][:4])} and give it effect, partial, result or ran, which leaves it checked")
         elif any(found.denies.values()):
             # the probe passed without this binding: the draft's claim must not count for the marker
             draft["by"] = by
-    print(f"{lacking} rows without a probe")
+    print(f"{lacking} rows without a probe, {unrated} without a word for their proof")
     if args.write:
         rows.write_drafts(args.rows, drafts)
         print(f"written: {args.rows}")

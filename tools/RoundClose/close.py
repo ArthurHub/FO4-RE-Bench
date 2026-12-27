@@ -66,7 +66,8 @@ def markers(row: Draft, known: dict[str, list[Marked]]) -> list[Marked]:
 def mark(drafts: list[Draft], side: Side, folder: Path, results: Results) -> tuple[dict[Path, bytes], Plan]:
     """
     The headers with `checked` turned into `tested` for each ported row a probe of which passed on VR. Another marker is
-    left alone. Returns the changed files with their new content.
+    left alone, and so is `checked` when the draft's word for the proof is too weak for `tested`. Returns the changed files
+    with their new content.
     """
     plan, known, files = Plan(), marked_by_name(side), {}
     for row in drafts:
@@ -75,9 +76,16 @@ def mark(drafts: list[Draft], side: Side, folder: Path, results: Results) -> tup
         found = markers(row, known)
         if not found and (row["kind"] in ("fn", "global", "hook-site") or any((row.get("ids") or {}).values())):
             (plan.problems if row["kind"] in ("fn", "global", "hook-site") else plan.notes).append(f"{label(row)}: no `// VR:` marker by {row.get('cl_name')} with its IDs")
-        for item in found:
-            if item.marker != "checked":
+        open_ones = [item for item in found if item.marker == "checked"]
+        if open_ones and row["kind"] in ledger.PROVEN and row["kind"] != "hook-site":
+            word = proof_kind(row.get("proof"))
+            if not word:
+                plan.problems.append(f"{label(row)}: no word for its proof: is it effect, partial, watched, result or ran?")
                 continue
+            if word in ledger.WEAK:
+                plan.notes.append(f"{label(row)}: proof {word}: it stays `checked`")
+                continue
+        for item in open_ones:
             path = folder / item.file
             lines = files.setdefault(path, path.read_bytes()).split(b"\n")
             line = lines[item.line - 1].decode("utf-8")
@@ -128,6 +136,30 @@ def proof(draft: Draft, results: Results, commit: str, layout_checked: bool, pla
     return found
 
 
+def proof_kind(said: object) -> str:
+    """
+    The kind in a draft's or a row's word for its proof, which is the kind itself or a dict; empty without one.
+    """
+    return str(said.get("kind", "")) if isinstance(said, dict) else str(said or "")
+
+
+def rate(draft: Draft, row: ledger.Row, results: Results) -> ledger.Row | None:
+    """
+    How well a tested row is proven: the draft's word for it, with the probe filled in, or what the row says already. A
+    weak word doesn't replace what the row says. A hook site needs no word: its probe reads the site.
+    """
+    word = draft.get("proof")
+    if proof_kind(word) in ledger.WEAK and row.get("proof"):
+        word = None
+    said = word or row.get("proof") or ({"kind": "site"} if draft["kind"] == "hook-site" else None)
+    if row.get("marker") != "tested" or not said:
+        return None
+    said = {"kind": said} if isinstance(said, str) else dict(said)
+    if "by" not in said and said.get("kind") not in ("mod", "none"):
+        said |= {"by": name for name, _ in passed(draft, "vr", results)[:1]}
+    return {name: said[name] for name in (*ledger.PROOF_FIELDS, *said) if name in said}
+
+
 def close(drafts: list[Draft], rows: list[ledger.Row], side: Side, results: Results, commit: str, layout_checked: bool = False) -> Plan:
     """
     Puts the drafts into the ledger's rows, which it changes in place. A row's marker is the header's.
@@ -167,6 +199,10 @@ def close(drafts: list[Draft], rows: list[ledger.Row], side: Side, results: Resu
         elif draft.get("marker"):
             row["marker"] = draft["marker"]
         row["status"] = draft["status"]
+        if proven := rate(draft, row, results):
+            row["proof"] = proven
+        if isinstance(draft.get("proof"), dict) and "kept" in draft["proof"]:
+            plan.problems.append(f"{label(draft)}: only a row from before the rule has kept in its proof")
         new = [item for item in proof(draft, results, commit, layout_checked, plan) if item not in row.get("evidence", [])]
         if new:
             row["evidence"] = [*row.get("evidence", []), *new]

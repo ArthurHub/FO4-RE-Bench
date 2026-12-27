@@ -78,6 +78,28 @@ class Close(unittest.TestCase):
         self.assertEqual([item["by"] for item in row["evidence"]], ["exe", "probe R1/sound", "probe R1/sound"])
         self.assertEqual(row["evidence"][2], {"by": "probe R1/sound", "runtime": "1.11.240", "date": "2026-01-02", "commit": "abcd1234", "result": "pass"})
 
+    def test_a_tested_row_needs_a_word_for_its_proof(self):
+        self.side = side(CommonLibF4__A=HEADER.replace("VR: checked", "VR: tested"))
+        self.assertEqual(self.close(DRAFT, outcomes(vr="passed"))[1].problems, ["fn A::Play: tested without proof"])
+        row, plan = self.close({**DRAFT, "proof": "effect"}, outcomes(vr="passed"))
+        self.assertEqual((plan.problems, row["proof"]), ([], {"kind": "effect", "by": "R1/sound"}))
+        # what a row says stays when a later round closes it again without a word
+        again, plan = self.close(DRAFT, outcomes(vr="passed"), row=row)
+        self.assertEqual((plan.problems, again["proof"]), ([], row["proof"]))
+
+    def test_a_weak_word_isnt_enough_and_doesnt_replace_a_better_one(self):
+        self.side = side(CommonLibF4__A=HEADER.replace("VR: checked", "VR: tested"))
+        good = {"kind": "effect", "by": "R1/sound"}
+        for word in ("ran", "none"):
+            self.assertIn(f"tested with proof {word}", self.close({**DRAFT, "proof": word}, outcomes(vr="passed"))[1].problems[0])
+            for had in (good, {"kind": "ran", "by": "R1/sound", "kept": "older"}):
+                row, plan = self.close({**DRAFT, "proof": word}, outcomes(vr="passed"), row={**PENDING, "marker": "tested", "proof": had})
+                self.assertEqual((plan.problems, row["proof"]), ([], had))
+        # a better word takes the place of a weak one, and with it goes the reason the marker was kept
+        row, plan = self.close({**DRAFT, "proof": "effect"}, outcomes(vr="passed"), row={**PENDING, "proof": {"kind": "none", "kept": "owed"}})
+        self.assertEqual((plan.problems, row["proof"]), ([], good))
+        self.assertIn("only a row from before", self.close({**DRAFT, "proof": {"kind": "ran", "kept": "older"}}, outcomes(vr="passed"))[1].problems[0])
+
     def test_closing_twice_changes_nothing(self):
         once, _ = self.close(DRAFT, outcomes(vr="passed"))
         twice, plan = self.close(DRAFT, outcomes(vr="passed"), row=once)
@@ -116,8 +138,15 @@ class Mark(unittest.TestCase):
             return b"".join(files.values()).decode(), plan
 
     def test_only_a_pass_on_vr_marks(self):
-        self.assertEqual(self.mark(DRAFT, vr="passed")[0], HEADER.replace("VR: checked", "VR: tested"))
-        self.assertEqual(self.mark(DRAFT, vr="failed", ae="passed")[0], "")
+        draft = {**DRAFT, "proof": "effect"}
+        self.assertEqual(self.mark(draft, vr="passed")[0], HEADER.replace("VR: checked", "VR: tested"))
+        self.assertEqual(self.mark(draft, vr="failed", ae="passed")[0], "")
+
+    def test_a_probe_that_only_ran_it_doesnt_mark(self):
+        for word in ("ran", "none", {"kind": "ran", "by": "R1/sound"}):
+            text, plan = self.mark({**DRAFT, "proof": word}, vr="passed")
+            self.assertEqual((text, plan.problems, len(plan.notes)), ("", [], 1))
+        self.assertIn("no word for its proof", self.mark(DRAFT, vr="passed")[1].problems[0])
 
     def test_another_marker_stays(self):
         self.assertEqual(self.mark({**DRAFT, "cl_name": "RE::A::Stop", "ids": {"og": 56}}, vr="passed")[0], "")
@@ -189,6 +218,17 @@ class CommandLine(unittest.TestCase):
         self.assertEqual((code, "NONE fn A::Play: its probe says it wasn't called" in text), (1, True))
         draft = json.loads(self.drafts.read_text(encoding="utf-8"))[0]
         self.assertEqual(rows.passed(draft, "vr", results), [])
+
+    def test_credit_asks_for_a_word_and_gives_it_to_what_was_only_watched(self):
+        results = outcomes(vr="passed")
+        with mock.patch.object(credit, "probe_code", lambda _: {"R1/sound": "RE::A::Play();"}):
+            code, text = self.run_main("credit", str(self.drafts), "--probes", "R30_*", "--write", results=results)
+        self.assertEqual((code, "proof? fn A::Play: read R1/sound" in text), (0, True))
+        self.assertNotIn("proof", json.loads(self.drafts.read_text(encoding="utf-8"))[0])
+        results["vr"]["R1/sound"].notes["A::Play"] = "3 calls"
+        with mock.patch.object(credit, "probe_code", lambda _: {"R1/sound": ""}):
+            self.run_main("credit", str(self.drafts), "--probes", "R30_*", "--write", results=results)
+        self.assertEqual(json.loads(self.drafts.read_text(encoding="utf-8"))[0]["proof"], {"kind": "watched", "by": "R1/sound"})
 
     def test_close_writes_only_when_told_and_never_with_a_problem(self):
         before = self.ledger.read_bytes()

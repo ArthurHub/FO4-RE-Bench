@@ -17,7 +17,7 @@ LEDGER = HERE / "ledger.jsonl"
 SYNC = HERE / "sync.json"
 SLICES = HERE / "slices.toml"
 
-FIELDS = ("source", "kind", "name", "libxse_id", "header", "slice", "status", "cl_name", "ids", "marker", "evidence", "src_hash", "note")
+FIELDS = ("source", "kind", "name", "libxse_id", "header", "slice", "status", "cl_name", "ids", "marker", "proof", "evidence", "src_hash", "note")
 REQUIRED = ("source", "kind", "name", "slice", "status")
 KINDS = ("type", "fn", "helper", "enum", "fix", "commit", "rtti", "vtable")
 MOD_KINDS = ("global", "hook-site", "layout")
@@ -26,6 +26,16 @@ OPEN = ("pending", "in-progress")
 # a decision that says nothing was ported, or not fully, has to say why
 NEEDS_NOTE = ("cl-correct", "wont-port", "ae-only", "vr-missing")
 MARKERS = ("tested", "checked", "broken")
+# how well the best probe proves a binding, the best first (docs/method.md): it saw the effect; it left something out; it only
+# saw the engine's own calls; any plausible answer would do; it only ran; a mod ships it; a site's bytes; nothing reached it
+PROOFS = ("effect", "partial", "watched", "result", "ran", "mod", "site", "none")
+PROOF_FIELDS = ("kind", "by", "gap", "kept")
+# the proofs that say nothing about what a binding does: `tested` needs a better one
+WEAK = ("ran", "none")
+# why a marker from before that rule stays: it is older; a mod or its library has the binding; its new probe hasn't run yet
+KEPT = ("older", "mod", "owed")
+# the kinds of row whose `tested` needs a proof: what a line of the header binds
+PROVEN = ("fn", "helper", "global", "hook-site")
 ID_FIELDS = ("og", "ng", "ae", "vr")
 # the kinds whose row closes by itself when the item is in FO4-CommonLib; a fix or a commit is closed by a person
 DETECTED = ("type", "fn", "helper", "enum", "rtti", "vtable")
@@ -107,6 +117,29 @@ def problems(row: Row) -> list[str]:
     for proof in row.get("evidence", []):
         wanted = ["by", "result"] + (["runtime", "date", "commit"] if str(proof.get("by", "")).startswith("probe ") else [])
         found += [f"evidence without {name}" for name in wanted if not proof.get(name)]
+    return found + proof_problems(row)
+
+
+def proof_problems(row: Row) -> list[str]:
+    """
+    What is wrong with a row's `proof`: a binding marked as tested says how well its best probe proves it, by which probe,
+    and what a proof that isn't whole leaves out. That a probe only ran it isn't enough, but for the rows that say why.
+    """
+    if "proof" not in row:
+        return ["tested without proof"] if row.get("marker") == "tested" and row["kind"] in PROVEN else []
+    proof = row["proof"]
+    if not isinstance(proof, dict) or proof.get("kind") not in PROOFS:
+        return [f"proof {proof}"]
+    found = [f"proof has an unknown field {name}" for name in proof if name not in PROOF_FIELDS]
+    if proof["kind"] not in ("mod", "none") and not proof.get("by"):
+        found.append(f"proof {proof['kind']} names no probe")
+    if proof["kind"] in ("partial", "result") and not proof.get("gap"):
+        found.append(f"proof {proof['kind']} doesn't say what is left out")
+    weak = proof["kind"] in WEAK and row.get("marker") == "tested"
+    if "kept" in proof and (not weak or proof["kept"] not in KEPT):
+        found.append(f"proof {proof['kind']} with kept {proof['kept']}")
+    if weak and "kept" not in proof:
+        found.append(f"tested with proof {proof['kind']}: it stays `checked` until a probe sees what it does")
     return found
 
 
@@ -345,6 +378,14 @@ def check_relocation(row: Row, found: Findings) -> list[str]:
     if row["marker"] not in {relocation.marker for relocation in holding}:
         return [f"the marker is {holding[0].marker or 'missing'}, the ledger says {row['marker']}"]
     return []
+
+
+def proofs(rows: list[Row]) -> str:
+    """
+    How many tested bindings have which proof, in one line.
+    """
+    counts = Counter(row["proof"]["kind"] for row in rows if row.get("marker") == "tested" and row["kind"] in PROVEN and "proof" in row)
+    return "Proof of the tested bindings: " + ", ".join(f"{name} {counts[name]}" for name in PROOFS if counts[name])
 
 
 def coverage(rows: list[Row]) -> str:
