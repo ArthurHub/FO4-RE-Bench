@@ -86,14 +86,14 @@ namespace re_bench::probe
                 return std::format("the filters are {} and {}", s31_className(&walker), s31_className(&water));
             }
             if (!common::fEqual(walker.maxAbove, 100.0f) || !common::fEqual(walker.maxBelow, 50.0f) || walker.traversalFlags.get() != Traversal::kCanWalk ||
-                floater.maxAbove < (std::numeric_limits<float>::max)() || !common::fEqual(water.unk18, 7.0f) || !water.unk1C || !common::fEqual(water.maxBelow, 50.0f)) {
+                floater.maxAbove < (std::numeric_limits<float>::max)() || !common::fEqual(water.waterHeight, 7.0f) || !water.canFloat || !common::fEqual(water.maxBelow, 50.0f)) {
                 return std::format("filter fields: walker {}/{}/{:#x}, floater above {}, water {}/{}/{}",
                     walker.maxAbove,
                     walker.maxBelow,
                     walker.traversalFlags.underlying(),
                     floater.maxAbove,
-                    water.unk18,
-                    water.unk1C,
+                    water.waterHeight,
+                    water.canFloat,
                     water.maxBelow);
             }
 

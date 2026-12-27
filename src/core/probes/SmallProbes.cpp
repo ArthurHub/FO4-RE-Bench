@@ -541,11 +541,12 @@ namespace re_bench::probe
             if (!rtti || rtti->name != "CookingMenu") {
                 state.outcome = Step::fail("the open menu isn't a CookingMenu by its RTTI");
             } else {
-                const auto& recipes = menu->unk810;
-                ctx.note("unk810", std::format("{} of {}", recipes.size(), recipes.capacity()));
+                const auto& recipes = menu->availableRecipes;
+                ctx.note("availableRecipes", std::format("{} of {}", recipes.size(), recipes.capacity()));
                 const bool arrayOk = recipes.size() <= recipes.capacity() && recipes.capacity() < 100000 && (recipes.empty() || recipes.data());
-                state.outcome = arrayOk && isBool(menu->unk828) && isBool(menu->unk829) ? Step::pass("CookingMenu, its array and flags where the layout has them")
-                                                                                        : Step::fail("CookingMenu's array or flags behind ExamineMenu don't read right");
+                state.outcome = arrayOk && isBool(menu->filledModSlots) && isBool(menu->selectedValidRecipe)
+                                    ? Step::pass("CookingMenu, its array and flags where the layout has them")
+                                    : Step::fail("CookingMenu's array or flags behind ExamineMenu don't read right");
             }
             state.since = ctx.frame();
             return Step::next();
@@ -618,10 +619,10 @@ namespace re_bench::probe
             if (!rtti || rtti->name != "RobotModMenu" || !sinkRtti || sinkRtti->name != "RobotModMenu") {
                 state.outcome = Step::fail("the open menu isn't a RobotModMenu by its RTTI, or its ActorCPMEvent sink isn't where the layout has it");
             } else {
-                const auto& array = menu->unk848;
-                ctx.note("unk848", std::format("{} of {}", array.size(), array.capacity()));
+                const auto& array = menu->cachedResistInfo;
+                ctx.note("cachedResistInfo", std::format("{} of {}", array.size(), array.capacity()));
                 const bool arrayOk = array.size() <= array.capacity() && array.capacity() < 100000 && (array.empty() || array.data());
-                state.outcome = arrayOk && isBool(menu->unk868) && isBool(menu->unk869) && isBool(menu->unk86A)
+                state.outcome = arrayOk && isBool(menu->headTracking) && isBool(menu->botInitialized) && isBool(menu->baseBotBuilt)
                                     ? Step::pass("RobotModMenu, its sink, array and flags where the layout has them")
                                     : Step::fail("RobotModMenu's array or flags don't read right");
             }

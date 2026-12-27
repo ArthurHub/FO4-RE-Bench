@@ -565,22 +565,21 @@ namespace re_bench::probe::r21_ui
             camera->SetExtents(most, least);
             camera->SetInitialPosition({ 1.0F, 2.0F, 3.0F });
             camera->SetMinFrustum(640.0F, 480.0F);
-            float height = 0.0F;
-            std::memcpy(&height, &state->unk48, sizeof(height));
-            const float raised = camera->unk38.z - most.z;
-            ctx.note("the z added", std::format("{} to the extents, {} to the position", raised, state->unk28.z - 3.0F));
+            const float height = state->minFrustumHalfHeight;
+            const float raised = camera->maxExtent.z - most.z;
+            ctx.note("the z added", std::format("{} to the extents, {} to the position", raised, state->initialPosition.z - 3.0F));
             if (!common::fEqual(camera->zRotation, 1.25F)) {
                 return Step::fail("SetZRotation didn't write zRotation");
             }
-            if (!common::fEqual(camera->unk38.x, 100.0F) || !common::fEqual(camera->unk38.y, 200.0F) || !common::fEqual(camera->unk44.x, -10.0F) ||
-                !common::fEqual(camera->unk44.z, -30.0F)) {
+            if (!common::fEqual(camera->maxExtent.x, 100.0F) || !common::fEqual(camera->maxExtent.y, 200.0F) || !common::fEqual(camera->minExtent.x, -10.0F) ||
+                !common::fEqual(camera->minExtent.z, -30.0F)) {
                 return Step::fail("SetExtents didn't copy the two corners");
             }
-            if (!common::fEqual(state->unk28.x, 1.0F) || !common::fEqual(state->unk28.y, 2.0F) || !common::fEqual(state->unk28.z - 3.0F, raised)) {
+            if (!common::fEqual(state->initialPosition.x, 1.0F) || !common::fEqual(state->initialPosition.y, 2.0F) || !common::fEqual(state->initialPosition.z - 3.0F, raised)) {
                 return Step::fail("SetInitialPosition didn't write the state's position");
             }
-            if (!common::fEqual(state->unk44, 320.0F) || !common::fEqual(height, 240.0F)) {
-                return Step::fail(std::format("SetMinFrustum wrote {} and {}, not half of 640 and 480", state->unk44, height));
+            if (!common::fEqual(state->minFrustumHalfWidth, 320.0F) || !common::fEqual(height, 240.0F)) {
+                return Step::fail(std::format("SetMinFrustum wrote {} and {}, not half of 640 and 480", state->minFrustumHalfWidth, height));
             }
             return Step::pass();
         }

@@ -376,7 +376,7 @@ namespace re_bench::probe::r26_data
             alignas(16) std::array<std::byte, sizeof(RE::BSMeshLODTriShape)> shapeMemory{};
             auto& shape = *reinterpret_cast<RE::BSMeshLODTriShape*>(shapeMemory.data());
             constexpr std::array<std::uint32_t, 3> LEVELS{ 100, 30, 7 };
-            std::memcpy(shape.unk170, LEVELS.data(), sizeof(LEVELS));
+            std::memcpy(shape.numPrimitives, LEVELS.data(), sizeof(LEVELS));
             const std::array got{ shape.GetNumPrimitivesAtLodMode(0),
                 shape.GetNumPrimitivesAtLodMode(1),
                 shape.GetNumPrimitivesAtLodMode(2),

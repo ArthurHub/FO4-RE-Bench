@@ -372,7 +372,7 @@ namespace re_bench::probe::sweep_actors
         }
 
         /**
-         * DoSetPlannerDirectControl activates the planner's set and records it with 8 in unk198, DoSetAnimationDriven
+         * DoSetPlannerDirectControl activates the planner's set and records it with 8 in movementType, DoSetAnimationDriven
          * another set and 0 there (VR 0xFA7FA0, 0xFA7CA0; the same +0x198 on every runtime).
          */
         std::string checkControllerSets(Context& ctx, RE::Actor& actor)
@@ -381,16 +381,16 @@ namespace re_bench::probe::sweep_actors
             if (className(controller) != "MovementControllerNPC") {
                 return std::format("the movement controller is a {}", className(controller));
             }
-            const auto before = controller->unk198;
+            const auto before = controller->movementType;
             controller->DoSetPlannerDirectControl();
-            const auto planner = controller->unk198;
+            const auto planner = controller->movementType;
             controller->DoSetAnimationDriven();
-            const auto driven = controller->unk198;
-            ctx.note("controller unk198 before, after DoSetPlannerDirectControl, after DoSetAnimationDriven", std::format("{}, {}, {}", before, planner, driven));
+            const auto driven = controller->movementType;
+            ctx.note("controller movementType before, after DoSetPlannerDirectControl, after DoSetAnimationDriven", std::format("{}, {}, {}", before, planner, driven));
             if (planner != 8) {
-                return std::format("DoSetPlannerDirectControl left {} in unk198", planner);
+                return std::format("DoSetPlannerDirectControl left {} in movementType", planner);
             }
-            return driven == 0 ? "" : std::format("DoSetAnimationDriven left {} in unk198", driven);
+            return driven == 0 ? "" : std::format("DoSetAnimationDriven left {} in movementType", driven);
         }
 
         /**

@@ -199,7 +199,7 @@ namespace re_bench::probe::r23_combat
             }
             RE::BGSWorldLocation seen;
             if (a_group.GetTargetLastVisibleLocation(&self, seen, 1000.0f) && distance(seen.point, entry->lastVisibleLocation.point) > 1.0f &&
-                distance(seen.point, entry->unk48.point) > 1.0f) {
+                distance(seen.point, entry->lastSeenLocation.point) > 1.0f) {
                 return "GetTargetLastVisibleLocation is neither of the entry's visible places";
             }
             RE::BGSWorldLocation suspected;

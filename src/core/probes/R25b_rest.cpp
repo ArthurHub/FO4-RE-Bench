@@ -682,9 +682,9 @@ namespace re_bench::probe::r25b_rest
                     className(decal.multiBound),
                     className(decal.dynamicObject.get()),
                     decal.useGbufferNormal,
-                    decal.unkC8,
-                    decal.unkCA,
-                    decal.unkCB,
+                    decal.multiplicative,
+                    decal.firstInstance,
+                    decal.intersectsFrustum,
                     decal.stencilRef));
             const bool fits = className(&decal) == "BSDeferredDecal::BSDFDecal" && isNear(decal.width, 24.0F) && isNear(decal.height, 40.0F) && isNear(decal.depth, 20.0F) &&
                               turned < 0.001F && decal.alpha >= 0.0F && decal.alpha <= 1.0F && decal.textures[0] != 0 && decal.parallaxOcclusionMaxPasses == 7 &&

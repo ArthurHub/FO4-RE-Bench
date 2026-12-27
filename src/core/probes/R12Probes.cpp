@@ -237,7 +237,7 @@ namespace re_bench::probe::r12_r9
                 for (auto* entry : *parents) {
                     if (entry && entry->parent == a_pistol.GetHandle()) {
                         ++entries;
-                        delay = entry->unk04;
+                        delay = entry->activateDelay;
                     }
                 }
             }
@@ -670,9 +670,9 @@ namespace re_bench::probe::r12_r9
                 }
                 extra->package = package;
                 extra->index = -1;
-                extra->unk28 = (pattern & 1) != 0;
-                extra->unk29 = (pattern & 2) != 0;
-                extra->unk2A = (pattern & 4) != 0;
+                extra->actionComplete = (pattern & 1) != 0;
+                extra->activated = (pattern & 2) != 0;
+                extra->doneOnce = (pattern & 4) != 0;
                 list.AddExtra(extra);
                 const bool seen = list.GetPackageExtra() == package;
                 const bool complete = list.GetPackageExtraComplete();
@@ -1997,10 +1997,7 @@ namespace re_bench::probe::r12_fntypes
             auto* data = static_cast<RE::OcclusionPlaneLinkedRefData*>(RE::calloc(1, 0x100));
             list.SetOcclusionPlaneLinkedRefData(data);
             const auto* extra = list.GetByType<RE::ExtraOcclusionPlaneRefData>();
-            void* held = nullptr;
-            if (extra) {
-                std::memcpy(&held, extra->unk18, sizeof(held));
-            }
+            const void* held = extra ? extra->data : nullptr;
             const auto* got = list.GetOcclusionPlaneLinkedRefData();
             list.SetOcclusionPlaneLinkedRefData(nullptr);
             const bool removed = list.GetByType<RE::ExtraOcclusionPlaneRefData>() == nullptr;

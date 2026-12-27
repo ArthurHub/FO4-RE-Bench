@@ -211,9 +211,9 @@ namespace re_bench::probe::r15b_classes
         {
             Fake<sizeof(RE::MovementParameters)> fake(addressOf(RE::VTABLE::MovementParameters[0]));
             auto* params = fake.as<RE::MovementParameters>();
-            params->unk10[0] = 1.5F;
-            params->unk10[1] = 2.5F;
-            params->unk10[2] = 3.5F;
+            params->rotationSpeedMult.x = 1.5F;
+            params->rotationSpeedMult.y = 2.5F;
+            params->rotationSpeedMult.z = 3.5F;
             params->maxSpeed = 123.25F;
             params->angleAcceleration = 7.75F;
             float copy[3]{};
@@ -226,9 +226,9 @@ namespace re_bench::probe::r15b_classes
                 return Step::fail(std::format("the engine's getters read {} and {}, the fields hold 123.25 and 7.75", maxSpeed, angle));
             }
             if (!closeTo(copy[0], 1.5F) || !closeTo(copy[1], 2.5F) || !closeTo(copy[2], 3.5F)) {
-                return Step::fail(std::format("slot 05 copied {} {} {}, not unk10", copy[0], copy[1], copy[2]));
+                return Step::fail(std::format("slot 05 copied {} {} {}, not rotationSpeedMult", copy[0], copy[1], copy[2]));
             }
-            return Step::pass("GetMaxSpeed reads maxSpeed (1C), GetAngleAcceleration angleAcceleration (28), slot 05 copies unk10");
+            return Step::pass("GetMaxSpeed reads maxSpeed (1C), GetAngleAcceleration angleAcceleration (28), slot 05 copies rotationSpeedMult");
         }
 
         // ------------------------------------------------------------------------------- R15b/classes-refr-interaction
@@ -348,7 +348,7 @@ namespace re_bench::probe::r15b_classes
         {
             .kind = Kind::Read,
             .frameBudget = 10,
-            .description = "MovementParameters' engine getters read maxSpeed (1C) and angleAcceleration (28); slot 05 copies unk10",
+            .description = "MovementParameters' engine getters read maxSpeed (1C) and angleAcceleration (28); slot 05 copies rotationSpeedMult",
         },
         [](Context& ctx) -> Step {
             return checkMovementParameters(ctx);

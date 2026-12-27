@@ -170,10 +170,10 @@ namespace re_bench::probe::r26_items
                 float angle = 0.0F;
             };
 
-            static_assert(sizeof(Start) == sizeof(RE::ExtraPackageStartLocation::unk18));
+            static_assert(sizeof(Start) == sizeof(RE::ExtraPackageStartLocation) - offsetof(RE::ExtraPackageStartLocation, worldOrCell));
             Start start;
             if (extra) {
-                std::memcpy(static_cast<void*>(&start), extra->unk18, sizeof(start));
+                std::memcpy(static_cast<void*>(&start), &extra->worldOrCell, sizeof(start));
             }
             a_checks.that(extra && start.place == a_actor.parentCell && isNear(start.position.x, at.x, 0.01F) && isNear(start.position.z, at.z, 0.01F) &&
                               isNear(start.angle, 1.5F, 0.01F),

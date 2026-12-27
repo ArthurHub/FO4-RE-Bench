@@ -67,7 +67,7 @@ namespace re_bench::probe::r15b_members
             if (node->sunLight->light.get() != node->directionalShadowLight->light.get()) {
                 return Step::fail("sunLight and directionalShadowLight hold different NiLights (the setter gives both the same one)");
             }
-            for (const auto* extra : { node->unk200, node->unk210 }) {
+            for (const auto* extra : { node->cloudSunLight, node->localSunLight }) {
                 if (extra && className(extra) != "BSLight") {
                     return Step::fail(std::format("a sun-like light pointer is a {}", className(extra)));
                 }
