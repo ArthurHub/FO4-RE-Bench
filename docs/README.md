@@ -20,6 +20,7 @@ ledger records every item, its state and its evidence.
 | [Running the games](running-games.md) | Launch, drive and stop a game, read a crash, and know what never to send |
 | [Engine facts](engine/README.md) | Look up how the engine behaves, by area |
 | [Havok](havok.md) | Work with the physics: worlds, stepping, tuning, constraints, reflection data |
+| [The physics prototype](physics-prototype.md) | Try other physics steps and a stronger solver in the running game, and see what they bring and cost. [A checklist](physics-headset-checklist.md) for judging it in the headset |
 | [Decisions](decisions.md) | Know what was decided and what that rules out, before proposing the opposite |
 | [Sources](sources.md) | Know where facts came from, what to distrust, and what may not be copied |
 | [Open work](open-work.md) | Pick something to do |

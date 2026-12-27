@@ -203,6 +203,8 @@ And some that a full run includes but that do better in some order:
 
 - `R26/watch-calls` sees most after combat: run it again last. So does `R30/watch-calls`.
 - `R30/calls-fragments` registers a script fragment for a form that doesn't exist, until the game ends. Don't save the game after it.
+- `physics/step-each-frame` judges only where no mod sets the steps ([High FPS Physics Fix](running-games.md#mods-that-change-what-a-probe-sees)
+  does), and `physics/sites` skips there.
 - The `R29/lab-*` probes step worlds of their own and time them. The numbers are only good when nothing else loads the CPU.
 - `R22/render-watch-hot` sees `BSShaderAccumulator::RegisterObject_OcclusionMap` only while it rains outside: `coc SanctuaryExt`, then
   `fw 1CA7E4`.

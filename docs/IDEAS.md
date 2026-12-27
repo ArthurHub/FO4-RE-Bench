@@ -47,12 +47,12 @@ What is known:
 
 **First steps:**
 
-1. A small mod that takes one step a frame of the frame's length (two when a frame is longer than 1/60 s), with 8 iterations and tau
-   0.6, and stays off where High FPS Physics Fix or ROCK change the same place.
-2. Measure what a step costs in the game's own world, full of clutter, on both games.
-3. Judge it in the headset: a pile of clutter, a mug held against a wall, a body on stairs. If the gain is real, release it or give it
-   to ROCK.
-4. Then stabilization for clutter near the player, and softer contacts for what the hands hold.
+1. Done: the bench has [a prototype](physics-prototype.md) that takes one step a frame, makes the solver stronger, calms clutter near the
+   player, and measures itself. One step a frame costs less than 0.1 ms.
+2. Judge it in the headset, by [the checklist](physics-headset-checklist.md). If the gain is real, make a mod of it or give it to ROCK, which
+   takes one step a frame already and lacks the solver's part.
+3. On flat, High FPS Physics Fix takes one step a frame already. What a mod could add there is the stronger solver.
+4. Then softer contacts for what the hands hold.
 
 **Later option:** a second, open-source engine such as Jolt beside Havok, for what a mod adds (cloth, hair, hands,
 debris), colliding with the game's world.

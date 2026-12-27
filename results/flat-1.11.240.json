@@ -22441,6 +22441,109 @@
       "status": "passed",
       "steps": 1
     },
+    "physics/lab-break": {
+      "at": "2026-12-27T00:42:21Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "fcc330b5a389",
+      "frames": 5,
+      "message": "",
+      "notes": {
+        "1/125": "1 kg that hangs breaks a threshold of 0.0983, one that is stopped at 3 m/s 4.0402: a joint holds 1.68 and 0.89 times the game's pull and blow",
+        "1/125, 8 iterations, tau 0.6": "1 kg that hangs breaks a threshold of 0.0784, one that is stopped at 3 m/s 3.0249: a joint holds 2.11 and 1.19 times the game's pull and blow",
+        "1/90": "1 kg that hangs breaks a threshold of 0.1166, one that is stopped at 3 m/s 4.0976: a joint holds 1.42 and 0.88 times the game's pull and blow",
+        "1/90, 8 iterations, tau 0.6": "1 kg that hangs breaks a threshold of 0.1089, one that is stopped at 3 m/s 3.0554: a joint holds 1.52 and 1.18 times the game's pull and blow",
+        "the game's 1/60": "1 kg that hangs breaks a threshold of 0.1654, one that is stopped at 3 m/s 3.6072: a joint holds 1.00 and 1.00 times the game's pull and blow"
+      },
+      "runId": 1,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 5
+    },
+    "physics/lab-sleep": {
+      "at": "2026-12-27T00:42:21Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "fcc330b5a389",
+      "frames": 5,
+      "message": "",
+      "notes": {
+        "1/125": "a still body sleeps after 0.14 s, a dropped box after 0.43 s; what drifts at up to 30 mm/s is stopped; what leans up to 0.01 mm off its balance freezes",
+        "1/125, 8 iterations, tau 0.6": "a still body sleeps after 0.14 s, a dropped box after 1.97 s; what drifts at up to 30 mm/s is stopped; what leans up to 0.00 mm off its balance freezes",
+        "1/125, 8 iterations, tau 0.6, sleep timed": "a still body sleeps after 0.30 s, a dropped box after 4.10 s; what drifts at up to 23 mm/s is stopped; what leans up to 0.00 mm off its balance freezes",
+        "1/125, sleep timed": "a still body sleeps after 0.30 s, a dropped box after 0.36 s; what drifts at up to 23 mm/s is stopped; what leans up to 0.00 mm off its balance freezes",
+        "1/90": "a still body sleeps after 0.20 s, a dropped box after 0.60 s; what drifts at up to 30 mm/s is stopped; what leans up to 0.00 mm off its balance freezes",
+        "1/90, 8 iterations, tau 0.6": "a still body sleeps after 0.20 s, a dropped box after 0.24 s; what drifts at up to 30 mm/s is stopped; what leans up to 0.00 mm off its balance freezes",
+        "1/90, 8 iterations, tau 0.6, sleep timed": "a still body sleeps after 0.30 s, a dropped box after 0.37 s; what drifts at up to 23 mm/s is stopped; what leans up to 0.00 mm off its balance freezes",
+        "1/90, sleep timed": "a still body sleeps after 0.30 s, a dropped box after 0.37 s; what drifts at up to 23 mm/s is stopped; what leans up to 0.00 mm off its balance freezes",
+        "the game's 1/60": "a still body sleeps after 0.30 s, a dropped box after 0.37 s; what drifts at up to 23 mm/s is stopped; what leans up to 0.00 mm off its balance freezes",
+        "the game's 1/60, sleep timed": "a still body sleeps after 0.30 s, a dropped box after 0.37 s; what drifts at up to 23 mm/s is stopped; what leans up to 0.00 mm off its balance freezes"
+      },
+      "runId": 1,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 5
+    },
+    "physics/near-bodies": {
+      "at": "2026-12-27T00:42:27Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "fcc330b5a389",
+      "frames": 16,
+      "message": "",
+      "notes": {
+        "bodies changed": "1",
+        "changed": "quality 3 -> 7, motion properties 5 -> 7, stabilized below 0.200"
+      },
+      "runId": 1,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 16
+    },
+    "physics/sites": {
+      "at": "2026-12-27T00:42:21Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "fcc330b5a389",
+      "frames": 1,
+      "message": "",
+      "notes": {
+        "the step's time": "the game's",
+        "where bodies are shown": "the game's"
+      },
+      "runId": 1,
+      "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
+    "physics/solver": {
+      "at": "2026-12-27T00:42:26Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "fcc330b5a389",
+      "frames": 21,
+      "message": "",
+      "notes": {
+        "off": "4 iterations at tau 0.600, steps of 16.67 ms",
+        "on": "9 iterations at tau 0.500, steps of 17.07 ms"
+      },
+      "runId": 1,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 21
+    },
+    "physics/step-each-frame": {
+      "at": "2026-12-27T00:42:26Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "fcc330b5a389",
+      "frames": 305,
+      "message": "",
+      "notes": {
+        "an update": "143 microseconds on average, p99 212",
+        "step": "16.63 ms on average, 10.00 to 18.00",
+        "time": "4.9990 s given, 4.9990 s stepped, 0.00000 ms lost",
+        "updates by steps": "299 x 1 1 x 2 "
+      },
+      "runId": 1,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 305
+    },
     "small/archive-entry": {
       "at": "2026-12-26T20:56:11Z",
       "benchVersion": "0.1.0",

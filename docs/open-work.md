@@ -114,9 +114,9 @@ These answers aren't verified; each is a place to begin.
 | What | Why |
 | --- | --- |
 | `R13/load-full-reset` on VR | Its crash comes from `po3_SpellPerkItemDistributorF4.dll`, and switching that mod off needs a hand in MO2 |
-| A session with ROCK, a physics mod for VR | Whether its hooks and the bindings of the same places get along |
+| A session with ROCK, a physics mod for VR | Whether its hooks and the bindings of the same places get along, and the prototype's solver beside its steps. Its profile has to be chosen in MO2 |
 | Every change of how the game looks or feels | A probe measures; it doesn't judge |
-| [Better physics](IDEAS.md#better-physics-on-fallout-4-and-fallout-4-vr) in the headset: a step in each frame, 8 iterations | The numbers are in; whether hands and piles feel better isn't |
+| [The physics prototype](physics-prototype.md) in the headset, by [its checklist](physics-headset-checklist.md) | The numbers are in; whether hands and piles feel better isn't |
 
 ## Held for the owner
 

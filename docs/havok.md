@@ -82,6 +82,8 @@ A cell's `bhkWorld` holds an `hknpBSWorld`, which adds a read and write lock to 
 - On the 1.11.240 test install High FPS Physics Fix makes the substep the frame's time: one per frame, 0.002 to 0.166 s, with up to
   16 solver steps.
 - The substep length is 0 while a message box stops the time.
+- **The player jumps lower when some frames have no step**: 0.77 m at 100 frames a second on 1.11.240 instead of 1.18 at 60. With one
+  step a frame it is 1.22 ([the physics prototype](physics-prototype.md)).
 - The contact callback after the solver comes once per substep, whatever the number of solver steps.
 - Gravity changed between two steps acts in the next one: half of it gives half the speed gained.
 - A hanging chain's widest gap was 0.0155 units with 2 solver steps, 0.0070 with 4 and 0.0031 with 8. **More solver steps make joints
@@ -155,6 +157,7 @@ A **body** has the shape, filter and material; its **motion** has the speeds and
 | Move a keyframed body by speed: `ComputeHardKeyFrame` gives the velocity that brings it there in one step. Setting the transform updates the broad phase each time and can put the body inside another | read; `S5/body-setters` |
 | Keyframed bodies get contact events only while their quality asks for them, `hknpBodyQuality`'s contact flags | a mod's finding, not checked here |
 | A sleeping body lies in an island. Waking it takes some frames to show | `S5/body-activation`, `R18` probes |
+| **Sleep counts steps, not time.** A body at rest sleeps after 18 steps, one that drifts below about 23 mm/s too. Shorter steps make it sleep sooner; how close a motion is to sleep is in `hknpDeactivationManager::motionStates` | `physics/lab-sleep` |
 | To keep a body awake call `SetBodyDeactivationEnabled(id, false)` (`ID 1558449`) once, not `ActivateBody` in every frame | `R27/havok-own-bodies` |
 | `MarkBodyForActivation` crashes on a body that isn't in the world yet | *read*, S25 |
 | A motion's angular velocity is in the body's axes | `R18` probes |
@@ -200,7 +203,7 @@ motors' factories. Each is measured on both games by a `R28/joint-*` probe.
 | Slider (prismatic) | `R28/joint-prismatic` | A limit of 1.0 and a motor to 0.5 are kept exactly |
 | Ragdoll joint, with motors that hold a pose | `R28/joint-ragdoll` | A cone of 0.4 rad opens to 0.442 at most |
 | Fixed, rod, rope | `R28/joint-fixed-spring` | Fixed: gap at most 0.0093. The rod keeps its length, the rope passes its greatest length by 0.001 at most |
-| Breakable | `R28/joint-breakable` | Breaks at a threshold of 0.001, holds at 1000 |
+| Breakable | `R28/joint-breakable`, `physics/lab-break` | Breaks at a threshold of 0.001, holds at 1000 |
 | Malleable, a wrapper around another | `R28/joint-malleable` | At a strength of 0.05 the gap grows from 0.0003 to 0.0148 |
 
 Setting one up:
@@ -214,6 +217,7 @@ Setting one up:
 | `ID 441087` adds the constraint. A full table is made larger, and its rows move: never keep a pointer into it | `R28/constraint-table` |
 | One data object may serve several constraints. The runtime buffer belongs to one | read |
 | A breakable joint raises an event above its threshold in *every* step (30 events in 30 steps) and stays. Removing it is up to the listener | measured, `R28/joint-breakable` |
+| The threshold is compared with the impulse of one step, not with a force: at 1/90 s the same joint holds 1.5 times the pull it holds at 1/60. A blow breaks it about as before | measured, `physics/lab-break` |
 | The threshold is compared with all the joint's impulses together, their squares summed | read, `VR 0x180BD20` |
 | `CloneIfCanHaveMotors` copies the motors too | `R28/constraint-helpers` |
 | A limited hinge starts with limits of pi either way. Friction is off while its motor is on, as on slider and ragdoll | read; `R28` probes |
@@ -272,7 +276,7 @@ is copied into a global that nothing reads on VR. A tuning guide that lists them
 | Bodies, shapes, materials, contacts, signals, the step, layers, constraints, motors | Probes on both games |
 | Layouts that the reflection data has | Checked live, class by class |
 | Runtime classes: contexts, caches, tasks, the solver's data, broad phase | Read on VR; the constructors compared on all four; the main ones read live |
-| The solver's settings: iterations, tau, step length, stabilization | [Measured](#what-tuning-brings) in small scenes, not in the game's own world |
+| The solver's settings: iterations, tau, step length, stabilization | [Measured](#what-tuning-brings) in small scenes, and [in the game's own world](physics-prototype.md) |
 | Powered ragdolls and `hkb` | Layouts and a few functions |
 | Cloth (`hcl`) | Layouts from the reflection data |
 | Settings' defaults | Read; not tried one by one |
@@ -315,9 +319,10 @@ What this says:
 - **None of it is needed to stop fast things.** Boxes of 10 cm thrown at a wall of 4 cm, at 5 to 190 m/s, never went through nor
   into it with any setting.
 - A step of such a scene takes 6 to 16 microseconds on 1.11.240. On VR the same took 21 to 60, with much scatter: compare settings
-  by the counts above, not by VR's times. What a step costs in the game's own world isn't measured.
+  by the counts above, not by VR's times. What a step costs in the game's own world is
+  [measured by the prototype](physics-prototype.md#what-it-brings-measured).
 
-This is about a dozen bodies in an empty world. Whether a player feels the difference is
+This is about a dozen bodies in an empty world. In the game's own world, [the prototype](physics-prototype.md) measured it. Whether a player feels the difference is
 [for a person to judge](open-work.md#what-needs-a-person).
 
 ### Where to change it

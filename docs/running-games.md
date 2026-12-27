@@ -96,6 +96,7 @@ stays locked on "launching".
 | VR | Papyrus Common Library VR | Its editor ID patch (`bEnableEditorIDCachePatch`) adds exterior cells to the game's map of editor IDs and leaves them there when the engine frees them: `coc` can then load a freed cell and crash |
 | VR | FalloutVRESL | Keeps the first bytes of `AddFileLoop` and jumps away behind them |
 | 1.11.240 | Addictol | Replaces the memory manager like Buffout 4; keeps data-file IDs outside `Archive2::Index`; hooks a slot of `MagicItemFindKeywordFunctor` |
+| 1.11.240 | High FPS Physics Fix | Makes the physics' step the frame's time |
 | 1.11.240 | Fusion framework | Hooks `BSFile::SetPageCache` and ends the process for a file it doesn't know |
 | 1.11.240 | Garden of Eden Papyrus Extender | Stops a second data load with an error box |
 | 1.11.240 | EmptyBarterMenuEngineBugFix | Crashes when its hook runs outside a dialogue |
@@ -107,6 +108,8 @@ after. What worked:
 
 - Buffout 4: `MemoryManager = false` in its `.toml`. Addictol: `bMemoryManager = false`. Then the memory probes judge the
   game's own code.
+- High FPS Physics Fix: `UntieSpeedFromFPS` and `FixStuttering` both `false` in its `.ini` give the game's own physics steps.
+  `InGameFPS` holds the frame rate, for a run at 60.
 - `[Main] aLoadTimeProbes` in the bench's config, for [load-time probes](probes.md#load-time-probes).
 - The full reset on 1.11.240 passes with Addictol, the Fusion family and Garden of Eden switched off in the profile.
 - An open MO2 may ignore an outside change of a profile's `modlist.txt` and write its own copy back at the next launch. The
