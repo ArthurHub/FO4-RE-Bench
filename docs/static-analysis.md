@@ -165,6 +165,12 @@ default object list (one more at 230), `BSInputEventQueue`'s pools on 1.11.
 
 ### How big a class is
 
+[ClassSizes](../tools/ClassSizes/README.md) applies the rules below to all four exes at once and says which one gave the answer:
+
+```sh
+py -3.13 tools/ClassSizes/class_sizes.py size BGSPerk::AddPerkVisitor
+```
+
 From strongest to weakest:
 
 1. **The sized delete.** The destructor ends with a delete that gets the size as a constant. The game's is `NG 2320482` and
@@ -180,7 +186,11 @@ gave, since its own save function reads further. A class can also grow in a late
 and the comment says so.
 
 An allocation trace in the running game settles many at once: hook the allocator at load, and note the caller and the size
-(`R15/types-alloc-trace`, `R16a/types-alloc-tour`).
+(`R15/types-alloc-trace`, `R16a/types-alloc-tour`). `R31/types-sizes` keeps such a trace for a whole session and compares each
+size with the declared one.
+
+A class that starts with 8 bytes of vtable isn't 8 bytes because the older compiler's delete says no size: `MobIterOperator` was
+declared so and is 0x10 everywhere. Look at what the constructor and the objects on the stack do with the bytes at 8.
 
 ### Padding traps
 
