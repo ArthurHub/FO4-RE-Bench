@@ -35,11 +35,11 @@ On VR and on 1.11.240, in this order:
 1. `R27/havok-own-contact`, which judges [two members more](#changed-since-they-ran).
 2. `R31/read-globals`, `R31/hook-sites`, `R31/calls`.
 3. The [proof audit's](#the-proof-audits-probes-havent-run) eleven.
-4. The slice `R32` in `qasmoke`: `run` with that slice takes all 23. The walks over every form take a long frame each, and
+4. The slice `R32` in `qasmoke`: `run` with that slice takes all 26. The walks over every form take a long frame each, and
    `layouts-effect-models` loads up to 2,250 models. `layouts-hud` skips on VR, whose HUD has no widgets.
-5. After `coc SanctuaryExt`: `R32/layouts-scene`, `layouts-scene-objects`, `layouts-sounds-regions` and `layouts-extra-*` again, which see more outside.
+5. After `coc SanctuaryExt`: `R32/fixed-water-lights` (it needs a water), `layouts-scene`, `layouts-scene-objects`, `layouts-sounds-regions` and `layouts-extra-*` again, which see more outside.
 6. `R32/layouts-open-menus` by its name once in each of these menus: Pip-Boy, workshop, container, barter, terminal, book, dialogue, SPECIAL, looks.
-7. A full run, since the rounds changed the size of two base classes, and named 181 virtuals with their arguments and results.
+7. A full run, since the rounds changed the size of six base classes, and named 181 virtuals with their arguments and results.
 8. `R31/watch-functions`, after menus, a workshop, combat, VATS and a save in that session. It watches 620 functions, and for 166 of them
    it only counts the calls: no argument has a type to check. Its notes say "not judged" there, and such a function stays `checked`.
 9. `R31/types-sizes`, in [a session of its own](probes.md#probes-that-run-by-name).
@@ -178,14 +178,6 @@ These answers aren't verified; each is a place to begin.
 
 A change that would break a mod's code or change what it means waits for the [owner](glossary.md)'s yes:
 
-- **Four base classes are larger than the 8 bytes they are declared with**, on every version: `CombatBlackboardMemberBase`,
-  `MagicItemTraversalFunctor` and `BSTaskletGroupData` are 0x10, `SaveLoadMagicCasterVisitor` is 0x18. The right size moves the members of a
-  mod's class derived from one. Until then each one's comment warns. The evidence is in the ledger's row
-  `MagicItemTraversalFunctor and four 8-byte bases`. `MobIterOperator` and `AimModel::Component` had the same error and are corrected.
-
-- **`BSMemStorage` is 0x38 bytes**, and FO4-CommonLib has 0x30: the game's own allocations say so. One more member at 0x30, whose name nobody knows.
-- **`BSWaterShaderProperty::waterFogPasses` isn't a list of passes.** 0x98 to 0xC0 is one `BSShaderPropertyLightData`, built, copied and freed
-  as one, and `waterFogPasses` is the inside of it. The right member is `lightData` at 0x98; a mod that uses the old name has to follow.
 - **`IOManager`, `BSSystemUtility` and `BSGameDataSystemUtility`** have another layout on each version, `IOManager` even another size of its base.
   Their members need getters with an offset for each version, or stay unnamed.
 
