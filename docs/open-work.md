@@ -1,11 +1,12 @@
 # Open work
 
-What isn't done, and where to begin with each. Counts are of 2026-12-26; the ledger and [results/](../results/README.md) have
+What isn't done, and where to begin with each. Counts are of 2026-12-27; the ledger and [results/](../results/README.md) have
 today's.
 
 | Work | Needs |
 | --- | --- |
 | [Run the probes on 1.10.163 and 1.10.984](#never-run-on-110163-and-110984) | Two more test installs |
+| [Run round 31's probes](#round-31-hasnt-run), on both games | A game |
 | [Prove what is still only `checked`](#bindings-that-are-still-checked) | A game |
 | [Settle the probes that fail or skip](#probes-that-fail-or-skip) | A game, some with a mod's setting changed |
 | [Take a group of pending rows](#pending-rows) | Only the exes |
@@ -25,11 +26,27 @@ Probes that skip or have a limit for one version may have it wrong for these two
 
 `R15/types-alloc-trace` on 1.10.163 also gives the sizes that no code there states ([below](#pending-rows)).
 
+## Round 31 hasn't run
+
+Round 31's bindings are proven in the exes alone. Its probes compile for both games, and none has run. On VR and on 1.11.240, in this
+order:
+
+1. `R27/havok-own-contact`, which judges [two members more](#changed-since-they-ran).
+2. `R31/read-globals`, `R31/hook-sites`, `R31/calls`.
+3. A full run, since the round changed the size of two base classes and gave six virtuals arguments.
+4. `R31/watch-functions`, after menus, a workshop, combat, VATS and a save in that session. It watches 620 functions, and for 166 of them
+   it only counts the calls: no argument has a type to check. Its notes say "not judged" there, and such a function stays `checked`.
+5. `R31/types-sizes`, in [a session of its own](probes.md#probes-that-run-by-name).
+
+Then [close the round](method.md#closing-a-round) for what they judged. A failure is as likely an error of the binding as of the probe.
+
 ## Bindings that are still `checked`
 
-114 bindings in FO4-CommonLib's headers still carry `// VR: checked`: proven in the exes, not seen to work on VR. The ledger has 494 rows
-with that marker. Most of them (373) are types and layouts, which have no line to mark in a header; 108 are functions, hook sites
-and helpers. 45 of the functions are watched by `R30/watch-calls`: the engine didn't call them in a session of probes, so what is
+839 lines of FO4-CommonLib's headers carry `// VR: checked`: proven in the exes, not seen to work on VR. Most are of round 31, whose probes
+[haven't run](#round-31-hasnt-run). The ledger has 1,639 rows with that marker: 726 functions, 516 types, 227 layouts, 113 globals, 39 hook
+sites and 18 fixes and helpers. A type or a layout has no line to mark in a header.
+
+Of the ones from before, 45 functions are watched by `R30/watch-calls`: the engine didn't call them in a session of probes, so what is
 missing is a session that does what they are for (loading a save, building in the workshop, aiming, VATS). This lists the rows:
 
 ```sh
@@ -77,28 +94,26 @@ from before that: run it on both games, then mark the ledger row that names it.
 
 ## Pending rows
 
-1,481 rows are `pending`: 737 functions, 555 types, 126 globals, 46 hook sites and 17 layouts. Each has a note that says what
-is missing. They fall into a few kinds:
+181 rows are `pending`: 165 types, 14 layouts, a hook site and a global. Each has a note that says what is missing.
 
 | What is missing | Rows | How one could go on |
 | --- | --- | --- |
-| **The size of a class.** No constructor call, sized delete or static object gives it | Most types in S17 to S31 and r16b, the largest group | A recorded allocation in the game (`R15/types-alloc-trace`); on 1.10.163 it has never run |
-| **The class has no vtable** of its own: the type information names it only as a base | Many types in S27, S29, S31 | Its derived classes show how far it reaches |
-| **The Bethesda.net library's** HTTP classes, only in 1.10.163 and VR | About 90, most in r16b | Little use for a mod: last |
-| **The name of a function.** No symbol, no string names it | S17, r15a, r16b | Read its callers. r30 did this for the 235 that the survey of mods had found; its rows say what each one does |
-| **The type of an argument** isn't declared | S17, S23, S28 and others | Declare the type first |
-| **A record isn't mapped:** the HUD's data, the previs and culling frames, the streamers' queues | r22, r23, r24, r26 | Map the record; most functions beside it follow |
-| **A step inside the engine** that no mod would call. The public function around it is bound | Most of r23, r24, r26 | Only when someone needs a hook there |
-| **A hook site proven on 1.11.240 only**, from a flat mod, without a twin on the others | r15a | Read the function on each version |
+| **The Bethesda.net library's** classes, only in 1.10.163 and VR | 152 types, in S17 and r16b | About 100 have a proven size on one version, but their bases are templates over request types that nothing names. Nothing a mod makes: last |
+| **Members of classes the library has** | 14 layouts: the VATS menu, the container's quick view, `MoviePlayer` and `Movie`, two Havok queries, three maps and shapes | Read the offset on each version. The best ones to take next: mods use them |
+| **Events nothing sends** (`BSSysMonFrameCaptured`, `ChargenCharacterUpdateEvent`, `VRDeviceConnectionChanged`, `VRModelSkinSettingsChanged`, `VROverlayChanged`) | 5 types | Their size can't be known from the exes: no code makes one, and a sink reads a bool at most |
+| **Types built on the Bethesda.net library** | 4 types | With that library |
+| **A size without a proof** | `CalcContainerWeight` and `BSSteamSystemUtility::BSDAUUpdateThread`; with them waits `HelpMessageManager`'s getter, drafted beside them | The first is made on the stack only and the second inside a static object, so no trace of allocations sees them. [ClassSizes](../tools/ClassSizes/README.md) has what lies behind them, right 320 of 323 times |
+| **Something that uses it** | `BGSDialogueBranch::Flag`, `BSJobs::BSJobFunction` | No code that tests the flag's bits, and none that makes a job function, was found |
+| **What the mod meant** | Fusion Tools' contour key | Its IDs lead to a function that has nothing to do with contours: ask its author |
 
-The biggest slices are S17 (389), r15a (255), r26 (197), r16b (144) and S31 (94). To list one:
+To list one slice's:
 
 ```sh
 python -c "
 import json
 for line in open('tools/LibxseSync/ledger.jsonl', encoding='utf-8'):
     row = json.loads(line)
-    if row['status'] == 'pending' and row['slice'] == 'S31':
+    if row['status'] == 'pending' and row['slice'] == 'r25':
         print(row['kind'], row['name'], '|', row['note'][:150])"
 ```
 
@@ -127,8 +142,27 @@ These answers aren't verified; each is a place to begin.
 
 ## Held for the owner
 
-A change that would break a mod's code or change what it means waits for the [owner](glossary.md)'s yes. Nothing waits now:
-`hknpPhysicsSystemData`'s arrays, declined once, got their element types in r29.
+A change that would break a mod's code or change what it means waits for the [owner](glossary.md)'s yes:
+
+- **Four base classes are larger than the 8 bytes they are declared with**, on every version: `CombatBlackboardMemberBase`,
+  `MagicItemTraversalFunctor` and `BSTaskletGroupData` are 0x10, `SaveLoadMagicCasterVisitor` is 0x18. The right size moves the members of a
+  mod's class derived from one. Until then each one's comment warns. The evidence is in the ledger's row
+  `MagicItemTraversalFunctor and four 8-byte bases`. `MobIterOperator` and `AimModel::Component` had the same error and are corrected.
+
+VR functions left out because VR's version takes other arguments and nobody has settled them. Not a decision, but work a mod may ask for:
+
+| Function | On VR |
+| --- | --- |
+| `UpdatePickRef` | 0x9D13C0 |
+| `DoQuery` | 0x277D010 |
+| `TestDynamicObject`, `TestFadeNodeGeometry` | 0x277FAC0, 0x2780080 |
+| `LoadAndAttach3D` | 0x3C8B0 |
+| `SetupDecalGeometry`, `SetupPointLightGeometry` | 0x291A4F0, 0x29214E0 |
+| `BSDistantObjectInstanceRenderer::Render` | 0x28273E0 |
+| `RenderLensFlare` | 0x27FA4D0 |
+| `BSShaderAccumulator::RenderBatches`, `RenderAlphaGeometry` | 0x281E400, 0x281E640 |
+| `CreateCommandBuffer` | 0x28F4500 |
+| `GetAllButtonsForUserEvent` | 0x13457E0 |
 
 ## Other things owed
 
