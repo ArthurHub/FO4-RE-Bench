@@ -111,7 +111,7 @@ quests, navigation).
 | r14 | Havok's reflection, streams, saves, and what VR mods hard-code | `AutoScrapBuffer` was freed twice when returned |
 | r15 | Engine functions that F4SE, Buffout 4 and flat mods reach | |
 | r16 | 83 more classes; probes for the last unproven bindings | 12 IDs that 1.11.240 lacks |
-| r17, r18 | 741 and then 104 virtual functions renamed from placeholders to the names in Bethesda's debug symbols | `IAITarget`'s virtuals overrode another class's by accident |
+| r17, r18 | 741 and then 104 virtual functions renamed from placeholders to the names in a community list for 1.11.221 | `IAITarget`'s virtuals overrode another class's by accident |
 | r19 | Five bindings a mod's author needed: kill, ghost, ownership, essential, protected | |
 | r20 | The signature check became a gate | Four wrong declarations, and 28 functions that dropped the engine's result |
 
@@ -132,7 +132,7 @@ quests, navigation).
 
 ## What the work taught about its own method
 
-- **Reading beats copying.** Every source was wrong somewhere: libxse, mods, address databases, Bethesda's symbols applied
+- **Reading beats copying.** Every source was wrong somewhere: libxse, mods, address databases, the 1.11.221 symbols applied
   to another version, and FO4-CommonLib. The exe decides.
 - **Two games catch more than one.** A binding that passes on VR says nothing about its 1.11.240 ID.
 - **About half of the probe failures were the probe's own wrong guess, the other half real bugs.** Read the engine's code

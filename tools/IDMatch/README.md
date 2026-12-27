@@ -73,7 +73,7 @@ different things, and a pair nothing proves. A pair of the last kind is settled 
 `{"by": "manual", "result": "<how>"}` in the `evidence` of a ledger row with the same `og` and `ng` IDs. A "different" verdict that
 reading the code proved wrong goes in `accepted.toml` (the relocation's name, its two IDs, the reason and the evidence): `check`
 lists it apart and doesn't fail on it. It also lists the functions
-Bethesda's 1.11.221 PDB names otherwise. FO4-CommonLib itself doesn't pass yet, so a slice checks its own relocations
+the 1.11.221 name list names otherwise. FO4-CommonLib itself doesn't pass yet, so a slice checks its own relocations
 with `--since <the commit the port's branch started at>`. The RTTI and vtable tables are only checked with `--tables`.
 
 ## Files

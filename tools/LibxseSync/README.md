@@ -50,7 +50,7 @@ decision changes one line. `sync.json` is the libxse commit it was last updated 
 | `slice` | `S1` to `S18` without `S16`, or a named slice. `slices.toml` places a new row by its name; an existing row is moved by editing it |
 | `status` | Open: `pending`, `in-progress`. Decided: `ported`, `exists` (FO4-CommonLib has it, or there is nothing to do), `cl-correct` (libxse is wrong), `wont-port`, `ae-only`, `vr-missing`, `libxse-placeholder` |
 | `cl_name`, `ids`, `marker` | Where it is in FO4-CommonLib, its `og` / `ng` / `ae` / `vr` IDs (`vr` is `"id"` or a `"0x…"` offset), and its `// VR:` marker |
-| `evidence` | A list of `{ by, result }`; a probe's also has `runtime`, `date` and `commit`. A new row starts with Bethesda's own name for its ID, where the 1.11.221 PDB has one |
+| `evidence` | A list of `{ by, result }`; a probe's also has `runtime`, `date` and `commit`. A new row starts with the name the 1.11.221 list has for its ID, if any |
 | `src_hash` | libxse's declaration when the row was ported; `update` fills it in |
 | `note` | Why, and what the comparison saw |
 

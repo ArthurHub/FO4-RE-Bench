@@ -54,7 +54,7 @@ def database() -> dict[int, str]:
 @functools.cache
 def public_names() -> dict[int, str]:
     """
-    Bethesda's own names by 1.10.984 / 1.11.x ID, from the public symbols of the 1.11.221 PDB.
+    Names by 1.10.984 / 1.11.x ID, from the community-made list of 1.11.221's public symbols.
     """
     return pdb.names_by_id()
 

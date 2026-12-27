@@ -2,7 +2,7 @@
 
 Reads the code of the game's exes, one function, address or class at a time, from the decrypted exes in `inputs/`.
 Call targets and data are named: by the exe's own RTTI, strings and settings, by the address-library database (1.10.163
-and VR) and by Bethesda's 1.11.221 PDB (1.10.984 and 1.11.x).
+and VR) and by the [name list for 1.11.221](../../docs/sources.md#the-name-list-for-111221) (1.10.984 and 1.11.x).
 
 The exes are `og` (1.10.163), `ng` (1.10.984), `ae` (1.11.240) and `vr`. A target is an ID of that exe's Address
 Library, or an address as `0x...`, with or without the image base.

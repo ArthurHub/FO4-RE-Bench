@@ -50,7 +50,7 @@ optional = true
 check = "src/f4sevr"
 
 [bethesda_ghidra_scripts]
-what = "alandtse/BethesdaGhidraScripts: the 1.11.221 debug PDB's public names, VR vtable slot maps, Havok layouts (its data files only)"
+what = "alandtse/BethesdaGhidraScripts: a list of 1.11.221's public symbols, VR vtable slot maps, Havok layouts (its data files only)"
 under = "source_trees"
 path = "BethesdaGhidraScripts"
 fix = "git clone https://github.com/alandtse/BethesdaGhidraScripts"

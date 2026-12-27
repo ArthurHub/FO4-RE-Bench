@@ -18,7 +18,7 @@ What was decided, why, and what it rules out. A new proposal that goes against o
 | The typed extra data calls refuse to compile for a class without a `TYPE` of its own | They silently looked for the wrong type | |
 | `EffectItem` has `Create` and `Destroy`, and no engine constructor | A constructor would break every `EffectItem{}` in mods | |
 | `VRShadowSystem` stays as an alias of `VRRenderSettings` | A mod uses the old name | |
-| Virtual functions get the names of Bethesda's debug symbols where the slot is the class's own or no override disagrees | A real name is better than `Unk_0D` | Names guessed from behaviour |
+| Virtual functions get the names of the [1.11.221 list](sources.md#the-name-list-for-111221) where the slot is the class's own or no override disagrees | A real name is better than `Unk_0D` | Names guessed from behaviour |
 | A placeholder name (`unkNN`, `padNN`, `field_NN`, `Unk_NN`, `kUnkN`) may give way to a proven one without asking, with the arguments of such a virtual, as long as offset, size and slot stay. The commit is still a breaking one that lists the names | The owner wants better names everywhere, and such a rename is one edit in a mod | Guessed names. And without the owner's yes: a new name or type for something that has a real name, a moved offset, a removed member, a changed meaning |
 
 ## About proof

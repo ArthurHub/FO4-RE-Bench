@@ -225,6 +225,6 @@ def report(bindings: list[Binding], tree: Tree) -> str:
         lines += [f"## \"Different\" verdicts accepted.toml accepts ({len(accepted)})", ""]
         lines += [f"- `{item.file}:{item.line}` {item.name}: {item.accepted}" for item in accepted] + [""]
     if remarks := [item for item in bindings if item.remark]:
-        lines += [f"## Named otherwise in Bethesda's 1.11.221 PDB ({len(remarks)}), for a look", ""]
+        lines += [f"## Named otherwise in the 1.11.221 name list ({len(remarks)}), for a look", ""]
         lines += [f"- `{item.file}:{item.line}` {item.name}: {item.remark}" for item in remarks]
     return "\n".join(lines).rstrip() + "\n"

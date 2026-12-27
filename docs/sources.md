@@ -37,12 +37,23 @@ hard-code, with its file and line. Much of the work rests on what their authors 
 Round r21 went through 497 public repositories for IDs and addresses, r25 for struct declarations. What had no clear name is in
 [open work](open-work.md).
 
-## Bethesda's debug symbols
+## The name list for 1.11.221
 
-There is a symbol file for flat 1.11.221 with public names: 33,633 functions with their parameter types, but no return types, no
-layouts, and nothing for inlined functions. The list comes from
-[BethesdaGhidraScripts](https://github.com/alandtse/BethesdaGhidraScripts)
-(`scripts/commonlibf4/refs/f4_221_pdb_publics.txt`). LibxseSync's `pdb.py` maps it to IDs through the 1.11.221 Address Library.
+A list of 33,633 public symbols with 1.11.221's addresses: functions with their parameter types, and data. It has no return types,
+no layouts, and nothing for inlined functions. It is `scripts/commonlibf4/refs/f4_221_pdb_publics.txt` in
+[BethesdaGhidraScripts](https://github.com/alandtse/BethesdaGhidraScripts). LibxseSync's `pdb.py` maps it to IDs through the 1.11.221
+Address Library.
+
+**The symbol file it comes from isn't Bethesda's**, though that repository's scripts say so. 1001Bits' fork has a later dump, with a note
+on its origin: a file made by the community, with public symbols only and no type records, author and licence unknown. The two dumps
+are of two revisions of one file: both have the GUID `22776620-B648-4C12-98F7-D51833DAFFC9`, the later one is larger (4,517,888 bytes
+against 3,796,992), and it has each of the 33,633 symbols with the same address and the same text, beside about 8,000 more.
+
+**The names themselves are most likely the engine's own.** They have full parameter lists, template arguments and the compiler's hashes
+of lambdas, which the exe doesn't state for a plain function. What was measured points the same way: 419 of 423 names agree with
+FO4-CommonLib's ([below](#the-name-list-for-111240)), and 4,451 of 4,500 virtual functions that [f4_decomp](#f4_decomp) names from debug
+symbols are in a vtable of the class the name says. But nobody knows how the file's author came by them, so a single name can be
+wrong: read the code before relying on it.
 
 - A name holds for the same ID on 1.11 and 1.10.984, and through a matched pair on 1.10.163 and VR.
 - The addresses are 1.11.221's. Never use them on 1.11.240.
@@ -73,8 +84,7 @@ How often it agrees with what was there before (the function's name alone, by a 
 - It may have taken names from CommonLibF4 or f4_decomp, so agreement with those is not independent proof.
 - Its addresses are 1.11.240's alone. `hint` takes an ID through that version's library.
 - Many of its long names are cut off after 95 characters or so.
-- The note beside its copy of the 1.11.221 list says the same of that file: a community reconstruction. The list this work uses comes from
-  a file with the same GUID ([above](#bethesdas-debug-symbols)).
+- The note beside its copy of the 1.11.221 list says the same of that file, and there it can be checked ([above](#the-name-list-for-111221)).
 
 ## f4_decomp
 

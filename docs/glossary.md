@@ -33,4 +33,4 @@ One word for one thing, as these docs, the ledger and the commit messages use it
 | **Sized delete** | The `operator delete(p, size)` a class's destructor calls. Its constant is the class's size |
 | **Handle** | The game's 32-bit reference to a placed object, `ObjectRefHandle` |
 | **`qasmoke`** | A small test cell of the game with one of everything, the usual place for a run |
-| **PDB** | Bethesda's debug symbol file for flat 1.11.221, from which other people published the public function names |
+| **PDB** | In this repo the community-made file of public symbols for flat 1.11.221, author unknown, whose [list of names](sources.md#the-name-list-for-111221) is used. Not Bethesda's, though the names most likely are |
