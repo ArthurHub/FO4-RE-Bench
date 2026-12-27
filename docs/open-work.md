@@ -58,6 +58,11 @@ actor of the engine's as no actor, once. The three `D/` probes
 [run by name](probes.md#probes-that-run-by-name), so a full run leaves them out, and their outcomes are of 2026-12-23. They need another
 scene or another way to look; the bindings aren't known to be wrong.
 
+### Changed since they ran
+
+`R27/havok-own-contact` judges two more members, `hknpCsContactJacRange::numTempBytes` and `maxManifoldPoints`, since 2026-12-27. Its outcomes are
+from before that: run it on both games, then mark the ledger row that names it.
+
 ### Skips
 
 | Why | Probes | To settle it |
