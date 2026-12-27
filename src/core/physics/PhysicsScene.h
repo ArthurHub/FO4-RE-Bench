@@ -41,6 +41,9 @@ namespace re_bench::physics
         void begin();
         void clear();
         [[nodiscard]] std::vector<Followed> followed() const;
+        [[nodiscard]] bool isPileAsleep() const;
+        [[nodiscard]] std::vector<RE::NiPoint3> pilePlaces() const;
+        void wakePile() const;
 
         [[nodiscard]] State state() const
         {

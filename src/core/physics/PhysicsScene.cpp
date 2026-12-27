@@ -379,6 +379,36 @@ namespace re_bench::physics
         return nodes;
     }
 
+    bool PhysicsScene::isPileAsleep() const
+    {
+        const RE::hknpBSWorld::ReadLock lock{ *_world->worldNP };
+        return std::ranges::none_of(_pile, [&](const Thing& thing) {
+            return (_world->worldNP->GetBody(thing.body).flags & std::to_underlying(RE::hknpCollisionFlagsEnum::kIsActive)) != 0;
+        });
+    }
+
+    /**
+     * Where the pile's bodies are, in game units.
+     */
+    std::vector<RE::NiPoint3> PhysicsScene::pilePlaces() const
+    {
+        const RE::hknpBSWorld::ReadLock lock{ *_world->worldNP };
+        std::vector<RE::NiPoint3> places;
+        for (const auto& thing : _pile) {
+            const auto& body = _world->worldNP->GetBody(thing.body);
+            places.push_back(RE::NiPoint3{ body.translation[0], body.translation[1], body.translation[2] } * RE::HK_TO_BS_SCALE);
+        }
+        return places;
+    }
+
+    void PhysicsScene::wakePile() const
+    {
+        const RE::hknpBSWorld::WriteLock lock{ *_world->worldNP };
+        for (const auto& thing : _pile) {
+            _world->worldNP->ActivateBody(thing.body);
+        }
+    }
+
     /**
      * Places one thing; false when the game made none.
      */

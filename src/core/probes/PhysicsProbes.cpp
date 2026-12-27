@@ -2,12 +2,14 @@
 // solver's numbers reach the world, and a body gets its own values back.
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <format>
 
 #include "Config.h"
 #include "core/common/CommonUtils.h"
 #include "core/game/Placing.h"
+#include "core/physics/PhysicsScene.h"
 #include "core/physics/PhysicsSites.h"
 #include "core/physics/PhysicsTuning.h"
 #include "core/physics/StepPlan.h"
@@ -225,6 +227,110 @@ namespace re_bench::probe
                        ? Step::next()
                        : end(Step::fail(std::format("quality {} and properties {} didn't go back to {} and {}", quality, properties, state.quality, state.properties)));
         }
+
+        /**
+         * Whether a pile that fell asleep was really at rest: woken again, with the game's own steps, its things stay where they
+         * are when it was, and go on falling when they froze while they leaned. Three times with each setting; the numbers are
+         * for the reader, since a pile falls differently each time.
+         */
+        Step pileRests(Context& ctx)
+        {
+            enum class Phase
+            {
+                Build,
+                Load,
+                Fall,
+                Woken,
+            };
+
+            struct State
+            {
+                PhysicsScene scene;
+                Phase phase = Phase::Build;
+                std::size_t setting = 0;
+                std::uint32_t round = 0;
+                double seconds = 0.0; // of game time in the phase
+                double slept = 0.0;
+                std::vector<RE::NiPoint3> places;
+                std::string found;
+            };
+
+            constexpr std::uint32_t ROUNDS = 3;
+            constexpr double LONGEST = 15.0;
+            constexpr double WATCHED = 3.0;
+            static const std::array<std::pair<const char*, Settings>, 4> SETTINGS{ {
+                { "game", {} },
+                { "frame", { .steps = StepMode::EachFrame } },
+                { "frame, solver", { .steps = StepMode::EachFrame, .solver = true } },
+                { "frame, solver, timed sleep", { .steps = StepMode::EachFrame, .solver = true, .timedSleep = true } },
+            } };
+            auto& state = ctx.state<State>();
+            const auto end = [&](Step outcome) {
+                state.scene.clear();
+                return finish(std::move(outcome));
+            };
+            const auto go = [&](const Phase phase) {
+                state.phase = phase;
+                state.seconds = 0.0;
+                return Step::next();
+            };
+            if (state.phase != Phase::Build) {
+                state.scene.onFrame();
+                state.seconds += RE::bhkWorld::GetRawDeltaTime();
+                if (state.scene.state() == PhysicsScene::State::Failed) {
+                    return end(Step::fail(state.scene.problem()));
+                }
+            }
+            switch (state.phase) {
+            case Phase::Build:
+                g_physicsTuning.apply(SETTINGS[state.setting].second);
+                if (const auto problem = state.scene.build({ .pile = true, .chain = false, .held = false, .ragdoll = false }); !problem.empty()) {
+                    return end(Step::fail(problem));
+                }
+                return go(Phase::Load);
+            case Phase::Load:
+                if (state.scene.state() != PhysicsScene::State::Ready) {
+                    return Step::next();
+                }
+                state.scene.begin();
+                return go(Phase::Fall);
+            case Phase::Fall:
+                if (!state.scene.isPileAsleep() || state.seconds < 0.2) {
+                    if (state.seconds < LONGEST) {
+                        return Step::next();
+                    }
+                    state.found += "never slept; ";
+                    break;
+                }
+                state.slept = state.seconds;
+                state.places = state.scene.pilePlaces();
+                g_physicsTuning.apply({});
+                state.scene.wakePile();
+                return go(Phase::Woken);
+            case Phase::Woken: {
+                if (state.seconds < WATCHED) {
+                    return Step::next();
+                }
+                float farthest = 0.0F;
+                const auto places = state.scene.pilePlaces();
+                for (std::size_t i = 0; i < places.size(); ++i) {
+                    farthest = (std::max)(farthest, (places[i] - state.places[i]).Length());
+                }
+                state.found += std::format("slept after {:.1f} s, moved {:.1f} mm when woken; ", state.slept, farthest * 1000.0F / RE::HK_TO_BS_SCALE);
+                break;
+            }
+            }
+            state.scene.clear();
+            if (++state.round == ROUNDS) {
+                ctx.note(SETTINGS[state.setting].first, state.found);
+                state.round = 0;
+                state.found.clear();
+                if (++state.setting == SETTINGS.size()) {
+                    return end(Step::pass());
+                }
+            }
+            return go(Phase::Build);
+        }
     }
 
     REBENCH_PROBE("physics", "sites", Safety::Safe,
@@ -261,4 +367,14 @@ namespace re_bench::probe
             .description = "an own thing near the player gets body quality 7 and stabilized motion properties, and its own values back",
         },
         nearBodies);
+
+    REBENCH_PROBE("physics", "pile-rests", Safety::Mutating,
+        {
+            .kind = Kind::Call,
+            .needs = { "world" },
+            .frameBudget = 30000,
+            .byName = true,
+            .description = "whether a pile that fell asleep with each setting was really at rest: how far its things move when they are woken. Takes two minutes",
+        },
+        pileRests);
 }

@@ -91,10 +91,12 @@ namespace re_bench::physics
     /**
      * What the stretch says so far. Whether the nodes the frame showed belong to its last update or to the one before
      * depends on when the engine writes them, so the way by the game's time is worked out for the update a frame ends with
-     * and its two neighbours, and the smoothest of the three counts.
+     * and its two neighbours, and the smoothest of the three counts. The ways leave the first frames out: they still show
+     * things where they were before the scene put them at their start.
      */
     MeterReport PhysicsMeter::report() const
     {
+        constexpr std::size_t FIRST_SHOWN = 4;
         const std::scoped_lock lock{ _lock };
         MeterReport report;
         report.frames = _frames.size();
@@ -110,7 +112,7 @@ namespace re_bench::physics
             WayReport way{ .name = _followed[i].name };
             const auto summaryBy = [&](const auto& timeOf) {
                 std::vector<PathPoint> path;
-                for (std::size_t frame = 0; frame < _places[i].size(); ++frame) {
+                for (std::size_t frame = FIRST_SHOWN; frame < _places[i].size(); ++frame) {
                     const auto& place = _places[i][frame];
                     path.push_back({ .time = timeOf(frame), .place = { place.x * MILLIMETERS, place.y * MILLIMETERS, place.z * MILLIMETERS } });
                 }
@@ -128,14 +130,15 @@ namespace re_bench::physics
                     way.byGameTime = summary;
                 }
             }
-            for (std::size_t frame = 1; frame < _places[i].size(); ++frame) {
+            for (std::size_t frame = FIRST_SHOWN + 1; frame < _places[i].size(); ++frame) {
                 way.moved += (_places[i][frame] - _places[i][frame - 1]).Length() * MILLIMETERS;
             }
-            if (!_places[i].empty()) {
-                const auto& first = _places[i].front();
+            if (_places[i].size() > FIRST_SHOWN) {
+                const auto& first = _places[i][FIRST_SHOWN];
                 const auto& last = _places[i].back();
                 float lowest = first.z;
-                for (const auto& place : _places[i]) {
+                for (std::size_t frame = FIRST_SHOWN; frame < _places[i].size(); ++frame) {
+                    const auto& place = _places[i][frame];
                     lowest = (std::min)(lowest, place.z);
                     way.rose = (std::max)(way.rose, (place.z - lowest) * MILLIMETERS);
                 }

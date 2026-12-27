@@ -148,12 +148,17 @@ namespace
     }
 
     /**
-     * The nodes named by an action's `follow`: "held" for what the player's grab holds, or references by hex form ID.
+     * The nodes named by an action's `follow`: "held" for what the player's grab holds, "camera" for the player's camera, or
+     * references by hex form ID.
      */
     std::vector<Followed> followedBy(const std::string& text)
     {
         std::vector<Followed> nodes;
         for (const auto& name : listOf(text)) {
+            if (name == "camera") {
+                nodes.push_back({ .name = name, .node = f4cf::game::getPlayerCamera()->cameraRoot });
+                continue;
+            }
             RE::NiPointer<RE::TESObjectREFR> reference;
             if (name == "held") {
                 const auto& handle = RE::PlayerCharacter::GetSingleton()->grabbedObject;
@@ -201,7 +206,7 @@ namespace re_bench::physics
                 { "highQualityNear", f4cf::devbench::argument("boolean", "body quality 7 for clutter near the player") },
                 { "nearRadius", f4cf::devbench::argument("number", "game units") },
                 { "frames", f4cf::devbench::argument("integer", "frames to measure, for each variant in a comparison") },
-                { "follow", f4cf::devbench::argument("string", "for measure: what to follow, 'held' or hex reference IDs, with commas") },
+                { "follow", f4cf::devbench::argument("string", "for measure: what to follow, 'held', 'camera' or hex reference IDs, with commas") },
                 { "variants",
                     f4cf::devbench::argument("string",
                         "for compare: game, frame, between, solver, frame+solver, frame+sleep, frame+solver+sleep, between+solver, all, with commas") },
