@@ -83,9 +83,11 @@ def problems(row: Row) -> list[str]:
     mod = str(source).startswith("mod:")
     # "re": a finding of the bench's own reverse engineering (an audit of FO4-CommonLib), which libxse has no ID for
     own = source == "re"
-    if source != "libxse" and not mod and not own:
+    # "decomp:<repository>": found in a decompilation of the game and checked against the exe
+    decomp = str(source).startswith("decomp:")
+    if source != "libxse" and not mod and not own and not decomp:
         found.append(f"source {source}")
-    if kind not in KINDS and not ((mod or own) and kind in MOD_KINDS):
+    if kind not in KINDS and not ((mod or own or decomp) and kind in MOD_KINDS):
         found.append(f"kind {kind}")
     if status not in STATUSES:
         found.append(f"status {status}")
@@ -93,7 +95,7 @@ def problems(row: Row) -> list[str]:
         found.append(f"slice {row['slice']}")
     if row.get("marker", "checked") not in MARKERS:
         found.append(f"marker {row['marker']}")
-    if kind in ("fn", "rtti", "vtable") and not mod and not own and not isinstance(row.get("libxse_id"), int):
+    if kind in ("fn", "rtti", "vtable") and not mod and not own and not decomp and not isinstance(row.get("libxse_id"), int):
         found.append("no libxse_id")
     if set(row.get("ids", {})) - set(ID_FIELDS):
         found.append(f"ids {sorted(set(row['ids']) - set(ID_FIELDS))}")

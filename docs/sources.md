@@ -15,6 +15,7 @@ the exe agrees.**
 | f4sevr 0.6.21's headers | Names | Past the first members its VR offsets are flat's, carried over |
 | F4SE's headers | Names and layouts of flat | Address comments are an older version's |
 | Other CommonLibF4 forks and mods' `IDs.h` files | Hints for ID pairs and layouts | Of 22 layouts that differed from ours, the exe agreed with the fork in one |
+| [f4_decomp](https://github.com/momusdigital/f4_decomp), read at `8f4beea9` | 1.10.163: names, callers, member offsets | A name it marks as made up is a description, and its classes are partial copies that can disagree ([below](#f4_decomp)) |
 | Addresses in flat mods | Hints | Each is for one version. A 1.11.191 address doesn't fit 1.11.240 |
 
 ## Mods
@@ -46,6 +47,28 @@ layouts, and nothing for inlined functions. The list comes from
 - The addresses are 1.11.221's. Never use them on 1.11.240.
 - That repository's own names for 1.10.163 and VR are matches by similarity: claims.
 
+## f4_decomp
+
+A decompilation of flat 1.10.163 into C++, one function at a time: 269,826 functions, 76,795 of them with a name. A note beside most
+names says where the name is from. [DecompIndex](../tools/DecompIndex/README.md) looks functions, names, callers and classes up in it, at one
+fixed commit. A ledger row that came from there has the source `decomp:f4_decomp`.
+
+How far it can be trusted was measured against the exe:
+
+| What | Found |
+| --- | --- |
+| Names marked as from debug symbols | Nearly always right. Of 4,500 virtual functions, 4,451 are in a vtable of the class the name says. Of 16 functions taken at random and read, none was contradicted |
+| Names marked as reasoned | A description of what the function does. 8 of the 47 that FO4-CommonLib binds have the same name |
+| Offsets of members | 2,647 of the 2,683 members that Havok's own descriptions in the exe cover are right, and 98 of 100 of the others agree with FO4-CommonLib |
+| Sizes of classes | Good where a `static_assert` states one. A class is otherwise declared as far as one function needs it |
+
+Where it and FO4-CommonLib differed, FO4-CommonLib was right far more often. But `BSLightingShaderProperty::stencilRef`, declared as 32 bits at
+0xE4, is 16 bits at 0xE2, and two members of `hknpCsContactJacRange` had the wrong meaning: a difference is worth a look at the exe.
+
+- It is about 1.10.163 only. An offset or a signature can differ on 1.10.984, 1.11 and VR.
+- What may be taken is the fact, in your own words, once the exe agrees. Its code and its comments may not be copied: that a repository is
+  labelled public domain gives nobody the right to what isn't its author's.
+
 ## Havok
 
 What is written here and in FO4-CommonLib about Havok rests on [the game's own reflection data](havok.md#the-reflection-data) and on
@@ -59,6 +82,7 @@ its code: each fact is checked against the exes. What isn't, is marked so in [Ha
 | libxse's declarations | Yes, under its licence, in FO4-CommonLib's form. The commit body names the source |
 | A mod's code | No. Most are GPL without FO4-CommonLib's linking and modding exceptions |
 | Text or code of middleware (Havok, Scaleform), and of articles | No |
+| A decompilation's code or comments | No, whatever licence its repository names |
 | Listings of the game's code, and the game's files | No. The tools print what is needed, from your own copy |
 
 [CopyCheck](../tools/CopyCheck/README.md) finds the text and code a change shares with a source it must not copy. Run it before a commit

@@ -22,6 +22,7 @@ __pycache__/
 *.pyc
 /tools/IDMatch/cache/
 /tools/Gates/cache/
+/tools/DecompIndex/cache/
 
 # Release archives
 *.7z

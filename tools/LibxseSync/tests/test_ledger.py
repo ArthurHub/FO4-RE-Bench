@@ -84,6 +84,12 @@ class LedgerTests(unittest.TestCase):
         self.assertIn("no libxse_id", ledger.problems(row | {"source": "libxse"}))
         self.assertIn("source other", ledger.problems(row | {"source": "other"}))
 
+    def test_an_item_from_a_decompilation_needs_no_libxse_id(self):
+        row = {"source": "decomp:f4_decomp", "kind": "fn", "name": "A::Play", "slice": "audit", "status": "pending"}
+        self.assertEqual(ledger.problems(row), [])
+        self.assertEqual(ledger.problems(row | {"kind": "layout"}), [])
+        self.assertIn("source f4_decomp", ledger.problems(row | {"source": "f4_decomp"}))
+
     def test_check_finds_a_missing_row_and_an_open_row_that_is_done(self):
         found = ledger.collect(*libraries(), [], {})
         rows = list(found.rows.values())

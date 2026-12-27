@@ -16,6 +16,7 @@ and what went wrong here before.
 | `inputs/vr-csv/1.14.0/version-1-2-72-0.csv` | IDs to addresses on VR |
 | `fo4_database.csv` | About every VR address with a name and how sure the pairing is. A lead, not proof |
 | The 1.11.221 public symbols | Bethesda's own names, by ID ([sources](sources.md#bethesdas-debug-symbols)) |
+| f4_decomp | A decompilation of 1.10.163, function by function. A lead, not proof ([sources](sources.md#f4_decomp)) |
 
 ID ranges tell where an ID comes from:
 
@@ -42,6 +43,23 @@ py -3.13 tools/Disasm/disasm.py start 384073:2267042               # the bytes a
 
 Read it in this order: the callers first (what they pass, what they do with the result), then the function, then its
 neighbours. Bethesda's compiler keeps one source file's functions together, so a neighbour's name often settles a class.
+
+### Looking a function or a class up first
+
+[DecompIndex](../tools/DecompIndex/README.md) answers from a decompilation of 1.10.163 what a function is called, who calls it, and
+where a class's members are:
+
+```sh
+py -3.13 tools/DecompIndex/decomp_index.py show 384073 --runtime vr   # its source, its name, and where the name is from
+py -3.13 tools/DecompIndex/decomp_index.py name "^BSSoundHandle::"    # functions and data by name
+py -3.13 tools/DecompIndex/decomp_index.py callers 384073             # who refers to it
+py -3.13 tools/DecompIndex/decomp_index.py class BSSoundHandle        # sizes, offsets and members, and where its copies disagree
+py -3.13 tools/DecompIndex/decomp_index.py pending                    # the ledger's open rows it knows something about
+```
+
+It saves the guessing, not the check. Read the function in the exe before a fact from there goes into FO4-CommonLib, and on 1.10.984,
+1.11 and VR too, which it knows nothing of. Look at the kind it prints with a name: `pdb` is nearly always right, `reasoned` is a
+description somebody made up. Take the fact, in your own words: [its code may not be copied](sources.md#what-may-be-copied).
 
 ## Finding a function on another version
 

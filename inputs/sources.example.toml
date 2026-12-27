@@ -64,6 +64,14 @@ fix = "git clone https://github.com/alandtse/vr_address_tools"
 check = "README.md"
 optional = true
 
+[f4_decomp]
+what = "momusdigital/f4_decomp: a decompilation of flat 1.10.163, function by function, for tools/DecompIndex (read at the commit its source.py names; facts only, never its code)"
+under = "source_trees"
+path = "f4_decomp"
+fix = "git -c core.symlinks=false clone --depth 1 https://github.com/momusdigital/f4_decomp; when its head has moved on, git fetch --depth 1 origin <the commit> in it"
+check = "build/units"
+optional = true
+
 [f4se_menu_framework_ids]
 what = "F4SEMenuFramework's IDs.h and IDs_NiRTTI.h: a second source of { 1.10.163, 1.10.984, 1.11.x } ID triples"
 under = "source_trees"
