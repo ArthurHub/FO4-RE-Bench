@@ -34,11 +34,10 @@ Both rounds and the [proof audit](method.md#kinds-of-proof) ran on VR and on 1.1
 
 | What | How many | What would show it |
 | --- | --- | --- |
-| Functions of `R31/watch-functions` the engine didn't call on VR | 129 of 599 | Scenes nobody made: cooking, the robot workbench, a book, a scope, a companion's commands, crimes, sleeping |
-| Functions it only counts, since no argument has a type to check | 127 on VR | A check of what the function changes, in the probe |
+| Functions of `R31/watch-functions` the engine didn't call on VR, still `checked` | 112 of 599 | Scenes nobody made: sleeping, a companion's commands, a warning for stealing, a combat group that splits. The plan `scenes` made the menus, the crimes, the fights and the lost limbs |
+| Functions it only counts, since no argument has a type to check | 121 on VR | A check of what the function changes, in the probe |
 | What `TESWaterSystem::IsWaterObjectVisible` answers | 1 | `R22/own-water` at a water with a bound of its own; so far only the engine's calls of it are checked |
-| `VATSMenu::UpdatePartInfos` on VR | 1 | VATS on a target, up to the list of its body parts. The binding was wrong and is corrected; 1.11.240 shows the new one |
-| Rows of round 32 whose class no session had an object of | 160 with a probe, and 507 without one | `R32/layouts-open-menus` in the menus for cooking, robots, books, prompts and scopes, magic effects and packages of other kinds. A class that lives for less than a frame needs a hook |
+| Rows of round 32 whose class no session had an object of | 148 with a probe, and 468 without one | Magic effects and packages of other kinds, a mount, a scope. A class that lives for less than a frame needs a hook |
 | Members of round 32 seen, but not judged | In 123 classes; each row says which | Mostly plain numbers with nothing to compare them with |
 | Sizes of `CachedRaycastData` and `TextureImage` | 2 types | `R31/types-sizes` saw them only inside larger blocks |
 
@@ -46,15 +45,17 @@ A `kept` in a row's `proof` says that a probe only ran it, or none looked, and t
 
 ## What the run of rounds 33 and 34 left
 
-The rest of round 32, round 33 and the [game actions](engine/game-actions.md) of round 34 ran on VR and 1.11.240 on 2026-12-27. No address was wrong. What waits:
+The rest of round 32, round 33 and the [game actions](engine/game-actions.md) of round 34 ran on VR and 1.11.240 on 2026-12-27, and the scenes and owed probes of `R35b` and `R36` on 2026-12-28. No address was wrong; `GameScript::PlayIdleAction`
+had the arguments of 1.10.984 and later in another order, and is corrected. What waits:
 
 | What | How many | What would show it |
 | --- | --- | --- |
-| Functions and globals nothing called, or a probe only ran | 30, still `checked` | Some need a scene: a mount, a grenade aimed, grass, a cube map. Others have no probe: `Workshop::IsResourceObject`, `HaveSharedPowerGrid` and `ItemCanBeMoved`, `Actor::IsRefractive`, `Renderer::SetPerFrameConstants`, `bhkStream::SaveBinary`. The ledger's notes say which |
-| `R33c/vats-menu` | One probe | V.A.T.S. on someone, with his parts shown. By hand it opened once on 1.11.240, with nine parts, before the probe judged them right, and not again. On VR it opens with no part even with a raider ahead. A set-up step that places someone, waits and presses the button, as `R34/start-vats` does, would do it |
-| Layouts of round 32 no session had an object of | 824 rows of 1,060 | [As above](#what-the-runs-of-rounds-31-and-32-left) |
-| The lockless queues on VR (`BSTLocklessQueue`, whose counters are 0x40 bytes apart there, and `BSResource::Streamer` behind two of them) | No probe | One that reads a queue in use, such as the script machine's suspended stacks |
-| Game actions no probe tries | Throw, grab, leaving power armor, teleport, swimming, the workshop's block, on flat aim, bash and the point of view; quicksave, quickload and the screenshot, which write the user's own files | A probe for each of the first group. The prototype does all but teleport and swimming, so they can be tried by hand |
+| Functions and globals nothing called, or a probe only ran | 24, still `checked` | A scene: a mount, a grenade aimed, grass, a cube map. The ledger's notes say which |
+| `setup/vats` on VR | One set-up step | It opens V.A.T.S. with the settler's parts in two tries of four; else the menu lists none, with the hand posed the same. Then `R33c/vats-menu` skips: run both again. Not known: what the ray of the weapon hand hits when it fails |
+| Layouts of round 32 not judged whole | 869 rows of 1,060 | [As above](#what-the-runs-of-rounds-31-and-32-left) |
+| Game actions no probe tries | Teleport, swimming; quicksave, quickload and the screenshot, which write the user's own files | The prototype starts neither of the first two: a probe for their block |
+| `VATSMenu::UpdatePartInfos` | One function, `checked` | The parts are the right ones once V.A.T.S. is open (`R33c/vats-menu`, both games). A probe that calls it on an emptied list would show that it fills them |
+| `Renderer::SetPerFrameConstants` | One function, `partial` | Only the camera's matrices are judged, not the rest of its buffer |
 
 `R33b/handle-list` fails with a mod that changes the format of handles. `R33b/hook-sites` names the mod where one has patched a site: Addictol does at many.
 
@@ -65,12 +66,14 @@ one that hooks it gets nothing, and has to go to the caller that has the code in
 
 ## Bindings that are still `checked`
 
-576 lines of FO4-CommonLib's headers carry `// VR: checked`: proven in the exes, not seen to work on VR. The ledger has 2,328 rows with that marker:
-1,129 layouts, 536 types, 407 functions, 103 vtables, 69 globals, 41 hook sites and 43 fixes, helpers and enums. A type, a layout or a vtable has
+570 lines of FO4-CommonLib's headers carry `// VR: checked`: proven in the exes, not seen to work on VR. The ledger has 2,313 rows with that marker:
+1,121 layouts, 536 types, 401 functions, 103 vtables, 69 globals, 41 hook sites and 42 fixes, helpers and enums. A type, a layout or a vtable has
 no line to mark in a header.
 
 Many are watched by `R30/watch-calls` and `R31/watch-functions`: the engine didn't call them in a session of probes, so what is
-missing is a session that does what they are for. For some of `R30/watch-calls`'s only the marker is late: it saw 101 of 139 on 2026-12-27. This lists the rows:
+missing is a session that does what they are for. The sessions of 2026-12-28 had 37
+more of them called. They stay `checked`, as a hook that sees a call doesn't show what the function does, and each needs a probe of its own;
+29 have a note that says so. This lists the rows:
 
 ```sh
 grep '"marker":"checked"' tools/LibxseSync/ledger.jsonl
@@ -91,7 +94,6 @@ The outcomes in `results/`. Anything else that fails is new.
 | `R31/cell-by-name` | VR | It fails late in a session as it should: [a mod](running-games.md#mods-that-change-what-a-probe-sees) leaves freed cells in the map |
 | `D/physics-world` | Both | Old outcome. The probe waits for the engine to call a function that it doesn't call in a normal session |
 | `D/ext-cell`, `D/target-reset` | 1.11.240 | The same |
-| `R33c/vats-menu` | 1.11.240 | Old outcome of a mistake in the probe, which is corrected. It [needs V.A.T.S. open on someone](#what-the-run-of-rounds-33-and-34-left) |
 
 The first fails in every full run on VR. The three `D/` probes [run by name](probes.md#probes-that-run-by-name), so a full run leaves them out, and
 their outcomes are of 2026-12-23. They need another scene or another way to look; the bindings aren't known to be wrong.
@@ -156,6 +158,7 @@ classes with 642 members from r25b's. They come again when the survey is repeate
 | Why did VR hang at the next change of cell after `R13/nav-cells-overlap`? | Five sessions did, on 2026-12-23. On 2026-12-26 two didn't, one of them fresh with that probe alone, and nothing in the probe or in the engine's function frees a block twice. A load can take almost 4 minutes on VR, so the five may have been ended too soon. It still runs last |
 | Where does an actor end up after `Actor::RequestRotate`? | It takes a point and a tolerance. A settler asked for a quarter turn ended somewhere else (`S23` probes) |
 | Where is `BSShadowDirectionalLight::unk260` on VR? | One function hints at 0x25C rather than 0x250. The member has no name yet |
+| Why did the player die once on 1.11.240 after the probes of the throw, the bash and the point of view? | On 2026-12-28 the game went back to the main menu some seconds after them, with no crash. The aim, the bash and the point of view alone didn't do it again. A grenade thrown by the bash's key, with its harm given back too early, would explain it |
 | Why did 1.11.240 crash once on `coc qasmoke` from Sanctuary, right after `R34/start-workshop`? | On 2026-12-27, in a job of the engine's story manager: `TESQuest::FindLocForAlias` read the location of an alias that has none (`GetAliasedLoc` gave null). It looks like the engine's own race with a change of location. The same steps didn't crash in three later sessions |
 | What was the bad sound descriptor that crashed `R24/own-sound-cache` once on 1.11.240? | On 2026-12-27, in a full run: the first descriptor the probe had taken from the map of editor IDs had no vtable any more. A freed form in that map would explain it, but the crash log doesn't name the entry, and the next full run found no such one. The probe takes its descriptors from the data handler now, writes each to the log before the call, and notes the map's entries that read as a descriptor and aren't one |
 | What size has a class on 1.10.163 where only 1.10.984 has a sized delete? | A trace of allocations would say |

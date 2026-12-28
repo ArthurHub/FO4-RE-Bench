@@ -614,7 +614,8 @@ namespace re_bench::probe::r31_watch
                         return address(REL::RelocationID(1451490, 2251634));
                     },
                     { "488BC448895810", "48895C2408", "48895C2408", "488BC448895810" },
-                    "0?Actor 1?BGSAction 2?TESObjectREFR 3?BSScript::IVirtualMachine rb" },
+                    // 1.10.984 and 1.11.x take a native's own order, the VM and the stack first
+                    REL::Module::IsNG() ? "0?BSScript::IVirtualMachine 2?Actor 3?BGSAction rb" : "0?Actor 1?BGSAction 2?TESObjectREFR 3?BSScript::IVirtualMachine rb" },
                 { "PlayerCamera::UpdateCamera",
                     [] {
                         return address(REL::VariantID(779851, 2248327, 0x12CB4E0));

@@ -2,6 +2,7 @@
 // item with extra data of its own and every cell the game has in memory.
 
 #include <algorithm>
+#include <set>
 
 #include "RE/Bethesda/BGSInventoryItem.h"
 #include "RE/Bethesda/BSExtraData.h"
@@ -112,7 +113,7 @@ namespace re_bench::probe::r32b_extra
         /**
          * The extras with a value of their own.
          */
-        void values(Tally& a_tally, RE::ExtraDataList& a_list)
+        void values(Tally& a_tally, const RE::TESObjectREFR& a_ref, RE::ExtraDataList& a_list)
         {
             if (const auto* extra = a_list.GetByType<RE::ExtraEnchantment>()) {
                 a_tally.isA(extra->enchantment, { "EnchantmentItem" }, "ExtraEnchantment::enchantment");
@@ -133,8 +134,18 @@ namespace re_bench::probe::r32b_extra
                     [&] {
                         return std::format("{} nodes, {} hits, {} fractions, {} lengths", extra->nodes.size(), extra->hits.size(), extra->fractions.size(), extra->lengths.size());
                     });
-                for (const auto* node : extra->nodes) {
-                    a_tally.isA(node, { "Ni", "BS" }, "ExtraFXPickNodes::nodes, each");
+                // they aren't counted, and outlive the actor's 3D: only one found in it can be looked at
+                if (auto* root = a_ref.Get3D(); root && !extra->nodes.empty()) {
+                    std::set<const RE::NiAVObject*> objects;
+                    RE::BSVisit::TraverseScenegraphObjects(root, [&](RE::NiAVObject* a_object) {
+                        objects.insert(a_object);
+                        return RE::BSVisit::BSVisitControl::kContinue;
+                    });
+                    for (const auto* node : extra->nodes) {
+                        a_tally.that(objects.contains(node), "ExtraFXPickNodes::nodes, each", [] {
+                            return std::string("not in the reference's 3D");
+                        });
+                    }
                 }
             }
             if (const auto* extra = a_list.GetByType<RE::ExtraHeadTrackingWeight>()) {
@@ -247,7 +258,7 @@ namespace re_bench::probe::r32b_extra
         void everything(Tally& a_tally, const RE::TESObjectREFR& a_ref, RE::ExtraDataList& a_list)
         {
             links(a_tally, a_list);
-            values(a_tally, a_list);
+            values(a_tally, a_ref, a_list);
             activity(a_tally, a_ref, a_list);
         }
 

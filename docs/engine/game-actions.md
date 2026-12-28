@@ -114,7 +114,7 @@ kind of controller: L Lighthouse, O Oculus, W Windows Mixed Reality. "Primary" i
 | Bash | flat: tap. **VR has no button for it**, only the swing | with the throw | flat: `DoAction` 0x3E, else 0x70 | | by itself |
 | Draw, holster | VR: primary trigger or grip while sheathed; flat: hold reload | `ReadyWeaponHandler`: also reload, on VR the breath and playing a holotape one looks at | virtual `DrawWeaponMagicHands(bool)` | | the other bool |
 | Reload | VR: primary grip; flat: tap | the call of `DoAction` in the handler (`HookSites::ReloadButtonAction`): reload alone | `DoAction(kActionReload, kTry)` | | by itself |
-| Point of view | flat only. VR's handler refuses everything | `TogglePOVHandler`: also the workshop's hold | an event `TogglePOV`, pressed and let go of | | again |
+| Point of view | flat only. VR's handler refuses everything | slot 1 of the camera's first and third person states, for `TogglePOV` alone: they take the zoom too. `TogglePOVHandler` only says that the button may change it, and starts the workshop | an event `TogglePOV`, pressed and let go of, to `TogglePOVHandler` and to the state the camera is in: that one changes it (**proven**) | | again |
 | Pip-Boy light | VR: secondary wand held, L grip, O, W trigger; flat: hold Tab | VR: `PipboyLightHandler`. Flat: only with the Pip-Boy's | `TaskQueueInterface::QueueTogglePipboyLight` (**proven**; the framework uses it) | | again |
 | Weapon switch | the favorites | with the favorites | `FavoritesManager::UseQuickkeyItem` | the menu | |
 
@@ -130,7 +130,7 @@ Power attack and critical hit are no buttons of their own: the first is a held a
 | Favorites | primary wand: L, W pad pressed, O stick pressed | `FavoritesManager`'s handler, its second base | a message with a number: `SendUIUIntMessage("FavoritesMenu", kShow, 12)`; 12 is "none picked" | `AddMessage` has no number, and VR then has no entries (**proven**). VR's handler also refuses while swimming |
 | VATS | menu button of the primary wand | the call of `VATSMenu::HandleMenuButton` (`HookSites::VATSDecision`): also V.A.N.S. | the same function with an event that is let go of | skips whether VATS can be entered, the choice of a target, the slow motion. On flat the function itself opens nothing when there is nobody to aim at; VR's does |
 | Wait | sit, then accept | with activating the seat | `SleepWaitMenu::ToggleSleepWaitMenu({}, false)` opens it **without a seat** (**proven** on VR); `true` is sleep | skips `CanPassTime`: enemies near, falling, trespass |
-| Workshop | hold the pause button; flat: hold the point of view | the call (`HookSites::WorkshopButtonStart`) | `Workshop::StartNearbyWorkshop(status)` (**proven**). `status` says why not: it gives the workshop back even when it can't be entered | does nothing useful: the mode is more than the menu (**assumed**) |
+| Workshop | hold the pause button; flat: hold the point of view | the call (`HookSites::WorkshopButtonStart`). Flat: also the one of the HUD's prompt (`HookSites::WorkshopPromptStart`), which the held button reaches first (**proven**) | `Workshop::StartNearbyWorkshop(status)` (**proven**). `status` says why not: it gives the workshop back even when it can't be entered | does nothing useful: the mode is more than the menu (**assumed**) |
 | Console | none; the key works | the call (`HookSites::ConsoleKeyToggle`) | `Console::ToggleOpenConsole()` (`OG 1484235`, `NG 2248542`, `VR 0x12DCD00`) | the same; the checks for survival and `bEnableConsole` are the key's |
 | Quicksave, quickload | none; the keys work | `QuickSaveLoadHandler`, by the event's name | `IsSavingAllowed` and not survival, then `QueueSaveLoadTask(kQuickSave)` and `kRefreshScreenshot`; `IsLoadingAllowed`, then `kQuickLoad` | |
 | Screenshot | none | `ScreenshotHandler` | `MenuControls::QueueScreenshot` | |
@@ -215,16 +215,17 @@ A trap: `HandleInputEvent` looks like the one gate, and is on 1.10.163 and VR. I
 
 ## What the probes showed
 
-`R34` on VR 1.2.72 and 1.11.240, with the button's own event on the game's queue: it works, does nothing while it is blocked, works again after. And the start without any input, while the button is blocked.
+`R34` and `R35b` on VR 1.2.72 and 1.11.240, with the button's own event on the game's queue: it works, does nothing while it is blocked, works again after. And the start without any input, while the button is blocked.
 
 | | Blocked | Started |
 | --- | --- | --- |
-| Both games | Jump, sneak, sprint, run toggle, move, draw, attack, reload, pause, Pip-Boy, console, VATS, favorites | The same but the run toggle, and auto-move, turn, activate, the light, wait, workshop |
+| Both games | Jump, sneak, sprint, run toggle, move, draw, attack, reload, pause, Pip-Boy, console, VATS, favorites, throw, workshop | The same but the run toggle, and auto-move, turn, activate, grab, leaving power armor, the light, wait |
 | VR alone | The wand's own jump and its reload | |
-| 1.11.240 alone | Auto-move, whose key VR's handler refuses | |
+| 1.11.240 alone | Auto-move, whose key VR's handler refuses; aim, bash, point of view | Aim, bash, point of view |
 
 - The Pip-Boy opens on the page asked for, and `Cancel` closes the pause menu, with no controller.
-- Not tried by a probe: turning blocked, throwing, grabbing, leaving power armor, teleport, swimming, the workshop's block, the saves and the screenshot, and on flat aim, bash and the point of view.
+- Not tried by a probe: turning blocked, teleport, swimming, the saves and the screenshot.
+- The first time in workshop mode the game explains it in a message box, once for each entry. It holds the player's input until it is answered; hidden, it comes back.
 - The weapon's state says drawn up to two seconds before the arms are ready. An attack or a reload before that is refused, by the button and by a call.
 - On flat an open console switches its own action off in the input layers. Whoever closes it by the same call must not ask the layers first.
 

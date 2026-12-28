@@ -2,6 +2,7 @@
 // don't call. Their watches are written at plugin load, so they see the engine's own calls while the session loads and the
 // other probes play their scenes.
 
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <cmath>
@@ -145,9 +146,22 @@ namespace re_bench::probe::r23_watch
         {
             const auto* group = arg<RE::CombatGroup>(a_call, a_index);
             const auto& groups = RE::CombatManager::GetSingleton()->groups;
-            return group && group->index < groups.size() && groups[static_cast<std::uint16_t>(group->index)] == group
+            // size() is how many places are filled, and there are empty ones between them
+            return group && group->index < groups.capacity() && groups[static_cast<std::uint16_t>(group->index)] == group
                        ? ""
                        : std::format("argument {} is no group of the manager's", a_index);
+        }
+
+        /**
+         * Whether an argument is one of the manager's groups, told by its address alone.
+         */
+        bool isHeld(const Call& a_call, const std::size_t a_index)
+        {
+            const auto& groups = RE::CombatManager::GetSingleton()->groups;
+            const auto* group = arg<RE::CombatGroup>(a_call, a_index);
+            return group && std::ranges::any_of(groups, [&](const auto& a_held) {
+                return a_held == group;
+            });
         }
 
         /**
@@ -281,7 +295,10 @@ namespace re_bench::probe::r23_watch
                       .function = address(REL::RelocationID(104318, 2228204)),
                       .prologues = { "488BC448896810", "488BC448896810", "488BC448896810", "488BC448896810" } },
                     [](const Call& c) -> std::string {
-                        return first({ c.args[0] && c.args[2] ? "" : "it has no buffer",
+                        // a source under 32 bytes is never compressed, and may be nothing
+                        constexpr std::uint32_t SMALLEST = 32;
+                        const auto size = static_cast<std::uint32_t>(c.args[1]);
+                        return first({ (c.args[0] && c.args[2]) || (size < SMALLEST && static_cast<std::uint32_t>(c.result) == 0) ? "" : "it has no buffer",
                             static_cast<std::uint32_t>(c.result) <= static_cast<std::uint32_t>(c.args[1]) ? "" : "its answer is above the source's size" });
                     } },
                 { { .binding = "TESQuest::FindLocForAlias",
@@ -384,7 +401,10 @@ namespace re_bench::probe::r23_watch
                       .function = address(REL::RelocationID(368801, 2238126)),
                       .prologues = { "405553574154", "4055535657", "4055535657", "405553574154" } },
                     [](const Call& c) -> std::string {
-                        return first({ isGroup(c, 0), isGroup(c, 1), isBool(c.result, "its answer") });
+                        // the group that was emptied is gone by now, and its memory perhaps too
+                        const bool isMerged = static_cast<std::uint8_t>(c.result) != 0;
+                        const auto held = (isHeld(c, 0) ? 1 : 0) + (isHeld(c, 1) ? 1 : 0);
+                        return first({ held >= (isMerged ? 1 : 2) ? "" : "the manager doesn't have its groups", isBool(c.result, "its answer") });
                     } },
                 { { .binding = "CombatManager::AddMemberToGroup",
                       .function = address(REL::RelocationID(1138371, 2240003)),

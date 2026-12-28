@@ -21,7 +21,7 @@ actions.sendToMenu("Accept");                            // a user event for wha
 
 | Part | How |
 | --- | --- |
-| Block | Slot 1 (`ShouldHandleEvent`) of the handler's vtable, the same slot on every version, says no. Where a handler serves several actions the one call is hooked: pause, console, workshop, reload, VATS. Written at the first block, never before |
+| Block | Slot 1 (`ShouldHandleEvent`) of the handler's vtable, the same slot on every version, says no. Where a handler serves several actions the one call is hooked: pause, console, workshop (two calls on flat), reload, VATS. The point of view is changed by the camera's states, so it is their slot 1, for that one event. Written at the first block, never before |
 | Whole presses | Decided at the press and kept until its release, so a handler never gets half of one |
 | Perform | The function the handler calls, run in the game's own input pass through a handler registered with `PlayerControls::RegisterHandler`: right thread, right moment, and only while the game takes input |
 | Hold | An event with no device each frame, as the game makes its own, and always a release |

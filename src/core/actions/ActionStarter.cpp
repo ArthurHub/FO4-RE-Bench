@@ -432,9 +432,13 @@ namespace re_bench::actions
             }
             break;
         case Action::PointOfView: {
+            // the handler only says that the button may change it; the state the camera is in does, as the button is let go of
             auto* handler = reinterpret_cast<RE::BSInputEventUser*>(controls->togglePOVHandler);
-            feed(handler, "TogglePOV", { .value = 1.0F, .heldSeconds = 0.0F });
-            feed(handler, "TogglePOV", { .value = 0.0F, .heldSeconds = static_cast<float>(TAP_SECONDS) });
+            const auto state = RE::PlayerCamera::GetSingleton()->currentState;
+            for (const auto& press : { PressEvent{ .value = 1.0F, .heldSeconds = 0.0F }, PressEvent{ .value = 0.0F, .heldSeconds = static_cast<float>(TAP_SECONDS) } }) {
+                feed(handler, "TogglePOV", press);
+                feed(state.get(), "TogglePOV", press);
+            }
             break;
         }
 #endif

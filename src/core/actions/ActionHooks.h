@@ -27,7 +27,9 @@ namespace re_bench::actions
         Attack,
         Throw,
         Weapon,
-        PointOfView,
+        // the camera's states, which change it: only their TogglePOV is asked about
+        FirstPerson,
+        ThirdPerson,
         PipboyLight,
         Pipboy,
         Favorites,

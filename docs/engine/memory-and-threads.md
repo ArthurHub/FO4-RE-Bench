@@ -47,6 +47,8 @@ A probe waits for the effect with a frame limit. Checking at once is wrong in ei
 | Render data for `AppendShaderFXInfos` needs 16-byte aligned arrays | *read*, r7 |
 | `hkArray` grows by `ReserveMore` with the size, not with the capacity | *read*, S25 |
 | An empty hash map's sentinel is `0xDEADBEEF` | `audit` probes |
+| `NiTArray::size()` is how many places are filled, not where they end: `CombatManager::groups` has empty ones between them. Walk to `capacity()` | `R23/watch-calls` |
+| `ExtraFXPickNodes::nodes` aren't counted and outlive the actor's 3D: 14 of 18 were freed memory. Look one up in the 3D before using it | `R32/layouts-extra-rest` |
 
 ### A free list that runs in a circle
 

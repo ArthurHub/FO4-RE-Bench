@@ -185,9 +185,9 @@ namespace re_bench::probe::r34
             if (RE::UI::GetSingleton()->GetMenuOpen<RE::PauseMenu>()) {
                 RE::UIMessageQueue::GetSingleton()->AddMessage(RE::PauseMenu::MENU_NAME, RE::UI_MESSAGE_TYPE::kHide);
             }
-            // the first time in workshop mode the game explains it in a box, which stops the game
-            if (RE::UI::GetSingleton()->GetMenuOpen<RE::MessageBoxMenu>()) {
-                RE::UIMessageQueue::GetSingleton()->AddMessage(RE::MessageBoxMenu::MENU_NAME, RE::UI_MESSAGE_TYPE::kHide);
+            // the first time in workshop mode the game explains it in a box, which stops the game. One that is only hidden comes back
+            if (const auto box = RE::UI::GetSingleton()->GetMenu<RE::MessageBoxMenu>(); box && static_cast<RE::MessageBoxMenu&>(*box).GetCurrentMessage()) {
+                static_cast<RE::MessageBoxMenu&>(*box).OnButtonPress(0);
             }
             if (const auto workshop = isOver ? g_freedWorkshop.get() : nullptr) {
                 workshop->extraList->SetExtraFlag(ACTIVATION_BLOCKED, true);

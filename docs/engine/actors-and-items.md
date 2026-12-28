@@ -11,6 +11,8 @@
 | An NPC hides from an armed target that looks at it. The engine's test (`OG 438519`, `VR 0x1110210`) is true while the actor hides already; false when its reach covers both actors' extents; else true when it was attacked less than `fCombatHideAttackedTimeThreshold` (1 s) ago, or when the target's weapon reaches over `fCombatRangedDistance` (1024) and the actor is in the target's view cone and near | `R23/combat-fight` |
 | So a radroach shorter than about 25 units never attacks a player with a pistol drawn, once the player's own extents have grown a little | the same |
 | `Actor::StartCombat` returns whether combat began, and the engine's callers use it | *read*, r21 |
+| `CombatThreat::threatID` is 0 once the threat is over; the reference's handle stays | `R36/layouts-fighters`, *read* |
+| `CombatProjectileAimController::projectileSpeed` is the largest float for a gun whose shot hits at once | `R36/layouts-fighters` |
 | `CombatUtilities::CalculateProjectileLOS` returns the 3D it hit. With a projectile of radius 5 or more it casts a sphere, which needs a collector in `bhkPickData`; null crashes | `R20/combat-projectile-los` |
 | `Actor::CalculateGuard` (`OG 308444`), looks for the guard faction and needs a crime faction | `R26/calls-combat-maths` |
 | `Projectile::Move` kills a missile aimed outside the loaded area | `R4` probes |

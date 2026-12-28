@@ -489,7 +489,8 @@ namespace re_bench::probe::r21_watch
                       .function = at(870294, 2199269),
                       .prologues = { "48895C2410", "4055535657", "4055535657", "48895C2410" } },
                     [](const Call& c) -> std::string {
-                        return first({ isClass(c, 3, "TESWorldSpace"), isUnder(c, 5, 8) });
+                        // an interior comes with its cell's ID and no worldspace
+                        return first({ c.args[0] && !c.args[3] ? "" : isClass(c, 3, "TESWorldSpace"), isUnder(c, 5, 8) });
                     } },
                 { { .binding = "TESObjectCELL::ClearPreCalcedData",
                       .function = at(1444398, 2200368),

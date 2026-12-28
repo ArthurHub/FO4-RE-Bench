@@ -269,7 +269,9 @@ And some that a full run includes but that do better in some order:
 
 - `R26/watch-calls` sees most after combat: run it again last. So do `R30/watch-calls`, `R31/watch-functions` and the `watch-calls` of `R33a`, `R33b` and `R33c`.
 - `R34/start-activate` opens a container of its own in front of the player: a fresh session, before he has moved, with VR's wands posed level and ahead.
-- `R33c/vats-menu` needs V.A.T.S. open on someone: `setup/vats, R33c/vats-menu, setup/vats-off`, as the plan `full` has it.
+- `R33c/vats-menu` needs V.A.T.S. open on someone: `setup/vats, R33c/vats-menu, setup/vats-off`, as the plan `full` has it. On VR it lists
+  only what the weapon hand's ray hits, and that ray points 59 degrees below the controller: pose the primary hand with `pitch` 59 in `qasmoke`.
+  The ready pose fails at once.
 - `R30/calls-fragments` registers a script fragment for a form that doesn't exist, until the game ends. Don't save the game after it.
 - `physics/step-each-frame` judges only where no mod sets the steps ([High FPS Physics Fix](running-games.md#mods-that-change-what-a-probe-sees)
   does), and `physics/sites` skips there.

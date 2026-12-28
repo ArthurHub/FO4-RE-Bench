@@ -117,6 +117,7 @@ namespace re_bench::probe::r31_sites
                 { "PauseButtonToggle", siteOf(RE::HookSites::PauseButtonToggle) },
                 { "ConsoleKeyToggle", siteOf(RE::HookSites::ConsoleKeyToggle) },
                 { "WorkshopButtonStart", siteOf(RE::HookSites::WorkshopButtonStart) },
+                { "WorkshopPromptStart", siteOf(RE::HookSites::WorkshopPromptStart) },
                 { "ReloadButtonAction", siteOf(RE::HookSites::ReloadButtonAction) },
             };
         }

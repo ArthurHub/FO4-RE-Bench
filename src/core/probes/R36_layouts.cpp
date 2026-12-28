@@ -176,11 +176,24 @@ namespace re_bench::probe::r36_layouts
             }
 
             /**
-             * A counted path request, solution or message queue.
+             * A counted path request.
              */
             void path(const auto& a_request, const std::string_view a_member) const
             {
                 run.tally.isA(a_request.get(), { "Pathing" }, of(a_member));
+            }
+
+            /**
+             * A counted object of a class without virtuals, a path's message queue or its solution: it can only show a count that someone
+             * holds it by.
+             */
+            void counted(const void* a_object, const std::string_view a_member) const
+            {
+                constexpr std::uint32_t MOST_OWNERS = 1000;
+                const auto count = a_object ? *static_cast<const std::uint32_t*>(a_object) : 1;
+                run.tally.that(count > 0 && count <= MOST_OWNERS, std::format("{}{}", WEAK, of(a_member)), [&] {
+                    return std::format("held {} times", count);
+                });
             }
 
             void object(const void* a_object, const std::string_view a_member) const
@@ -275,8 +288,8 @@ namespace re_bench::probe::r36_layouts
                 a_it.run.tally.isA(state.patrolData, { "PatrolActorPackageData" }, a_it.of("patrolData"));
                 a_it.path(state.pathRequest, "pathRequest");
                 a_it.path(state.queuedRequest, "queuedRequest");
-                a_it.path(state.nextPath, "nextPath");
-                a_it.path(state.buildingNextPathQueue, "buildingNextPathQueue");
+                a_it.counted(state.nextPath.get(), "nextPath");
+                a_it.counted(state.buildingNextPathQueue.get(), "buildingNextPathQueue");
                 a_it.numbers({ { state.standardPatrolPointRadius, "standardPatrolPointRadius" } });
                 a_it.flags({ { &state.pathThroughReference, "pathThroughReference" }, { &state.atRef, "atRef" }, { &state.startFlight, "startFlight" } });
                 a_it.below(state.useIdleMarkerState, "ExecState", "useIdleMarkerState");
@@ -295,14 +308,14 @@ namespace re_bench::probe::r36_layouts
                 const auto& state = *static_cast<const RE::BGSProcedureRangeExecState*>(a_state);
                 a_it.self(state.actor, "actor");
                 a_it.path(state.request, "request");
-                a_it.path(state.messageQueue, "messageQueue");
-                a_it.path(state.solution, "solution");
+                a_it.counted(state.messageQueue.get(), "messageQueue");
+                a_it.counted(state.solution.get(), "solution");
                 a_it.flags({ { &state.doSplice, "doSplice" }, { &state.preferRightSide, "preferRightSide" }, { &state.isVisible, "isVisible" } });
             } else if (a_it.name == "BGSProcedureEscortExecState") {
                 const auto& state = *static_cast<const RE::BGSProcedureEscortExecState*>(a_state);
                 a_it.at(state.destination, "destination");
                 a_it.path(state.pathRequest, "pathRequest");
-                a_it.path(state.escorterToGoalQueue, "escorterToGoalQueue");
+                a_it.counted(state.escorterToGoalQueue.get(), "escorterToGoalQueue");
                 a_it.numbers({ { state.startStopDelay, "startStopDelay" }, { state.escorterToGoalDistance, "escorterToGoalDistance" } });
                 a_it.flags({ { &state.initialized, "initialized" }, { &state.escorterArrived, "escorterArrived" }, { &state.succeeded, "succeeded" } });
             } else if (a_it.name == "BGSProcedureFleeExecState") {
@@ -332,7 +345,7 @@ namespace re_bench::probe::r36_layouts
                 const auto& state = *static_cast<const RE::BGSProcedureSandboxExecState*>(a_state);
                 a_it.at(state.location, "location");
                 a_it.path(state.pathRequest, "pathRequest");
-                a_it.path(state.pathToFurnitureQueue, "pathToFurnitureQueue");
+                a_it.counted(state.pathToFurnitureQueue.get(), "pathToFurnitureQueue");
                 a_it.numbers({ { state.procedureDuration, "procedureDuration" }, { state.activityDuration, "activityDuration" }, { state.energy, "energy" } });
                 a_it.below(state.procedureExecState, "ExecState", "procedureExecState");
             } else if (a_it.name == "BGSProcedureSitSleepExecState") {
@@ -486,7 +499,8 @@ namespace re_bench::probe::r36_layouts
                 }
                 ++a_run.met[name];
                 if (const auto reference = threat->threatRef.get()) {
-                    tally.that(reference->GetFormID() == threat->threatID, "CombatThreat::threatID", [&] {
+                    // the manager clears the ID of a threat that is over
+                    tally.that(threat->threatID == 0 || reference->GetFormID() == threat->threatID, "CombatThreat::threatID", [&] {
                         return std::format("{:08X}, its reference is {:08X}", threat->threatID, reference->GetFormID());
                     });
                 }
@@ -516,7 +530,11 @@ namespace re_bench::probe::r36_layouts
                 tally.that(gun.range.minRange <= gun.range.maxRange, "CombatProjectileAimController::range", [&] {
                     return std::format("{} to {}", gun.range.minRange, gun.range.maxRange);
                 });
-                areNumbers(tally, name, { { gun.projectileSpeed, "projectileSpeed" }, { gun.projectileRadius, "projectileRadius" }, { gun.projectileDelay, "projectileDelay" } });
+                // the largest float for a gun whose shot hits at once
+                tally.that(std::isfinite(gun.projectileSpeed) && gun.projectileSpeed >= 0.0F, std::format("{}{}::projectileSpeed", WEAK, name), [&] {
+                    return std::to_string(gun.projectileSpeed);
+                });
+                areNumbers(tally, name, { { gun.projectileRadius, "projectileRadius" }, { gun.projectileDelay, "projectileDelay" } });
                 areNumbers(tally, name, { { gun.anticipatedLocation.x, "anticipatedLocation" }, { gun.anticipatedFireLocation.x, "anticipatedFireLocation" } });
                 areNumbers(tally, name, { { gun.targetLocation.x, "targetLocation" }, { gun.aimOffset.x, "aimOffset" }, { gun.aimVariance, "aimVariance" } });
             }
