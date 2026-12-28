@@ -114,6 +114,10 @@ namespace re_bench::probe::r31_sites
                 { "PickRefShapeCastRef", siteOf(RE::HookSites::PickRefShapeCastRef) },
                 { "PickRefRayRef", siteOf(RE::HookSites::PickRefRayRef) },
                 { "MenusSetRenderTarget", siteOf(RE::HookSites::MenusSetRenderTarget) },
+                { "PauseButtonToggle", siteOf(RE::HookSites::PauseButtonToggle) },
+                { "ConsoleKeyToggle", siteOf(RE::HookSites::ConsoleKeyToggle) },
+                { "WorkshopButtonStart", siteOf(RE::HookSites::WorkshopButtonStart) },
+                { "ReloadButtonAction", siteOf(RE::HookSites::ReloadButtonAction) },
             };
         }
 
