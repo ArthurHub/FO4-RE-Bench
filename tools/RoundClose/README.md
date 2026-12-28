@@ -5,7 +5,7 @@ markers and the ledger's rows. A round's rows are drafted in a JSON file while t
 
 ```bash
 py -3.13 tools/RoundClose/round_close.py outcomes vr --slice R28              # what didn't pass
-py -3.13 tools/RoundClose/round_close.py credit rows.json --probes "R28_*"    # which probe judges which function
+py -3.13 tools/RoundClose/round_close.py credit rows.json --probes "R28_*"    # which probe judges which row
 py -3.13 tools/RoundClose/round_close.py mark rows.json                       # `// VR: checked` to `tested`
 py -3.13 tools/RoundClose/round_close.py close rows.json                      # the rows into the ledger
 ```
@@ -20,7 +20,7 @@ A round's end, in this order:
 2. `credit`, then with `--write`. It puts into each draft the probes that call its function, by exe. For each one it asks for a word:
    `proof?`. Read the probe and write `"proof": "effect"`, `partial` with its `gap`, `result` or `ran` into the draft
    ([kinds of proof](../../docs/method.md#kinds-of-proof)). `partial` and `result` say in `gap` what wasn't checked. What only a watch saw
-   gets `watched` by itself.
+   gets `watched` by itself. A class or a layout needs no word, but its probe has to have met it on each game it is credited on.
 3. `mark --write`, then commit FO4-CommonLib.
 4. `py -3.13 tools/Gates/gates.py static --since <commit> --skip ledger` passes.
 5. `close --layout-checked --write`. Then `tools/LibxseSync/libxse_sync.py update` and `check`.
@@ -65,6 +65,12 @@ The marker comes from the header and each probe's outcome from `results/`, not f
   `--results vr=<file>`: what passed there counts too.
 - **A watching probe passes without having seen every function it watches.** Its notes say `0 calls` for those, and `credit --write`
   then takes the draft's claim away: the marker stays `checked`. Don't skip that step.
+- **A probe that passed on a game says nothing of what that game doesn't have.** `credit` leaves a game out when the row's `ids` give
+  the function or global nothing there (1.11.240 takes 1.10.984's ID), and `close` writes no evidence for it. A game that the `ids`
+  don't name isn't left out: write `"vr": null`, not nothing.
+- **A class counts only where the run met it.** For a `type` or `layout` row `credit` reads the notes of each game's run: `Class: 0x18 x4`
+  or `Class::member: 3 ok` met it, `0 ok`, `not judged` or a class noted on the other game alone didn't. A probe whose notes name no
+  class counts when its code names it. When neither does, it is `NONE`: give the probe in `by`, for the games where you know it.
 - **`credit` reads code, not intent.** A method called on an object (`world->Step()`) can be another class's method of
   that name. It counts for a probe the draft claims; else it is printed as a lead. Add the probe to `probes` when it is right.
 - **`mark` goes by VR only.** A pass on flat never makes a marker `tested`, and `tested` and `broken` stay as they are.

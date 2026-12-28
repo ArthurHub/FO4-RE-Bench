@@ -109,8 +109,10 @@ def label(row: Draft) -> str:
 def judges(draft: Draft, exe: str) -> list[str]:
     """
     The probes a draft says judge it on an exe. `by` says it by exe, with `ae` for every flat version it doesn't name;
-    without it, `probes` counts for all.
+    without it, `probes` counts for all. None on an exe that doesn't have the function or global.
     """
+    if ledger.lacks(draft, exe):
+        return []
     if by := draft.get("by"):
         return list(by.get(exe, by.get("ae", []) if exe != "vr" else []))
     return list(draft.get("probes") or [])

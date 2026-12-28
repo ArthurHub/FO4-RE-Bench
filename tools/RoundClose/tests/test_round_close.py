@@ -105,6 +105,14 @@ class Close(unittest.TestCase):
         twice, plan = self.close(DRAFT, outcomes(vr="passed"), row=once)
         self.assertEqual((twice, plan.done, plan.problems), (once, [], []))
 
+    def test_a_game_the_row_has_no_id_for_gets_no_evidence(self):
+        ids = {"og": None, "ng": None, "vr": "0x10", "ae": None}
+        plain = {name: value for name, value in DRAFT.items() if name != "ids"}
+        for draft in ({**DRAFT, "ids": ids, "cl_name": "RE::A::Own"}, {**plain, "cl_name": "RE::A::Own", "by": {"vr": ["R1/sound"], "ae": ["R1/sound"]}}):
+            row, plan = self.close({**draft, "marker": "checked"}, outcomes(vr="passed", ae="passed"), row={**PENDING, "ids": ids})
+            self.assertEqual((plan.problems, [item.get("runtime") for item in row["evidence"]]), ([], [None, "vr"]))
+        self.assertIn("no evidence on ae from R1/sound", plan.notes[0])
+
     def test_a_port_no_probe_passed_for_is_a_problem(self):
         _, plan = self.close(DRAFT, outcomes(vr="failed"))
         self.assertIn("ported, but none of its probes passed", plan.problems[0])
@@ -159,6 +167,9 @@ class Credit(unittest.TestCase):
     def setUp(self):
         self.code = credit.probe_code({"R1_a.cpp": PROBES})
 
+    def by_exe(self, row: dict, results: rows.Results) -> dict[str, list[str]]:
+        return credit.by_exe(row, credit.credit(row, self.code, results), results)
+
     def test_a_call_counts_through_the_files_functions_and_a_text_doesnt(self):
         self.assertEqual(credit.credit({"name": "A::IsOn"}, self.code, outcomes()).calls, ["R1/sound"])
         self.assertEqual(credit.credit({"name": "A::Unused"}, self.code, outcomes()).calls, [])
@@ -172,12 +183,65 @@ class Credit(unittest.TestCase):
         results = outcomes(vr="passed", ae="passed")
         results["vr"]["R1/sound"].notes["A::Seen"] = "3 calls, all right"
         results["ae"]["R1/sound"].notes["A::Seen"] = "0 calls"
-        found = credit.by_exe(credit.credit({"name": "A::Seen"}, self.code, results), results)
+        found = self.by_exe({"name": "A::Seen"}, results)
         self.assertEqual((found["vr"], found["ae"]), (["R1/sound"], []))
 
     def test_a_failed_probe_isnt_credited(self):
         results = outcomes(vr="failed")
-        self.assertEqual(credit.by_exe(credit.credit({"name": "A::IsOn"}, self.code, results), results)["vr"], [])
+        self.assertEqual(self.by_exe({"name": "A::IsOn"}, results)["vr"], [])
+
+    def test_a_game_without_the_function_isnt_credited(self):
+        results = outcomes(vr="passed", og="passed", ng="passed", ae="passed")
+        on = {"kind": "fn", "status": "ported", "name": "A::IsOn"}
+        cases = [
+            ({"og": None, "ng": None, "vr": "0x10", "ae": None}, {"vr"}),
+            ({"og": 1, "ng": 2, "vr": None, "ae": None}, {"og", "ng", "ae"}),
+            ({"og": 1, "ng": 0, "vr": "id"}, {"og", "vr"}),
+            # what a row doesn't name it doesn't deny
+            ({"og": 1, "ng": 2}, {"og", "ng", "ae", "vr"}),
+            ({}, {"og", "ng", "ae", "vr"}),
+        ]
+        for ids, has in cases:
+            self.assertEqual({exe for exe, some in self.by_exe({**on, "ids": ids}, results).items() if some}, has, ids)
+            self.assertEqual({exe for exe in results if rows.judges({**on, "ids": ids, "probes": ["R1/sound"]}, exe)}, has, ids)
+
+    def test_a_hook_that_isnt_on_this_game_saw_nothing(self):
+        results = outcomes(vr="passed", ae="passed")
+        results["vr"]["R1/sound"].notes["A::Seen"] = "no hook: not on this runtime"
+        results["ae"]["R1/sound"].notes["A::Seen"] = "3 calls"
+        found = self.by_exe({"name": "A::Seen", "probes": ["R1/sound"]}, results)
+        self.assertEqual((found["vr"], found["ae"]), ([], ["R1/sound"]))
+
+
+class CreditClass(unittest.TestCase):
+    def by(self, vr: dict, ae: dict, code: str = "", **more: object) -> set[str]:
+        """
+        The exes R1/sound is credited on for RE::N::Box, from the notes of its runs on VR and 1.11.240.
+        """
+        results = outcomes(vr="passed", ae="passed")
+        results["vr"]["R1/sound"].notes.update(vr)
+        results["ae"]["R1/sound"].notes.update(ae)
+        row = {"kind": "type", "status": "ported", "name": "N::Box", "cl_name": "RE::N::Box", "probes": ["r1/sound"], **more}
+        found = credit.credit_class(row, {"R1/sound": code}, results)
+        self.assertEqual({name for some in found.values() for name in some} - {"R1/sound"}, set())
+        return {exe for exe, some in found.items() if some}
+
+    def test_only_a_game_whose_run_met_the_class_counts(self):
+        self.assertEqual(self.by({"N::Box": "0x18 x4"}, {"N::Box": "0x18 x1"}), {"vr", "ae"})
+        self.assertEqual(self.by({}, {"N::Box": "0x18 x4"}, code="Box"), {"ae"})
+        for unmet in ("0 ok", "none met", "not known: 0x18 x3", "0x20 x3 WRONG", "absent here"):
+            self.assertEqual(self.by({"Box": "3 ok"}, {"Box": unmet}), {"vr"}, unmet)
+
+    def test_a_note_can_name_a_member(self):
+        self.assertEqual(self.by({"Box::size": "12 ok", "Box::name": "not judged"}, {"Box::size": "0 ok"}), {"vr"})
+        self.assertEqual(self.by({"Boxes": "3 ok", "Other::BoxOf": "3 ok"}, {}), set())
+
+    def test_a_probe_that_notes_no_class_counts_by_its_code_or_the_drafts_word(self):
+        self.assertEqual(self.by({}, {}, code="RE::VTABLE::N__Box"), {"vr", "ae"})
+        self.assertEqual(self.by({}, {}, code="Boxes"), set())
+        self.assertEqual(self.by({}, {}, by={"vr": ["R1/sound"]}), {"vr"})
+        # a later run that met the class counts where an earlier `credit` left the game out
+        self.assertEqual(self.by({"Box": "1 ok"}, {"Box": "2 ok"}, by={"vr": ["R1/sound"], "ae": []}), {"vr", "ae"})
 
 
 class CommandLine(unittest.TestCase):
@@ -229,6 +293,18 @@ class CommandLine(unittest.TestCase):
         with mock.patch.object(credit, "probe_code", lambda _: {"R1/sound": ""}):
             self.run_main("credit", str(self.drafts), "--probes", "R30_*", "--write", results=results)
         self.assertEqual(json.loads(self.drafts.read_text(encoding="utf-8"))[0]["proof"], {"kind": "watched", "by": "R1/sound"})
+
+    def test_credit_writes_a_class_by_game_and_close_follows_it(self):
+        row = {"source": "libxse", "kind": "type", "name": "Box", "slice": "R1", "status": "pending"}
+        ledger.save([row], self.ledger)
+        self.drafts.write_text(json.dumps([{"name": "Box", "kind": "type", "status": "ported", "cl_name": "RE::Box", "exe": "0x18 bytes.", "probes": ["R1/sound"]}]), encoding="utf-8")
+        results = outcomes(vr="passed", ae="passed")
+        results["ae"]["R1/sound"].notes["Box"] = "0x18 x4"
+        with mock.patch.object(credit, "probe_code", lambda _: {"R1/sound": ""}):
+            code, text = self.run_main("credit", str(self.drafts), "--probes", "R30_*", "--write", results=results)
+        self.assertEqual((code, "type Box: vr: none; ae: R1/sound" in text, "proof?" in text), (0, True, False))
+        self.assertEqual(self.run_main("close", str(self.drafts), "--write", results=results)[0], 0)
+        self.assertEqual([item.get("runtime") for item in ledger.load(self.ledger)[0]["evidence"]], [None, "1.11.240"])
 
     def test_close_writes_only_when_told_and_never_with_a_problem(self):
         before = self.ledger.read_bytes()

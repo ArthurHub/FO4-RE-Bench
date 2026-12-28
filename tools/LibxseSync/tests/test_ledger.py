@@ -60,6 +60,20 @@ class LedgerTests(unittest.TestCase):
             ledger.save(list(reversed(ledger.load(path))), path)
             self.assertEqual(path.read_bytes(), first)
 
+    def test_a_binding_without_an_id_isnt_on_that_game(self):
+        for ids, without in (
+            ({"og": 1, "ng": 2, "vr": "id"}, set()),
+            ({"og": 1, "ng": 2, "vr": None, "ae": None}, {"vr"}),
+            ({"og": 1, "ng": 0, "vr": "id"}, {"ng", "ae"}),
+            ({"og": 0, "ng": 0, "vr": "0x10", "ae": 3}, {"og", "ng"}),
+            ({"vr": "0x10"}, set()),
+            ({"og": None, "ng": None, "vr": None, "ae": None}, set()),
+        ):
+            self.assertEqual({exe for exe in ledger.ID_FIELDS if ledger.lacks({**PORTED, "ids": ids}, exe)}, without, ids)
+        # a class's ID is its vtable's, and a declared virtual needs none
+        for change in ({"kind": "type"}, {"status": "exists"}):
+            self.assertFalse(ledger.lacks({**PORTED, "ids": {"og": 1, "vr": None}, **change}, "vr"))
+
     def test_schema_problems(self):
         self.assertEqual(ledger.problems(PORTED), [])
         self.assertEqual(ledger.problems({**PORTED, "slice": "S19"}), [])

@@ -118,6 +118,9 @@ def proof(draft: Draft, results: Results, commit: str, layout_checked: bool, pla
     found += [item for item in draft.get("evidence") or [] if item.get("result") != draft.get("exe")]
     if draft["status"] == "pending":
         return found
+    for exe, some in (draft.get("by") or {}).items():
+        if some and ledger.lacks(draft, exe):
+            plan.notes.append(f"{label(draft)}: no evidence on {exe} from {', '.join(some)}: the row has no ID there")
     named = list(dict.fromkeys(name for exe in results for name in judges(draft, exe)))
     for name in named:
         for exe, probes in results.items():
@@ -203,7 +206,8 @@ def close(drafts: list[Draft], rows: list[ledger.Row], side: Side, results: Resu
             row["proof"] = proven
         if isinstance(draft.get("proof"), dict) and "kept" in draft["proof"]:
             plan.problems.append(f"{label(draft)}: only a row from before the rule has kept in its proof")
-        new = [item for item in proof(draft, results, commit, layout_checked, plan) if item not in row.get("evidence", [])]
+        # the draft's own IDs can be missing where the row has them
+        new = [item for item in proof({**draft, "ids": row.get("ids")}, results, commit, layout_checked, plan) if item not in row.get("evidence", [])]
         if new:
             row["evidence"] = [*row.get("evidence", []), *new]
         plan.problems += [f"{label(draft)}: {problem}" for problem in ledger.problems(row)]

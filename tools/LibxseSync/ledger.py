@@ -37,6 +37,8 @@ KEPT = ("older", "mod", "owed")
 # the kinds of row whose `tested` needs a proof: what a line of the header binds
 PROVEN = ("fn", "helper", "global", "hook-site")
 ID_FIELDS = ("og", "ng", "ae", "vr")
+# the kinds of row whose `ids` are the thing itself, so that a game without one doesn't have it
+BINDINGS = ("fn", "global")
 # the kinds whose row closes by itself when the item is in FO4-CommonLib; a fix or a commit is closed by a person
 DETECTED = ("type", "fn", "helper", "enum", "rtti", "vtable")
 
@@ -69,6 +71,20 @@ def save(rows: list[Row], path: Path = LEDGER) -> None:
         ordered |= {name: value for name, value in row.items() if name not in FIELDS}
         lines.append(json.dumps(ordered, ensure_ascii=False, separators=(",", ":")))
     path.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+
+
+def lacks(row: Row, exe: str) -> bool:
+    """
+    Whether a row says that a game has no such function or global: its `ids` name the game, or 1.10.984 for 1.11.240, and
+    give nothing there. A row that doesn't name the game says nothing about it, and neither does a class's or a layout's:
+    its ID is that of its vtable, or of a function that shows the layout.
+    """
+    ids = row.get("ids") or {}
+    if row.get("kind") not in BINDINGS or row.get("status") != "ported" or not any(ids.values()):
+        return False
+    # 1.11.240 reads 1.10.984's ID where a binding gives none of its own
+    asked = [name for name in ((exe, "ng") if exe == "ae" else (exe,)) if name in ids]
+    return bool(asked) and not any(ids[name] for name in asked)
 
 
 def is_slice(name: object) -> bool:

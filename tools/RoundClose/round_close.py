@@ -38,6 +38,13 @@ def run_outcomes(args: argparse.Namespace) -> int:
     return 0 if set(counts) <= {"passed", "skipped"} else 1
 
 
+def where(by: dict[str, list[str]]) -> str:
+    """
+    The probes credited on each exe, for a line of `credit`: each flat exe that has some, and VR in any case.
+    """
+    return "; ".join(f"{exe}: {', '.join(some) or 'none'}" for exe, some in by.items() if some or exe == "vr")
+
+
 def run_credit(args: argparse.Namespace) -> int:
     """
     Prints the rows no probe judges, and with --write puts the probes of the others into the drafts, by exe.
@@ -51,10 +58,17 @@ def run_credit(args: argparse.Namespace) -> int:
     print(f"{len(code)} probes in {len(paths)} files")
     lacking = unrated = 0
     for draft in drafts:
-        if draft["kind"] not in ("fn", "global") or draft["status"] != "ported":
+        if draft["kind"] in credit.CLASSES and draft["status"] == "ported" and (claimed := credit.claims(draft)):
+            draft["by"] = by = credit.credit_class(draft, code, results)
+            if not any(by.values()):
+                lacking += 1
+                print(f"NONE {rows.label(draft)}: nothing shows that {', '.join(sorted(claimed))} met it on any game")
+            elif args.all or not all(by[exe] for exe, probes in results.items() if any(name.lower() in claimed and outcome.status == "passed" for name, outcome in probes.items())):
+                print(f"{rows.label(draft)}: " + where(by))
+        if draft["kind"] not in ledger.BINDINGS or draft["status"] != "ported":
             continue
         found = credit.credit(draft, code, results)
-        by = credit.by_exe(found, results)
+        by = credit.by_exe(draft, found, results)
         if not any(by.values()):
             lacking += 1
             maybe = f"; a method of that name is called in {', '.join(found.maybe[:6])}" if found.maybe else ""
@@ -62,7 +76,7 @@ def run_credit(args: argparse.Namespace) -> int:
             why = "its probe says it wasn't called" if unseen else "called, but none passed" if found.calls else "nothing calls it"
             print(f"NONE {rows.label(draft)}: {why}{maybe}")
         elif not by["vr"] or args.all:
-            print(f"{rows.label(draft)}: " + "; ".join(f"{exe}: {', '.join(some) or 'none'}" for exe, some in by.items() if some or exe == "vr"))
+            print(f"{rows.label(draft)}: " + where(by))
         shown = {name.lower() for name in (*found.calls, *(name for some in found.sees.values() for name in some))}
         if claimed := credit.claims(draft) - shown:
             print(f"claim {rows.label(draft)}: nothing shows that {', '.join(sorted(claimed))} calls it")
@@ -144,7 +158,7 @@ def main() -> int:
     command.add_argument("exe", choices=rows.FILES)
     command.add_argument("--slice", help="only the probes of this slice or round")
     command.add_argument("--all", action="store_true", help="also the ones that passed, with their notes")
-    command = add("credit", run_credit, "find the probes that judge each ported function and global; exit 1 when one has none")
+    command = add("credit", run_credit, "find the probes that judge each ported function, global, type and layout, by game; exit 1 when one has none")
     command.add_argument("rows", type=Path, help="a file of row drafts")
     command.add_argument("--probes", action="append", required=True, metavar="PATTERN", help="the probe files under src/ to read, such as 'R28_*'; may be repeated")
     command.add_argument("--all", action="store_true", help="print every row, not only those without a probe on VR")
