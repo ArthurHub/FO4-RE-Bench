@@ -9,28 +9,34 @@ py -3.13 tools/ProbePlan/probe_plan.py --since <commit> --bench-since <commit>  
 py -3.13 tools/ProbePlan/probe_plan.py --bench-since <commit> --game ae --why   # one game, with why each probe is taken
 ```
 
-Both compare with the working tree, uncommitted changes included. It takes about 15 seconds and reads no game.
+Both compare with the working tree, uncommitted changes included. It takes up to 40 seconds and reads no game.
 
 ```text
-$ py -3.13 tools/ProbePlan/probe_plan.py --since 2c1c97e8 --game ae
-FO4-CommonLib since 2c1c97e8: 50 functions, variables and classes changed
-  changed outside them, so not looked up: CommonLibF4/include/RE/Bethesda/BSPointerHandle.h
+$ py -3.13 tools/ProbePlan/probe_plan.py --since df447cbc --bench-since 04a29e5 --game ae
+FO4-CommonLib since df447cbc: 442 functions, variables and classes changed
+  changed outside them, so not looked up: CommonLibF4/include/RE/Bethesda/ImageSpaceModifier.h, CommonLibF4/include/RE/Fallout.h
+the bench since 04a29e5f: 79 probes changed
+  shared, so choose: src/core/re/Watch.h: Watch, hookInts, run by 196 more probes, such as D/ext-cell, D/hud-modes, D/load-data
 
-ae: 20 probes
-  run safety=mutating probes="[full], setup/qasmoke, setup/gun, R15a/vrmods-sites, ..., [outside], setup/sanctuary, setup/gun, R22/own-land, ..."
-  named by many probes and in no evidence, so choose one: PauseMenu::TogglePauseMenu (14, such as R34/block-pause)
-  no probe reaches 7: LOADED_CELL_DATA, hknpVehicleWheelCollide::CollideWheels, ...
+ae: 117 probes
+  run safety=mutating probes="[full], setup/qasmoke, setup/gun, R31/calls, ..., [outside], setup/sanctuary, setup/gun, R33a/calls, ..."
+  alone: run slice=R32 name=io-tasks safety=crashy
+  no probe reaches 33: Actor::IsRefractive, BSResource::Streamer, ...
 ```
 
 Exit 0, 1 when a changed binding is left to you (no probe reaches it, or many name it), 2 when an input can't be read.
 
 ## What it takes
 
-- **A changed binding** is a function, a variable such as a hook site, or a class whose code isn't what it was. Comments, `// VR:` markers
-  and formatting don't count. Its probes are those that its ledger rows name in their evidence. Without evidence they are the ones whose code
-  names it. A game whose `ids` in the row are empty needs none.
-- **A changed probe** is one whose registration changed, or a function, class or constant that it leads to, in its own file or in
-  one that it includes.
+- **A changed binding** is a function, a variable such as a hook site, or a class whose code isn't what it was. Its probes are those that its
+  ledger rows name in their evidence. Without evidence they are the ones whose code names it. A game whose `ids` in the row are empty
+  needs none, and neither does one that reads the same ID as before.
+- **What can't alter a call or a read doesn't count**: comments, `// VR:` markers, formatting, what a parameter or a member is called, a new
+  enum or number, a function declared without a body.
+- **A changed probe** is one whose registration changed, or a function, class or constant of its own file that it runs
+  ([how that is read](../RoundClose/README.md#traps)).
+- **Shared code**, such as `Watch.h`, is another file's. Where up to 8 probes run what changed in it, they are taken. Else it is named once
+  with how many run it, and the choice is yours: two or three of them, or the plan `full` when any could feel it.
 - **The set-up** comes from the [plans](../../plans/). The call is the plan `full` cut down to these probes, so each runs in the place, the order and
   as often as in a full run, and those that load a save come last. `setup/wands` stays only where a probe needs the wands.
 - What `full` doesn't have gets a line of its own: the probes of the plans `travel` and `types`, which want another session, crashy ones, which

@@ -63,8 +63,8 @@ def run(args: argparse.Namespace) -> int:
     sources = trees.read_tree("bench", trees.ROOT, ("src",)).files
     known = {name: probe for name, probe in probes.registered(sources).items() if not probe.set_up}
     joined = changes.joined(sources)
-    code = {name: text for name, text in changes.probe_code(joined).items() if name in known}
-    changed, own = [], set()
+    code = {name: changes.as_text(some) for name, some in changes.reach(joined).items() if name in known}
+    changed, own = [], changes.Changed({}, {}, [])
     if args.since:
         before, after = (compare.load(trees.read_commonlib(commit)) for commit in (args.since, None))
         names, elsewhere = changes.changed_names(before, after)
@@ -74,14 +74,16 @@ def run(args: argparse.Namespace) -> int:
             print(f"  changed outside them, so not looked up: {shorten(elsewhere, args.all)}")
     if args.bench_since:
         before = trees.read_tree("bench", trees.ROOT, ("src",), args.bench_since)
-        own, unseen = changes.changed_probes(changes.joined(before.files), joined, probes.registered(before.files), known)
-        print(f"the bench since {before.commit[:8]}: {len(own)} probes changed")
-        if unseen:
-            print(f"  changed, but no probe's code: {shorten(unseen, args.all)}")
+        own = changes.changed_probes(changes.joined(before.files), joined, probes.registered(before.files), known)
+        print(f"the bench since {before.commit[:8]}: {len(own.probes)} probes changed")
+        for name, some in own.shared.items():
+            print(f"  shared, so choose: {name}, run by {len(some)} more probes, such as {', '.join(some[:3])}")
+        if own.unseen:
+            print(f"  changed, but no probe's code: {shorten(own.unseen, args.all)}")
     undecided = False
     for exe in [args.game] if args.game else GAMES:
         here = {name: probe for name, probe in known.items() if probe.game in ("", GAMES[exe])}
-        why = dict.fromkeys(sorted(own & set(here)), "changed")
+        why = {name: reason for name, reason in sorted(own.probes.items()) if name in here}
         missed, guessed, many = [], [], []
         for binding in changed:
             if not binding.on(exe):
@@ -91,7 +93,7 @@ def run(args: argparse.Namespace) -> int:
                 why.setdefault(name, f"{reason}: {binding.name}")
             if named := [name for name in binding.many if name in here]:
                 # one of them changed too, and that runs in any case
-                many += [f"{binding.name} ({len(named)}, such as {named[0]})"] if not set(named) & own else []
+                many += [f"{binding.name} ({len(named)}, such as {named[0]})"] if not set(named) & set(own.probes) else []
             elif not some:
                 missed.append(binding.name)
             elif set(some.values()) == {changes.METHOD}:

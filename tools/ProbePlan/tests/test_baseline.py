@@ -27,10 +27,10 @@ class BaselineTests(unittest.TestCase):
             before, after = (trees.read_tree("bench", trees.ROOT, ("src",), commit).files for commit in BENCH)
         except trees.SourceError as error:
             self.skipTest(str(error))
-        found, unseen = changes.changed_probes(changes.joined(before), changes.joined(after), probes.registered(before), probes.registered(after))
-        self.assertEqual((len(found), unseen), (38, []))
-        # one helper changed in each of these files, and only the probes it is for follow
-        self.assertEqual({name for name in found if name.startswith("R4/")}, {"R4/refs-projectile", "R4/scene-world"})
+        found = changes.changed_probes(changes.joined(before), changes.joined(after), probes.registered(before), probes.registered(after))
+        self.assertEqual((len(found.probes), list(found.shared), found.unseen), (37, [], []))
+        # one helper of a file with many probes changed, and only the probe that runs it follows
+        self.assertEqual({name for name in found.probes if name.startswith("R4/")}, {"R4/scene-world"})
 
 
 if __name__ == "__main__":

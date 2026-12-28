@@ -103,7 +103,7 @@ class Plans(unittest.TestCase):
 
 
 class Changes(unittest.TestCase):
-    def changed(self, *swaps: tuple[str, str]) -> dict[str, str]:
+    def changed(self, *swaps: tuple[str, str]) -> dict[str, tuple[str, set[str]]]:
         text = HEADER
         for old, new in swaps:
             self.assertIn(old, text)
@@ -119,13 +119,38 @@ class Changes(unittest.TestCase):
         self.assertEqual(set(self.changed(("int size;", "long size;"))), {"A"})
         self.assertEqual(set(self.changed(("Stop()", "Stop(int a_time)"))), {"A::Stop"})
 
+    def test_what_alters_no_call_is_no_change(self):
+        play = "bool Hit(Actor* a_target, float a_unk2 = 1.0f) { return func(this, a_target, a_unk2); }"
+        for old, new in (
+            (play, play.replace("a_unk2", "a_damage").replace("a_target", "a_victim")),
+            ("int unk08;  // 08", "int size;  // 08"),
+            ("", "enum class Mode { kNone, kAll };\ninline constexpr int COUNT = 3;\nint Undefined(int);"),
+        ):
+            before, after = (side(A=f"class B\n{{\n{text}\n}};") for text in (old, new))
+            self.assertEqual(changes.changed_names(before, after)[0], {}, new)
+        # another type of the same name is one, and so is a value of an enum there was
+        for old, new, name in ((play, play.replace("float", "int"), "B::Hit"), ("enum class Mode { kNone, kAll };", "enum class Mode { kNone, kAll = 3 };", "B::Mode")):
+            before, after = (side(A=f"class B\n{{\n{text}\n}};") for text in (old, new))
+            self.assertEqual(set(changes.changed_names(before, after)[0]), {name})
+
+    def test_a_change_counts_on_the_game_that_reads_it(self):
+        for old, new, name, games in (
+            ("55, 2267101", "56, 2267101", "A::Play", {"vr"}),
+            ("55, 2267101", "55, 2267102", "A::Play", {"ae"}),
+            ("77, 88, 0x1234", "77, 89, 0x1234", "Loop", {"ae"}),
+            ("77, 88, 0x1234", "77, 88, 0x1234, 90", "Loop", {"ae"}),
+            ("77, 88, 0x1234", "78, 88, 0x1234", "Loop", set()),
+            ("return func(this);", "return func(nullptr);", "A::Play", {"vr", "ae"}),
+        ):
+            self.assertEqual(self.changed((old, new))[name][1], games, new)
+
     def test_a_change_outside_any_name_names_its_file(self):
         names, elsewhere = changes.changed_names(side(A=HEADER), side(A=f"#define X 1\n{HEADER}"))
         self.assertEqual((names, elsewhere), ({}, ["A.h"]))
 
     def bound(self, name: str, *rows: ledger.Row, text: str = "") -> changes.Binding:
         code = {"R1/play": "a->Play();", "R1/stop": "RE::A::Stop();", "R2/hand": ""}
-        return changes.bindings({name: text}, list(rows), code, dict.fromkeys(code, ""))[0]
+        return changes.bindings({name: (text, {"vr", "ae"})}, list(rows), code, dict.fromkeys(code, ""))[0]
 
     def test_the_evidence_goes_before_the_code(self):
         self.assertEqual(self.bound("A::Stop", row("A::Stop(int)", "r2/hand")).probes, {"R2/hand": "evidence"})
@@ -143,27 +168,45 @@ class Changes(unittest.TestCase):
 
     def test_a_name_that_many_probes_have_is_no_lead(self):
         code = {f"R1/{n}": "RE::A::Stop();" for n in range(changes.LEADS + 1)}
-        found = changes.bindings({"A::Stop": ""}, [], code, dict.fromkeys(code, ""))[0]
+        found = changes.bindings({"A::Stop": ("", {"vr"})}, [], code, dict.fromkeys(code, ""))[0]
         self.assertEqual((found.probes, len(found.many)), ({}, changes.LEADS + 1))
-        found = changes.bindings({"A::Stop": ""}, [], code, dict.fromkeys(code, "") | {"R1/3": "RE::A::Stop();"})[0]
+        found = changes.bindings({"A::Stop": ("", {"vr"})}, [], code, dict.fromkeys(code, "") | {"R1/3": "RE::A::Stop();"})[0]
         self.assertEqual((set(found.probes), found.many), ({"R1/3"}, []))
 
-    def probes_changed(self, path: str, old: str, new: str) -> tuple[set[str], list[str]]:
-        self.assertIn(old, FILES[path])
-        after = {**FILES, path: FILES[path].replace(old, new)}
-        return changes.changed_probes(FILES, after, probes.registered(FILES), probes.registered(after))
+    def probes_changed(self, path: str, old: str, new: str, files: dict[str, str] = FILES) -> tuple[set[str], dict[str, list[str]], list[str]]:
+        self.assertIn(old, files[path])
+        after = {**files, path: files[path].replace(old, new)}
+        found = changes.changed_probes(files, after, probes.registered(files), probes.registered(after))
+        return set(found.probes), found.shared, found.unseen
 
     def test_a_changed_probe_is_found_by_its_own_code_and_what_it_leads_to(self):
         own, common = "src/core/probes/R1.cpp", "src/core/probes/Common.h"
-        self.assertEqual(self.probes_changed(own, "Row row;", "Row row{};"), ({"R1/row"}, []))
-        self.assertEqual(self.probes_changed(own, "plays (a sound)", "plays"), (set(), [own]))
-        self.assertEqual(self.probes_changed(common, "step(1)", "step(2)"), ({"R1/load"}, []))
-        self.assertEqual(self.probes_changed(common, "int id;", "long id;"), ({"R1/row"}, []))
-        self.assertEqual(self.probes_changed(common, "struct Row", "struct Other {};\n    struct Row"), (set(), [common]))
+        self.assertEqual(self.probes_changed(own, "Row row;", "Row row{};"), ({"R1/row"}, {}, []))
+        self.assertEqual(self.probes_changed(own, "plays (a sound)", "plays"), (set(), {}, [own]))
+        self.assertEqual(self.probes_changed(common, "step(1)", "step(2)"), ({"R1/load"}, {}, []))
+        self.assertEqual(self.probes_changed(common, "int id;", "long id;"), ({"R1/row"}, {}, []))
+        # nobody uses it yet
+        self.assertEqual(self.probes_changed(common, "struct Row", "struct Other {};\n    void more() {}\n    struct Row"), (set(), {}, [common]))
+
+    def test_shared_code_that_changed_is_named_once(self):
+        own, common = "src/core/probes/R1.cpp", "src/core/probes/Common.h"
+        calls = "".join(f'REBENCH_PROBE("R3", "n{n}", Safety::Safe, {{}}, [](Context& ctx) {{ helper(); }});\n' for n in range(changes.LEADS))
+        files = {**FILES, own: PROBES + calls}
+        names, shared, unseen = self.probes_changed(common, "step(1)", "step(2)", files)
+        self.assertEqual((names, list(shared), unseen), (set(), [f"{common}: helper"], []))
+        self.assertEqual(len(shared[f"{common}: helper"]), changes.LEADS + 1)
+        # a helper of the probe's own file is its own code, however many of its neighbors run it
+        files = {**files, own: f"void helper2() {{ step(1); }}\n{files[own].replace('helper()', 'helper2()')}"}
+        self.assertEqual(len(self.probes_changed(own, "step(1)", "step(2)", files)[0]), changes.LEADS + 1)
+
+    def test_a_parameters_name_in_a_helper_is_no_change(self):
+        common = "src/core/probes/Common.h"
+        files = {**FILES, common: COMMON.replace("helper() { step(1); }", "helper(int a_unk = 0) { step(a_unk); }")}
+        self.assertEqual(self.probes_changed(common, "a_unk", "a_count", files)[:2], (set(), {}))
 
     def test_a_headers_code_can_be_in_its_cpp_and_an_include_deeper(self):
         files = {"a/P.cpp": '#include "a/One.h"\nREBENCH_PROBE("R1", "deep", Safety::Safe, {}, [](Context& ctx) { deep(); });', "a/One.h": '#include "a/Two.h"', "a/Two.h": "void deep();", "a/Two.cpp": "void deep() { low(); }"}
-        self.assertIn("low()", changes.probe_code(changes.joined(files))["R1/deep"])
+        self.assertIn("low()", changes.as_text(changes.reach(changes.joined(files))["R1/deep"]))
 
 
 class CommandLine(unittest.TestCase):
@@ -186,7 +229,7 @@ class CommandLine(unittest.TestCase):
             return probe_plan.main(), output.getvalue()
 
     def test_each_game_gets_its_own_run_and_what_no_probe_reaches(self):
-        code, text = self.run_main("--since", "abcd", rows=[row("A::Play", "R1/play", "R2/hand", ids={"og": 55, "ng": 2, "vr": "id"})], new=HEADER.replace("55, 22", "56, 22").replace("0x1234", "0x1235"))
+        code, text = self.run_main("--since", "abcd", rows=[row("A::Play", "R1/play", "R2/hand", ids={"og": 55, "ng": 2, "vr": "id"})], new=HEADER.replace("55, 2267101", "56, 2267102").replace("88, 0x1234", "89, 0x1235"))
         vr, _, ae = text.partition("\nae: ")
         self.assertEqual(code, 1)
         self.assertIn("R2/hand, R1/play", vr)

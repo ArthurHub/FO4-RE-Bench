@@ -11,6 +11,14 @@ from tools.ProbePlan.probes import Probe
 from tools.RoundClose import credit
 
 NUMBER = re.compile(r"(?<![\w.])(?:0[xX][0-9A-Fa-f']+|[1-9][\d']*)(?![\w.])")
+# a parameter with a name: what stands before it, the name, an array's size or a default
+PARAMETER = re.compile(r"(?P<type>.*[\s&*>])(?P<name>[A-Za-z_]\w*)(?P<rest>\s*(?:\[[^\]]*\])?\s*(?:=.*)?)", re.S)
+# the exes that are tested
+GAMES = ("vr", "ae")
+# what has a value for each version: og, ng, then VR's and 1.11.240's
+BY_GAME = re.compile(r"REL::(?P<form>RelocationID|VariantID|VariantOffset|VariantBytes)\((?P<values>[^()]*,[^()]*)\)")
+# code that is new and does nothing by itself (code_of's texts): an enum, a number, a function declared and not made here
+INERT = re.compile(r"enum\b|(?!.*REL::)(?:inline|static)\s[^(]*$|.* (?:True|False) False None \(.*\) ;$", re.S)
 INCLUDE = re.compile(r'^#include "([^"]+)"', re.M)
 # a name that more probes than this spell out is no lead to the one that judges it
 LEADS = 8
@@ -28,47 +36,79 @@ def same(left: str, right: str) -> bool:
 class Binding:
     """
     A changed function, variable or class of FO4-CommonLib: its ledger rows, and the probes that reach it, each with why;
-    or in `many` the probes that name it, where they are too many to say which one judges it.
+    or in `many` the probes that name it, where they are too many to say which one judges it. `games` are the exes it changed on.
     """
 
     name: str
+    games: set[str] = field(default_factory=lambda: set(GAMES))
     rows: list[ledger.Row] = field(default_factory=list)
     probes: dict[str, str] = field(default_factory=dict)
     many: list[str] = field(default_factory=list)
 
     def on(self, exe: str) -> bool:
         """
-        Whether a game has it: not when each of its rows gives that game no ID.
+        Whether it changed on a game that has it: not when each of its rows gives that game no ID.
         """
-        return not self.rows or not all(ledger.lacks(row, exe) for row in self.rows)
+        return exe in self.games and (not self.rows or not all(ledger.lacks(row, exe) for row in self.rows))
+
+
+def unnamed(params: tuple[str, ...] | list[str], body: str) -> str:
+    """
+    A function's parameters and body as code, with its parameters numbered: what each is called changes nothing.
+    """
+    heads = []
+    for number, param in enumerate(params):
+        if match := PARAMETER.fullmatch(param):
+            heads.append(f"{match['type'].strip()} ${number}{match['rest']}")
+            body = re.sub(rf"(?<![\w.>]){match['name']}\b", f"${number}", body)
+        else:
+            heads.append(param)
+    return f"({', '.join(heads)}) {cpp.normalize(body)}"
+
+
+def on_game(code: str, exe: str) -> str:
+    """
+    The code with each address and each site's bytes as that game reads them: another game's ID can change without a word here.
+    """
+
+    def own(match: re.Match) -> str:
+        og, ng, *more = [value.strip() for value in match["values"].split(",")]
+        if match["form"] == "RelocationID":
+            # the third is VR's address, where it isn't 1.10.163's ID
+            value = (more[0] if more else og) if exe == "vr" else ng
+        else:
+            value = (more[0] if more else "") if exe == "vr" else (more[1] if len(more) > 1 else ng)
+        return f"{match['form']}({value})"
+
+    return BY_GAME.sub(own, code)
 
 
 def code_of(side: Side) -> dict[str, dict[str, set[str]]]:
     """
     A library's code by file and then by the qualified name of the function, variable or class it belongs to. A class is its
-    bases, members, constants, values and size, without its functions.
+    bases, its members' types and offsets, its constants and values, without its functions and what its members are called.
     """
     found = defaultdict(lambda: defaultdict(set))
     for function in side.library.functions:
-        head = f"{function.returns} ({', '.join(function.params)}) {function.static} {function.virtual} {function.slot}"
-        found[function.file][function.qualified()].add(f"{head} {cpp.normalize(function.body or ';')}")
+        head = f"{function.returns} {function.static} {function.virtual} {function.slot}"
+        found[function.file][function.qualified()].add(f"{head} {unnamed(function.params, function.body or ';')}")
     split = {path: text.splitlines() for path, text in side.tree.files.items()}
     for variable in side.library.variables:
         # the generated tables of IDs have thousands, and no row or probe goes by one
         if not variable.file.endswith(tuple(ours for _, ours in TABLES.values())):
             found[variable.file][variable.name].add(cpp.normalize("\n".join(split[variable.file][variable.line - 1 : variable.end])))
     for some in side.library.types:
-        members = [(member.type, member.name, member.offset) for member in some.members]
+        # an enum or a class inside is a type of its own
+        members = [(member.type, member.offset) for member in some.members if not member.type.startswith(("enum", "class", "struct", "union", "inline", "static"))]
         found[some.file][some.name].add(f"{some.kind} {some.bases} {members} {some.constants} {some.enumerators}")
-    for name, size, path, _ in side.library.sizes:
-        found[path][name].add(f"size {size}")
     return found
 
 
-def changed_names(before: Side, after: Side) -> tuple[dict[str, str], list[str]]:
+def changed_names(before: Side, after: Side) -> tuple[dict[str, tuple[str, set[str]]], list[str]]:
     """
-    The names whose code is new or not what it was, with the code they have now, wherever they moved to; and the files with a
-    change that none of these names holds, such as a macro.
+    The names whose code is new or not what it was, wherever they moved to, with the code they have now and the exes it changed
+    on; and the files with a change that no name's code holds, such as a macro. What can't alter a call or a read is left out: what a
+    parameter or a member is called, a comment, a new enum or number, a declaration without a body that isn't a virtual.
     """
     old, new = code_of(before), code_of(after)
 
@@ -80,12 +120,26 @@ def changed_names(before: Side, after: Side) -> tuple[dict[str, str], list[str]]
         return found
 
     was, now = by_name(old), by_name(new)
-    names = {name: "\n".join(sorted(code - was.get(name, set()))) for name, code in now.items() if code - was.get(name, set())}
+    names = {}
+    for name, code in now.items():
+        had = was.get(name, set())
+        if fresh := {item for item in code - had if had or not INERT.match(item)}:
+            games = {exe for exe in GAMES if {on_game(item, exe) for item in fresh} - {on_game(item, exe) for item in had}}
+            names[name] = "\n".join(sorted(fresh)), games
     elsewhere = []
     for path, text in after.tree.files.items():
         if not same(text, before.tree.files.get(path, "")) and old.get(path, {}) == new.get(path, {}):
-            elsewhere.append(path)
+            if as_written(before, path) == as_written(after, path):
+                elsewhere.append(path)
     return names, elsewhere
+
+
+def as_written(side: Side, path: str) -> list[str]:
+    """
+    A file's functions and members with the names of their parameters and their own: where only these changed, nothing else did.
+    """
+    found = [f"{function.params} {cpp.normalize(function.body or '')}" for function in side.library.functions if function.file == path]
+    return found + [f"{some.name} {[(member.type, member.name) for member in some.members]}" for some in side.library.types if some.file == path]
 
 
 def rows_by_name(rows: list[ledger.Row]) -> dict[str, list[ledger.Row]]:
@@ -112,7 +166,7 @@ def leads(name: str, code: dict[str, str]) -> dict[str, str]:
     return {}
 
 
-def bindings(names: dict[str, str], rows: list[ledger.Row], code: dict[str, str], own: dict[str, str]) -> list[Binding]:
+def bindings(names: dict[str, tuple[str, set[str]]], rows: list[ledger.Row], code: dict[str, str], own: dict[str, str]) -> list[Binding]:
     """
     The changed names with the probes that judge them: those the evidence of their ledger rows names, and where that is none
     of the probes there are, its leads, of many those whose own file names it (`own` is each probe's file). Of a name with
@@ -123,11 +177,11 @@ def bindings(names: dict[str, str], rows: list[ledger.Row], code: dict[str, str]
     for name, some in known.items():
         members[name.rpartition("::")[0]] += [row for row in some if row["kind"] == "layout"]
     found = []
-    for name, text in names.items():
+    for name, (text, games) in names.items():
         numbers = {int(number.replace("'", ""), 0) for number in NUMBER.findall(text)}
         some = known.get(name, [])
         some = [row for row in some if ledger.wanted_numbers(row) & numbers] or some
-        binding = Binding(name, [*some, *members.get(name, [])])
+        binding = Binding(name, games, [*some, *members.get(name, [])])
         for row in binding.rows:
             for item in row.get("evidence") or []:
                 probe = spelled.get(str(item.get("by", "")).removeprefix("probe ").lower())
@@ -173,9 +227,9 @@ def included(files: dict[str, str]) -> dict[str, set[str]]:
     return found
 
 
-def probe_code(files: dict[str, str]) -> dict[str, str]:
+def reach(files: dict[str, str]) -> dict[str, tuple[str, list[credit.Helper]]]:
     """
-    The code each probe leads to, through every file its own includes at any depth.
+    What each probe runs (credit.reach), through every file its own includes at any depth.
     """
     depth = included(files)
     probed = {path for path, text in files.items() if "REBENCH_PROBE(" in text}
@@ -185,36 +239,90 @@ def probe_code(files: dict[str, str]) -> dict[str, str]:
     for path in probed:
         further = {other.rpartition("/")[2] for other in depth[path]} - direct[path]
         whole[path] += "".join(f'\n#include "{name}"' for name in sorted(further))
-    return credit.probe_code(whole)
+    return credit.reach(whole)
 
 
-def changed_probes(before: dict[str, str], after: dict[str, str], old: dict[str, Probe], new: dict[str, Probe]) -> tuple[set[str], list[str]]:
+def as_text(run: tuple[str, list[credit.Helper]]) -> str:
     """
-    The probes of the bench's sources whose registration, or whose code in the functions it leads to, is new or not what it
-    was, or that name a changed class or constant of their file or of one it includes; and the changed files that none of
-    these probes comes from or includes.
+    What a probe runs as one text.
     """
-    was, now, depth = probe_code(before), probe_code(after), included(after)
-    names = {name for name, probe in new.items() if name not in old or old[name].text != probe.text or not same(was.get(name, ""), now[name])}
-    unseen = []
-    for path, text in after.items():
-        if same(text, before.get(path, "")):
-            continue
-        library, past = cpp.scan_library({path: text}), cpp.scan_library({path: before.get(path, "")})
-        had = {some.name: cpp.normalize(some.text) for some in past.types} | {f"{item.name} =": lines(before[path], item) for item in past.variables}
-        have = {some.name: cpp.normalize(some.text) for some in library.types} | {f"{item.name} =": lines(text, item) for item in library.variables}
-        words = {name.removesuffix(" =").rpartition("::")[2] for name, code in have.items() if had.get(name) != code} - {""}
-        users = [name for name, probe in new.items() if path == probe.file or path in depth[probe.file]]
-        if words:
-            spells = re.compile(rf"\b(?:{'|'.join(map(re.escape, sorted(words)))})\b")
-            names |= {name for name in users if spells.search(now[name]) or spells.search(new[name].text)}
-        if not names & set(users):
-            unseen.append(path)
-    return names, unseen
+    return "\n".join([run[0], *(helper.body for helper in run[1])])
 
 
-def lines(text: str, variable: cpp.Variable) -> str:
+def pieces(files: dict[str, str], runs: dict[str, tuple[str, list[credit.Helper]]]) -> dict[tuple[str, str], set[str]]:
     """
-    A variable's declaration without comments.
+    The code of the helpers that the probes run and of every class of the sources, by file and name. A class is its members,
+    constants and values: its functions are helpers.
     """
-    return cpp.normalize("\n".join(text.splitlines()[variable.line - 1 : variable.end]))
+    found = defaultdict(set)
+    for helper in {id(helper): helper for _, some in runs.values() for helper in some}.values():
+        found[helper.file, qualified(helper)].add(unnamed(helper.params, helper.body))
+    for path, text in files.items():
+        for some in cpp.scan_library({path: text}).types:
+            members = [(member.type, member.name) for member in some.members]
+            found[path, some.name.rpartition("::")[2]].add(f"{some.kind} {some.bases} {members} {some.constants} {some.enumerators}")
+    return found
+
+
+def qualified(helper: credit.Helper) -> str:
+    """
+    A helper's name with its class.
+    """
+    return f"{helper.owner}::{helper.name}" if helper.owner else helper.name
+
+
+@dataclass
+class Changed:
+    """
+    What changed on the bench's side: the probes whose own code did, each with why; the shared code that did, by "<file>: <names>",
+    with the probes that run it; and the changed files that say neither.
+    """
+
+    probes: dict[str, str]
+    shared: dict[str, list[str]]
+    unseen: list[str]
+
+
+def changed_probes(before: dict[str, str], after: dict[str, str], old: dict[str, Probe], new: dict[str, Probe]) -> Changed:
+    """
+    The probes whose registration changed, or a function, class or constant of their own file that they run. One that runs changed code
+    of another file changed too where few do; else that code is shared, and how much of it to run is a person's choice. A new
+    helper is nobody's change by itself: what calls it changed as well.
+    """
+    was, now = reach(before), reach(after)
+    had, have = pieces(before, was), pieces(after, now)
+    found = Changed({name: "new" for name in new if name not in old}, {}, [])
+    found.probes |= {name: "changed" for name, probe in new.items() if name in old and old[name].text != probe.text}
+    changed = {key for key, code in have.items() if code != had.get(key, code)}
+    users, depth = defaultdict(list), included(after)
+    for name, probe in new.items():
+        run = now[name]
+        named = {(helper.file, qualified(helper)) for helper in run[1]}
+        # a class has no code of its own to run: naming it is enough
+        text = None
+        for path, piece in changed - named:
+            if path == probe.file or path in depth[probe.file]:
+                text = text or as_text(run)
+                named |= {(path, piece)} if re.search(rf"\b{re.escape(piece)}\b", text) else set()
+        for path, piece in changed & named:
+            if path == probe.file:
+                found.probes.setdefault(name, f"changed: {piece}")
+            else:
+                users[path, piece].append(name)
+        # the helpers of its own file that it didn't run before
+        fresh = {key for key in named if key[0] == probe.file and key not in had}
+        if fresh:
+            found.probes.setdefault(name, f"changed: {min(fresh)[1]}")
+    shared = defaultdict(dict)
+    for (path, piece), names in sorted(users.items()):
+        if len(names) <= LEADS:
+            for name in names:
+                found.probes.setdefault(name, f"runs {piece}, which changed")
+        else:
+            shared[path][piece] = names
+    for path, some in shared.items():
+        if left := {name for names in some.values() for name in names} - set(found.probes):
+            found.shared[f"{path}: {', '.join(some)}"] = sorted(left)
+    told = {path for path, _ in users} | {path for name in found.probes for path in (new[name].file, *depth[new[name].file])}
+    found.unseen = [path for path, text in after.items() if path not in told and not same(text, before.get(path, ""))]
+    return found
