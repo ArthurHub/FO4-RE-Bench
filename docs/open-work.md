@@ -123,16 +123,15 @@ These depend on what ran before them, and pass when they are run again alone:
 
 ## Pending rows
 
-164 rows are `pending`: 163 types and a hook site. Each has a note that says what is missing.
+Eight rows are `pending`: seven types and a hook site. Each has a note that says what is missing.
 
 | What is missing | Rows | How one could go on |
 | --- | --- | --- |
-| **The Bethesda.net library's** classes, only in 1.10.163 and VR | 152 types, in S17 and r16b | About 100 have a proven size on one version, but their bases are templates over request types that nothing names. Nothing a mod makes: last |
 | **Events nothing sends** (`BSSysMonFrameCaptured`, `ChargenCharacterUpdateEvent`, `VRDeviceConnectionChanged`, `VRModelSkinSettingsChanged`, `VROverlayChanged`) | 5 types | Their size can't be known from the exes: no code makes one, and a sink reads a bool at most |
-| **Types built on the Bethesda.net library** | 4 types | With that library |
 | **Something that uses it** | `BGSDialogueBranch::Flag`, `BSJobs::BSJobFunction` | No code that tests the flag's bits, and none that makes a job function, was found |
 | **What the mod meant** | Fusion Tools' contour key | Its IDs lead to a function that has nothing to do with contours: ask its author |
 
+The classes of the Bethesda.net library, 156 rows, are [left out on purpose](decisions.md#left-out-on-purpose).
 `CalcContainerWeight` and `BSSteamSystemUtility::BSDAUUpdateThread` stay out for good. The first is made on the stack only and the second
 inside a static object, so no trace of allocations can prove their size. Their rows are `wont-port` and say what is known.
 
@@ -143,7 +142,7 @@ python -c "
 import json
 for line in open('tools/LibxseSync/ledger.jsonl', encoding='utf-8'):
     row = json.loads(line)
-    if row['status'] == 'pending' and row['slice'] == 'r25':
+    if row['status'] == 'pending' and row['slice'] == 'S17':
         print(row['kind'], row['name'], '|', row['note'][:150])"
 ```
 

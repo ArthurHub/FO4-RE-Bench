@@ -8,7 +8,7 @@ What was decided, why, and what it rules out. A new proposal that goes against o
 | Decision | Why | Rules out |
 | --- | --- | --- |
 | FO4-CommonLib serves four versions from one source: VR 1.2.72, flat 1.10.163, 1.10.984, 1.11.240 | Its mods run on all of them | A binding for one version without a comment that says which ones lack it |
-| Everything of libxse is ported, whether a mod asks for it today or not | An area nobody asks for is one nobody can use | Skipping an item as "not needed" |
+| Everything of libxse is ported, whether a mod asks for it today or not | An area nobody asks for is one nobody can use | Skipping an item as "not needed", but for what is [left out on purpose](#left-out-on-purpose) |
 | VR players need VR Address Library 1.14.0 or newer, checked once at the start | Otherwise the game stops in the middle, at the first missing ID | Covering old releases with VR offsets |
 | Facts are taken from mods, never code | Their licences don't cover FO4-CommonLib's exceptions | Copying a mod's function, comment or struct text |
 | Every hook and patch site is one declaration for all versions, in `HookSites`, with the bytes the unpatched game has there per version, checked when compiling | Separate lists for VR and flat repeat each other | New entries in `VRHookSites.h` or `FlatHookSites.h` |
@@ -51,6 +51,7 @@ What was decided, why, and what it rules out. A new proposal that goes against o
 | `SpellItem::Cast` on 1.10.984 and later | The compiler put it into its callers. Writing it anew would be our code, not the engine's |
 | `hkpConstraintData::GetConstraintInfoUtils` on 1.10.984 and later | It exists there but has no ID, and an ID plus an offset isn't a safe binding |
 | Class sizes known only from a stack or a neighbour in memory | Too weak to state |
+| The classes of the Bethesda.net library (`bnet`), and the four built on it | No use to a mod: they are the log-in, the store and the uploads. Most are only in 1.10.163 and VR |
 
 ## Physics and graphics
 
