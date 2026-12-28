@@ -26,7 +26,7 @@ Counts of 2026-12-27. The command beside each one gives today's.
 | Where the rows came from | 3,464 from libxse, 3,927 from mods, 10,445 found in the exes, 1,185 led to by a decompilation and read in the exes | the `source` field of [ledger.jsonl](../tools/LibxseSync/ledger.jsonl) |
 | Probes | 1,510 in 237 files, with the plans' set-up steps | `grep -r "REBENCH_PROBE(" src --include=*.cpp \| wc -l` |
 | Probes with an outcome on VR | 1,498: 1,475 passed, 20 skipped, 3 failed | the command below |
-| Probes with an outcome on flat 1.11.240 | 1,463: 1,434 passed, 25 skipped, 4 failed | the same |
+| Probes with an outcome on flat 1.11.240 | 1,463: 1,436 passed, 23 skipped, 4 failed | the same |
 | FO4-CommonLib commits of this work | 491, of them 166 with a breaking change | `git log --oneline e7f6d8e..` in the submodule |
 | Mods in the index of hard-coded addresses | 33 | `python tools/ModREIndex/mod_re_index.py report` |
 

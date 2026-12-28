@@ -102,7 +102,8 @@ These depend on what ran before them, and pass when they are run again alone:
 | --- | --- |
 | `R26/items-gun`, `S4/restore-and-toggle` | Another probe that used the weapon |
 | `S3/equip-sound-sites` | `R16a` first |
-| `S25/substeps`, `R24/watch-calls`, `R14/misc-actor-death` | Failed once each: the length of a frame, one sound without a place, an actor read as none |
+| `S25/substeps`, `R24/watch-calls` | Failed once each: the length of a frame, one sound without a place |
+| `R23/calls-yield` | Failed once, on 1.11.240: the game loaded something in the middle of its fight, most likely because the player died, and the settler was gone |
 | `audit/settler`, `audit/actor-answers` | Enemies nearby: the settler goes back to the fight |
 
 ### Skips
@@ -115,7 +116,6 @@ These depend on what ran before them, and pass when they are run again alone:
 | Not on VR | `R21/ui-camera-states`, `R21/ui-hud-widget`, `R32/layouts-hud`, `R34/block-auto-move` | Nothing to do |
 | The scene has nothing to judge | `R22/render-tiled-lights` (lamps), `R17b/sinks-workshop-pickref` (a listener for the event), `R17a/events-bink` (a video), `R16a/worldb-travel-command` (a location ahead of the player), `R24/menus-container` (an item to show), `R13/hooks-equip-spell` (a one-handed item to come back) | Run it in such a scene |
 | The engine didn't get there | `D/menu-code-object`, `D/physics-system`, `R15a/ngvr-contains-character` (1.11.240) | Another way to cause the call |
-| Its session was cut in two by a crash | `R25/names-events`, `R29/engine-calls-later` (1.11.240) | A full run without one |
 | Needs a new session, or two | `R14/save-vm-linker`, `R14/save-form-record-load`, `R13/nav-cells-kill-statics` | [Its rules](probes.md#probes-that-run-by-name) |
 | Its hook has to be written while the game loads | `R16a/papyrus-gc-save` (1.11.240) | Name it in `aLoadTimeProbes` |
 
@@ -157,6 +157,7 @@ classes with 642 members from r25b's. They come again when the survey is repeate
 | Where does an actor end up after `Actor::RequestRotate`? | It takes a point and a tolerance. A settler asked for a quarter turn ended somewhere else (`S23` probes) |
 | Where is `BSShadowDirectionalLight::unk260` on VR? | One function hints at 0x25C rather than 0x250. The member has no name yet |
 | Why did 1.11.240 crash once on `coc qasmoke` from Sanctuary, right after `R34/start-workshop`? | On 2026-12-27, in a job of the engine's story manager: `TESQuest::FindLocForAlias` read the location of an alias that has none (`GetAliasedLoc` gave null). It looks like the engine's own race with a change of location. The same steps didn't crash in three later sessions |
+| What was the bad sound descriptor that crashed `R24/own-sound-cache` once on 1.11.240? | On 2026-12-27, in a full run: the first descriptor the probe had taken from the map of editor IDs had no vtable any more. A freed form in that map would explain it, but the crash log doesn't name the entry, and the next full run found no such one. The probe takes its descriptors from the data handler now, writes each to the log before the call, and notes the map's entries that read as a descriptor and aren't one |
 | What size has a class on 1.10.163 where only 1.10.984 has a sized delete? | A trace of allocations would say |
 
 These answers aren't verified; each is a place to begin.
