@@ -75,7 +75,7 @@ change to FO4-CommonLib needs the owner's yes first ([breaking changes](docs/wri
 | [tools/NeighbourCheck/](tools/NeighbourCheck/README.md) | Finds a VR address or hook site that is a neighbour of the right one, by comparing the code that refers to it with 1.10.163's and 1.11.240's; run it with `py -3.13`. `check [<header>]`, `pair <1.10.163 ID> <VR address>`. `accepted.toml` has the ones read by hand, with the evidence. `open` means nothing decides it: not a proof |
 | [tools/Gates/](tools/Gates/README.md) | Runs the checks a change has to pass, each judged by its own exit code: `static --since <commit>`, `builds`, `tests`, `compile`, `syntax <file>`, `commits --since <commit>`. Exit 0 only when every gate ran and passed. None of them copies a file to a game |
 | [tools/HavokReflection/](tools/HavokReflection/README.md) | Havok's own description of its classes, read from the exes: `dump <exe> <class>` gives size, members, enums and defaults, `compare` two exes, and `check` compares FO4-CommonLib's classes with it. Look here before reading a Havok class from code |
-| [tools/RoundClose/](tools/RoundClose/README.md) | The steps that end a round: `outcomes` (what didn't pass), `credit` (which probe judges which function), `mark` (`checked` to `tested` in the headers), `close` (the drafted rows into the ledger). Writes only with `--write`, and never with a problem open |
+| [tools/RoundClose/](tools/RoundClose/README.md) | The steps that end a round: `outcomes` (what didn't pass), `credit` (which probe judges which function), `mark` (`checked` to `tested`, and to `verified` with a reading, in the headers), `close` (the drafted rows into the ledger). Writes only with `--write`, and never with a problem open |
 | [tools/ProbePlan/](tools/ProbePlan/README.md) | Which probes a change needs, as the `probes=` of one run for each game: `probe_plan.py --since <FO4-CommonLib commit> [--bench-since <commit>]`. Names the changed bindings no probe reaches |
 | [tools/CopyCheck/](tools/CopyCheck/README.md) | Finds text and code a change shares with a source it must not copy (middleware, a mod): `copy_check.py <folder> --since <commit>`, before a commit written with such a source at hand |
 
@@ -101,9 +101,12 @@ The full guide is [docs/probes.md](docs/probes.md): read it before writing one. 
 - **Draw:** a probe that must call a render function does it inside the frame's pass with `re::runInDrawPass`.
 - **VR-only bindings** are written `REL::VariantID(0, 0, 0x...)`: the ledger's `check` and IDMatch don't read
   `REL::VariantOffset`.
-- **Markers:** `// VR: checked` (proven statically), `// VR: tested` (seen on VR to do what it says) or `// VR: broken (why)`. `tested` needs
-  a [proof](docs/method.md#kinds-of-proof) of kind `effect`, `partial` or `mod`, a hook site its bytes and its place; what was only watched, only
-  ran or gave a plausible answer stays `checked`. A `tested` from before the bench means a mod proved it and is never downgraded. "Can't be probed" is not an end state: such a binding stays
+- **Markers:** `// VR: checked` (read in the exe, never seen to work), `// VR: tested` (a probe saw its effect in the game, or a mod known to work
+  proves it, the owner's mods included), `// VR: verified` (tested, and a [blind reading](docs/method.md#blind-readings) agrees with every word of
+  its declaration; optional, and its absence takes nothing away) or `// VR: broken (why)`. `tested` needs a [proof](docs/method.md#kinds-of-proof) of kind `effect`, `partial` or `mod`, a hook site its bytes and its
+  place; what was only watched, only ran or gave a plausible answer stays `checked`. Before lowering a mark, [search the owner's mods](docs/method.md#kinds-of-proof) for a use: one
+  means that it stays. What was `tested` before the bench was proven by a mod: never downgrade it. The marks' meaning is
+  [settled](docs/decisions.md#about-proof): changing it, or marking in bulk, needs the owner's yes. "Can't be probed" is not an end state: such a binding stays
   `checked` and its ledger row says why, never `wont-port`. More in
   [writing bindings](docs/writing-bindings.md#markers).
 - **Running:** `run` (slice, name, safety) returns a `runId` at once; `results` (runId) reads it. A `name` ending in `*` takes

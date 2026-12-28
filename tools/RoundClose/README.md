@@ -6,7 +6,7 @@ markers and the ledger's rows. A round's rows are drafted in a JSON file while t
 ```bash
 py -3.13 tools/RoundClose/round_close.py outcomes vr --slice R28              # what didn't pass
 py -3.13 tools/RoundClose/round_close.py credit rows.json --probes "R28_*"    # which probe judges which row
-py -3.13 tools/RoundClose/round_close.py mark rows.json                       # `// VR: checked` to `tested`
+py -3.13 tools/RoundClose/round_close.py mark rows.json                       # `// VR: checked` to `tested` or `verified`
 py -3.13 tools/RoundClose/round_close.py close rows.json                      # the rows into the ledger
 ```
 
@@ -76,12 +76,14 @@ The marker comes from the header and each probe's outcome from `results/`, not f
 - A probe that counts its checks by function (`TES::CanAttach3D: 379 ok`) didn't judge a function it calls but doesn't count.
 - **`credit` reads code, not intent.** A method called on an object (`world->Step()`) can be another class's method of
   that name. It counts for a probe the draft claims; else it is printed as a lead. Add the probe to `probes` when it is right.
-- **`mark` goes by VR only.** A pass on flat never makes a marker `tested`, and `tested` and `broken` stay as they are.
+- **`mark` goes by VR only.** A pass on flat never makes a marker `tested`, and `broken` stays as it is.
 - **`--layout-checked` is your word** that the static gates passed at `--commit` (default HEAD); nothing checks it.
 - **A function whose effect nobody saw isn't tested.** `mark` leaves one with the word `watched`, `result`, `ran` or `none` at `checked`, and
   stops at one without a word. A hook site needs `"proof": {"kind": "site", "place": "aligned"}`, `read` or `mod`: without a place it stays
   `checked`. `close` refuses them when the header says `tested` anyway. A row that has a word keeps it unless the draft gives a better one. When
   a new probe proves more, give the new word.
+- **A draft's `reading`** (`result`, `date`, `by`, `read`, `compared`) goes into the row with a hash of the declaration as the header has it, so
+  correct the header first. When it agrees, `mark` turns `tested` into `verified`; what is `checked` needs its proof first.
 - `close` twice adds nothing twice.
 
 ## Files

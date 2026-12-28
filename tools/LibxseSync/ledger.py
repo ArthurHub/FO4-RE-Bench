@@ -17,7 +17,7 @@ LEDGER = HERE / "ledger.jsonl"
 SYNC = HERE / "sync.json"
 SLICES = HERE / "slices.toml"
 
-FIELDS = ("source", "kind", "name", "libxse_id", "header", "slice", "status", "cl_name", "ids", "marker", "proof", "evidence", "src_hash", "note")
+FIELDS = ("source", "kind", "name", "libxse_id", "header", "slice", "status", "cl_name", "ids", "marker", "proof", "reading", "evidence", "src_hash", "note")
 REQUIRED = ("source", "kind", "name", "slice", "status")
 KINDS = ("type", "fn", "helper", "enum", "fix", "commit", "rtti", "vtable")
 MOD_KINDS = ("global", "hook-site", "layout")
@@ -25,7 +25,9 @@ STATUSES = ("pending", "in-progress", "ported", "exists", "cl-correct", "wont-po
 OPEN = ("pending", "in-progress")
 # a decision that says nothing was ported, or not fully, has to say why
 NEEDS_NOTE = ("cl-correct", "wont-port", "ae-only", "vr-missing")
-MARKERS = ("tested", "checked", "broken")
+MARKERS = ("verified", "tested", "checked", "broken")
+# the markers that say that it was seen to work in the game; `verified` says that its description was checked too
+SEEN = ("verified", "tested")
 # how well the best probe proves a binding, the best first (docs/method.md): it saw the effect; it left something out; it only
 # saw the engine's own calls; any plausible answer would do; it only ran; a mod ships it; a site's bytes; nothing reached it
 PROOFS = ("effect", "partial", "watched", "result", "ran", "mod", "site", "none")
@@ -37,6 +39,13 @@ WEAK = ("watched", "result", "ran", "none")
 # what shows that a site's bytes are the right ones and not a neighbour's with the same bytes: NeighbourCheck finds the
 # instruction at the same place of a flat exe; a person read the code around it; a shipped mod's own write was seen there
 PLACES = ("aligned", "read", "mod")
+# a blind reading: somebody read the code without the header, and the two were compared. They agreed; they agreed but the
+# comment left something out, which was added since; they didn't, and what the header says now nobody has read against the code
+READINGS = ("agrees", "corrected", "wrong")
+# `read`: the versions the blind reader read the code of; `compared`: those the comparison read it of; `declared`: the hash
+# of what the header said when the reading counted (compare.declared), so that a change of it shows
+READING_FIELDS = ("result", "date", "by", "read", "compared", "declared")
+AGREEING = ("agrees", "corrected")
 # the kinds of row whose `tested` needs a proof: what a line of the header binds
 PROVEN = ("fn", "helper", "global", "hook-site")
 ID_FIELDS = ("og", "ng", "ae", "vr")
@@ -141,16 +150,16 @@ def problems(row: Row) -> list[str]:
         found += [f"evidence without {name}" for name in wanted if not proof.get(name)]
         if probe and proof.get("result") == "pass" and lacks(row, RUNTIMES.get(proof.get("runtime"), "")):
             found.append(f"{proof['by']} passed on {proof['runtime']}, where the row has no ID")
-    return found + proof_problems(row)
+    return found + proof_problems(row) + reading_problems(row)
 
 
 def proof_problems(row: Row) -> list[str]:
     """
-    What is wrong with a row's `proof`: a binding marked as tested says how well its best probe proves it, by which probe,
+    What is wrong with a row's `proof`: a binding marked as tested or verified says how well its best probe proves it, by which probe,
     and what a proof that isn't whole leaves out. A probe that didn't see what the binding does isn't enough.
     """
     if "proof" not in row:
-        return ["tested without proof"] if row.get("marker") == "tested" and row["kind"] in PROVEN else []
+        return [f"{row['marker']} without proof"] if row.get("marker") in SEEN and row["kind"] in PROVEN else []
     proof = row["proof"]
     if not isinstance(proof, dict) or proof.get("kind") not in PROOFS:
         return [f"proof {proof}"]
@@ -161,10 +170,40 @@ def proof_problems(row: Row) -> list[str]:
         found.append(f"proof {proof['kind']} doesn't say what is left out")
     if "place" in proof and (proof["kind"] != "site" or proof["place"] not in PLACES):
         found.append(f"proof {proof['kind']} with place {proof['place']}")
-    if row.get("marker") == "tested" and not enough(proof):
+    if proof["kind"] == "mod" and row.get("marker") == "checked":
+        found.append("checked with proof mod: what a mod proved stays `tested`, unless its IDs or its declaration changed, which take the proof with them")
+    if row.get("marker") in SEEN and not enough(proof):
         until = "its place is proven too" if proof["kind"] == "site" else "a probe sees what it does"
-        found.append(f"tested with proof {proof['kind']}: it stays `checked` until {until}")
+        found.append(f"{row['marker']} with proof {proof['kind']}: it stays `checked` until {until}")
     return found
+
+
+def reading_problems(row: Row) -> list[str]:
+    """
+    What is wrong with a row's `reading`: `verified` needs one that agrees with what the header says.
+    """
+    reading = row.get("reading")
+    if reading is None:
+        return ["verified without a reading"] if row.get("marker") == "verified" else []
+    if not isinstance(reading, dict) or reading.get("result") not in READINGS:
+        return [f"reading {reading}"]
+    found = [f"reading has an unknown field {name}" for name in reading if name not in READING_FIELDS]
+    found += [f"reading without {name}" for name in ("date", "by", "read") if not reading.get(name)]
+    for name in ("read", "compared"):
+        if wrong := [version for version in reading.get(name, []) if version not in ID_FIELDS]:
+            found.append(f"reading {name} on {wrong}")
+    if agrees(reading) and not reading.get("declared"):
+        found.append("reading without the hash of the declaration it read")
+    if row.get("marker") == "verified" and not agrees(reading):
+        found.append(f"verified with a reading that says {reading['result']}")
+    return found
+
+
+def agrees(reading: object) -> bool:
+    """
+    Whether a blind reading agrees with what the header says, or with what it said once its comment was completed.
+    """
+    return isinstance(reading, dict) and reading.get("result") in AGREEING
 
 
 def enough(proof: dict[str, str]) -> bool:
@@ -361,7 +400,7 @@ def check(rows: list[Row], found: Findings) -> list[str]:
             wrong.append(f"{label}: libxse changed it after it was ported")
         if row["kind"] == "fn":
             wrong += [f"{label}: {problem}" for problem in check_relocation(row, found)]
-    return wrong + unproven(rows, found.marked)
+    return wrong + stale(rows, found.marked) + unproven(rows, found.marked)
 
 
 def by_name(marked: list[Marked]) -> dict[str, list[Marked]]:
@@ -397,13 +436,38 @@ def lines_of(row: Row, known: dict[str, list[Marked]]) -> list[Marked]:
     return here if not wanted else []
 
 
+def stale(rows: list[Row], marked: list[Marked]) -> list[str]:
+    """
+    The rows whose reading agreed with something the header doesn't say any more: its name, arguments, result or comment
+    changed since. It has to be read again, or the reading's hash renewed by whoever saw that the meaning is the same.
+    """
+    known = by_name(marked)
+    found = []
+    for row in rows:
+        if not agrees(row.get("reading")):
+            continue
+        lines = lines_of(row, known)
+        if lines and row["reading"].get("declared") not in {line.declared for line in lines}:
+            found.append(f"{row['kind']} {row['name']}: the declaration changed after its reading of {row['reading'].get('date')}: read it again")
+    return found
+
+
 def unproven(rows: list[Row], marked: list[Marked]) -> list[str]:
     """
-    The lines of the headers marked as tested that no row proves. A line nobody wrote a row for is one nobody can check.
+    The lines of the headers marked as tested or verified that no row proves, and those marked as verified without a row
+    whose reading agrees. A line nobody wrote a row for is one nobody can check.
     """
     known = by_name(marked)
     proven = {(line.file, line.line) for row in rows if enough(row.get("proof") or {}) for line in lines_of(row, known)}
-    return [f"{line.name} ({line.file.rpartition('/')[2]}:{line.line}): tested, and no row proves it" for line in marked if line.marker == "tested" and (line.file, line.line) not in proven]
+    read = {(line.file, line.line) for row in rows if agrees(row.get("reading")) for line in lines_of(row, known)}
+    found = []
+    for line in marked:
+        where, place = f"{line.name} ({line.file.rpartition('/')[2]}:{line.line})", (line.file, line.line)
+        if line.marker in SEEN and place not in proven:
+            found.append(f"{where}: {line.marker}, and no row proves it")
+        if line.marker == "verified" and place not in read:
+            found.append(f"{where}: verified, and no row has a reading that agrees")
+    return found
 
 
 def wanted_numbers(row: Row) -> set[int]:
@@ -420,8 +484,11 @@ def check_marker(row: Row, found: Findings) -> list[str]:
     """
     Whether a row that isn't a ported function has the marker of the line it names: of its global, hook site or
     function, by name and then by the row's IDs; of a type, a line inside it that holds the row's IDs. A row that names
-    no marked line passes: its marker says how a type or a layout was proven, which no line of the header repeats.
+    no marked line passes: its marker says how a type or a layout was proven, which no line of the header repeats. So does
+    a layout that is `checked`: what a function's argument means can be less proven than that the function works.
     """
+    if row["kind"] == "layout" and row["marker"] == "checked":
+        return []
     name = re.sub(r"\(.*$", "", str(row.get("cl_name", ""))).removeprefix("RE::")
     wanted = wanted_numbers(row)
     here = [marked for marked in found.marked if name and marked.name == name]
@@ -455,10 +522,12 @@ def check_relocation(row: Row, found: Findings) -> list[str]:
 
 def proofs(rows: list[Row]) -> str:
     """
-    How many tested bindings have which proof, in one line.
+    How many tested bindings have which proof, and how many of them are verified, in one line.
     """
-    counts = Counter(row["proof"]["kind"] for row in rows if row.get("marker") == "tested" and row["kind"] in PROVEN and "proof" in row)
-    return "Proof of the tested bindings: " + ", ".join(f"{name} {counts[name]}" for name in PROOFS if counts[name])
+    seen = [row for row in rows if row.get("marker") in SEEN and row["kind"] in PROVEN and "proof" in row]
+    counts = Counter(row["proof"]["kind"] for row in seen)
+    verified = sum(row["marker"] == "verified" for row in seen)
+    return "Proof of the tested bindings: " + ", ".join(f"{name} {counts[name]}" for name in PROOFS if counts[name]) + f"; {verified} of them verified"
 
 
 def coverage(rows: list[Row]) -> str:

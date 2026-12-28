@@ -12,6 +12,7 @@ from tools.RoundClose.rows import CLOSED, Draft, Results, judges, label, passed,
 
 # a hook site names its function before the marker
 CHECKED = re.compile(r"(//.*?\bVR: )checked\b")
+TESTED = re.compile(r"(//.*?\bVR: )tested\b")
 # how the ledger's notes of FO4-CommonLib's own errors start
 OWN = "FO4-CommonLib's own error"
 LAYOUT_PROOF = "no error on the four exes, or one accepted with its reason"
@@ -40,9 +41,22 @@ def mark(drafts: list[Draft], side: Side, folder: Path, results: Results) -> tup
     """
     The headers with `checked` turned into `tested` for each ported row a probe of which passed on VR. Another marker is
     left alone, and so is `checked` when the draft's word for the proof is too weak for `tested`, or when nothing shows a
-    hook site's place. Returns the changed files with their new content.
+    hook site's place. Then `tested` turns into `verified` where the draft has a reading that agrees. Returns the changed
+    files with their new content.
     """
     plan, known, files = Plan(), ledger.by_name(compare.marked_lines(side)), {}
+
+    def turn(item: compare.Marked, old: re.Pattern[str], new: str, why: str) -> None:
+        path = folder / item.file
+        lines = files.setdefault(path, path.read_bytes()).split(b"\n")
+        line = lines[item.line - 1].decode("utf-8")
+        changed = old.sub(rf"\1{new}", line)
+        if changed != line:
+            lines[item.line - 1] = changed.encode("utf-8")
+            files[path] = b"\n".join(lines)
+            item.marker = new
+            plan.done.append(f"{new}: {item.name} ({item.file.rpartition('/')[2]}:{item.line}), {why}")
+
     for row in drafts:
         if row["status"] != "ported" or not passed(row, "vr", results):
             continue
@@ -62,14 +76,15 @@ def mark(drafts: list[Draft], side: Side, folder: Path, results: Results) -> tup
                 plan.notes.append(f"{label(row)}: proof {word}: it stays `checked`")
                 continue
         for item in open_ones:
-            path = folder / item.file
-            lines = files.setdefault(path, path.read_bytes()).split(b"\n")
-            line = lines[item.line - 1].decode("utf-8")
-            changed = CHECKED.sub(r"\1tested", line)
-            if changed != line:
-                lines[item.line - 1] = changed.encode("utf-8")
-                files[path] = b"\n".join(lines)
-                plan.done.append(f"tested: {item.name} ({item.file.rpartition('/')[2]}:{item.line}), {', '.join(name for name, _ in passed(row, 'vr', results))}")
+            turn(item, CHECKED, "tested", ", ".join(name for name, _ in passed(row, "vr", results)))
+    for row in drafts:
+        if not ledger.agrees(row.get("reading")):
+            continue
+        for item in ledger.lines_of(row, known):
+            if item.marker == "tested":
+                turn(item, TESTED, "verified", f"read by {row['reading'].get('by')}, who agrees")
+            elif item.marker != "verified":
+                plan.notes.append(f"{label(row)}: its reading agrees, and it stays `{item.marker}`: nobody saw it work")
     return {path: content for path, content in files.items() if content != path.read_bytes()}, plan
 
 
@@ -139,7 +154,7 @@ def rate(draft: Draft, row: ledger.Row, results: Results) -> ledger.Row | None:
     if proof_kind(word) in ledger.WEAK and row.get("proof"):
         word = None
     said = word or row.get("proof") or ({"kind": "site"} if draft["kind"] == "hook-site" else None)
-    if row.get("marker") != "tested" or not said:
+    if row.get("marker") not in ledger.SEEN or not said:
         return None
     said = {"kind": said} if isinstance(said, str) else dict(said)
     if "by" not in said and said.get("kind") not in ("mod", "none"):
@@ -188,6 +203,10 @@ def close(drafts: list[Draft], rows: list[ledger.Row], side: Side, results: Resu
         row["status"] = draft["status"]
         if proven := rate(draft, row, results):
             row["proof"] = proven
+        if draft.get("reading"):
+            row["reading"] = dict(draft["reading"])
+            if ledger.agrees(row["reading"]) and here:
+                row["reading"]["declared"] = here[0].declared
         # the draft's own IDs can be missing where the row has them
         new = [item for item in proof({**draft, "ids": row.get("ids")}, results, commit, layout_checked, plan) if item not in row.get("evidence", [])]
         if new:

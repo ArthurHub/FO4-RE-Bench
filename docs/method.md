@@ -14,8 +14,10 @@ game, and recorded in the ledger. This page says what each step proves, how the 
 | **Runtime** | The function does what the comment says | A probe that observes it another way | Every path the probe didn't take |
 | **Consumer** | A mod that ships it works | A mod's author moves to the binding | |
 
-A function is **checked** when its address and its signature are proven. It is **tested** when a probe or a shipping mod
-has seen on VR what it does. That it ran, that the game was seen to call it, or that its answer is plausible isn't enough. The marker on its line says which ([markers](writing-bindings.md#markers)).
+A function is **checked** when its address and arguments were read in the exe, and nobody saw it work. It is **tested** when a probe saw it
+work in the game, or a mod proved it. That it ran, that the game was seen to call it, or that its answer is plausible isn't enough. It is
+**verified** when it is tested and a [blind reading](#blind-readings) agrees with every word of its declaration. The marker on its line says
+which ([markers](writing-bindings.md#markers)).
 
 ### Kinds of proof
 
@@ -36,8 +38,8 @@ setter read back only through its own getter is `result`. A note in the results 
 
 | Proof | Marker |
 | --- | --- |
-| `effect`, `partial`, `mod` | `tested` |
-| `site` | `tested` when its place is proven too, as `place` says; else `checked` |
+| `effect`, `partial`, `mod` | `tested`, or `verified` with a blind reading that agrees |
+| `site` | The same when its place is proven too, as `place` says; else `checked` |
 | `watched`, `result`, `ran`, `none` | `checked`, until a probe sees what it does |
 
 The ledger's `check` and RoundClose refuse `tested` with a weaker proof, and `check` refuses a `tested` line in a header that no row proves.
@@ -55,8 +57,39 @@ thing passes the same way.
 
 A probe that sees what a hook at the site does gives `effect`.
 
+`mod` is a mod that ships and works, and really calls or hooks the binding: open the place in its source, since other classes have functions
+of the same name. The owner's released mods (FRIK, ImmersiveFlashlight, Cheats-Tools and the framework they run on) count whatever a probe
+saw.
+
+**Before a mark is lowered**, search those mods' sources for a real use of the binding: by class and name, by address and by ID. One use, and it
+stays `tested`. A mark goes down only when the binding is wrong or was changed, or when nothing proves it. The ledger's `check` refuses a
+`checked` row whose proof is `mod`: take the proof out only when the IDs or the declaration it was for changed.
+
+A layout or a type is `tested` when a probe or a mod read its members in the game; read in the exe alone it is `checked`.
+
 Aim for `effect` where a mod will call the function. `partial` is enough when the gap is an argument nobody uses. The weak ones are
 [leads for a later round](open-work.md#bindings-that-are-still-checked).
+
+### Blind readings
+
+A probe checks what its author thought of, and he read the declaration first. So a wrong word in it can pass every probe: of the first 147
+functions read again, all marked as tested, eight had a wrong argument name or comment and 27 a comment that left something out. A blind
+reading finds these:
+
+1. Somebody gets the address alone, without name, declaration or probe, and writes down what the code does: what it is, each argument, the
+   result, what it changes.
+2. Somebody else compares that with the declaration, word by word, and settles each difference in the exes.
+
+The ledger row's `reading` has the outcome, `verified` needs one that agrees, and the proof `tested` needs:
+
+| `result` | Means |
+| --- | --- |
+| `agrees` | Nothing in the declaration is wrong or missing |
+| `corrected` | Nothing was wrong, and what the comment left out was added since |
+| `wrong` | An argument, the result, the name or the comment said something else than the code. The declaration is corrected, goes back to `checked` until a probe passes that the old words would have failed, and needs a new reading for `verified` |
+
+The reading keeps a hash of the declaration. When its name, arguments, result or comment changes, the ledger's `check` says that the reading is
+stale: the marker goes back to `tested` until somebody reads the code again.
 
 "It can't be probed" is not an end state. Such a binding stays `checked`, its row says why, and a later round looks for a way:
 a hook that records the engine's own calls, a probe at load time, a call inside the draw. Of the 174 bindings once given up on,
@@ -243,7 +276,8 @@ By-name probes run after the full run, in the order [probes](probes.md#probes-th
 
 1. **Markers.** Turn `// VR: checked` into `// VR: tested` where a probe passed on VR *and saw what that binding does*. A probe can
    pass while it notes "not judged" for one of several bindings: read the notes. Say for each binding what
-   [kind of proof](#kinds-of-proof) it has: the ledger's check refuses a tested one without, and one whose proof is too weak.
+   [kind of proof](#kinds-of-proof) it has: the ledger's check refuses a tested one without, and one whose proof is too weak. A tested one
+   whose [reading](#blind-readings) agrees becomes `verified`.
 2. **Ledger rows.** One per item: status, IDs, marker, and evidence that names the tool, the runtime, the date and
    FO4-CommonLib's commit. Close rows that stay `pending` first, then the ported ones, so that a stale draft row can't
    overwrite a decided one.
@@ -257,7 +291,7 @@ By-name probes run after the full run, in the order [probes](probes.md#probes-th
 ```sh
 py -3.13 tools/RoundClose/round_close.py outcomes vr --slice R28             # what didn't pass; then the same for ae
 py -3.13 tools/RoundClose/round_close.py credit rows.json --probes "R28_*"   # which probe judges which function
-py -3.13 tools/RoundClose/round_close.py mark rows.json                      # `checked` to `tested` in the headers
+py -3.13 tools/RoundClose/round_close.py mark rows.json                      # `checked` to `tested` or `verified` in the headers
 py -3.13 tools/RoundClose/round_close.py close rows.json                     # the rows into the ledger
 ```
 

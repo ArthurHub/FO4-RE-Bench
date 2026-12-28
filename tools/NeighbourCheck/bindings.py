@@ -9,7 +9,7 @@ VARIANT = re.compile(r"REL::VariantID(\s+\w+)?\s*[({]\s*([0-9A-Fa-fxX,\s']+?)\s*
 OFFSET = re.compile(r"REL::VariantOffset\s*[({]\s*0\s*,\s*0\s*,\s*([^)}]*)[)}]")
 SITE_OFFSET = re.compile(r"REL::VariantOffset\s*[({]\s*(\w+\s*,[0-9A-Fa-fxX,\s']+?)\s*[)}]")
 SETTING = re.compile(r"Setting\*\s*(\w+)\(\)\s*\{\s*return detail::At\((0x[0-9A-Fa-f]+)\)")
-MARKER = re.compile(r"VR: (tested|checked|broken)")
+MARKER = re.compile(r"VR: (verified|tested|checked|broken)")
 SITE = re.compile(r"(?:CallSite|PatchSite)\s+(\w+)\s*\{")
 VALUE_TYPE = re.compile(r"Relocation<\s*(.+?)\s*>\s*\w+\s*[({]")
 

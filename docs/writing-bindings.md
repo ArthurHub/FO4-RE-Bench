@@ -38,13 +38,18 @@ The marker stands at the end of the relocation's line.
 
 | Marker | Means |
 | --- | --- |
-| `// VR: tested` | A probe saw on VR what it does, or a mod that ships it uses it |
-| `// VR: checked` | Address and signature are read from the VR exe. Nobody has seen there what it does. A probe that only called it, only saw the game call it, or got a plausible answer doesn't change that |
+| `// VR: verified` | Tested, and a blind reading of the code agreed with the name, the arguments, the result and the comment |
+| `// VR: tested` | A probe saw it work in the game on VR, or a mod proved it. That says nothing about every word of the description |
+| `// VR: checked` | Address and arguments were read in the VR exe, and nobody has seen it work. The description may be wrong. A probe that only called it, only saw the game call it, or got a plausible answer doesn't change that |
 | `// VR: broken (why)` | It can't work on VR: VR has no such function, or its signature differs |
 | none | Nobody has looked |
 
 - **`tested` needs a proof that is strong enough**: `effect`, `partial` or `mod` ([kinds of proof](method.md#kinds-of-proof)). The ledger's `proof`
   says which, and what a `partial` one leaves out. The headers don't repeat it. The ledger's `check` refuses a `tested` line without such a row.
+- **`verified` needs that proof and a [blind reading](method.md#blind-readings) that agrees**, in the row's `reading`. It counts as `tested` wherever
+  that counts. Changing the name, the arguments, the result or the comment makes it `tested` again: `check` reports the reading as stale.
+- **What the owner's released mods call or hook is `tested`**, with proof `mod` and the mod named in the evidence. Search them
+  [before a mark is lowered](method.md#kinds-of-proof).
 - **A `tested` from before this bench means that a mod proved it.** Its proof is `mod`. Keep it, whether a probe covers it or not. The one
   exception: when the ID or the address changes, it goes back to `checked` until its probe passes.
 - **A hook or patch site** needs more than its bytes, which can occur twice: its place is shown by NeighbourCheck, by reading, or by a mod's

@@ -1,5 +1,6 @@
 """The comparisons of two scanned libraries."""
 
+import hashlib
 import re
 from collections import defaultdict
 from dataclasses import dataclass, field
@@ -11,7 +12,7 @@ ID_ENTRY = re.compile(r"inline\s+constexpr\s+REL::ID\s+(\w+)\s*\{\s*(?:REL::ID\s
 TABLE_ENTRY = re.compile(r"inline\s+constexpr\s+(?:std::array<\s*REL::\w+\s*,\s*\d+\s*>|REL::\w+)\s+(\w+)\s*(\{[^;]*\})\s*;")
 ID_USE = re.compile(r"(?<![\w:])(?:RE::)?ID::([\w:]+)")
 RELOCATION = re.compile(r"REL::(RelocationID|VariantID|ID|Offset)\s*[({]\s*([0-9A-Fa-fxX,\s']+?)\s*[)}]")
-MARKER = re.compile(r"VR:\s*(tested|checked|broken)\b")
+MARKER = re.compile(r"VR:\s*(verified|tested|checked|broken)\b")
 UNNAMED = re.compile(r"^(?:unk|pad|_pad|_unk)\w*$", re.I)
 TABLES = {
     "RTTI": ("IDs_RTTI.h", "RTTI_IDs.h"),
@@ -65,7 +66,8 @@ class Relocation:
 @dataclass
 class Marked:
     """
-    One `// VR:` marker in FO4-CommonLib: the function or variable it stands by, and the numbers it is about.
+    One `// VR:` marker in FO4-CommonLib: the function or variable it stands by, the numbers it is about, and a hash of
+    what the header says there (`declared`).
     """
 
     name: str
@@ -73,6 +75,7 @@ class Marked:
     marker: str
     file: str
     line: int
+    declared: str = ""
 
 
 @dataclass
@@ -182,6 +185,24 @@ def relocations(side: Side) -> list[Relocation]:
     return found
 
 
+def declared(lines: list[str], first: int, last: int) -> str:
+    """
+    A hash of what a header says in the lines from `first` to `last`, counted from 1, up to a function's body: the comment
+    above, the name, the result and the arguments. Where its lines break and its `// VR:` marker don't count.
+    """
+    start = first - 1
+    while start > 0 and lines[start - 1].strip().startswith(("//", "/*", "*", "template", "requires", "[[")):
+        start -= 1
+    said = []
+    for number in range(start, last):
+        line = re.sub(r"//.*?\bVR:.*$", "", lines[number]).strip()
+        code = number >= first - 1 and not line.startswith(("//", "*", "/*"))
+        said.append(line.partition("{")[0] if code and line.startswith("{") else re.sub(r"^(?:///?|/\*+|\*+/?)|\*+/$", "", line))
+        if code and line.startswith("{"):
+            break
+    return hashlib.sha256(" ".join(" ".join(said).split()).encode()).hexdigest()[:16]
+
+
 def marked_lines(side: Side) -> list[Marked]:
     """
     Every `// VR:` marker with what it marks: on a line of code, the function or variable the line is in, with the
@@ -189,7 +210,8 @@ def marked_lines(side: Side) -> list[Marked]:
     """
     functions, variables, found = defaultdict(list), defaultdict(list), []
     for function in side.library.functions:
-        functions[function.file].append((function.line, max(function.line, function.body_line + (function.body or "").count("\n")), function.qualified()))
+        end = max(function.line, function.body_line + (function.body or "").count("\n"))
+        functions[function.file].append((function.line, end, function.qualified(), max(function.line, function.body_line)))
     for variable in side.library.variables:
         variables[variable.file].append(variable)
 
@@ -206,16 +228,18 @@ def marked_lines(side: Side) -> list[Marked]:
                 continue
             if line.partition("//")[0].strip():
                 # the innermost function or variable is the last to start
-                around = [(low, name) for low, high, name in functions[path] if low <= number <= high]
-                around += [(variable.line, variable.name) for variable in variables[path] if variable.line <= number <= variable.end]
+                around = [(low, name, body) for low, high, name, body in functions[path] if low <= number <= high]
+                around += [(variable.line, variable.name, variable.end) for variable in variables[path] if variable.line <= number <= variable.end]
                 if around:
-                    found.append(Marked(max(around)[1], code_numbers([line]), marker.group(1), path, number))
+                    first, name, last = max(around)
+                    found.append(Marked(name, code_numbers([line]), marker.group(1), path, number, declared(lines, first, last)))
                 continue
             below = number + 1
             while below <= len(lines) and lines[below - 1].lstrip().startswith("//") and not MARKER.search(lines[below - 1]):
                 below += 1
             while variable := next((item for item in variables[path] if item.line == below), None):
-                found.append(Marked(variable.name, code_numbers(lines[variable.line - 1 : variable.end]), marker.group(1), path, number))
+                values = code_numbers(lines[variable.line - 1 : variable.end])
+                found.append(Marked(variable.name, values, marker.group(1), path, number, declared(lines, variable.line, variable.end)))
                 below = variable.end + 1
     return found
 

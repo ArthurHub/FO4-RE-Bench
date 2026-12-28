@@ -126,6 +126,14 @@ class Close(unittest.TestCase):
         row, plan = self.close({**DRAFT, "proof": "effect"}, outcomes(vr="passed"), row={**PENDING, "proof": {"kind": "none"}})
         self.assertEqual((plan.problems, row["proof"]), ([], good))
 
+    def test_a_reading_gets_the_hash_of_what_the_header_says(self):
+        self.side = side(CommonLibF4__A=HEADER.replace("VR: checked", "VR: verified"))
+        reading = {"result": "agrees", "date": "2026-01-02", "by": "a blind reader", "read": ["vr"]}
+        row, plan = self.close({**DRAFT, "proof": "effect", "reading": reading}, outcomes(vr="passed"))
+        self.assertEqual((plan.problems, row["marker"], len(row["reading"]["declared"])), ([], "verified", 16))
+        self.assertEqual(self.close({**DRAFT, "proof": "effect"}, outcomes(vr="passed"))[1].problems, ["fn A::Play: verified without a reading"])
+        self.assertIn("verified with proof ran", self.close({**DRAFT, "proof": "ran", "reading": reading}, outcomes(vr="passed"))[1].problems[0])
+
     def test_closing_twice_changes_nothing(self):
         once, _ = self.close(DRAFT, outcomes(vr="passed"))
         twice, plan = self.close(DRAFT, outcomes(vr="passed"), row=once)
@@ -181,6 +189,14 @@ class Mark(unittest.TestCase):
             text, plan = self.mark({**DRAFT, "proof": word}, vr="passed")
             self.assertEqual((text, plan.problems, len(plan.notes)), ("", [], 1))
         self.assertIn("no word for its proof", self.mark(DRAFT, vr="passed")[1].problems[0])
+
+    def test_a_reading_that_agrees_marks_what_was_seen_as_verified(self):
+        reading = {"result": "agrees", "date": "2026-01-02", "by": "a blind reader", "read": ["vr"]}
+        self.assertEqual(self.mark({**DRAFT, "proof": "effect", "reading": reading}, vr="passed")[0], HEADER.replace("VR: checked", "VR: verified"))
+        self.assertEqual(self.mark({**DRAFT, "proof": "effect", "reading": reading | {"result": "wrong"}}, vr="passed")[0], HEADER.replace("VR: checked", "VR: tested"))
+        # nobody saw it work: the reading alone marks nothing
+        text, plan = self.mark({**DRAFT, "proof": "ran", "reading": reading}, vr="passed")
+        self.assertEqual((text, plan.problems, len(plan.notes)), ("", [], 2))
 
     def test_a_hook_site_is_marked_behind_its_functions_name_once_its_place_is_shown(self):
         text = """namespace HookSites

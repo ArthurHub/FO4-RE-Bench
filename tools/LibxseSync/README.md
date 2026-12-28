@@ -51,6 +51,7 @@ decision changes one line. `sync.json` is the libxse commit it was last updated 
 | `status` | Open: `pending`, `in-progress`. Decided: `ported`, `exists` (FO4-CommonLib has it, or there is nothing to do), `cl-correct` (libxse is wrong), `wont-port`, `ae-only`, `vr-missing`, `libxse-placeholder` |
 | `cl_name`, `ids`, `marker` | Where it is in FO4-CommonLib, its `og` / `ng` / `ae` / `vr` IDs (`vr` is `"id"` or a `"0x…"` offset), and its `// VR:` marker |
 | `proof` | How well the best probe proves a tested binding: `{ kind, by, gap, place }`, below |
+| `reading` | A [blind reading](../../docs/method.md#blind-readings) of the code: `{ result, date, by, read, compared, declared }`, below |
 | `evidence` | A list of `{ by, result }`; a probe's also has `runtime`, `date` and `commit`. A new row starts with the name the 1.11.221 list has for its ID, if any |
 | `src_hash` | libxse's declaration when the row was ported; `update` fills it in |
 | `note` | Why, and what the comparison saw |
@@ -63,8 +64,13 @@ has can carry that function's.
 Only `effect`, `partial` and `mod` are enough for `tested`, and `site` with a `place` (`aligned`, `read` or `mod`) that says what shows the
 site to be the right one. With another proof the binding stays `checked`, and the row keeps the proof as a lead for a better probe.
 
+`reading.result` is `agrees`, `corrected` (the comment left something out, which it has now) or `wrong`. `read` lists the versions whose code the
+blind reader read, and `compared` those the comparison read, as `og`, `ng`, `ae`, `vr`. `declared` is a hash of the declaration, its comment
+included, that RoundClose fills in. `verified` needs the proof of `tested` and a reading that isn't `wrong`.
+
 - **`update`** never changes a decision: it adds rows for items that have none, as `pending`, and moves `sync.json`.
-- **`check`** fails on a malformed or repeated row, a tested binding without `proof` or with one that is too weak, a `tested` line of the headers that no row proves, a probe's pass on a
+- **`check`** fails on a malformed or repeated row, a tested binding without `proof` or with one that is too weak, a verified one without
+  a reading that agrees, a reading whose declaration changed since, a `checked` row that a mod proved, a `tested` or `verified` line of the headers that no row proves, a probe's pass on a
   game where the row's `ids` give the ported function or global nothing, an item without a row, an open row whose item FO4-CommonLib now has,
   a ported function whose header doesn't hold the row's IDs and marker, a row of any other kind (a global, a hook site,
   a fix) whose marker isn't the one on the line it names, and a ported item libxse has changed since. It also lists

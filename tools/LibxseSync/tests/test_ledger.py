@@ -118,7 +118,7 @@ class LedgerTests(unittest.TestCase):
             self.assertEqual(ledger.problems(PORTED | {"proof": proof}), [f"proof {proof['kind']} {problem}"])
         layout = {"source": "re", "kind": "layout", "name": "A: size", "slice": "R1", "status": "ported", "cl_name": "RE::A", "marker": "tested", "evidence": [{"by": "exe", "result": "0x10"}]}
         self.assertEqual(ledger.problems(layout), [])
-        self.assertEqual(ledger.proofs([tested | {"proof": {"kind": "ran", "by": "R1/sound"}}, layout]), "Proof of the tested bindings: ran 1")
+        self.assertEqual(ledger.proofs([tested | {"proof": {"kind": "ran", "by": "R1/sound"}}, layout]), "Proof of the tested bindings: ran 1; 0 of them verified")
 
     def test_a_proof_that_saw_nothing_isnt_enough_for_tested(self):
         gap = {"by": "R1/sound", "gap": "the answer"}
@@ -128,6 +128,8 @@ class LedgerTests(unittest.TestCase):
             self.assertEqual(ledger.problems(row | {"marker": "checked"}), [])
         for proof in ({"kind": "partial", **gap}, {"kind": "mod"}):
             self.assertEqual(ledger.problems(PORTED | {"marker": "tested", "proof": proof}), [])
+        # what a mod proved isn't lowered for want of a probe
+        self.assertIn("what a mod proved stays `tested`", ledger.problems(PORTED | {"proof": {"kind": "mod"}})[0])
 
     def test_a_site_needs_its_place_and_not_only_its_bytes(self):
         site = {"source": "re", "kind": "hook-site", "name": "Horn", "slice": "R1", "status": "ported", "cl_name": "RE::HookSites::Horn", "marker": "tested", "evidence": [{"by": "exe", "result": "read"}]}
@@ -162,6 +164,43 @@ class LedgerTests(unittest.TestCase):
         for rows in ((), (tested,), (tested | {"proof": {"kind": "ran", "by": "R1/sound"}},), (proven | {"ids": {"og": 56}},)):
             self.assertEqual([line.partition(": ")[2] for line in check(*rows)], ["tested, and no row proves it"])
         self.assertEqual(ledger.unproven([], ledger.compare.marked_lines(libraries(ours=bound())[1])), [])
+
+    def test_verified_needs_the_proof_of_tested_and_a_reading_that_agrees(self):
+        proof = {"kind": "effect", "by": "R1/sound"}
+        reading = {"result": "agrees", "date": "2026-01-02", "by": "a blind reader", "read": ["vr"], "declared": "ab"}
+        verified = PORTED | {"marker": "verified"}
+        self.assertEqual(ledger.problems(verified | {"proof": proof, "reading": reading}), [])
+        self.assertEqual(ledger.problems(verified | {"proof": proof, "reading": reading | {"result": "corrected", "compared": ["og", "vr"]}}), [])
+        self.assertEqual(ledger.problems(verified | {"proof": proof}), ["verified without a reading"])
+        self.assertEqual(ledger.problems(verified | {"proof": proof, "reading": reading | {"result": "wrong"}}), ["verified with a reading that says wrong"])
+        self.assertEqual(ledger.problems(verified | {"reading": reading}), ["verified without proof"])
+        self.assertEqual(ledger.problems(verified | {"proof": {"kind": "ran", "by": "R1/sound"}, "reading": reading}), ["verified with proof ran: it stays `checked` until a probe sees what it does"])
+        # a reading is kept whatever the marker is
+        self.assertEqual(ledger.problems(PORTED | {"reading": reading | {"result": "wrong"}}), [])
+        for bad, problem in (
+            ({"result": "fine"}, "reading {'result': 'fine'}"),
+            (reading | {"why": ""}, "reading has an unknown field why"),
+            (reading | {"read": []}, "reading without read"),
+            (reading | {"read": ["flat"]}, "reading read on ['flat']"),
+            (reading | {"declared": ""}, "reading without the hash of the declaration it read"),
+        ):
+            self.assertEqual(ledger.problems(PORTED | {"reading": bad}), [problem])
+        self.assertEqual(ledger.proofs([verified | {"proof": proof}, PORTED | {"marker": "tested", "proof": proof}]), "Proof of the tested bindings: effect 2; 1 of them verified")
+
+    def test_a_reading_is_stale_when_the_declaration_says_something_else(self):
+        def lines(comment: str, code: str, marker: str = "  // VR: verified") -> list[ledger.Marked]:
+            return ledger.compare.marked_lines(libraries(ours="\n" + comment + "\n" + bound(marker).replace("void Play() {", code + "\n{"))[1])
+
+        said = lines("/**\n * Plays the sound.\n */", "void Play()")
+        row = PORTED | {"marker": "verified", "proof": {"kind": "effect", "by": "R1/sound"}, "reading": {"result": "agrees", "date": "2026-01-02", "by": "a", "read": ["vr"], "declared": said[0].declared}}
+        self.assertEqual(ledger.stale([row], said) + ledger.unproven([row], said), [])
+        # neither a line broken elsewhere nor the marker is a change
+        self.assertEqual(ledger.stale([row], lines("/**\n * Plays\n * the sound.\n */", "void Play()", "  // VR: tested")), [])
+        for changed in (lines("/**\n * Stops the sound.\n */", "void Play()"), lines("/**\n * Plays the sound.\n */", "void Play(bool a_loud)"), lines("/**\n * Plays the sound.\n */", "bool Play()")):
+            self.assertEqual(len(ledger.stale([row], changed)), 1)
+        self.assertEqual(ledger.stale([row | {"reading": row["reading"] | {"result": "wrong"}}], lines("", "void Play()")), [])
+        # a verified line needs a row whose reading agrees
+        self.assertEqual([line.partition(": ")[2] for line in ledger.unproven([row | {"reading": None}], said)], ["verified, and no row has a reading that agrees"])
 
     def test_an_own_finding_needs_no_libxse_id(self):
         row = {"source": "re", "kind": "fn", "name": "A::Play (11)", "slice": "audit", "status": "exists"}
@@ -242,6 +281,8 @@ class LedgerTests(unittest.TestCase):
         # a type goes by a line inside it only when the line holds the row's IDs
         self.assertEqual(check("type", "Quest", "tested", ids={"og": 80}), ["the marker is checked, the ledger says tested"])
         self.assertEqual(check("type", "Quest", "tested"), [])
+        # an argument's meaning read in the exe alone is checked, whatever its function is
+        self.assertEqual(check("layout", "Quest::LoadID", "checked", ids={"og": 70, "ng": 71}), [])
 
         rows = [*found.rows.values(), {"source": "mod:X", "kind": "global", "name": "Load", "slice": "S5", "status": "ported", "cl_name": "RE::Quest::LoadID", "marker": "checked", "evidence": [{"by": "exe", "result": "x"}]}]
         self.assertEqual(ledger.check(rows, found), [f"global Load: {stale[0]}", *ledger.unproven(rows, found.marked)])
