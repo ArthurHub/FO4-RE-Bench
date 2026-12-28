@@ -393,10 +393,8 @@ namespace re_bench::probe::r26_data
             auto& culling = *reinterpret_cast<RE::BSParabolicCullingProcess*>(cullingMemory.data());
             camera->world.translate = { 100.0F, 200.0F, 300.0F };
             const auto forward = camera->world.rotate.entry[0];
-            RE::NiCamera* keptCamera = nullptr;
             const auto kept = [&] {
-                std::memcpy(&keptCamera, culling.unk1A0 + 0x38, sizeof(keptCamera));
-                return keptCamera == camera.get();
+                return culling.firstCamera == camera;
             };
             culling.SetCamera(camera.get(), 500.0F, false);
             const bool plain = kept();
@@ -415,8 +413,7 @@ namespace re_bench::probe::r26_data
                 return answer;
             };
             const std::array one{ at(200.0F), at(-200.0F), at(900.0F) };
-            const void* const other = &shape; // only asked whether it is there
-            std::memcpy(culling.unk1A0 + 8, &other, sizeof(other));
+            culling.unk1A8 = &shape; // only asked whether it is there
             const std::array two{ at(200.0F), at(-200.0F), at(900.0F) };
             a_checks.that(culling.camera == camera.get() && !plain && first && again,
                 "BSParabolicCullingProcess::SetCamera",

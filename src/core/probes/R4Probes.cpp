@@ -2512,7 +2512,7 @@ namespace re_bench::probe::r4_scene
         }
 
         /**
-         * CreateActiveLightList of a fade node of the world: the scene's sun first, then lights of the node's own list.
+         * CreateActiveLightList of a fade node of the world: each of the scene's own two lights first, then lights of the node's own list.
          */
         std::optional<std::string> checkLightList(Context& ctx, RE::BSFadeNode& a_node, RE::ShadowSceneNode& a_scene)
         {
@@ -2529,6 +2529,10 @@ namespace re_bench::probe::r4_scene
                 if (std::find(lightData.lightList.begin(), lightData.lightList.end(), lights[i]) == lightData.lightList.end()) {
                     return std::format("CreateActiveLightList's light {} isn't in the node's list", i);
                 }
+            }
+            RE::BSLight* withSun[16]{};
+            if (lightData.CreateActiveLightList(withSun, 16, &a_scene, false) < 1 || withSun[0] != a_scene.sunLight) {
+                return std::format("without a_useShadowLight the first is {:p}, the scene's sunLight {:p}", static_cast<void*>(withSun[0]), static_cast<void*>(a_scene.sunLight));
             }
             ctx.note("active lights", std::format("{} of {} in the node's list", count - 1, lightData.lightList.size()));
             return std::nullopt;
