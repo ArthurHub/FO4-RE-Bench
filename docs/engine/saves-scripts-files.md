@@ -32,6 +32,7 @@ with three mods off. On VR it never ran to its end: a mod's hook crashes it
 | `ObjectTypeInfo` counts a variable by its own index plus its parents' counts | `R9` probes |
 | A native method called on a script object without a handle, such as `GetPositionX`, writes a line to the script log and goes on | `R16a/papyrus-format-error` |
 | Converting a value to text into a short buffer ends the process: the C library refuses it | `R16a` probes |
+| `VirtualMachine::GetMethod` takes the function's name before the state's | *read*, r33 |
 | A script object has one timer per ID: starting it again sets its new end | `R30/calls-script-events` |
 | Line of sight: an object has one registration for a pair of references. Asking for the loss takes the place of asking for the gain, and the other way round. By distance it can wait for both at once | *read*; `R30/calls-script-events` |
 | Timers in real time run on the script engine's clock (`GameVM::GetCurrentVMTime`), in milliseconds | `R30/calls-script-events` |

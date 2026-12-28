@@ -33,6 +33,13 @@ hard-code, with its file and line. Much of the work rests on what their authors 
 | [Virtual Holsters, Virtual Reloads](https://github.com/CylonSurfer) (CylonSurfer) | Weapons in VR |
 | [devbench, FO4-Cheats-Tools, FO4-CommonFramework, Immersive Flashlight](https://github.com/ArthurHub) (ArthurHub) | Everything |
 | Buffout 4 | Engine bugs and the places of their patches |
+| Realistic Reflections, Faster Shadows, Dynamic Texture LOD, FO4CloudShadows, Dynamic Terrain Deformation, RuntimeBaker, FO4LightingFixes | Rendering: batches, culling, shadows, texture streaming, the renderer's state |
+| b21's vehicles | Vehicles, splines, V.A.T.S.' menu |
+| Addictol, Fallout4CoreFixes, Faster-Papyrus, Knockout Framework VR, SPID-F4 | The script machine, saving, menus and the places of their patches |
+| Pointer-Handle-Limit-Fix, FastDecompress, Faster-File-Copy, Fast-Saving, F4LoadTimeProfiler | Handles, compressed records, saving, loading |
+
+RuntimeBaker, Knockout Framework VR and SPID-F4 are under MIT, most of the others under GPL 3, and some have no license file. Only facts were
+taken from them, each read again in the exes.
 
 Round r21 went through 497 public repositories for IDs and addresses, r25 for struct declarations. What had no clear name is in
 [open work](open-work.md).

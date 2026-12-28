@@ -77,6 +77,10 @@ The answer is a verdict, the ID and the support: how many callers, callees and n
 - **1.10.984 and later inline more.** A function that 1.10.163 calls may have no body of its own there. The matcher then
   tends to offer the *caller*, whose code contains the function. Compare the start of the two functions: do they take the
   same arguments?
+- **An inlined function can leave a copy behind.** The copy has the function's ID, its place and its code, and nothing calls it. Calling it works;
+  a hook on it never fires, and neither does a call site inside it. Before giving a hook, a watch or a call site its 1.10.984 ID, look at who
+  calls the function: `disasm.py callers ng <ID>`, with no call and no pointer to it, says that the work is done in a caller. Of the
+  library's functions, about 130 are like that on 1.10.984 and later.
 
 Where it went wrong, and what caught it:
 
@@ -85,6 +89,7 @@ Where it went wrong, and what caught it:
 | Seven `ForEachAnimationGraph` instances | The 1.10.984 IDs were callers that take the holder, not the manager | A crash on 1.11.240 |
 | `BGSInventoryItem::Unequip` | Settled by hand as `Actor::UnequipAll` | A run on 1.11.240 |
 | `BGSMod::Attachment::Mod::SetLooseMod` | Another function's ID | Reading both |
+| `DrawWorld::End` | There are two copies with the same code, and the ID was the one that nothing calls | Counting the callers |
 | `SetInBodySpace` of two constraint types | The IDs next to it are `SetInWorldSpace`'s; the function has no ID | Reading both |
 
 So a new 1.10.984 or 1.11 ID needs a run on 1.11.240, whatever the gate said.

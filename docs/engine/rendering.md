@@ -25,7 +25,16 @@
 | `RenderPassArray::Add` appends at the end. On VR it takes a pass group byte after the technique (`VR 0x278E4F0`) | `R12/r9-render-objects`; *read* |
 | `BSShaderAccumulator::RenderBatchesInOrder` takes the accumulator, a pass list and the alpha flag, nothing more | *read*, r22 |
 | A render pass in a list can have no shader | FO4-CommonLib commit ab53bcbe |
+| The lights that reach an object are sorted by their distance from it, as a share of the light's radius, the farthest first. `CreateActiveLightList` takes them from the front: where a surface has room for fewer, it is the nearest that are lost ([an idea](../IDEAS.md#the-nearest-lights-on-glass-water-and-decals-in-vr)) | *read*, r33: `OG 1311210`, `OG 426179`, `VR 0x27EEAF0` |
+| `CreateActiveLightList` puts one light first that isn't of the object's: the scene's `sunLight`, or `directionalShadowLight` when its last argument is true | *read*, r33; `R4/scene-world` |
 | Flat's `BSDFTiledLighting::AddLight` isn't VR's: VR has its own, with other arguments (`VR 0x2889940`) | *read*, r22 |
+
+## The shadow state
+
+The renderer keeps what Direct3D is to have in `RendererShadowState`, one for each context. Setting a member and its bit in the dirty flags is
+enough: the next draw hands on what is marked and clears the marks. A member set without its bit isn't handed on. A mod that calls Direct3D
+itself has to put back what it changed or mark it: the engine's functions, such as `SetCurrentDepthStencilTarget`, compare with this copy and mark
+nothing when it has the value already (*read*, r33; `R33c/shadow-state` is to show it).
 
 ## Textures and targets
 

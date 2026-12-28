@@ -7,6 +7,7 @@ today's.
 | --- | --- |
 | [Run the probes on 1.10.163 and 1.10.984](#never-run-on-110163-and-110984) | Two more test installs |
 | [See what rounds 31 and 32 didn't meet](#what-the-runs-of-rounds-31-and-32-left) | A game, in scenes nobody made yet |
+| [Run round 33's probes](#round-33-hasnt-run), on both games | A game |
 | [Prove what is still only `checked`](#bindings-that-are-still-checked) | A game |
 | [Settle the probes that fail or skip](#probes-that-fail-or-skip) | A game, some with a mod's setting changed |
 | [Take a group of pending rows](#pending-rows) | Only the exes |
@@ -41,6 +42,29 @@ Both rounds and the [proof audit](method.md#kinds-of-proof) ran on VR and on 1.1
 | Sizes of `CachedRaycastData` and `TextureImage` | 2 types | `R31/types-sizes` saw them only inside larger blocks |
 
 A `kept` in a row's `proof` says that a probe only ran it, or none looked, and that it keeps the marker from before the rule: 217 rows.
+
+## Round 33 hasn't run
+
+What public flat mods rely on, and the last part of round 32: proven in the exes alone, and its probes only compile. On VR and on 1.11.240:
+
+1. `R33c/shadow-state`, alone and first: it changes the renderer's state inside a frame's draw and puts it back.
+2. In `qasmoke` the new probes of the slice `R32` (`actor-functions`, `pass-time`, `combat-inventory`, `form-functions`, `place-functions`, `enum-references`, `hooks-*`,
+   `layouts-singletons`, `layouts-crime`, `io-manager`, `system-utility`), then the slices `R33a`, `R33b` and `R33c`. `R32/io-tasks` is Crashy: alone, by its name.
+3. After `coc SanctuaryExt`: `R33a/calls` and `R33c/read-layouts` again, for a sky, a weather and a cell with combined geometry.
+4. `R33c/vats-menu`, by its name, with V.A.T.S. open on someone.
+5. The watches, after a fight, a walk among lamps, a save, a load and a paired animation: `R33a/watch-calls`, `R33b/watch-calls`, `R33c/watch-calls`, and `R31/watch-functions` again.
+   What wasn't called stays `checked`.
+6. On 1.11.240, for six hook sites that moved to the caller that runs them: `R3/hook-sites`, `R15a/vrmods-sites`, `R21/engine-sites`, `R23/hooks-live` and `R31/hook-sites`.
+
+`R33b/handle-list` fails with a mod that changes the format of handles. `R33b/hook-sites` names the mod where one has patched a site: Addictol does at many.
+
+Without a probe: the lockless queues on VR (`BSTLocklessQueue`, whose counters are 0x40 bytes apart there, and `BSResource::Streamer` behind two of them). One that reads a queue
+in use, such as the script machine's suspended stacks, is owed.
+
+## Bindings that nothing calls on 1.10.984 and later
+
+About 130 of the library's functions have a copy on 1.10.984 and later that [nothing calls](static-analysis.md#finding-a-function-on-another-version). A mod that calls one gets what it asks for;
+one that hooks it gets nothing, and has to go to the caller that has the code inlined. `HookSites` gives that place for the ones a known mod patches, or 0 where there is none.
 
 ## Bindings that are still `checked`
 
@@ -148,10 +172,7 @@ These answers aren't verified; each is a place to begin.
 
 ## Held for the owner
 
-A change that would break a mod's code or change what it means waits for the [owner](glossary.md)'s yes:
-
-- **`IOManager`, `BSSystemUtility` and `BSGameDataSystemUtility`** have another layout on each version, `IOManager` even another size of its base.
-  Their members need getters with an offset for each version, or stay unnamed.
+A change that would break a mod's code or change what it means waits for the [owner](glossary.md)'s yes. None does now.
 
 VR functions left out because VR's version takes other arguments and nobody has settled them. Not a decision, but work a mod may ask for:
 
