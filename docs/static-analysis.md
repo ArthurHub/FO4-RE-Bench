@@ -243,6 +243,7 @@ declared as function plus offset, for each version, with what is there in the un
 ([how to declare one](writing-bindings.md#hook-sites-and-patch-sites)).
 
 - Prove a call site by its bytes: `E8` and a distance that leads to the declared callee, on each version.
+  [SiteCheck](../tools/SiteCheck/README.md) does it for every declared site, and compares every patch site's bytes.
 - A site can lack a counterpart: 1.10.984 inlined the function, or reordered the calls. Its function ID is then 0 there.
 - A mod can keep the first bytes of a site and jump away further in, or place its jump in the padding before the function. The
   padding can lie a few bytes back: for `BGSEntryPoint::HandleEntryPoint` it does on 1.10.984 and later.

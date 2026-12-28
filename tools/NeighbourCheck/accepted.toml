@@ -1,0 +1,782 @@
+# What reading the code settled where the check can't decide, or decides wrong. An entry holds for one name at one VR
+# address: change the address in FO4-CommonLib and it no longer applies.
+
+[[accepted]]
+name = "AIProcess::GetPackageThatIsRunning"
+vr = "0xE7E9B0"
+reason = "code twin"
+evidence = "nothing calls it in either exe; the function with the same code that has 142 callers is ID 1464667, elsewhere"
+
+[[accepted]]
+name = "Actor::GetOfferBarter"
+vr = "0xDE7BB0"
+reason = "code twin"
+evidence = "its instructions are those of the 1.10.163 function, in the same place among its neighbours"
+
+[[accepted]]
+name = "GetDefaultObjectData"
+vr = "0x3712E80"
+reason = "read"
+evidence = "the table starts with the entry UNUSED01 in both exes"
+
+[[accepted]]
+name = "BSAudioManager::SetCacheEnabled"
+vr = "0x1B4FA50"
+reason = "1.10.163 confirms it"
+evidence = "only the 1.11.240 comparison differs"
+
+[[accepted]]
+name = "BSMultiStreamInstanceTriShape::AddInstances"
+vr = "0x1D432C0"
+reason = "code twin"
+evidence = "28 instructions with the members 0x40 further, second of two alike in both exes"
+
+[[accepted]]
+name = "BSGraphics::Renderer::GetShaderConstantGroup"
+vr = "0x27DA170"
+reason = "read"
+evidence = "called at 0x289cff8 where 1.10.163 has 0x288c3be, and reads the shader's +0x10 as there; the neighbour 0x27da1f0 reads +0x18"
+
+[[accepted]]
+name = "BSGraphics::Renderer::GetHiddenAreaMeshEnabled"
+vr = "0x1D979E0"
+reason = "only VR has it"
+evidence = "returns the byte 0x388bb00, which DrawHiddenAreaMesh tests"
+
+[[accepted]]
+name = "BSGraphics::GetCurrentContext"
+vr = "0x6235AC8"
+reason = "only VR has it"
+evidence = "used by 1370 instructions, where 1.10.163 reads the thread's context"
+
+[[accepted]]
+name = "VRRenderCamera::detail::Globals"
+vr = "0x6235AC8"
+reason = "only VR has it"
+evidence = "used by 1370 instructions, where 1.10.163 reads the thread's context"
+
+[[accepted]]
+name = "BSGraphics::State::SetCameraData"
+vr = "0x1DA8BF0"
+reason = "1.10.163 confirms it"
+evidence = "only the 1.11.240 comparison differs"
+
+[[accepted]]
+name = "BSGraphics::RenderTargetManager::GetPlatformTargetFromDepthStencilTarget"
+vr = "0x1DBB4F0"
+reason = "read"
+evidence = "reads +0x15fc, the depth targets' place that the SetTextureDepthStencil functions use"
+
+[[accepted]]
+name = "BSGraphics::RenderTargetManager::SetTextureCubeMap"
+vr = "0x1DBA730"
+reason = "read"
+evidence = "writes the shader stage's slots and reads the targets' place that its 1.10.163 twin does"
+
+[[accepted]]
+name = "BSGraphics::RenderTargetManager::SetVSTextureRenderTarget"
+vr = "0x1DBA7B0"
+reason = "read"
+evidence = "writes the vertex shader's slots (0x160) from the render targets, as the 1.10.163 one"
+
+[[accepted]]
+name = "BSGraphics::RenderTargetManager::SetVSTextureDepthStencil"
+vr = "0x1DBA890"
+reason = "read"
+evidence = "writes the vertex shader's slots (0x160) from the depth targets, as the 1.10.163 one"
+
+[[accepted]]
+name = "BSGraphics::RenderTargetManager::SetCSTextureDepthStencil"
+vr = "0x1DBAB10"
+reason = "read"
+evidence = "writes the compute shader's slots (0x520) from the depth targets, as the 1.10.163 one"
+
+[[accepted]]
+name = "BSGraphics::RenderTargetManager::DecompressDepthStencilTarget"
+vr = "0x1DBAC80"
+reason = "interchangeable"
+evidence = "it and the next function only return, in front of ID 1216468 in both exes; the order says which is which"
+
+[[accepted]]
+name = "BSGraphics::RenderTargetManager::ResummarizeHTileDepthStencilTarget"
+vr = "0x1DBAC90"
+reason = "interchangeable"
+evidence = "it and the one before only return, in front of ID 1216468 in both exes; the order says which is which"
+
+[[accepted]]
+name = "BSGraphics::RenderTargetManager::SetUseDynamicResolutionViewportAsDefaultViewport"
+vr = "0x1DBA030"
+reason = "read"
+evidence = "called at 0x284e4a5, the place of 1.10.163's 0x28571f1"
+
+[[accepted]]
+name = "BSGraphics::GetZPrePassDraws"
+vr = "0x60F3D30"
+reason = "read"
+evidence = "DoZPrePass (0x1d955e0) refers to it at the 1.10.163 place"
+
+[[accepted]]
+name = "BSGraphics::GetFirstPersonZPrePassDraws"
+vr = "0x6173D30"
+reason = "read"
+evidence = "DoZPrePass (0x1d955e0) refers to it at the 1.10.163 place"
+
+[[accepted]]
+name = "BSGraphics::GetAlphaTestZPrePassDraws"
+vr = "0x623E700"
+reason = "read"
+evidence = "DoZPrePass (0x1d955e0) refers to it at the 1.10.163 place"
+
+[[accepted]]
+name = "BSGraphics::GetFirstPersonAlphaTestZPrePassDraws"
+vr = "0x635E700"
+reason = "read"
+evidence = "DoZPrePass (0x1d955e0) refers to it at the 1.10.163 place"
+
+[[accepted]]
+name = "BSDFTiledLighting::AddLight"
+vr = "0x2889940"
+reason = "IDMatch pairs it"
+evidence = "with ID 1250844, the flat function the header names beside it"
+
+[[accepted]]
+name = "BSLight::TestFrustumCullVR"
+vr = "0x286D890"
+reason = "IDMatch pairs it"
+evidence = "with ID 1440624, the flat function the header names beside it"
+
+[[accepted]]
+name = "BSShadowDirectionalLight::AccumulateFromLists"
+vr = "0x290D640"
+reason = "IDMatch pairs it"
+evidence = "with ID 1390075, the flat function the header names beside it"
+
+[[accepted]]
+name = "BSBatchRenderer::RenderPassImmediatelyVR"
+vr = "0x2891040"
+reason = "IDMatch pairs it"
+evidence = "with ID 244233, the flat function the header names beside it"
+
+[[accepted]]
+name = "BSShader::BeginTechniqueVR"
+vr = "0x2814BE0"
+reason = "IDMatch pairs it"
+evidence = "with ID 1041640, the flat function the header names beside it"
+
+[[accepted]]
+name = "BSRenderPass::ctorVR"
+vr = "0x2890350"
+reason = "IDMatch pairs it"
+evidence = "with ID 1482704, the flat function the header names beside it"
+
+[[accepted]]
+name = "ImageSpaceManager::RenderEffectByIDVR"
+vr = "0x27B0010"
+reason = "IDMatch pairs it"
+evidence = "with ID 1309722, the flat function the header names beside it"
+
+[[accepted]]
+name = "ImageSpaceManager::RenderEffectVR"
+vr = "0x27B01A0"
+reason = "IDMatch pairs it"
+evidence = "with ID 325252, the flat function the header names beside it"
+
+[[accepted]]
+name = "Interface3D::Renderer::RenderMain"
+vr = "0xB035B0"
+reason = "IDMatch pairs it"
+evidence = "with ID 495082, the flat function the header names beside it"
+
+[[accepted]]
+name = "Interface3D::Renderer::DrawPostFX"
+vr = "0xB038F0"
+reason = "IDMatch pairs it"
+evidence = "with ID 878870, the flat function the header names beside it"
+
+[[accepted]]
+name = "BSPreCulledObjects::QUseShadowSplits"
+vr = "0x27E0DC0"
+reason = "only VR has it"
+evidence = "returns 0x391d848, the value of the setting bUseShadowSplits:Umbra"
+
+[[accepted]]
+name = "BSPreCulledObjects::GetDynamicObjectsVR"
+vr = "0x6878AF8"
+reason = "only VR has it"
+evidence = "0x27dff70 fills the three lists alike, and the shadow (0x27e0f60) and rain (0x27e12c0) functions take the other two"
+
+[[accepted]]
+name = "BSPreCulledObjects::GetDynamicShadowObjectsVR"
+vr = "0x6878B30"
+reason = "only VR has it"
+evidence = "0x27dff70 fills it and the shadow function 0x27e0f60 reads it"
+
+[[accepted]]
+name = "BSPreCulledObjects::GetDynamicRainObjectsVR"
+vr = "0x6878B50"
+reason = "only VR has it"
+evidence = "0x27dff70 fills it and the rain function 0x27e12c0 reads it"
+
+[[accepted]]
+name = "BSPreCulledObjects::GetVisibleShadowObjectsVR"
+vr = "0x6878B00"
+reason = "only VR has it"
+evidence = "AddVisibleShadowObject (0x27e05f0) adds to it and the shadow function 0x27e0f60 reads it"
+
+[[accepted]]
+name = "BSPreCulledObjects::GetIDLockVR"
+vr = "0x6878AD8"
+reason = "only VR has it"
+evidence = "UpdateIDto3DMap locks it for reading"
+
+[[accepted]]
+name = "BSPreCulledObjects::GetCascadeCullingGroupsVR"
+vr = "0x6878B18"
+reason = "only VR has it"
+evidence = "the shadow functions read the cascades' culling groups there"
+
+[[accepted]]
+name = "BSPreCulledObjects::Get3DForID"
+vr = "0x27E0980"
+reason = "read"
+evidence = "reads the map from ID to 3D"
+
+[[accepted]]
+name = "BSScaleformRenderer::LostDevice"
+vr = "0x20D7AD0"
+reason = "code twin"
+evidence = "10 equal instructions: the call of slot 0x308 and the flag it clears, +0x4f0 for +0x390"
+
+[[accepted]]
+name = "BSShaderAccumulator::RegisterObject_ShadowMapOrMask"
+vr = "0x281C730"
+reason = "read"
+evidence = "entries 13, 15, 16 and 17 of the function table in both exes"
+
+[[accepted]]
+name = "BSShaderAccumulator::RegisterObject_OcclusionMap"
+vr = "0x281CB50"
+reason = "read"
+evidence = "entry 14 of the function table in both exes"
+
+[[accepted]]
+name = "BSShaderAccumulator::GetRegisterObjectFuncs"
+vr = "0x6879860"
+reason = "read"
+evidence = "referred to at 0x27f4fdf, the place of 1.10.163's 0x27d57da"
+
+[[accepted]]
+name = "BSShaderAccumulator::MakeSortedGroupBatch"
+vr = "0x281DF50"
+reason = "only VR has it"
+evidence = "calls the function that sorts, 0x281ef20; the neighbour 0x281dea0 joins the lists unsorted"
+
+[[accepted]]
+name = "GroupBatchQueue::QueueGroup"
+vr = "0x28BC680"
+reason = "only VR has it"
+evidence = "the neighbour 0x28bc7c0 is the one that queues sorted"
+
+[[accepted]]
+name = "DrawWorld::DeferredPrePass"
+vr = "0x2844B60"
+reason = "read"
+evidence = "the draw's functions are called in the same order in both exes"
+
+[[accepted]]
+name = "DrawWorld::ImagespaceSAO"
+vr = "0x28456E0"
+reason = "code twin"
+evidence = "all 4 functions it calls are the pairs of the 1.10.163 one's"
+
+[[accepted]]
+name = "DrawWorld::Forward"
+vr = "0x284D680"
+reason = "read"
+evidence = "called in the same order by RenderPreUI (0x2857480 in 1.10.163, 0x284e9e0 on VR)"
+
+[[accepted]]
+name = "DrawWorld::Refraction"
+vr = "0x284E060"
+reason = "read"
+evidence = "called in the same order by RenderPreUI (0x2857480 in 1.10.163, 0x284e9e0 on VR)"
+
+[[accepted]]
+name = "DrawWorld::GetUICamera"
+vr = "0x6885C90"
+reason = "read"
+evidence = "its setter 0x284eea0 is called at 0xd8940d, the place of 1.10.163's 0xd3d935. VR's RenderUI reads the world camera 0x6885c80 instead, so nothing uses this one"
+
+[[accepted]]
+name = "DrawWorld::GetUIAccumulator"
+vr = "0x6885E08"
+reason = "read"
+evidence = "RenderUI (0x284e370) reads it where 1.10.163's reads its own; VR has one more accumulator in front"
+
+[[accepted]]
+name = "DrawWorld::GetInterface3DRenderFunc"
+vr = "0x6885CF8"
+reason = "read"
+evidence = "RenderUI calls it at 0x284e461 and 0x284e4f6, the places of 1.10.163's 0x28571bf and 0x2857209"
+
+[[accepted]]
+name = "DrawWorld::GetWorldFOV"
+vr = "0x391FDB8"
+reason = "read"
+evidence = "read at 0x28415d6, the place of 1.10.163's 0x284dbce, and written by the setter 0x284eec0"
+
+[[accepted]]
+name = "DrawWorld::GetSunCascadeMaskVR"
+vr = "0x6885CC4"
+reason = "only VR has it"
+evidence = "RenderPreUI writes the masks 0xf and 3 there"
+
+[[accepted]]
+name = "DrawWorld::GetKeptObjectsVR"
+vr = "0x6886450"
+reason = "only VR has it"
+evidence = "MainAccumulate hands it to AccumulateSceneArray with the first culling process"
+
+[[accepted]]
+name = "DrawWorld::GetKeptObjects2VR"
+vr = "0x6886468"
+reason = "only VR has it"
+evidence = "MainAccumulate hands it to AccumulateSceneArray with the second culling process"
+
+[[accepted]]
+name = "DrawWorld::GetKeptLateObjectsVR"
+vr = "0x6886480"
+reason = "only VR has it"
+evidence = "MainAccumulate hands it to AccumulateSceneArray last, with the first culling process"
+
+[[accepted]]
+name = "DrawWorld::GetTwoCascadeShadowDistanceVR"
+vr = "0x3924808"
+reason = "only VR has it"
+evidence = "holds 3000.0; RenderPreUI (0x284ea08), DeferredLightsImpl and the cascades' set-up 0x290dbd0 read it"
+
+[[accepted]]
+name = "DrawWorld::GetSunLightPassVR"
+vr = "0x6886758"
+reason = "only VR has it"
+evidence = "DrawWorld::Shutdown clears it, DeferredLightsImpl fills it and DrawSunLight (0x2849990) reads it"
+
+[[accepted]]
+name = "TerminalHacked::GetEventSource"
+vr = "0xF33090"
+reason = "1.10.163 confirms it"
+evidence = "only the 1.11.240 comparison differs"
+
+[[accepted]]
+name = "BGSOnPlayerCompanionDismiss::GetEventSource"
+vr = "0x429A30"
+reason = "1.10.163 confirms it"
+evidence = "only the 1.11.240 comparison differs, whose sources are in another order"
+
+[[accepted]]
+name = "BGSOnPlayerCreateRobotEvent::GetEventSource"
+vr = "0x429AD0"
+reason = "1.10.163 confirms it"
+evidence = "only the 1.11.240 comparison differs, whose sources are in another order"
+
+[[accepted]]
+name = "BGSOnPlayerEnterVertibirdEvent::GetEventSource"
+vr = "0x429B70"
+reason = "1.10.163 confirms it"
+evidence = "only the 1.11.240 comparison differs, whose sources are in another order"
+
+[[accepted]]
+name = "BGSOnPlayerFireWeaponEvent::GetEventSource"
+vr = "0x429CB0"
+reason = "1.10.163 confirms it"
+evidence = "only the 1.11.240 comparison differs, whose sources are in another order"
+
+[[accepted]]
+name = "BGSOnPlayerHealTeammateEvent::GetEventSource"
+vr = "0x429D50"
+reason = "1.10.163 confirms it"
+evidence = "only the 1.11.240 comparison differs, whose sources are in another order"
+
+[[accepted]]
+name = "BGSOnPlayerModArmorWeaponEvent::GetEventSource"
+vr = "0x429E90"
+reason = "1.10.163 confirms it"
+evidence = "only the 1.11.240 comparison differs, whose sources are in another order"
+
+[[accepted]]
+name = "BGSOnPlayerSwimmingEvent::GetEventSource"
+vr = "0x429FD0"
+reason = "1.10.163 confirms it"
+evidence = "only the 1.11.240 comparison differs, whose sources are in another order"
+
+[[accepted]]
+name = "BGSOnPlayerInWaterShoulderDepthEvent::GetEventSource"
+vr = "0x429DF0"
+reason = "only VR has it"
+evidence = "the sink at +0x50 is registered with it, right after Swimming's at +0x48"
+
+[[accepted]]
+name = "PrimaryHUDRolloverIsCrime::GetEventSource"
+vr = "0x5AC7A00"
+reason = "only VR has it"
+evidence = "the constructor 0xabaa00 stores this event's EventSource vtable there"
+
+[[accepted]]
+name = "SecondaryHUDRolloverIsCrime::GetEventSource"
+vr = "0x5AC7A20"
+reason = "only VR has it"
+evidence = "the constructor 0xabaab0 stores this event's EventSource vtable there"
+
+[[accepted]]
+name = "VATSAllowCriticalEvent::GetEventSource"
+vr = "0x5AC1AC0"
+reason = "only VR has it"
+evidence = "the constructor 0xa246d0 stores this event's EventSource vtable there"
+
+[[accepted]]
+name = "DrawWorldAccumulatorClear"
+vr = "0x284ED30"
+reason = "1.10.163 confirms it"
+evidence = "only the 1.11.240 comparison differs"
+
+[[accepted]]
+name = "VATSDecision"
+vr = "0xBEB280"
+reason = "1.10.163 confirms it"
+evidence = "only the 1.11.240 comparison differs"
+
+[[accepted]]
+name = "VATSMenu::HandleMenuButton"
+vr = "0xBEB280"
+reason = "1.10.163 confirms it"
+evidence = "only the 1.11.240 comparison differs"
+
+[[accepted]]
+name = "LoadingScreenLoopExit"
+vr = "0xD072C0"
+reason = "1.10.163 confirms it"
+evidence = "only the 1.11.240 comparison differs"
+
+[[accepted]]
+name = "InputSwitchDtorEntry"
+vr = "0xB9FC10"
+reason = "1.10.163 confirms it"
+evidence = "only the 1.11.240 comparison differs"
+
+[[accepted]]
+name = "HandleTableFullActor"
+vr = "0x231C0"
+reason = "1.10.163 confirms it"
+evidence = "only the 1.11.240 comparison differs"
+
+[[accepted]]
+name = "ActorAnimSceneGraph"
+vr = "0xF8A7C0"
+reason = "1.10.163 confirms it"
+evidence = "only the 1.11.240 comparison differs"
+
+[[accepted]]
+name = "PlayerLevelUpActorUpdate"
+vr = "0xF423A0"
+reason = "1.10.163 confirms it"
+evidence = "only the 1.11.240 comparison differs"
+
+[[accepted]]
+name = "SPECIALMenu::OnVirtualKeyboardCancel"
+vr = "0xBCA080"
+reason = "1.10.163 confirms it"
+evidence = "only the 1.11.240 comparison differs"
+
+[[accepted]]
+name = "hkpFixedConstraintData::ctor"
+vr = "0x19AD760"
+reason = "1.10.163 confirms it"
+evidence = "only the 1.11.240 comparison differs"
+
+[[accepted]]
+name = "NiExtraData::CreateObject"
+vr = "0x1C15930"
+reason = "1.10.163 confirms it"
+evidence = "only the 1.11.240 comparison differs"
+
+[[accepted]]
+name = "TESObjectCELL::SetCullCellMarkers"
+vr = "0x1014D0"
+reason = "1.10.163 confirms it"
+evidence = "makes the same calls, and no other function does"
+
+[[accepted]]
+name = "WorkshopMenuIsGodMode"
+vr = "0xC0B390"
+reason = "VR splits the function"
+evidence = "ID 407686 is two functions on VR; this one reads the member 1.10.163's site reads, the other is WorkshopMenuIsGodModeVR's"
+
+[[accepted]]
+name = "PrecipitationOcclusionFrustum"
+vr = "0x1C2BFA0"
+reason = "its site calls it"
+evidence = "1.10.163's ID 24787 is a function for each eye and one for both on VR"
+
+[[accepted]]
+name = "CascadeDepthTarget"
+vr = "0x2931940"
+reason = "code twin"
+evidence = "all 9 functions it calls are the pairs of ID 1144068's; on VR its callers go through 0x29318f0 and 0x2931c00"
+
+[[accepted]]
+name = "ReloadButtonAction"
+vr = "0xFC9220"
+reason = "on purpose"
+evidence = "VR's handler has the flat call at 0x5B4 too, and the wands reach the one at 0x28E, which calls DoAction as well"
+
+[[accepted]]
+name = "AccumulateFirstPersonEnd"
+vr = "0x28430A0"
+reason = "read"
+evidence = "0x925 is right behind the call that sets the hidden flag last (0x28439bf); VR calls QEnabled there before the flat code goes on"
+
+[[accepted]]
+name = "GameMenuBase::UpdateButtonBarVisibility"
+vr = "0xB54490"
+reason = "code twin"
+evidence = "26 equal instructions, and it calls the pairs of IDs 1334632 and 620224"
+
+[[accepted]]
+name = "HolotapeMenu::ShowHolotapeInTerminal"
+vr = "0xB8E310"
+reason = "read"
+evidence = "called at 0xbde7ed, the place of 1.10.163's 0xbc7b42"
+
+[[accepted]]
+name = "Interface3D::Renderer::MainScreen_SetWorldAttached3D"
+vr = "0xB00500"
+reason = "read"
+evidence = "writes +0x88, in front of the screen's 3D at +0x90, as +0x78 and +0x80 in 1.10.163; called at 0xc35100, there 0xc21353"
+
+[[accepted]]
+name = "MessageMenuManager::CanShowMessage"
+vr = "0x13299D0"
+reason = "code twin"
+evidence = "40 equal instructions, and it uses the pairs of IDs 1573164, 1194835, 82123 and 308630"
+
+[[accepted]]
+name = "MoviePlayer::RequestStop"
+vr = "0x250E650"
+reason = "read"
+evidence = "writes +0x49, on 1.10.163 +0x41: the class is 8 bytes further along. In front of ID 336391's pair in both"
+
+[[accepted]]
+name = "PlayerCharacter::HandlePositionPlayerRequest"
+vr = "0xF03BD0"
+reason = "code twin"
+evidence = "94 of the 95 functions it calls are the pairs of the 1.10.163 one's"
+
+[[accepted]]
+name = "PlayerCharacter::HideShield"
+vr = "0xF02980"
+reason = "code twin"
+evidence = "103 equal instructions"
+
+[[accepted]]
+name = "PlayerCharacter::ActivatePickRefOfHand"
+vr = "0xEF8B00"
+reason = "only VR has it"
+evidence = "called where 1.10.163 calls ActivatePickRef"
+
+[[accepted]]
+name = "PlayerCharacter::ActivatePickRef"
+vr = "0xF181B0"
+reason = "code twin"
+evidence = "83 equal instructions; VR's callers use ActivatePickRefOfHand at the same places"
+
+[[accepted]]
+name = "ShadowSettings::GetLiveShadowMapResolution"
+vr = "0x6878908"
+reason = "read"
+evidence = "VRRenderSettings +0x118, read through its getter 0x27aeeb0 at 0x291538a and 0x2915dc5. Spot lights read the setting's own value (0x2912fdd)"
+
+[[accepted]]
+name = "ShadowSettings::GetLiveShadowDistance"
+vr = "0x68788E8"
+reason = "read"
+evidence = "VRRenderSettings +0xf8, read through its getter 0x27aeeb0, so no code refers to the address"
+
+[[accepted]]
+name = "ShadowSettings::GetLiveShadowDistanceSquared"
+vr = "0x68788EC"
+reason = "read"
+evidence = "VRRenderSettings +0xfc, read through its getter 0x27aeeb0 at 0x29132bc and 0x2915cbb"
+
+[[accepted]]
+name = "ShadowSettings::GetLiveDirShadowDistance"
+vr = "0x68788F0"
+reason = "read"
+evidence = "VRRenderSettings +0x100, read through its getter 0x27aeeb0 at 0x2842eba"
+
+[[accepted]]
+name = "ShadowSettings::GetLiveBlendSplitDirShadow"
+vr = "0x6878904"
+reason = "read"
+evidence = "VRRenderSettings +0x114, read through its getter 0x27aeeb0 at 0x2847d40"
+
+[[accepted]]
+name = "VRRenderSettings::GetSingleton"
+vr = "0x68787F0"
+reason = "only VR has it"
+evidence = "0x27aeeb0 returns it, called 393 times"
+
+[[accepted]]
+name = "TESDataHandler::GetTotalFormCount"
+vr = "0x5935170"
+reason = "read"
+evidence = "used at 0x11ecd4 and 0x11ed18, the places of 1.10.163's 0x116f54 and 0x116f9a"
+
+[[accepted]]
+name = "UI::CopyQuadsToCustomRenderer"
+vr = "0x20CC590"
+reason = "the VR library is wrong"
+evidence = "it runs the lambda with 3 in both exes; the row of ID 374413 names the function that passes 4"
+
+[[accepted]]
+name = "UI::CustomRenderHasMenus"
+vr = "0x20CC550"
+reason = "the VR library is wrong"
+evidence = "it runs the lambda with 4 in both exes; the row of ID 374413 names the function that passes 4"
+
+[[accepted]]
+name = "VATSUtils::IncreaseCriticalCharge"
+vr = "0x106AFB0"
+reason = "read"
+evidence = "3 callers call it at the same place in both exes"
+
+[[accepted]]
+name = "VATS::CanActivateCriticals"
+vr = "0x1067610"
+reason = "code twin"
+evidence = "59 equal instructions, and it calls the pairs of IDs 1425657 and 77619"
+
+[[accepted]]
+name = "VATSMenuPrivate::VatsMenuObj::SetMenuState"
+vr = "0xBEE780"
+reason = "code twin"
+evidence = "17 of the 20 functions it calls and 13 of the 16 places it reads are the pairs of the 1.10.163 one's"
+
+[[accepted]]
+name = "VATSMenuPrivate::VatsMenuObj::UpdateState"
+vr = "0xBF1060"
+reason = "read"
+evidence = "the jump at 0xbeb6e2 goes to it, 1.10.163's at 0xbd427a through a wrapper that VR folds"
+
+[[accepted]]
+name = "VROpenVR::GetContext"
+vr = "0x5ACBBF0"
+reason = "only VR has it"
+evidence = "the interface IVRSystem_019 is stored there"
+
+[[accepted]]
+name = "VROpenVR::GetVRSystem"
+vr = "0x5BBEAB0"
+reason = "only VR has it"
+evidence = "holds the IVRSystem the engine calls"
+
+[[accepted]]
+name = "VROpenVR::GetTrackedDeviceTransforms"
+vr = "0x5BBCAB0"
+reason = "only VR has it"
+evidence = "the function that calls WaitGetPoses (0x1bab3c0) fills it with the poses to draw"
+
+[[accepted]]
+name = "VROpenVR::GetTrackedDeviceTransforms"
+vr = "0x5BBDAB0"
+reason = "only VR has it"
+evidence = "the function that calls WaitGetPoses (0x1bab3c0) fills it with the poses for the game"
+
+[[accepted]]
+name = "VRWorldData::GetSingleton"
+vr = "0x59429C0"
+reason = "only VR has it"
+evidence = "used by 362 instructions"
+
+[[accepted]]
+name = "WSScopeModel::GetLensVR"
+vr = "0x689B440"
+reason = "only VR has it"
+evidence = "the scope's update 0xefaa60 stores a shape there, and the shader code at 0x28d1558 compares the shape it draws with it"
+
+[[accepted]]
+name = "VRWorldSpaceUI::GetSingleton"
+vr = "0x5ACA408"
+reason = "only VR has it"
+evidence = "the constructor 0xc86040 stores itself there"
+
+[[accepted]]
+name = "Workshop::CollectScrapRewards"
+vr = "0x2044C0"
+reason = "read"
+evidence = "calls 0x237c70, the pair of ID 1107196, as in 1.10.163"
+
+[[accepted]]
+name = "Workshop::RegisterForBuildableAreaEvent"
+vr = "0x203910"
+reason = "read"
+evidence = "calls the event source of BuildableAreaEvent, ID 922238; called at 0xbfde54, there 0xbeefe0"
+
+[[accepted]]
+name = "Workshop::GetPlacementDistance"
+vr = "0x5941D24"
+reason = "1.10.163 confirms it"
+evidence = "all 12 references agree there"
+
+[[accepted]]
+name = "Workshop::GetPrimaryPickRefEventSourceVR"
+vr = "0x5942BD0"
+reason = "only VR has it"
+evidence = "0x23a190 returns it"
+
+[[accepted]]
+name = "Workshop::RegisterForPrimaryPickRefChangeEventVR"
+vr = "0x203970"
+reason = "only VR has it"
+evidence = "registers with 0x23a190's source; called at 0xbfde70, right behind RegisterForBuildableAreaEvent"
+
+[[accepted]]
+name = "Workshop::UnregisterForPrimaryPickRefChangeEventVR"
+vr = "0x2039A0"
+reason = "only VR has it"
+evidence = "unregisters from 0x23a190's source; called at 0xbfe1fa with the sink +0xf0, right behind the buildable area's"
+
+[[accepted]]
+name = "NiCamera::SetCombinedFrustum"
+vr = "0x1C2BEE0"
+reason = "only VR has it"
+evidence = "the function for an eye (0x1c2bf60) and SetOwnCombinedFrustum both jump to it"
+
+[[accepted]]
+name = "NiCamera::SetOwnCombinedFrustum"
+vr = "0x1C2BF80"
+reason = "only VR has it"
+evidence = "writes the camera's +0x200; the neighbour 0x1c2bf60 is the one for an eye"
+
+[[accepted]]
+name = "MenuCursor::ConstrainForPipboyPA"
+vr = "0x37B4158"
+reason = "on purpose"
+evidence = "VR's own setting for power armor, uPipboyConstraint*_PowerArmor_VR:VRPipboy; the plain ones start at 0x37b41d0"
+
+[[accepted]]
+name = "MenuCursor::ConstrainForPipboyPA"
+vr = "0x37B4170"
+reason = "on purpose"
+evidence = "VR's own setting for power armor, uPipboyConstraint*_PowerArmor_VR:VRPipboy; the plain ones start at 0x37b41d0"
+
+[[accepted]]
+name = "MenuCursor::ConstrainForPipboyPA"
+vr = "0x37B4188"
+reason = "on purpose"
+evidence = "VR's own setting for power armor, uPipboyConstraint*_PowerArmor_VR:VRPipboy; the plain ones start at 0x37b41d0"
+
+[[accepted]]
+name = "MenuCursor::ConstrainForPipboyPA"
+vr = "0x37B41A0"
+reason = "on purpose"
+evidence = "VR's own setting for power armor, uPipboyConstraint*_PowerArmor_VR:VRPipboy; the plain ones start at 0x37b41d0"

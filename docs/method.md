@@ -126,6 +126,8 @@ FO4-CommonLib's commit before the round.
 | Signatures, four times | `py -3.13 tools/VRLayoutCheck/layout_check.py signature --runtime vr` (then `og`, `ng`, `ae`) | 20 s each |
 | Flat IDs | `py -3.13 tools/IDMatch/id_match.py check --since <commit>` | 15 to 40 s |
 | VR addresses | VRAddressCheck, below | seconds |
+| Hook and patch sites | `py -3.13 tools/SiteCheck/site_check.py` | 5 s |
+| Neighbours of the right VR address | `py -3.13 tools/NeighbourCheck/neighbour_check.py check` | 1 minute |
 | Ledger | `python tools/LibxseSync/libxse_sync.py check` | 10 s |
 | Tool tests | `py -3.13 -m unittest` | 3 minutes |
 | Library builds with their tests | below | 3 minutes each |
@@ -135,7 +137,7 @@ FO4-CommonLib's commit before the round.
 [Gates](../tools/Gates/README.md) runs them for you, each judged by its own exit code. Exit 0 means that every one ran and passed:
 
 ```sh
-py -3.13 tools/Gates/gates.py static --since <commit>   # layouts, flat IDs, overloads, VR addresses, signatures, ledger
+py -3.13 tools/Gates/gates.py static --since <commit>   # layouts, flat IDs, overloads, VR addresses, sites, neighbours, signatures, ledger
 py -3.13 tools/Gates/gates.py builds                    # FO4-CommonLib for vr, flat and all, with its tests
 py -3.13 tools/Gates/gates.py tests                     # the tools' tests and the bench's
 ```
