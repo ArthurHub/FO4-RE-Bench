@@ -9,7 +9,10 @@ R13/actors-camera-pov           # a fresh session, before the wands are posed
 
 [full]
 setup/qasmoke
-setup/wands                     # VR: pose both now, as devbench ends a pose at each load
+setup/wands                     # VR: pose both now, level and ahead, as devbench ends a pose at each load
+S19/wand-pick                   # whether the pose is good
+R34/start-activate              # before the player has moved
+R33c/shadow-state               # it changes the renderer's state inside a draw: a crash is easiest to read here
 setup/gun
 *
 !R30/calls-fragments            # in [last]: it leaves something that no save should hold
@@ -49,8 +52,11 @@ setup/sanctuary
 setup/gun
 R13/ui-ws-mode                  # it makes the workshop's data, for the next one
 R21/ui-workshop-power
+R34/start-workshop
 @exterior
 R32/*                           # these see more outside
+R33a/calls
+R33c/read-layouts
 R22/own-water
 R25/layouts-decals
 R21/rest-weather
@@ -82,13 +88,19 @@ audit/save-buffers
 
 [last]
 setup/qasmoke
+R32/pass-time                   # the calendar moves on by two hours
 R29/engine-calls-later          # what the engine called since the first run of each
 R25/names-events
 R26/watch-calls
 R30/watch-calls
 R31/watch-functions
+R33a/watch-calls
+R33b/watch-calls
+R33c/watch-calls
+R32/hooks-loading
 R31/cell-by-name
 R26/world-steal-alarm
+R32/layouts-crime               # it steals too, and the crime stays
 R26/world-level-up
 R30/calls-fragments
 R23/calls-yield                 # the player can end up dead

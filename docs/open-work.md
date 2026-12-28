@@ -48,14 +48,14 @@ A `kept` in a row's `proof` says that a probe only ran it, or none looked, and t
 
 What public flat mods rely on, and the last part of round 32: proven in the exes alone, and its probes only compile. On VR and on 1.11.240:
 
-1. `R33c/shadow-state`, alone and first: it changes the renderer's state inside a frame's draw and puts it back.
-2. In `qasmoke` the new probes of the slice `R32` (`actor-functions`, `pass-time`, `combat-inventory`, `form-functions`, `place-functions`, `enum-references`, `hooks-*`,
-   `layouts-singletons`, `layouts-crime`, `io-manager`, `system-utility`), then the slices `R33a`, `R33b` and `R33c`. `R32/io-tasks` is Crashy: alone, by its name.
-3. After `coc SanctuaryExt`: `R33a/calls` and `R33c/read-layouts` again, for a sky, a weather and a cell with combined geometry.
-4. `R33c/vats-menu`, by its name, with V.A.T.S. open on someone.
-5. The watches, after a fight, a walk among lamps, a save, a load and a paired animation: `R33a/watch-calls`, `R33b/watch-calls`, `R33c/watch-calls`, and `R31/watch-functions` again.
+1. The plan [full](../plans/full.txt) has them all but two. A run of only the new ones, with the gun, in this order: `R33c/shadow-state`, which changes the renderer's
+   state inside a frame's draw and puts it back; in `qasmoke` the slices `R33a`, `R33b` and `R33c` and the new ones of `R32` (`actor-functions`, `combat-inventory`,
+   `form-functions`, `place-functions`, `enum-references`, `hooks-*`, `layouts-singletons`, `io-manager`, `system-utility`, `pass-time`, `layouts-crime`); in Sanctuary
+   `R33a/calls` and `R33c/read-layouts` again, for a sky, a weather and a cell with combined geometry.
+2. The watches last, after a fight, a walk among lamps, a save, a load and a paired animation: `R33a/watch-calls`, `R33b/watch-calls`, `R33c/watch-calls`, and `R31/watch-functions` again.
    What wasn't called stays `checked`.
-6. On 1.11.240, for six hook sites that moved to the caller that runs them: `R3/hook-sites`, `R15a/vrmods-sites`, `R21/engine-sites`, `R23/hooks-live` and `R31/hook-sites`.
+3. By hand: `R33c/vats-menu` with V.A.T.S. open on someone, and `R32/io-tasks`, which is Crashy, in a session of its own.
+4. On 1.11.240, for six hook sites that moved to the caller that runs them: `R3/hook-sites`, `R15a/vrmods-sites`, `R21/engine-sites`, `R23/hooks-live` and `R31/hook-sites`.
 
 `R33b/handle-list` fails with a mod that changes the format of handles. `R33b/hook-sites` names the mod where one has patched a site: Addictol does at many.
 

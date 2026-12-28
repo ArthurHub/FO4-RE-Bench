@@ -227,7 +227,7 @@ change needs no build:
 ## Probes that run by name
 
 A full run leaves out the probes that change cells, load a save, or can't be undone. `grep -rn "byName = true" src` finds all
-70. The [plans](#plans) run most of them, in an order that follows these rules:
+72. The [plans](#plans) run most of them, in an order that follows these rules:
 
 | Probe | How to run it |
 | --- | --- |
@@ -238,6 +238,7 @@ A full run leaves out the probes that change cells, load a save, or can't be und
 | `Sweep/worldload-*` | One after another, in a session of their own. Each goes through Sanctuary, Diamond City and back |
 | `R14/save-*`, `R16a/events-sent-save-load`, `audit/save-buffers` | After the full run. They make and delete saves of their own |
 | `R26/scene-scrap-all`, `R26/world-steal-alarm`, `R26/world-level-up` | Each in a session that is thrown away |
+| `R32/pass-time`, `R32/layouts-crime` | After the full run: two hours go by, and a theft stays in the game's list |
 | `R23/calls-yield` | Last: the player can end up dead |
 | `R13/nav-cells-overlap` | Last on VR: some sessions hung at the next change of cell ([open](open-work.md#open-questions)) |
 | `R13/nav-cells-kill-statics` | Arms itself, then quit the game in the normal way, then run it in the next session |
@@ -254,7 +255,9 @@ A full run leaves out the probes that change cells, load a save, or can't be und
 
 And some that a full run includes but that do better in some order:
 
-- `R26/watch-calls` sees most after combat: run it again last. So do `R30/watch-calls` and `R31/watch-functions`.
+- `R26/watch-calls` sees most after combat: run it again last. So do `R30/watch-calls`, `R31/watch-functions` and the `watch-calls` of `R33a`, `R33b` and `R33c`.
+- `R34/start-activate` opens a container of its own in front of the player: a fresh session, before he has moved, with VR's wands posed level and ahead.
+- `R33c/vats-menu` needs V.A.T.S. open on someone, which no set-up step does.
 - `R30/calls-fragments` registers a script fragment for a form that doesn't exist, until the game ends. Don't save the game after it.
 - `physics/step-each-frame` judges only where no mod sets the steps ([High FPS Physics Fix](running-games.md#mods-that-change-what-a-probe-sees)
   does), and `physics/sites` skips there.
