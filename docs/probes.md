@@ -130,8 +130,9 @@ A watch hooks a function's start, or one call of it, and records each call: thre
 binding that a probe can't call itself: the engine calls it, and the watch sees whether the arguments are what the
 declaration says.
 
-- It stays for the session. 2,048 watches fit, in a 192 KB trampoline; a full run writes 1,984 on VR
-  and 1,510 or more on 1.11.240, so the next round's watches need a larger table. The log's line after each run says how many are used.
+- It stays for the session. 4,096 watches fit, in a 192 KB trampoline; a full run writes 1,984 on VR
+  and 1,916 on 1.11.240. The log's line after each run says how many are used. Both sizes are in
+  [WatchRoom.h](../src/core/re/WatchRoom.h): a thousand slots more make the debug DLL 8 MB larger.
 - It keeps the last 32 calls. Count in `setAfter` when more matter.
 - **It passes twelve arguments on**, whether the function has them or not, and records the first eight. Fewer would be
   dangerous: a function owns the stack places of its arguments and may write to them.

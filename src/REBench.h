@@ -5,6 +5,7 @@
 #include "core/actions/ActionsTool.h"
 #include "core/physics/PhysicsTool.h"
 #include "core/probe/ProbeTool.h"
+#include "core/re/WatchRoom.h"
 
 namespace re_bench
 {
@@ -16,7 +17,7 @@ namespace re_bench
     {
     public:
         REBench()
-            : ModBase(Version::PROJECT, Version::NAME, &g_config, { .trampolineAllocationSize = 196608, .setupMainGameLoop = true, .modsConfigClient = false })
+            : ModBase(Version::PROJECT, Version::NAME, &g_config, { .trampolineAllocationSize = re::TRAMPOLINE_BYTES, .setupMainGameLoop = true, .modsConfigClient = false })
         {}
 
     protected:

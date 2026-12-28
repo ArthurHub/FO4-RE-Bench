@@ -9,13 +9,14 @@
 
 #include "core/common/CallSiteHook.h"
 #include "core/common/FunctionStartHook.h"
+#include "core/re/WatchRoom.h"
 
 namespace re_bench::re
 {
     namespace
     {
-        // the slots the generated hooks serve; a watch past them is refused
-        constexpr std::size_t SLOTS = 2048;
+        // the slots the generated hooks serve
+        constexpr std::size_t SLOTS = WATCH_SLOTS;
         std::size_t nextSlot = 0;
 
         std::atomic<std::uint64_t> g_frames{ 0 };
