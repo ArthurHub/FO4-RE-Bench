@@ -64,7 +64,8 @@ in `kept`: `older` (tested before 2026-12-27), `mod` (a mod or its library has i
 the marker goes back to `checked`). A new row never gets `kept`.
 
 - **`update`** never changes a decision: it adds rows for items that have none, as `pending`, and moves `sync.json`.
-- **`check`** fails on a malformed or repeated row, a tested binding without `proof` or with one that is too weak, an item without a row, an open row whose item FO4-CommonLib now has,
+- **`check`** fails on a malformed or repeated row, a tested binding without `proof` or with one that is too weak, a probe's pass on a
+  game where the row's `ids` give the ported function or global nothing, an item without a row, an open row whose item FO4-CommonLib now has,
   a ported function whose header doesn't hold the row's IDs and marker, a row of any other kind (a global, a hook site,
   a fix) whose marker isn't the one on the line it names, and a ported item libxse has changed since. It also lists
   libxse's commits since `sync.json`. Only commits that read like a fix get a row; other changes show up as new items.

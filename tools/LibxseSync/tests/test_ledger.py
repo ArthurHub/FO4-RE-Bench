@@ -92,6 +92,16 @@ class LedgerTests(unittest.TestCase):
             self.assertIn(problem, ledger.problems(PORTED | change))
         self.assertEqual(ledger.problems({"source": "mod:ROCK", "kind": "hook-site", "name": "x", "slice": "ragdoll", "status": "pending"}), [])
 
+    def test_a_probe_cant_pass_for_a_function_the_game_hasnt(self):
+        def judged(ids: dict, runtime: str, **more: object) -> list[str]:
+            proof = {"by": "probe R1/sound", "runtime": runtime, "date": "2026-01-02", "commit": "abcd1234", "result": "pass"}
+            return ledger.problems({**PORTED, "ids": ids, "evidence": [proof], **more})
+
+        self.assertEqual(judged({"og": 1, "ng": 2, "vr": "id"}, "1.11.240"), [])
+        self.assertEqual(judged({"og": 1, "ng": 2, "vr": None}, "vr"), ["probe R1/sound passed on vr, where the row has no ID"])
+        self.assertEqual(judged({"og": None, "ng": None, "vr": "0x10", "ae": None}, "1.11.240"), ["probe R1/sound passed on 1.11.240, where the row has no ID"])
+        self.assertEqual(judged({"og": 1, "ng": 0, "vr": "id"}, "1.11.240", kind="type"), [])
+
     def test_a_tested_binding_says_how_well_it_is_proven(self):
         tested = PORTED | {"marker": "tested"}
         self.assertEqual(ledger.problems(tested), ["tested without proof"])

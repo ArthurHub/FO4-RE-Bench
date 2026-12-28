@@ -39,6 +39,8 @@ PROVEN = ("fn", "helper", "global", "hook-site")
 ID_FIELDS = ("og", "ng", "ae", "vr")
 # the kinds of row whose `ids` are the thing itself, so that a game without one doesn't have it
 BINDINGS = ("fn", "global")
+# the exe a probe's evidence means by its runtime
+RUNTIMES = {"vr": "vr", "1.10.163": "og", "1.10.984": "ng", "1.11.240": "ae"}
 # the kinds whose row closes by itself when the item is in FO4-CommonLib; a fix or a commit is closed by a person
 DETECTED = ("type", "fn", "helper", "enum", "rtti", "vtable")
 
@@ -131,8 +133,11 @@ def problems(row: Row) -> list[str]:
     if status in NEEDS_NOTE and not row.get("note"):
         found.append(f"{status} without a note")
     for proof in row.get("evidence", []):
-        wanted = ["by", "result"] + (["runtime", "date", "commit"] if str(proof.get("by", "")).startswith("probe ") else [])
+        probe = str(proof.get("by", "")).startswith("probe ")
+        wanted = ["by", "result"] + (["runtime", "date", "commit"] if probe else [])
         found += [f"evidence without {name}" for name in wanted if not proof.get(name)]
+        if probe and proof.get("result") == "pass" and lacks(row, RUNTIMES.get(proof.get("runtime"), "")):
+            found.append(f"{proof['by']} passed on {proof['runtime']}, where the row has no ID")
     return found + proof_problems(row)
 
 
