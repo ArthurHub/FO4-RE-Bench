@@ -1,0 +1,104 @@
+# A complete test in one session: `run plan=full safety=mutating`, at the main menu or in any place, in a session that is thrown away.
+# How plans work: docs/probes.md. What each session needs from outside: docs/running-games.md.
+# The order matters. A load of a save comes late, and no gun after one: with a mod that counts rounds it crashes 1.11.240.
+
+[start]
+setup/qasmoke
+setup/console
+R13/actors-camera-pov           # a fresh session, before the wands are posed
+
+[full]
+setup/qasmoke
+setup/wands                     # VR: pose both now, as devbench ends a pose at each load
+setup/gun
+*
+!R30/calls-fragments            # in [last]: it leaves something that no save should hold
+
+[after]
+setup/qasmoke
+setup/gun
+R26/items-gun                   # these two fail when others have just used the weapon
+S4/restore-and-toggle
+S19/wand-pick
+S19/view-caster-pick
+R10/pick-trace
+R13/actors-camera-dialogue
+R13/load-scaled-shape
+R13/hooks-equip-spell
+R16a/workshop-equip-slots
+R24/own-plugins-write
+R23/calls-quest-completed
+R23/calls-wake-up
+R13/ui-pa-pipboy                # before R23/calls-yield
+
+[menus]
+setup/qasmoke
+setup/menu-LevelUpMenu
+R32/layouts-open-menus
+setup/menu-SleepWaitMenu
+R32/layouts-open-menus
+setup/menu-FavoritesMenu
+R32/layouts-open-menus
+setup/menu-CreditsMenu
+R32/layouts-open-menus
+setup/menu-VignetteMenu
+R32/layouts-open-menus
+
+[outside]
+setup/sanctuary
+setup/gun
+R13/ui-ws-mode                  # it makes the workshop's data, for the next one
+R21/ui-workshop-power
+@exterior
+R32/*                           # these see more outside
+R22/own-water
+R25/layouts-decals
+R21/rest-weather
+R24/engine-workshop-containers
+R16a/workshop-power
+R21/engine-cell-art
+R22/fix-fast-travel
+setup/bare-hands
+R17a/workshop-extra-save
+R13/nav-cells-load-blend
+
+[saves]
+setup/qasmoke
+setup/bare-hands
+R30/calls-save-now
+D/save-roundtrip
+R14/save-form-save-load
+R14/save-extra-save-load
+R14/save-vm-load
+R14/save-quest-load
+R16a/events-sent-save-load
+R16a/load-save-instances
+R16a/load-save-convert
+S10/load-game
+S18b/save-list
+R23/calls-autosave
+R21/engine-load
+audit/save-buffers
+
+[last]
+setup/qasmoke
+R29/engine-calls-later          # what the engine called since the first run of each
+R25/names-events
+R26/watch-calls
+R30/watch-calls
+R31/watch-functions
+R31/cell-by-name
+R26/world-steal-alarm
+R26/world-level-up
+R30/calls-fragments
+R23/calls-yield                 # the player can end up dead
+R13/nav-cells-overlap           # some VR sessions hung at the next change of cell
+
+# In no plan, each for its reason in docs/probes.md; tests/probe/PlanTests.cpp wants every byName probe in a plan or here
+!R13/load-hot-plugin            # leaves a plugin to be removed by hand
+!R13/nav-cells-kill-statics     # takes two sessions
+!R15/types-alloc-trace          # aLoadTimeProbes, a session of its own
+!R16a/types-alloc-tour          # the same
+!physics/pile-rests             # two minutes, for a reader's judgement
+!D/ext-cell                     # the engine doesn't call what these two wait for
+!D/physics-world

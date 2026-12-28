@@ -15,6 +15,7 @@ add_executable(${PROJECT_NAME}_tests
   physics/MeasuresTests.cpp
   physics/StepPlanTests.cpp
   probe/AtomicFileTests.cpp
+  probe/PlanTests.cpp
   probe/RunnerTests.cpp
   probe/UserTextTests.cpp
   re/RttiNameTests.cpp
@@ -22,6 +23,7 @@ add_executable(${PROJECT_NAME}_tests
   ${SOURCE_DIR}/core/physics/Measures.cpp
   ${SOURCE_DIR}/core/physics/StepPlan.cpp
   ${SOURCE_DIR}/core/probe/AtomicFile.cpp
+  ${SOURCE_DIR}/core/probe/Plan.cpp
   ${SOURCE_DIR}/core/probe/Probe.cpp
   ${SOURCE_DIR}/core/probe/Registry.cpp
   ${SOURCE_DIR}/core/probe/Runner.cpp
@@ -33,6 +35,8 @@ add_executable(${PROJECT_NAME}_tests
 set_target_properties(${PROJECT_NAME}_tests PROPERTIES INTERPROCEDURAL_OPTIMIZATION OFF)
 target_compile_features(${PROJECT_NAME}_tests PRIVATE cxx_std_23)
 target_include_directories(${PROJECT_NAME}_tests PRIVATE ${SOURCE_DIR})
+# the repo, whose plans/ PlanTests.cpp checks against the sources
+target_compile_definitions(${PROJECT_NAME}_tests PRIVATE REBENCH_ROOT="${ROOT_DIR}")
 target_compile_options(${PROJECT_NAME}_tests PRIVATE /utf-8 /permissive- /W4 /external:anglebrackets /external:W0)
 target_link_libraries(${PROJECT_NAME}_tests PRIVATE F4CF::test_main)
 

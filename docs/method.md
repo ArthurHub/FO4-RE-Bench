@@ -190,9 +190,24 @@ cmake --preset build-debug-msvc-vcpkg-vr && cmake --build --preset debug-msvc-vc
 - **Don't build while a time-based probe runs.** Load slows the game, and waits in real time fail.
 - **After changing VRLayoutCheck's `flow.py`, run all gates.** It feeds three of them.
 
+## What to run when
+
+| After | Run |
+| --- | --- |
+| A new or changed probe | That probe, on one game, then on the other: `run probes="<slice/name>, ..."`, with a set-up step before what needs a place or a gun |
+| A changed binding | The probes that its ledger row names in its evidence, and those that call it: `grep` its name in `src/` |
+| A changed layout, base class or helper of many probes (`Watch`, `DCommon.h`) | The slices that use it |
+| The end of a round, before a push | The [plan](probes.md#plans) `full` on both games, once, with the build that is pushed |
+| A change of the cell loader's bindings or of a watch on them | The plan `travel` |
+| A new class whose size `types-sizes` judges, or a memory binding | The plan `types` |
+
+- Collect what a run finds and fix it all before the next build: a change of a header FO4-CommonLib's users all include rebuilds everything, 5 to
+  6 minutes for each game.
+- After a fix run what failed, not everything. A second full run is for a fix that every probe could feel.
+
 ## Full runs
 
-A full run is one `run` action without a slice, on a fresh session in `qasmoke`. It takes 8 to 9 minutes. Prepare it
+A full run is one `run` action without a slice, on a fresh session in `qasmoke`, or the section `full` of the plan `full`. It takes 8 to 9 minutes. Prepare it
 as [running the games](running-games.md#before-a-full-run) says. Judge it so:
 
 - The known failures and skips are listed in [open work](open-work.md#probes-that-fail-or-skip). Anything else is new.
@@ -202,7 +217,7 @@ as [running the games](running-games.md#before-a-full-run) says. Judge it so:
 - A probe that fails only sometimes has a cause. Add notes that tell the possible causes apart and run it until it fails
   again. Every probe once written off as flaky and then looked into turned out to have a reason.
 
-By-name probes run after the full run, in the order [probes](probes.md#probes-that-run-by-name) gives.
+By-name probes run after the full run, in the order [probes](probes.md#probes-that-run-by-name) gives; the plan `full` has it.
 
 ## Closing a round
 

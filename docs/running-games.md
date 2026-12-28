@@ -64,6 +64,24 @@ load and no hang.
 - A quiet machine: no build, no gate.
 - After it, on VR, run no by-name probe that needs a clean player without looking at [its rules](probes.md#probes-that-run-by-name).
 
+### A whole test
+
+Three launches for each game, one [plan](probes.md#plans) in each. Launch, wait for the main menu, start the plan, then wait for
+`probe run <id> done` in the bench's log with one command in the background, and read `results` with `brief=true`.
+
+| Session | Before the launch | While it runs |
+| --- | --- | --- |
+| `full` | Back up the saves | VR: when `now` says `setup/wands` (about 2 minutes in), devbench `input action=pose` with a `holdMs` of 20 minutes. It waits about 5 minutes for that |
+| `travel` | | |
+| `types` | The memory patch of Buffout 4 or Addictol off, and in the bench's config `aLoadTimeProbes = ["*", "R31/types-sizes", "R16a/papyrus-gc-save"]`. Put both back after | |
+
+What the plans can't do:
+
+- **A launch**, the settings before it, and a pose of the wands.
+- **A VATS round**, which `R30/watch-calls` and `R31/watch-functions` want: a button the bench queues doesn't open VATS. Before those two an
+  enemy, a drawn gun, and devbench's `input` for the VATS button, a shot and the confirming; then `run probes="R30/watch-calls, R31/watch-functions"`.
+- **Crashy probes**, and the by-name ones listed at the end of `full.txt`.
+
 ## Several sessions at once
 
 Two people or agents that use the same test installs agree on a lock file: who holds the games, since when, who is next. The rules

@@ -2,10 +2,16 @@
 
 #include <nlohmann/json.hpp>
 
+#include <optional>
+#include <string>
+#include <string_view>
+
 #include "core/probe/Runner.h"
 
 namespace re_bench::probe
 {
+    std::optional<std::string> unmetNeed(std::string_view need);
+
     /**
      * The probes in the game: the devbench actions list, run and results, the runner's step each frame, the needs as
      * the game has them, the crash trail in the log, and each probe's outcome merged into the repo's results/ file of
@@ -21,6 +27,7 @@ namespace re_bench::probe
         void onFrameUpdate();
 
     private:
+        nlohmann::json startPlan(const nlohmann::json& args);
         void logCarriedWeight(const ProbeResult& result);
         void onProbeFinished(const Run& run, const ProbeResult& result);
         void onRunFinished(const Run& run);

@@ -2,11 +2,45 @@
 
 #include "core/probe/Runner.h"
 
+#include <algorithm>
 #include <exception>
 #include <format>
+#include <utility>
 
 namespace re_bench::probe
 {
+    namespace
+    {
+        bool hasEnded(const ProbeResult& result)
+        {
+            return result.status != Status::Pending && result.status != Status::Running;
+        }
+
+        /**
+         * The one outcome of a probe that a run took twice: the later one, but a skip doesn't replace a verdict or a run.
+         * Two passes keep the notes of both, since each saw what its scene had; a note of both is the later one's.
+         */
+        ProbeResult combined(const ProbeResult& earlier, const ProbeResult& later)
+        {
+            if (later.status == Status::Skipped && (earlier.status != Status::Skipped || earlier.steps > later.steps)) {
+                return earlier;
+            }
+            auto result = later;
+            if (earlier.status == Status::Passed && later.status == Status::Passed) {
+                result.notes = earlier.notes;
+                for (const auto& [key, value] : later.notes) {
+                    const auto same = std::ranges::find(result.notes, key, &std::pair<std::string, std::string>::first);
+                    if (same != result.notes.end()) {
+                        same->second = value;
+                    } else {
+                        result.notes.emplace_back(key, value);
+                    }
+                }
+            }
+            return result;
+        }
+    }
+
     std::string_view toString(const Status status)
     {
         switch (status) {
@@ -27,31 +61,118 @@ namespace re_bench::probe
     }
 
     /**
-     * Starts a run of the probes in the order given and returns its id; its first step runs on the next update(). Fails
-     * while another run goes on, as one probe at a time keeps the crash trail naming one culprit.
+     * What a run says of a probe that it took more than once, up to and with `last`, which is one of the run's results.
+     */
+    ProbeResult outcomeInRun(const Run& run, const ProbeResult& last)
+    {
+        std::optional<ProbeResult> outcome;
+        for (const auto& result : run.probes) {
+            if (result.name == last.name && result.slice == last.slice && hasEnded(result)) {
+                outcome = outcome ? combined(*outcome, result) : result;
+            }
+            if (&result == &last) {
+                break;
+            }
+        }
+        return outcome.value_or(last);
+    }
+
+    /**
+     * Counts a run's probes by their one outcome and lists what a reader has to look at. A probe that waits for its second
+     * turn has the outcome of the first.
+     */
+    RunSummary summarize(const Run& run)
+    {
+        RunSummary summary;
+        std::vector<ProbeResult> outcomes;
+        std::map<std::string, std::size_t> places;
+        for (const auto& result : run.probes) {
+            if (result.status == Status::Running) {
+                summary.current = &result;
+            }
+            if (result.setUp) {
+                if (hasEnded(result) && result.status != Status::Passed) {
+                    summary.notPassed.push_back(result);
+                }
+                continue;
+            }
+            const auto [place, isNew] = places.try_emplace(result.slice + "/" + result.name, outcomes.size());
+            if (isNew) {
+                outcomes.push_back(result);
+            } else if (hasEnded(result)) {
+                outcomes[place->second] = combined(outcomes[place->second], result);
+            }
+        }
+        for (auto& outcome : outcomes) {
+            ++summary.counts[outcome.status];
+            if (!hasEnded(outcome) || outcome.status == Status::Passed) {
+                continue;
+            }
+            if (outcome.steps == 0) {
+                summary.notRun[outcome.message].push_back(outcome.slice + "/" + outcome.name);
+            } else {
+                summary.notPassed.push_back(std::move(outcome));
+            }
+        }
+        return summary;
+    }
+
+    /**
+     * Starts a run of the probes in the order given and returns its id, as startPlan() does.
      */
     std::expected<std::uint32_t, std::string> Runner::start(const std::vector<const Probe*>& probes)
+    {
+        std::vector<PlanStep> steps;
+        for (const auto* probe : probes) {
+            steps.push_back({ .probe = probe });
+        }
+        return startPlan(std::move(steps));
+    }
+
+    /**
+     * Starts a run of a plan's steps in their order and returns its id; its first step runs on the next update(). Fails
+     * while another run goes on, as one probe at a time keeps the crash trail naming one culprit.
+     */
+    std::expected<std::uint32_t, std::string> Runner::startPlan(std::vector<PlanStep> steps)
     {
         if (_active) {
             return std::unexpected(std::format("run {} is still going: read its results first", _active->id));
         }
-        if (probes.empty()) {
+        if (steps.empty()) {
             return std::unexpected("no probes to run");
         }
 
         Run run{ .id = _nextId++ };
-        for (const auto* probe : probes) {
-            run.probes.push_back({ .slice = probe->slice, .name = probe->name, .safety = probe->safety });
+        for (const auto& [probe, section] : steps) {
+            run.probes.push_back({ .slice = probe->slice, .name = probe->name, .safety = probe->safety, .section = section, .setUp = probe->options.setUp });
         }
         _runs.push_back(std::move(run));
         while (_runs.size() > KEPT_RUNS) {
             _runs.pop_front();
         }
         _active = &_runs.back();
-        _probes = probes;
+        _steps = std::move(steps);
         _current = 0;
         _context.reset();
+        _failedSetUp = nullptr;
         return _active->id;
+    }
+
+    /**
+     * What keeps a step from running now: a set-up step of its section that didn't pass, or a need that doesn't hold;
+     * nullopt when nothing does.
+     */
+    std::optional<std::string> Runner::whyNotNow(const PlanStep& step) const
+    {
+        if (_failedSetUp && _failedSetUp->section == step.section) {
+            return std::format("the set-up step {}/{} didn't pass", _failedSetUp->slice, _failedSetUp->name);
+        }
+        for (const auto& need : step.probe->options.needs) {
+            if (const auto why = _hooks.unmetNeed ? _hooks.unmetNeed(need) : std::nullopt) {
+                return std::format("{}: {}", need, *why);
+            }
+        }
+        return std::nullopt;
     }
 
     /**
@@ -60,20 +181,13 @@ namespace re_bench::probe
      */
     void Runner::update()
     {
-        while (_active && _current < _probes.size()) {
-            const auto& probe = *_probes[_current];
+        while (_active && _current < _steps.size()) {
+            const auto& probe = *_steps[_current].probe;
             auto& result = _active->probes[_current];
 
             if (!_context) {
-                std::optional<std::string> unmet;
-                for (const auto& need : probe.options.needs) {
-                    if (auto why = _hooks.unmetNeed ? _hooks.unmetNeed(need) : std::optional<std::string>{}) {
-                        unmet = std::format("skipped: {}: {}", need, *why);
-                        break;
-                    }
-                }
-                if (unmet) {
-                    finishProbe(result, Status::Skipped, std::move(*unmet));
+                if (const auto why = whyNotNow(_steps[_current])) {
+                    finishProbe(result, Status::Skipped, "skipped: " + *why);
                     continue;
                 }
                 _context = std::make_unique<Context>(_active->id, probe.slice, probe.name);
@@ -127,16 +241,20 @@ namespace re_bench::probe
             _active->setUpAgain = true;
         }
         _context.reset();
+        if (result.setUp && status != Status::Passed && (!_failedSetUp || _failedSetUp->section != result.section)) {
+            _failedSetUp = &result;
+        }
         if (_hooks.probeFinished) {
             _hooks.probeFinished(*_active, result);
         }
-        if (++_current < _probes.size()) {
+        if (++_current < _steps.size()) {
             return;
         }
         _active->done = true;
         const auto* finished = _active;
         _active = nullptr;
-        _probes.clear();
+        _failedSetUp = nullptr;
+        _steps.clear();
         if (_hooks.finished) {
             _hooks.finished(*finished);
         }

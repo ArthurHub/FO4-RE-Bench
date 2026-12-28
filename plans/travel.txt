@@ -1,0 +1,29 @@
+# The probes that go from cell to cell, in a session of their own: `run plan=travel safety=mutating`. No wands needed.
+# On VR each way outside can take minutes.
+
+[cells]
+setup/qasmoke
+R13/nav-cells-buffers           # first: it wants cells that the session hasn't loaded
+S10/cell-change
+R25b/rest-location-loaded
+R22/fix-interior-move
+R16a/worldb-camera-cell
+S20/cell-events
+D/loading-menu
+R21/ui-loading-menu
+
+[world]
+setup/qasmoke
+Sweep/worldload-core
+Sweep/worldload-more
+Sweep/worldload-rare
+Sweep/worldload-purge
+R13/load-change-world
+
+[origin]
+setup/qasmoke
+D/physics-origin
+
+[scrap]
+setup/sanctuary
+R26/scene-scrap-all             # the settlement is gone after it

@@ -161,6 +161,9 @@ namespace re_bench::probe
         std::uint32_t frameBudget = 300;
         // left out of a run that doesn't name it: for a probe that leaves the cell or loads a save
         bool byName = false;
+        // a step of a plan that sets the scene up (a place, an item, a menu) and proves nothing: only a plan or its own name
+        // runs it, results/ doesn't keep it, and when it doesn't pass, the rest of its section is skipped
+        bool setUp = false;
         // one line on what it proves, for the list action
         std::string description;
         // run once at plugin load, before the game's data loads: writes the probe's recording hooks (Kind::Load)

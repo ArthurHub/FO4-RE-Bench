@@ -78,7 +78,7 @@ namespace re_bench::probe
 
     /**
      * The probes a run takes: those of the slice and name given (empty is any), up to the safety class given, Safe ones
-     * first. A probe declared byName only when the name is given. A Crashy probe runs alone, so upTo Crashy needs both the
+     * first. A probe declared byName or setUp only when the name is given. A Crashy probe runs alone, so upTo Crashy needs both the
      * slice and the name, naming one probe.
      */
     std::expected<std::vector<const Probe*>, std::string> select(const std::vector<Probe>& probes, std::string_view slice, std::string_view name, const Safety upTo)
@@ -86,7 +86,7 @@ namespace re_bench::probe
         if (upTo == Safety::Crashy && (slice.empty() || name.empty())) {
             return std::unexpected("a crashy probe runs alone: name its slice and its name");
         }
-        // a name ending in '*' takes every probe whose name starts with the rest, but not the byName ones
+        // a name ending in '*' takes every probe whose name starts with the rest, but not the byName and setUp ones
         const bool prefix = name.ends_with('*');
         const auto stem = prefix ? name.substr(0, name.size() - 1) : name;
         if (upTo == Safety::Crashy && prefix) {
@@ -94,7 +94,7 @@ namespace re_bench::probe
         }
         std::vector<const Probe*> selected;
         for (const auto& probe : probes) {
-            const bool named = name.empty() || prefix ? !probe.options.byName && probe.name.starts_with(stem) : probe.name == name;
+            const bool named = name.empty() || prefix ? !probe.options.byName && !probe.options.setUp && probe.name.starts_with(stem) : probe.name == name;
             if ((slice.empty() || probe.slice == slice) && named && probe.safety <= upTo) {
                 selected.push_back(&probe);
             }

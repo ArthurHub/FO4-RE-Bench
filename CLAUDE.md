@@ -55,8 +55,9 @@ change to FO4-CommonLib needs the owner's yes first ([breaking changes](docs/wri
 | [src/REBench.h](src/REBench.h) / [.cpp](src/REBench.cpp) | The mod class (`g_reBench`), the F4SE entry points, the devbench tool's actions |
 | [src/Config.h](src/Config.h) / [.cpp](src/Config.cpp) | The config through `ConfigBase` (`g_config`); [data/config/REBenchFO4.toml](data/config/REBenchFO4.toml), one file for both games, main section `[Main]` |
 | `src/core/`, `src/vr/`, `src/flat/` | Code for both games, VR-only and flat-only (no flat-only code yet, so no folder); `CMakeLists.txt` leaves the other game's folder out of a build |
-| [src/core/probe/](src/core/probe/) | The probe model. Plain std, unit tested: `Probe.h` (safety, kind, `Step`, `Context`, `REBENCH_PROBE`), `Registry` (and `select`), `Runner` (one step a frame, needs, frame budget, crash trail), `AtomicFile` (a temp file renamed over the old one), `UserText` (takes the Windows user out of a text). Game side: `ProbeTool` (the devbench actions `list`, `run`, `results`; the needs; the trail in the log; the results file, merged after each probe) |
+| [src/core/probe/](src/core/probe/) | The probe model. Plain std, unit tested: `Probe.h` (safety, kind, `Step`, `Context`, `REBENCH_PROBE`), `Registry` (and `select`), `Plan` (reads a plan's text), `Runner` (one step a frame, needs, set-up steps, frame budget, crash trail), `AtomicFile` (a temp file renamed over the old one), `UserText` (takes the Windows user out of a text). Game side: `ProbeTool` (the devbench actions `list`, `run`, `results`; the needs; the trail in the log; the results file, merged after each probe) |
 | `src/core/probes/`, `src/vr/probes/` | The probes, one file per batch: `S<n>Probes.cpp` for the libxse slices, `R<n>Probes[_<area>].cpp` and `R<n>[<letter>]_<group>.cpp` for the rounds past libxse, `SweepProbes_<area>.cpp` for bindings that were only `checked`, `SmallProbes.cpp`, `AuditProbes.cpp`, `Audit2_<area>.cpp`, `OgOnlyProbes.cpp`; `BenchProbes.cpp` holds the bench's own |
+| [plans/](docs/probes.md#plans) | Ordered lists of set-up steps and probes, read at each run: `full`, `travel`, `types`. The steps are in [SetUpSteps.cpp](src/core/probes/SetUpSteps.cpp) |
 | [src/core/re/](src/core/re/) | Helpers for probes: `rttiName`, `MenuScene`, `RayTarget`, `Watch`, `DrawPass` ([what each is for](docs/probes.md#helpers-in-srccorere)) |
 | [src/core/physics/](src/core/physics/) | The physics prototype ([how to use it](docs/physics-prototype.md)): `PhysicsTool` (the devbench action `physics`), `PhysicsTuning` (hooks, step listener), `PhysicsSites` (who else changed the places), `PhysicsScene`, `PhysicsMeter`, `NearBodies`, `SleepClock`. Plain std, unit tested: `StepPlan`, `Measures`. Switches in the config's `[Physics]`, all off by default |
 | [results/](results/README.md) | The latest outcome of each probe per runtime (`vr-1.2.72.json`, `flat-<version>.json`), merged by the DLL after each probe, committed with the probes |
@@ -103,6 +104,9 @@ The full guide is [docs/probes.md](docs/probes.md): read it before writing one. 
 - **Running:** `run` (slice, name, safety) returns a `runId` at once; `results` (runId) reads it. A `name` ending in `*` takes
   every probe whose name starts with the rest, byName probes left out. After a crash `results/` has the run up to the probe that
   crashed, and the bench's log ends with `probe <slice>/<name> step <n>`.
+- **A whole test** is a [plan](docs/probes.md#plans): `run plan=full safety=mutating` sets the scenes up itself. After a change run only the
+  touched probes (`probes="..."`), the plan before a push ([what to run when](docs/method.md#what-to-run-when)). A new by-name probe goes into
+  a plan. Read a long run with `results brief=true`.
 
 ## Code style
 

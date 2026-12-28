@@ -16,6 +16,7 @@
 #include "core/devbench/DevBench.h"
 #include "core/game/PlayerNodes.h"
 #include "core/probe/AtomicFile.h"
+#include "core/probe/Plan.h"
 #include "core/probe/Registry.h"
 #include "core/probe/UserText.h"
 #include "core/re/Watch.h"
@@ -36,7 +37,10 @@ namespace
         return std::format("flat-{}.{}.{}", version[0], version[1], version[2]);
 #endif
     }
+}
 
+namespace re_bench::probe
+{
     /**
      * Whether a probe's need holds in the game now: nullopt when it does, else why not. Known needs:
      * - "world": a world is loaded (a save or coc), no load in progress, the player in a cell.
@@ -98,7 +102,10 @@ namespace
         }
         return std::format("unknown need '{}'", need);
     }
+}
 
+namespace
+{
     nlohmann::json notesJson(const std::vector<std::pair<std::string, std::string>>& notes)
     {
         auto json = nlohmann::json::object();
@@ -117,6 +124,7 @@ namespace
         const nlohmann::json json = {
             { "slice", result.slice },
             { "name", result.name },
+            { "section", result.section },
             { "safety", toString(result.safety) },
             { "status", toString(result.status) },
             { "message", result.message },
@@ -125,6 +133,57 @@ namespace
             { "notes", notesJson(result.notes) },
         };
         return nlohmann::json::parse(json.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace));
+    }
+
+    /**
+     * A run in short, for a reader that pays for every line: how many probes ended how, what ran and didn't pass (a
+     * failure with its notes), why the others didn't run, and the probe running now. At most ten probes are named for a reason not to run.
+     */
+    nlohmann::json summaryJson(const Run& run)
+    {
+        constexpr std::size_t NAMED = 10;
+        const auto summary = summarize(run);
+        auto counts = nlohmann::json::object();
+        for (const auto& [status, count] : summary.counts) {
+            counts[std::string(toString(status))] = count;
+        }
+        auto notPassed = nlohmann::json::array();
+        for (const auto& result : summary.notPassed) {
+            auto json = resultJson(result);
+            if (result.status == Status::Skipped) {
+                json.erase("notes");
+            }
+            notPassed.push_back(std::move(json));
+        }
+        auto notRun = nlohmann::json::array();
+        for (const auto& [reason, probes] : summary.notRun) {
+            notRun.push_back({ { "reason", reason }, { "count", probes.size() }, { "probes", probes | std::views::take(NAMED) | std::ranges::to<std::vector>() } });
+        }
+        return {
+            { "runId", run.id },
+            { "done", run.done },
+            { "counts", std::move(counts) },
+            { "now", summary.current ? resultJson(*summary.current) : nlohmann::json() },
+            { "notPassed", std::move(notPassed) },
+            { "notRun", std::move(notRun) },
+        };
+    }
+
+    /**
+     * The text of a plan of the repo's plans/ folder, which stands beside the results/ the DLL writes to. It is read at each
+     * run, so a changed plan needs no build and no new session.
+     */
+    std::string planText(const std::string& name)
+    {
+        const bool isName = !name.empty() && std::ranges::all_of(name, [](const unsigned char c) {
+            return std::isalnum(c) || c == '-';
+        });
+        const auto file = std::filesystem::path(re_bench::build::RESULTS_DIR).parent_path() / "plans" / (name + ".txt");
+        std::ifstream in(file);
+        if (!isName || !in) {
+            throw std::invalid_argument(std::format("no plan '{}': it is a file of the repo's plans/ folder, named without .txt", name));
+        }
+        return { std::istreambuf_iterator(in), {} };
     }
 
     nlohmann::json runJson(const Run& run)
@@ -220,6 +279,7 @@ namespace re_bench::probe
                         { "kind", toString(probe.options.kind) },
                         { "needs", probe.options.needs },
                         { "byName", probe.options.byName },
+                        { "setUp", probe.options.setUp },
                         { "frameBudget", probe.options.frameBudget },
                         { "description", probe.options.description },
                     });
@@ -232,13 +292,22 @@ namespace re_bench::probe
             .name = "run",
             .description = "start a run of the probes matching slice and name (empty: all), up to the safety given; returns its runId at once, "
                            "then the probes step one a frame: read them with results. A probe whose needs don't hold is skipped. "
-                           "One run at a time; a run that timed out may still have started, so read results before starting a mutating one again",
+                           "One run at a time; a run that timed out may still have started, so read results before starting a mutating one again. "
+                           "With plan or probes instead of slice and name it runs an ordered list, whose set-up steps (slice setup) bring the player to "
+                           "a place, give him a gun or open a menu; both need safety=mutating",
             .arguments = {
+                { "plan", devbench::argument("string", "run: a plan of the repo's plans/ folder, such as full") },
+                { "probes", devbench::argument("string", "run: a plan given here: slice/name, slice/start*, @need, between commas, in the order to run") },
+                { "from", devbench::argument("string", "run: the plan's section to start at") },
+                { "after", devbench::argument("string", "run: the slice/name of a plan's probe to go on after, as after a crash in it; its section is set up again") },
                 { "name", devbench::argument("string", "run: the probe's name in its slice") },
                 { "safety", devbench::argument("string", "run: the most dangerous class to include: safe (default), mutating, or crashy, "
                                                          "which runs one probe alone, named by slice and name, after its slice's static gate passed") },
             },
             .handler = [this](const nlohmann::json& args) -> nlohmann::json {
+                if (!devbench::argString(args, "plan").empty() || !devbench::argString(args, "probes").empty()) {
+                    return startPlan(args);
+                }
                 auto safety = Safety::Safe;
                 if (const auto text = devbench::argString(args, "safety"); !text.empty() && !parseSafety(text, safety)) {
                     throw std::invalid_argument(std::format("safety '{}' is not safe, mutating or crashy", text));
@@ -264,14 +333,17 @@ namespace re_bench::probe
             .description = "a run's results: each probe's status (pending, running, passed, failed, skipped, timeout), message, steps, frames and notes; "
                            "done; setUpAgain (a mutating probe ran: set the scene up again); and for the latest run, the results/ file each probe is "
                            "merged into as it ends, and how many are in it (recorded)",
-            .arguments = { { "runId", devbench::argument("integer", "results: the run's id; default the latest") } },
+            .arguments = {
+                { "runId", devbench::argument("integer", "results: the run's id; default the latest") },
+                { "brief", devbench::argument("boolean", "results: only the counts, what didn't pass or run, and the probe running now: for a long run") },
+            },
             .handler = [this](const nlohmann::json& args) -> nlohmann::json {
                 const auto id = args.contains("runId") && args["runId"].is_number_integer() ? args["runId"].get<std::uint32_t>() : 0u;
                 const auto* run = id ? _runner.find(id) : _runner.latest();
                 if (!run) {
                     throw std::invalid_argument(id ? std::format("no run {} (the last {} are kept)", id, Runner::KEPT_RUNS) : "no run yet");
                 }
-                auto json = runJson(*run);
+                auto json = devbench::argBool(args, "brief") ? summaryJson(*run) : runJson(*run);
                 json["runtime"] = runtimeLabel();
                 json["commonlib"] = build::COMMONLIB_COMMIT;
                 if (run == _runner.latest()) {
@@ -284,6 +356,36 @@ namespace re_bench::probe
                 return json;
             },
         });
+    }
+
+    /**
+     * The run action with a plan, from its file or given in the call: starts it and answers with the runId, how many steps
+     * each section has, and the plan's entries that this build has no probe for.
+     */
+    nlohmann::json ProbeTool::startPlan(const nlohmann::json& args)
+    {
+        const auto name = devbench::argString(args, "plan");
+        if (devbench::argString(args, "safety") != toString(Safety::Mutating)) {
+            throw std::invalid_argument("a plan needs safety=mutating: its set-up steps change the game");
+        }
+        auto plan = readPlan(name.empty() ? devbench::argString(args, "probes") : planText(name), Registry::get().all());
+        if (plan) {
+            plan = resumePlan(std::move(*plan), devbench::argString(args, "from"), devbench::argString(args, "after"));
+        }
+        if (!plan) {
+            throw std::invalid_argument(plan.error());
+        }
+        auto sections = nlohmann::json::array();
+        for (const auto& section : plan->steps | std::views::chunk_by([](const PlanStep& one, const PlanStep& next) {
+                 return one.section == next.section;
+             })) {
+            sections.push_back({ { "section", section.front().section }, { "steps", std::ranges::distance(section) } });
+        }
+        const auto runId = _runner.startPlan(std::move(plan->steps));
+        if (!runId) {
+            throw std::runtime_error(runId.error());
+        }
+        return { { "runId", *runId }, { "sections", std::move(sections) }, { "missing", plan->missing } };
     }
 
     /**
@@ -328,14 +430,20 @@ namespace re_bench::probe
      * Merges one probe's outcome into results/<runtime>.json, the latest outcome of each probe on this runtime, with the
      * run, the time, the bench version and the FO4-CommonLib commit, as soon as the probe ends: a crash later in the run
      * keeps it. The file is read once a run and rewritten whole through a temp file each time. A probe a need skipped
-     * is left out: the outcome it would replace is still the latest one. A probe that skipped itself is recorded.
+     * is left out: the outcome it would replace is still the latest one. A probe that skipped itself is recorded. So is
+     * the one outcome of a probe the run took twice (outcomeInRun), unless the second time had nothing to judge. A set-up
+     * step proves nothing and is left out.
      */
     void ProbeTool::onProbeFinished(const Run& run, const ProbeResult& result)
     {
-        if (notRun(result)) {
+        if (result.setUp || notRun(result)) {
             return;
         }
         logCarriedWeight(result);
+        const auto outcome = outcomeInRun(run, result);
+        if (outcome.status != result.status) {
+            return;
+        }
         if (run.id != _recordedRun) {
             _recordedRun = run.id;
             _merged = nlohmann::json();
@@ -366,9 +474,10 @@ namespace re_bench::probe
                     _merged["probes"] = nlohmann::json::object();
                 }
             }
-            auto entry = resultJson(forResults(result));
+            auto entry = resultJson(forResults(outcome));
             entry.erase("slice");
             entry.erase("name");
+            entry.erase("section");
             entry["runId"] = run.id;
             entry["at"] = utcNow();
             entry["benchVersion"] = std::string(Version::NAME);

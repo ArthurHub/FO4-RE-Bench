@@ -171,7 +171,8 @@ framework mod has:
 | --- | --- | --- |
 | `list` | `slice` | The probes with safety, kind, needs, budget, description |
 | `run` | `slice`, `name`, `safety` | Starts and answers with a `runId`. A `name` that ends in `*` takes all that begin so |
-| `results` | `runId` | The outcomes. The last 16 runs are kept |
+| `run` | `plan` or `probes`, `from`, `after`, `safety=mutating` | Starts [a plan](#plans) |
+| `results` | `runId`, `brief` | The outcomes. The last 16 runs are kept. `brief=true` gives the counts, what didn't pass, why the rest didn't run, and the probe running now: use it for a long run |
 
 - `safety=mutating` allows the Safe and the Mutating probes. Without it only the Safe ones run.
 - A run takes the Safe probes first, then the Mutating ones, in the order of the source files.
@@ -182,10 +183,51 @@ framework mod has:
   name anyway, or restart the client.
 - Run numbers start again in each session. A run is over when the log says `probe run <id> done`.
 
+## Plans
+
+A plan is an ordered list of set-up steps and probes that one `run` takes: the bench goes to a place, gives the player a gun, opens a
+menu, and runs the probes that need it, all under one `runId`. The plans are the files of [plans/](../plans/), read at each run, so a
+change needs no build:
+
+| Plan | For | Session |
+| --- | --- | --- |
+| [full](../plans/full.txt) | The full run, the menus, outside, the by-name probes, the saves | From the main menu; thrown away after |
+| [travel](../plans/travel.txt) | The probes that go from cell to cell | One of its own |
+| [types](../plans/types.txt) | The sizes the engine allocates, and the game's own memory manager | One with [other settings](running-games.md#a-whole-test) |
+
+`run plan=full safety=mutating` starts one. `run probes="setup/sanctuary, R32/*, @exterior" safety=mutating` takes a plan in the call.
+
+| Line | Takes |
+| --- | --- |
+| `[name]` | Starts a section. When a set-up step doesn't pass, the rest of its section is skipped and the next one runs |
+| `R31/calls` | That probe, by-name or not, each time it stands there |
+| `*`, `R32/*`, `R13/ui-ws*` | What a run with that slice and name takes, less what the section has already |
+| `@exterior` | The same, of all probes with that need |
+| `!R30/calls-fragments` | Nothing: the groups of its section leave that probe out |
+
+- An entry this build has no probe for, as one of the other game, comes back as `missing` and stops nothing. A crashy probe refuses the plan.
+- A probe that fails doesn't stop the plan. After a crash start the game again and `run` the same plan with `after=<the slice/name the log
+  ends with>`: that section is set up again and goes on behind the probe. `from=<section>` starts at a section.
+- A probe that a plan runs twice has one outcome in `results/`: the later one, but "nothing to judge" replaces no verdict, and two passes
+  keep the notes of both.
+- **A set-up step** is a probe of the slice `setup` with `.setUp = true`, in [SetUpSteps.cpp](../src/core/probes/SetUpSteps.cpp). It proves
+  nothing and isn't in `results/`:
+
+| Step | Leaves |
+| --- | --- |
+| `qasmoke`, `sanctuary` | The player there, nothing loading, no menu or message box open. From the main menu too. `sanctuary` goes by coordinates when `coc` would load a freed cell |
+| `wands` | Both wands on. It waits for someone to hold or pose them, as the bench can't. A load ends a pose |
+| `gun`, `bare-hands` | A 10mm pistol in the hand, or nothing |
+| `console` | The console's menu made |
+| `menu-<name>` | That menu open: `LevelUpMenu`, `SleepWaitMenu`, `FavoritesMenu`, `CreditsMenu`, `VignetteMenu` |
+
+- **A new by-name probe goes into a plan**, or into the list of `full.txt` that says why it is in none. A unit test checks both, and that
+  every name in a plan exists.
+
 ## Probes that run by name
 
 A full run leaves out the probes that change cells, load a save, or can't be undone. `grep -rn "byName = true" src` finds all
-70. The ones with rules of their own:
+70. The [plans](#plans) run most of them, in an order that follows these rules:
 
 | Probe | How to run it |
 | --- | --- |
@@ -226,7 +268,7 @@ And some that a full run includes but that do better in some order:
 - `R15a/ngvr-contains-character` passes in a fresh session only.
 - Outside, `R21/ui-workshop-power` needs `R13/ui-ws-mode` before it, and `R25/layouts-decals` is sure of a decal.
   `R21/rest-weather` and `R24/engine-workshop-containers` judge only there.
-- Probes that need `exterior`: `coc SanctuaryExt` after the full run, then run them by name.
+- Probes that need `exterior`: the plan `full` runs them in Sanctuary (`@exterior`).
 
 ## Tests of the bench itself
 
