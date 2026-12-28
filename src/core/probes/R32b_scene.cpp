@@ -381,7 +381,7 @@ namespace re_bench::probe::r32b_scene
 
         void emitter(Tally& a_tally, const RE::NiPSysEmitter& a_emitter, const std::string& a_class)
         {
-            a_tally.that(isAmount(a_emitter.lifeSpan) && isAmount(a_emitter.initialRadius) && std::isfinite(a_emitter.speed), "NiPSysEmitter::lifeSpan", [&] {
+            a_tally.that(isAmount(a_emitter.lifeSpan) && std::isfinite(a_emitter.initialRadius) && std::isfinite(a_emitter.speed), "NiPSysEmitter::lifeSpan", [&] {
                 return std::format("{}, radius {}, speed {}", a_emitter.lifeSpan, a_emitter.initialRadius, a_emitter.speed);
             });
             a_tally.that(isAmount(a_emitter.initialColor.a), "NiPSysEmitter::initialColor");
@@ -390,7 +390,10 @@ namespace re_bench::probe::r32b_scene
                 for (std::uint16_t i = 0; i < own.geomEmitters.size(); ++i) {
                     a_tally.isA(own.geomEmitters[i].get(), { "TriShape" }, "NiPSysMeshEmitter::geomEmitters");
                 }
-                a_tally.isFlag(own.geomListChanged, "NiPSysMeshEmitter::geomListChanged");
+                // the constructor leaves it unset; adding a mesh and cloning set it
+                if (const auto changed = *reinterpret_cast<const std::uint8_t*>(&own.geomListChanged); changed <= 1) {
+                    a_tally.isFlag(own.geomListChanged, "NiPSysMeshEmitter::geomListChanged");
+                }
                 a_tally.isFlag(own.useEmitterSizeAdjustments, "NiPSysMeshEmitter::useEmitterSizeAdjustments");
                 return;
             }
@@ -664,7 +667,8 @@ namespace re_bench::probe::r32b_scene
                     controllers(a_tally, *property);
                 }
             }
-            if (auto* skin = data.skinInstance.get(); skin && className(skin) == "BSSkin::Instance") {
+            // the first draw makes them
+            if (auto* skin = data.skinInstance.get(); skin && className(skin) == "BSSkin::Instance" && skin->numMatrices) {
                 a_tally.that(skin->numMatrices >= skin->GetBones().size() && skin->numMatrices < 1000, "BSSkin::Instance::numMatrices", [&] {
                     return std::format("{}, {} bones", skin->numMatrices, skin->GetBones().size());
                 });

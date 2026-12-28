@@ -35,6 +35,14 @@ namespace re_bench::probe::r32b_extra
             return !form || form->As<RE::TESObjectREFR>();
         }
 
+        /**
+         * That an ID as a plugin's file has it is the same in the load order: only the game's own master, the first of every file, is.
+         */
+        bool isOfFirstMaster(const std::uint64_t a_id)
+        {
+            return a_id != 0 && a_id >> 24 == 0;
+        }
+
         void reference(Tally& a_tally, const RE::TESObjectREFR* a_reference, const std::string_view a_member)
         {
             a_tally.that(!a_reference || a_reference->GetFormID() != 0, a_member, [&] {
@@ -93,8 +101,11 @@ namespace re_bench::probe::r32b_extra
                 a_tally.isA(extra->marker, { "TESObjectREFR" }, "ExtraRandomTeleportMarker::marker");
             }
             if (const auto* extra = a_list.GetByType<RE::ExtraNavMeshPortal>()) {
-                const auto* mesh = RE::TESForm::GetFormByID(static_cast<std::uint32_t>(extra->navMeshID));
-                a_tally.isA(mesh, { "NavMesh" }, "ExtraNavMeshPortal::navMeshID");
+                if (const auto* mesh = isOfFirstMaster(extra->navMeshID) ? RE::TESForm::GetFormByID(static_cast<std::uint32_t>(extra->navMeshID)) : nullptr) {
+                    a_tally.that(className(mesh).contains("NavMesh"), "ExtraNavMeshPortal::navMeshID", [&] {
+                        return std::format("{:08X}, a {}", extra->navMeshID, className(mesh));
+                    });
+                }
             }
         }
 
@@ -188,10 +199,11 @@ namespace re_bench::probe::r32b_extra
                 a_tally.isFlag(extra->voicePaused, "ExtraSayToTopicInfo::voicePaused");
                 a_tally.isFlag(extra->voiceDone, "ExtraSayToTopicInfo::voiceDone");
             }
+            constexpr std::uint32_t NO_MARKER = 0xFFFFFFFF;
             const auto markers = [&](const auto& a_markers, const std::string_view a_member) {
                 for (const auto& marker : a_markers) {
                     const auto actor = marker.actor.get();
-                    a_tally.that(marker.markerIndex < 64 && (!actor || actor->template As<RE::Actor>()), a_member, [&] {
+                    a_tally.that((marker.markerIndex < 64 || marker.markerIndex == NO_MARKER) && (!actor || actor->template As<RE::Actor>()), a_member, [&] {
                         return std::format("marker {}", marker.markerIndex);
                     });
                 }
@@ -299,9 +311,11 @@ namespace re_bench::probe::r32b_extra
                         if (++count > MOST_IDS) {
                             break;
                         }
-                        tally.that(id != 0 && isReferenceOrUnknown(id), "ExtraPreVisRefs::refs", [&] {
-                            return std::format("{:08X}", id);
-                        });
+                        if (const auto* form = isOfFirstMaster(id) ? RE::TESForm::GetFormByID(id) : nullptr) {
+                            tally.that(form->As<RE::TESObjectREFR>() != nullptr, "ExtraPreVisRefs::refs", [&] {
+                                return std::format("{:08X}, a {}, in {:08X}", id, className(form), a_cell.GetFormID());
+                            });
+                        }
                     }
                 }
                 if (const auto* extra = list->GetByType<RE::ExtraCellGrassData>()) {

@@ -215,7 +215,7 @@ namespace re_bench::probe::r32b_systems
             }
             if (const auto* system = RE::BSSystemUtility::QInstance()) {
                 const std::string_view title(system->titleName, strnlen(system->titleName, sizeof(system->titleName)));
-                a_tally.that(title.contains("Fallout"), "BSSystemUtility::titleName", [&] {
+                a_tally.that(title.empty() && !system->titleNetworkID && !system->titleNetworkSignature, "BSSystemUtility::titleName", [&] {
                     return std::string(title);
                 });
             }

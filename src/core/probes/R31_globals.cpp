@@ -2,6 +2,7 @@
 // by what the engine is known to keep there.
 
 #include <array>
+#include <bit>
 #include <cmath>
 #include <cstring>
 #include <format>
@@ -222,8 +223,8 @@ namespace re_bench::probe::r31_globals
                 { "BSShaderManager::GetShaderPackageStream",
                     { true, true, true, true },
                     [] {
-                        const auto& v = RE::BSShaderManager::GetShaderPackageStream();
-                        return read(v);
+                        // the start-up leaves it pointing to a stream that is gone
+                        return Read{ std::format("{:p}", static_cast<const void*>(RE::BSShaderManager::GetShaderPackageStream())), "" };
                     } },
                 { "BSShaderManager::GetCamera",
                     { true, true, true, false },
@@ -705,7 +706,7 @@ namespace re_bench::probe::r31_globals
                     { true, true, true, true },
                     [] {
                         const auto v = RE::DefaultObjects::GetVATSLongBurst();
-                        return read(v, v->formEditorID == "VATSLongBurstKeyword_DO", "it has another name");
+                        return read(v, v->formEditorID == "VATSLongBurstKeyword", "it has another name");
                     } },
                 { "ScreenSplatter::GetEnabled",
                     { true, true, true, true },
@@ -747,7 +748,14 @@ namespace re_bench::probe::r31_globals
                     { true, false, false, true },
                     [] {
                         const auto& v = RE::BSFaceGenManager::GetMorphIntensities();
-                        return read(v);
+                        std::size_t count = 0;
+                        for (const auto& [actor, intensity] : v) {
+                            count += actor && std::isfinite(intensity) ? 1 : 0;
+                        }
+                        // its slots, 1024 at the start and twice as many each time it grows, at +0C
+                        std::uint32_t slots = 0;
+                        std::memcpy(&slots, reinterpret_cast<const std::byte*>(&v) + 0xC, sizeof(slots));
+                        return read(v, count == v.size() && std::has_single_bit(slots) && slots >= 1024, "it has other entries than it counts, or no slots");
                     } },
                 { "DrawWorld::GetOcclusionMapRenderFunc",
                     { true, true, true, true },
@@ -759,7 +767,7 @@ namespace re_bench::probe::r31_globals
                     { false, false, false, true },
                     [] {
                         const auto& v = RE::DrawWorld::GetTwoCascadeShadowDistanceVR();
-                        return read(v, v > 2999.0F && v < 3001.0F, "it is not 3000");
+                        return read(v, v >= 3000.0F && v < 100000.0F, "it is not 3000, nor what a mod makes of it");
                     } },
                 { "DrawWorld::GetSunLightPassVR",
                     { false, false, false, true },

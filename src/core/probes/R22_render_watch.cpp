@@ -42,6 +42,9 @@ namespace re_bench::probe::r22_render_watch
             std::atomic<std::uint32_t> held{ 0 };
             std::mutex lock;
             std::string wrong;
+            // the calls after which the argument was an object no longer, and what the last of them had
+            std::uint32_t gone = 0;
+            std::string lastGone;
         };
 
         struct Table
@@ -57,6 +60,9 @@ namespace re_bench::probe::r22_render_watch
         {
             return reinterpret_cast<const T*>(a_call.args[a_index]);
         }
+
+        // how a check ends whose argument can't be read as an object
+        constexpr std::string_view GONE = "no object after the call";
 
         std::string isPointer(const Call& a_call, const std::size_t a_index)
         {
@@ -129,7 +135,8 @@ namespace re_bench::probe::r22_render_watch
             const auto* object = arg<RE::NiObject>(a_call, a_index);
             const auto name = className(object);
             if (!object || name == "?") {
-                return std::format("argument {} is no object", a_index);
+                const auto* table = isPointer(a_call, a_index).empty() ? reinterpret_cast<const std::uintptr_t*>(object) : nullptr;
+                return std::format("argument {} ({:#x}, vtable {:#x}) is {}", a_index, a_call.args[a_index], table ? *table : 0, GONE);
             }
             for (const auto* rtti = object->GetRTTI(); rtti; rtti = rtti->GetBaseRTTI()) {
                 if (std::string_view(rtti->GetName()) == "NiAVObject") {
@@ -1623,6 +1630,9 @@ namespace re_bench::probe::r22_render_watch
                     const std::scoped_lock lock(own.lock);
                     if (wrong.empty()) {
                         ++own.held;
+                    } else if (wrong.ends_with(GONE)) {
+                        ++own.gone;
+                        own.lastGone = wrong;
                     } else if (own.wrong.empty()) {
                         own.wrong = wrong;
                     }
@@ -1658,7 +1668,11 @@ namespace re_bench::probe::r22_render_watch
                 }
                 auto& judged = *a_table.judged[i];
                 const std::scoped_lock lock(judged.lock);
-                ctx.note(name, std::format("{} calls", installed.calls()));
+                ctx.note(name, std::format("{} calls", installed.calls()) + (judged.gone ? std::format(", in {} {}", judged.gone, judged.lastGone) : ""));
+                // another thread may let go of an object before the check: a few of those are no wrong argument
+                if (judged.wrong.empty() && judged.gone * 20 > judged.held) {
+                    judged.wrong = judged.lastGone;
+                }
                 if (!judged.wrong.empty()) {
                     wrong += std::format("{}{}: {} ({} calls held)", wrong.empty() ? "" : "; ", name, judged.wrong, judged.held.load());
                 } else if (judged.held > 0) {

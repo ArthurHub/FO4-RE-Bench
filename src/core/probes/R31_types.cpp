@@ -2,6 +2,7 @@
 // end of the session. Each thread looks back at its own earlier allocations, when their constructors have run, and counts
 // the size by the class the block's vtable names. Every scene another probe plays adds to it: run this one last.
 
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <format>
@@ -206,6 +207,11 @@ namespace re_bench::probe::r31_types
                 } else if (late.empty()) {
                     // the early look can meet a base's vtable while the constructor runs
                     ctx.note(name, std::format("{}, not judged: declared 0x{:X}", seen, want));
+                } else if (std::ranges::none_of(judged, [&](const auto& a_size) {
+                               return a_size.second * 2 >= all && a_size.first < 2 * want;
+                           })) {
+                    // an array of them, or the first object in the pages of a heap of their own: the block isn't one object
+                    ctx.note(name, std::format("{}, not judged: larger blocks that begin with one, declared 0x{:X}", seen, want));
                 } else {
                     ctx.note(name, std::format("{}, WRONG: declared 0x{:X}", seen, want));
                     wrong += std::format("{}{}: {}, declared 0x{:X}", wrong.empty() ? "" : "; ", name, seen, want);

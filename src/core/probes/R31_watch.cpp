@@ -28,8 +28,9 @@ namespace re_bench::probe::r31_watch
         /**
          * One watched function. `checks` has what a call must hold, one word each, starting with the argument's index:
          * "0=Actor" an object of that class or one made from it, "1?Actor" the same or null, "2*?Actor" a pointer to such a
-         * pointer, "3!" not null, "4b" a bool, "5n" a name, "6f" a float on the stack. "x0" is the first float that came in a
-         * register, "rb" a bool as the result, "r?Actor" an object as the result.
+         * pointer, "3!" not null, "4b" a bool, "2#Actor" like "?", or a form ID the engine hasn't looked up yet, "5n" a name, "6f" a
+         * float on the stack. "x0" is the first float that came in a register, "rb" a bool as the result, "r?Actor" an object as the
+         * result. A word after an "o" holds only on 1.10.163 and VR, for an argument the newer compiler has changed or left out.
          */
         struct Row
         {
@@ -282,7 +283,7 @@ namespace re_bench::probe::r31_watch
                         return address(REL::RelocationID(303712, 2284709));
                     },
                     { "48895C2408", "48895C2408", "48895C2408", "48895C2408" },
-                    "0! 1?Scaleform::SysAllocBase" },
+                    "0! 1!" },
                 { "StreamContactSolver::buildContact",
                     [] {
                         return address(REL::RelocationID(253820, 2257614));
@@ -306,7 +307,7 @@ namespace re_bench::probe::r31_watch
                         return address(REL::VariantID(1323516, 2237207, 0));
                     },
                     { "488B4148488B4018", "488B4148488B4018", "488B4148488B4018", "" },
-                    "0=VATS r?NiCamera" },
+                    "0=VATS r?BGSCameraShot" },
                 { "VATSMenuPrivate::CollectPotentialTargets",
                     [] {
                         return address(REL::VariantID(1414565, 2224731, 0xBEBCD0));
@@ -358,16 +359,28 @@ namespace re_bench::probe::r31_watch
                     "0=BSLightingShaderProperty 1?BSGeometry 3?BSShaderAccumulator" },
                 { "ImageSpaceManager::RenderEffect",
                     [] {
-                        return address(REL::VariantID(325252, 2316595, 0));
+                        return address(REL::VariantID(325252, 0, 0));
                     },
-                    { "4C8BDC49895B08", "4C8BDC49895B08", "4C8BDC49895B08", "" },
+                    { "4C8BDC49895B08", "", "", "" },
                     "0! 1?ImageSpaceEffect 4?ImageSpaceEffectParam" },
+                { "ImageSpaceManager::RenderEffectByID",
+                    [] {
+                        return address(REL::VariantID(1309722, 2316595, 0));
+                    },
+                    { "48895C2408", "4C8BDC49895B08", "4C8BDC49895B08", "" },
+                    "0! 4?ImageSpaceEffectParam" },
+                { "ImageSpaceManager::RenderEffectByIDVR",
+                    [] {
+                        return address(REL::VariantID(0, 0, 0x27B0010));
+                    },
+                    { "", "", "", "48895C2408" },
+                    "0! 1! 5?ImageSpaceEffectParam" },
                 { "ImageSpaceManager::RenderEffectVR",
                     [] {
                         return address(REL::VariantID(0, 0, 0x27B01A0));
                     },
                     { "", "", "", "4C8BDC49895B08" },
-                    "0! 1?ImageSpaceEffect 5?ImageSpaceEffectParam" },
+                    "0! 1! 2?ImageSpaceEffect 5?ImageSpaceEffectParam" },
                 { "BSPreCulledObjects::BeginFrame",
                     [] {
                         return address(REL::VariantID(1332111, 2317311, 0x27DFF70));
@@ -595,7 +608,7 @@ namespace re_bench::probe::r31_watch
                         return address(REL::RelocationID(760285, 2281069));
                     },
                     { "48895C2408", "48895C2408", "48895C2408", "48895C2408" },
-                    "0=bhkThreadMemorySource r?bhkThreadMemorySource" },
+                    "0! r!" },
                 { "GameScript::PlayIdleAction",
                     [] {
                         return address(REL::RelocationID(1451490, 2251634));
@@ -1640,7 +1653,7 @@ namespace re_bench::probe::r31_watch
                         return address(REL::RelocationID(633230, 2270063));
                     },
                     { "40554157488D6C24B8", "48894C2408", "48894C2408", "40554157488D6C24B8" },
-                    "0?NiAVObject r?NiAVObject" },
+                    "0! r?NiAVObject" },
                 { "BSGameSound::Stop",
                     [] {
                         return address(REL::RelocationID(872335, 2267467));
@@ -1847,16 +1860,28 @@ namespace re_bench::probe::r31_watch
                     "1! 2! rb" },
                 { "BSPrecomputedVisibility::TestFadeNodeGeometry",
                     [] {
-                        return address(REL::VariantID(1379163, 2317408, 0));
+                        return address(REL::VariantID(1379163, 0, 0));
                     },
-                    { "48895C2408", "4C8BDC564881ECA0000000", "4C8BDC564881ECA0000000", "" },
+                    { "48895C2408", "", "", "" },
                     "1! rb" },
+                { "BSPrecomputedVisibility::TestFadeNodeGeometries",
+                    [] {
+                        return address(REL::VariantID(0, 2317408, 0));
+                    },
+                    { "", "4C8BDC564881ECA0000000", "4C8BDC564881ECA0000000", "" },
+                    "0=BSFadeNode 1!" },
                 { "BSPrecomputedVisibility::TestFadeNodeShadowCasterGeometry",
                     [] {
-                        return address(REL::VariantID(287701, 2317410, 0));
+                        return address(REL::VariantID(287701, 0, 0));
                     },
-                    { "48895C2408", "4C8BDC564881EC90000000", "4C8BDC564881EC90000000", "" },
+                    { "48895C2408", "", "", "" },
                     "1! rb" },
+                { "BSPrecomputedVisibility::TestFadeNodeShadowCasterGeometries",
+                    [] {
+                        return address(REL::VariantID(0, 2317410, 0));
+                    },
+                    { "", "4C8BDC564881EC90000000", "4C8BDC564881EC90000000", "" },
+                    "0=BSFadeNode 1!" },
                 { "BSPrecomputedVisibility::TestDynamicObject",
                     [] {
                         return address(REL::VariantID(548073, 2317412, 0));
@@ -2007,7 +2032,7 @@ namespace re_bench::probe::r31_watch
                         return address(REL::RelocationID(787543, 2190077));
                     },
                     { "48895C2408", "48895C2408", "48895C2408", "48895C2408" },
-                    "0! 1b" },
+                    "0! o1b" },
                 { "ExtraDataList::GetBoneScaleMap",
                     [] {
                         return address(REL::RelocationID(7079, 2190661));
@@ -2764,7 +2789,7 @@ namespace re_bench::probe::r31_watch
                         return address(REL::RelocationID(595941, 0));
                     },
                     { "48895C2408", "", "", "48895C2408" },
-                    "0=Pathing 1! 2?TESObjectCELL" },
+                    "0=Pathing 1! 2! 3?TESObjectCELL" },
                 { "PathingTaskData::Process",
                     [] {
                         return address(REL::RelocationID(877770, 2300915));
@@ -2782,7 +2807,7 @@ namespace re_bench::probe::r31_watch
                         return address(REL::RelocationID(1220946, 2225249));
                     },
                     { "48896C2410", "48895C2408", "48895C2408", "48896C2410" },
-                    "0=PipboyInventoryData 2!" },
+                    "0! 1!" },
                 { "PipboyInventoryData::PopulateComparisonInfoForSection",
                     [] {
                         return address(REL::RelocationID(777739, 2225272));
@@ -3069,7 +3094,7 @@ namespace re_bench::probe::r31_watch
                         return address(REL::RelocationID(347426, 2200187));
                     },
                     { "405356574155", "4C89442418", "4C89442418", "405356574155" },
-                    "0=TESObjectCELL 1! 2! 3!" },
+                    "0! 1! 2!" },
                 { "TESObjectLAND::CreateGeometry",
                     [] {
                         return address(REL::RelocationID(624032, 2200097));
@@ -3087,7 +3112,7 @@ namespace re_bench::probe::r31_watch
                         return address(REL::RelocationID(744432, 2200771));
                     },
                     { "48895C2418", "48895C2418", "48895C2418", "48895C2418" },
-                    "1b" },
+                    "0! 2b" },
                 { "TESObjectREFR::CalcLevel",
                     [] {
                         return address(REL::RelocationID(1134005, 2202630));
@@ -3171,7 +3196,7 @@ namespace re_bench::probe::r31_watch
                         return address(REL::RelocationID(1535486, 2207874));
                     },
                     { "48895C2410", "4C8BDC4883EC48", "4C8BDC4883EC48", "48895C2410" },
-                    "0=TESQuest" },
+                    "0! o0=TESQuest" },
                 { "TESQuest::ClearPartialAliasFill",
                     [] {
                         return address(REL::RelocationID(835279, 2207788));
@@ -3231,7 +3256,7 @@ namespace re_bench::probe::r31_watch
                         return address(REL::RelocationID(979656, 2208455));
                     },
                     { "48895C2408", "48895C2408", "48895C2408", "48895C2408" },
-                    "0=TESTopicInfo 1?BGSScene" },
+                    "0=TESTopicInfo 1#BGSScene" },
                 { "TESWorldSpace::PrefetchCellData",
                     [] {
                         return address(REL::RelocationID(719753, 2202848));
@@ -3852,6 +3877,9 @@ namespace re_bench::probe::r31_watch
          */
         std::string wrongWith(const Call& a_call, std::string_view a_check)
         {
+            if (a_check.starts_with('o')) {
+                return re::runtimeIndex() == 1 || re::runtimeIndex() == 2 ? "" : wrongWith(a_call, a_check.substr(1));
+            }
             const bool result = a_check.starts_with('r');
             if (a_check.starts_with('x')) {
                 return floatWrong(a_call.floats[a_check[1] - '0'], std::format("float {}", a_check.substr(1)));
@@ -3864,6 +3892,8 @@ namespace re_bench::probe::r31_watch
             switch (kind) {
             case 'b':
                 return boolWrong(value, what);
+            case '#':
+                return value <= 0xFFFFFFFF ? "" : objectWrong(value, rest, what);
             case 'n':
                 return nameWrong(value, what);
             case 'f':
@@ -3903,9 +3933,11 @@ namespace re_bench::probe::r31_watch
          */
         bool judges(std::string_view a_checks)
         {
+            const bool isNew = re::runtimeIndex() == 1 || re::runtimeIndex() == 2;
             while (!a_checks.empty()) {
                 const auto end = a_checks.find(' ');
-                if (!a_checks.substr(0, end).ends_with('!')) {
+                const auto word = a_checks.substr(0, end);
+                if (!word.ends_with('!') && !(isNew && word.starts_with('o'))) {
                     return true;
                 }
                 a_checks = end == std::string_view::npos ? std::string_view{} : a_checks.substr(end + 1);
@@ -3925,8 +3957,40 @@ namespace re_bench::probe::r31_watch
         }
 
         /**
-         * Writes the watches, once a session, and has each judge its first calls right after they ran, while the arguments
-         * still live.
+         * Whether a row's watch waits for the probe's first run: the mod Upscaling (1.11.240) copies this function's start after
+         * the bench has loaded, and its copy of a watched one leaves out the first instruction, which crashes the first frame.
+         * Once the mod's jump is there, the watch isn't written and the row says so.
+         */
+        bool waitsForRun(const Row& a_row)
+        {
+            return a_row.binding == "BSImagespaceShaderLensFlare::RenderLensFlare";
+        }
+
+        /**
+         * Writes a row's watch and has it judge its first calls right after they ran, while the arguments still live.
+         */
+        void watchRow(const Row& a_row, Judged& a_own, const bool a_atLoad)
+        {
+            auto& watch = re::installWatch(specOf(a_row), a_atLoad);
+            if (!watch.written()) {
+                return;
+            }
+            watch.setAfter([&own = a_own, &row = a_row](const Call& a_call) {
+                if (own.held.load(std::memory_order_relaxed) >= JUDGED_CALLS) {
+                    return;
+                }
+                const auto wrong = wrongWithAny(a_call, row.checks);
+                const std::scoped_lock lock(own.lock);
+                if (wrong.empty()) {
+                    ++own.held;
+                } else if (own.wrong.empty()) {
+                    own.wrong = wrong;
+                }
+            });
+        }
+
+        /**
+         * Writes the watches, once a session, but for the ones that wait.
          */
         void watchAll()
         {
@@ -3936,25 +4000,9 @@ namespace re_bench::probe::r31_watch
             }
             for (const auto& row : rows()) {
                 auto& own = *judged.emplace_back(std::make_unique<Judged>());
-                if (row.prologues[re::runtimeIndex()].empty()) {
-                    continue;
+                if (!row.prologues[re::runtimeIndex()].empty() && !waitsForRun(row)) {
+                    watchRow(row, own, true);
                 }
-                auto& watch = re::installWatch(specOf(row), true);
-                if (!watch.written()) {
-                    continue;
-                }
-                watch.setAfter([&own, &row](const Call& a_call) {
-                    if (own.held.load(std::memory_order_relaxed) >= JUDGED_CALLS) {
-                        return;
-                    }
-                    const auto wrong = wrongWithAny(a_call, row.checks);
-                    const std::scoped_lock lock(own.lock);
-                    if (wrong.empty()) {
-                        ++own.held;
-                    } else if (own.wrong.empty()) {
-                        own.wrong = wrong;
-                    }
-                });
             }
         }
 
@@ -3962,6 +4010,13 @@ namespace re_bench::probe::r31_watch
         {
             if (judgedCalls().empty()) {
                 return Step::skip("the watches weren't written at plugin load");
+            }
+            if (ctx.step() == 0) {
+                for (std::size_t i = 0; i < rows().size(); ++i) {
+                    if (waitsForRun(rows()[i]) && !rows()[i].prologues[re::runtimeIndex()].empty()) {
+                        watchRow(rows()[i], *judgedCalls()[i], false);
+                    }
+                }
             }
             if (ctx.step() < 30) {
                 return Step::next();

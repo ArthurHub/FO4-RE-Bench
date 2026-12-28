@@ -215,13 +215,17 @@ namespace re_bench::probe::r21_watch
                     } },
                 { { .binding = "DialogueMenuUtils::SetButtonText", .function = at(643840, 2249662), .prologues = { "48896C2410", "48895C2408", "48895C2408", "48896C2410" } },
                     [](const Call& c) -> std::string {
-                        return (c.args[0] & 0xFF) < 4 && c.args[1] ? "" : std::format("its button is {}", c.args[0] & 0xFF);
+                        // R22/fix-hud-queue asks for a fifth button on purpose, with the menu closed
+                        const bool isOwnCall = !RE::UI::GetSingleton()->GetMenuOpen<RE::DialogueMenu>();
+                        return ((c.args[0] & 0xFF) < 4 || isOwnCall) && c.args[1] ? "" : std::format("its button is {}", c.args[0] & 0xFF);
                     } },
                 { { .binding = "DialogueMenuUtils::ShowButtons",
                       .function = vrAt(191452, 2249663, 0x13395E0),
                       .prologues = { "48895C2410", "48895C2410", "48895C2410", "48895C2410" } },
                     [](const Call&) -> std::string {
-                        return RE::UI::GetSingleton()->GetMenuOpen<RE::DialogueMenu>() ? "" : "the dialogue menu isn't open";
+                        // R22/fix-hud-queue calls it once a run with the menu closed
+                        static std::atomic<std::uint32_t> s_ownCalls{ 0 };
+                        return RE::UI::GetSingleton()->GetMenuOpen<RE::DialogueMenu>() || ++s_ownCalls <= 3 ? "" : "the dialogue menu isn't open";
                     } },
                 { { .binding = "PowerArmorGeometry::UpdatePowerArmorHUD",
                       .function = at(1511766, 2248874),

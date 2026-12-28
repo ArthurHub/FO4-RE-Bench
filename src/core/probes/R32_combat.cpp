@@ -44,7 +44,11 @@ namespace re_bench::probe::r32_combat
             auto& self = player();
             auto& state = *a_controller.state;
             RE::NiPoint3 visible;
-            if (state.GetTargetLastVisibleLocation(visible)) {
+            // while the target is in sight the engine answers where it is now
+            const bool sees = std::exchange(state.targetLOS, false);
+            const bool hasSeen = state.GetTargetLastVisibleLocation(visible);
+            state.targetLOS = sees;
+            if (hasSeen) {
                 a_tally.that(isAt(state.targetLastVisibleLocation, visible), "CombatState::targetLastVisibleLocation", [&] {
                     return shown(state.targetLastVisibleLocation, visible);
                 });
@@ -247,7 +251,10 @@ namespace re_bench::probe::r32_combat
             if (run.started == 0) {
                 run.started = ctx.step();
             }
-            if (ctx.step() - run.started < FIGHTING) {
+            // the sums are -1 until the group works them out, which it does now and then
+            const auto* target = group->GetCombatTargetForActor(player().GetActorHandle());
+            const bool hasSums = group->memberTotalHealth >= 0.0F && group->targetTotalHealth >= 0.0F && target && target->combatStrength >= 0.0F;
+            if (ctx.step() - run.started < FIGHTING || !hasSums && ctx.step() < GIVEN_UP) {
                 return Step::next();
             }
             Tally tally;

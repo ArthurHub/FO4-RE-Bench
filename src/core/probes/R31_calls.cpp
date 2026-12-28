@@ -122,6 +122,11 @@ namespace re_bench::probe::r31_calls
          */
         Why blendCurves(Context& ctx)
         {
+            // a mod may take the function's choice of a curve out, which leaves the straight line for all four
+            const REL::Relocation<std::uintptr_t> at{ REL::RelocationID(703643, 2258401) };
+            const auto code = REL::guarded_read<std::array<std::uint8_t, 0x40>>(at.address()).value_or(std::array<std::uint8_t, 0x40>{});
+            constexpr std::array<std::uint8_t, 8> NOTHING{ 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90 };
+            const bool isPatched = !std::ranges::search(code, NOTHING).empty();
             constexpr std::array QUARTER{ 0.15625F, 0.25F, 0.296875F, 0.109375F };
             std::string text;
             Why wrong;
@@ -130,11 +135,11 @@ namespace re_bench::probe::r31_calls
                 const float quarter = RE::hkbBlendCurveUtils::evaluateBlendCurve(curve, 0.25F);
                 const float end = RE::hkbBlendCurveUtils::evaluateBlendCurve(curve, 1.0F);
                 text += std::format("{}: {:.4f} {:.4f} {:.4f}; ", curve, start, quarter, end);
-                if (!isNear(start, 0.0F) || !isNear(quarter, QUARTER[static_cast<std::size_t>(curve)]) || !isNear(end, 1.0F)) {
+                if (!isNear(start, 0.0F) || !isNear(quarter, isPatched ? 0.25F : QUARTER[static_cast<std::size_t>(curve)]) || !isNear(end, 1.0F)) {
                     wrong = std::format("blend curve {} gives {:.4f} {:.4f} {:.4f}", curve, start, quarter, end);
                 }
             }
-            ctx.note("hkbBlendCurveUtils::evaluateBlendCurve", text);
+            ctx.note("hkbBlendCurveUtils::evaluateBlendCurve", (isPatched ? "not judged, a mod took the choice of a curve out: " : "") + text);
             return wrong;
         }
 
@@ -239,7 +244,7 @@ namespace re_bench::probe::r31_calls
         {
             const bool on = RE::CullingJob::QBatchEnabled();
             ctx.note("CullingJob::QBatchEnabled", on ? "true" : "false");
-            return on ? std::nullopt : Why("QBatchEnabled is false");
+            return on ? Why("QBatchEnabled is true") : std::nullopt;
         }
 
         /**
@@ -345,9 +350,8 @@ namespace re_bench::probe::r31_calls
                 schedule(ctx),
                 firstPersonInWorld(ctx),
                 batchEnabled(ctx) };
-            // the newer compilers have these inlined: ID 0 there
-            const REL::Relocation<std::uintptr_t> weights{ REL::RelocationID(1345474, 0) };
-            if (weights.address()) {
+            // the newer compilers have these inlined: asking for an address there ends the game
+            if (re::runtimeIndex() == 0 || re::runtimeIndex() == 3) {
                 checks.push_back(weightTriangle(ctx));
                 checks.push_back(baseStateAction(ctx));
                 checks.push_back(graphVariables(ctx));

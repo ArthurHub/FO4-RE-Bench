@@ -358,6 +358,16 @@ namespace re_bench::probe::r22_own
                        : Why("RestoreCullState didn't put the saved state on the scene");
         }
 
+        /**
+         * Whether the block is its square's own: while that one isn't loaded, the manager answers with the one shown in its place,
+         * which the square's Show leaves alone.
+         */
+        bool isOwnBlock(const RE::BGSTerrainChunk& a_block)
+        {
+            const auto* entry = a_block.node ? a_block.node->landEntry : nullptr;
+            return entry && REL::RelocateMember<const RE::BGSTerrainChunk*>(entry, 0x20) == &a_block;
+        }
+
         Why blocks(Context& ctx, RE::BGSTerrainChunk& a_block)
         {
             auto* land = a_block.land.get();
@@ -388,13 +398,19 @@ namespace re_bench::probe::r22_own
             if (was) {
                 a_block.Hide();
             }
-            ctx.note("hidden and shown again by the block / by its square", std::format("{} / {}, it was {}", own, square, was ? "hidden" : "shown"));
-            return own && square ? std::nullopt : Why("Hide and Show of a block or its square don't cull its land and show it");
+            const bool isOwn = isOwnBlock(a_block);
+            ctx.note("hidden and shown again by the block / by its square",
+                std::format("{} / {}, it was {}",
+                    own,
+                    isOwn ? (square ? "true" : "false") : "not judged: the square shows another block in its own one's place",
+                    was ? "hidden" : "shown"));
+            return own && (square || !isOwn) ? std::nullopt : Why("Hide and Show of a block or its square don't cull its land and show it");
         }
 
         struct LandRun
         {
             std::uint32_t since = 0;
+            bool isSquareJudged = false;
         };
 
         Step land(Context& ctx)
@@ -413,6 +429,7 @@ namespace re_bench::probe::r22_own
                 if (const auto why = d_common::firstOf({ cullState(ctx, *manager), blocks(ctx, *block) })) {
                     return Step::fail(*why);
                 }
+                run.isSquareJudged = isOwnBlock(*block);
                 manager->UnloadAll(true, false);
                 const bool gone = !manager->GetChunkForPoint(place, true);
                 ctx.note("UnloadAll", gone ? "no block is loaded" : "a block is loaded still");
@@ -427,6 +444,15 @@ namespace re_bench::probe::r22_own
             const auto waited = ctx.frame() - run.since;
             if (!block) {
                 return waited < 600 ? Step::next() : Step::fail("the distant land didn't come back after UnloadAll");
+            }
+            if (!run.isSquareJudged) {
+                if (!isOwnBlock(*block)) {
+                    return waited < 600 ? Step::next() : Step::skip("the square's own block didn't load: its Show isn't judged");
+                }
+                run.isSquareJudged = true;
+                if (const auto why = blocks(ctx, *block)) {
+                    return Step::fail(*why);
+                }
             }
             ctx.note("the block came back after", std::format("{} frames", waited));
             return Step::pass("the blocks hide, show, unload and load again");

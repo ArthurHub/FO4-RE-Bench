@@ -34,11 +34,23 @@ namespace re_bench::probe::r31_common
             }
             return text.empty() ? text : re::demangleTypeName(text);
         }
+
+        /**
+         * Whether two names are one class, one of them perhaps without the namespaces the other has.
+         */
+        inline bool isSameClass(const std::string_view a_name, const std::string_view a_class)
+        {
+            const auto endsWith = [](const std::string_view a_long, const std::string_view a_short) {
+                return a_long.size() > a_short.size() + 2 && a_long.ends_with(a_short) && a_long.substr(0, a_long.size() - a_short.size()).ends_with("::");
+            };
+            return !a_name.empty() && (a_name == a_class || endsWith(a_name, a_class) || endsWith(a_class, a_name));
+        }
     }
 
     /**
      * Whether a_class is among the classes the object at a_object is made of, the complete class and each of its bases. The
-     * pointer may be to any base with a vtable. Every read is guarded, so a wrong pointer answers false.
+     * pointer may be to any base with a vtable. A mod's own class counts by the engine's name of its base, whatever
+     * namespace the mod's headers have it in. Every read is guarded, so a wrong pointer answers false.
      */
     inline bool isA(const void* a_object, const std::string_view a_class)
     {
@@ -57,7 +69,7 @@ namespace re_bench::probe::r31_common
         for (std::uint32_t i = 0; i < (*hierarchy)[2] && i < 128; ++i) {
             const auto descriptor = REL::guarded_read<std::uint32_t>(base + (*hierarchy)[3] + i * sizeof(std::uint32_t));
             const auto type = descriptor ? REL::guarded_read<std::uint32_t>(base + *descriptor) : std::nullopt;
-            if (type && detail::typeName(base + *type) == a_class) {
+            if (type && detail::isSameClass(detail::typeName(base + *type), a_class)) {
                 return true;
             }
         }

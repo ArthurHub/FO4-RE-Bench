@@ -36,6 +36,16 @@ namespace re_bench::probe::r32b_screen
         }
 
         /**
+         * A shader of the image space, so placed that its members are where 1.10.163's layout has them: from 1.10.984 on BSShader is
+         * 0x78 larger, and all that follows it lies that much further. Only its own members may be read through this.
+         */
+        const RE::BSImagespaceShader& shaderOf(const void* a_whole)
+        {
+            const bool isLarger = re::runtimeIndex() == 1 || re::runtimeIndex() == 2;
+            return *reinterpret_cast<const RE::BSImagespaceShader*>(static_cast<const std::uint8_t*>(a_whole) + (isLarger ? 0x78 : 0));
+        }
+
+        /**
          * That a text is one of the exe's own literals, printable and ended.
          */
         void literal(Tally& a_tally, const char* a_text, const std::string_view a_member)
@@ -158,7 +168,7 @@ namespace re_bench::probe::r32b_screen
                 kinds.insert(name);
                 const auto* whole = wholeOf(a_effect);
                 if (name.starts_with("BSImagespaceShader")) {
-                    imageShader(tally, *static_cast<const RE::BSImagespaceShader*>(whole), name);
+                    imageShader(tally, shaderOf(whole), name);
                 } else {
                     imageEffect(tally, whole, name);
                 }
@@ -256,7 +266,7 @@ namespace re_bench::probe::r32b_screen
                 target(own.creditsContainer, "creditsContainer");
                 target(own.background, "background");
             } else if (a_class == "VATSMenu") {
-                target(static_cast<const RE::VATSMenu*>(a_menu)->vatsMenuObject, "vatsMenuObject");
+                a_tally.isA(static_cast<const RE::VATSMenu*>(a_menu)->vatsMenuObject.get(), { "VatsMenuObj" }, a_class + "::vatsMenuObject");
             }
         }
 
@@ -358,6 +368,10 @@ namespace re_bench::probe::r32b_screen
             };
             std::map<Kind_t, RE::MagicItem*> found;
             const auto take = [&](RE::MagicItem& a_item) {
+                // a mod's own may run a script, as one whose message box then pauses the game for the probes after this one
+                if (a_item.GetFormID() >= 0x01000000) {
+                    return;
+                }
                 for (const auto* effect : a_item.listOfEffects) {
                     const auto* setting = effect ? effect->effectSetting : nullptr;
                     if (!setting || !wanted.contains(setting->data.archetype.get())) {

@@ -460,7 +460,7 @@ namespace re_bench::probe::r30_watch
                       .function = address(REL::VariantID(1496467, 2224765, 0xBF01B0)),
                       .prologues = { "488BC45557", "4055535657", "4055535657", "488BC448895010" } },
                     [](const Call& c) -> std::string {
-                        return first({ isClass(c, 0, "VATSMenu"), given(c, 1) });
+                        return first({ isClass(c, 0, "VATSMenuPrivate::VatsMenuObj"), re::runtimeIndex() == 3 ? given(c, 1) : "" });
                     } },
                 { { .binding = "BGSInventoryInterface::GetStealValue",
                       .function = address(REL::RelocationID(641537, 2194019)),

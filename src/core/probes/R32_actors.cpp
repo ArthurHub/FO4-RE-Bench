@@ -187,8 +187,9 @@ namespace re_bench::probe::r32_actors
                 }
                 const auto* setup = graph->character.setup.get();
                 const auto* skeleton = setup ? setup->animationSkeleton.get() : nullptr;
-                if (skeleton) {
-                    a_tally.that(std::cmp_equal(graph->numBones, skeleton->bones.size()), "BShkbAnimationGraph::numBones", [&] {
+                // the first pose counts them, and a far actor's has fewer
+                if (skeleton && graph->numBones) {
+                    a_tally.that(std::cmp_less_equal(graph->numBones, skeleton->bones.size()), "BShkbAnimationGraph::numBones", [&] {
                         return std::format("{}, the skeleton has {}", graph->numBones, skeleton->bones.size());
                     });
                 }

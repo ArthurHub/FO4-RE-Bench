@@ -266,25 +266,26 @@ namespace re_bench::probe::audit2_records
         // ------------------------------------------------------------------------------------------- magic
 
         /**
-         * When an enchantment takes its item's charge, by its casting type and charge time, written into one enchantment record: while
-         * charging for fire and forget with a charge time, on the release without one, while casting for concentration.
+         * When an enchantment takes its item's charge, by its casting type and charge time: while charging for fire and forget with a
+         * charge time, on the release without one, while casting for concentration. They are written into a spell record that says it is
+         * an enchantment meanwhile: an enchantment record answers with its effects' charge time and not its own.
          */
         void checkResourceUse(Checks& a_checks)
         {
             using Casting = RE::MagicSystem::CastingType;
             namespace Magic = RE::MagicUtilities;
             const auto* values = RE::ActorValue::GetSingleton();
-            RE::EnchantmentItem* item = nullptr;
-            for (auto* form : RE::TESDataHandler::GetSingleton()->GetFormArray<RE::EnchantmentItem>()) {
-                if (form && form->GetSpellType() == RE::MagicSystem::SpellType::kEnchantment) {
-                    item = form;
-                    break;
-                }
-            }
+            const auto& spells = RE::TESDataHandler::GetSingleton()->GetFormArray<RE::SpellItem>();
+            auto* item = spells.empty() ? nullptr : spells[0];
             if (!item || !values->rightItemCharge) {
-                a_checks.note("MagicUtilities", "not judged: no enchantment, or no actor value for an item's charge");
+                a_checks.note("MagicUtilities", "not judged: no spell, or no actor value for an item's charge");
                 return;
             }
+            const auto spellType = item->data.spellType;
+            const auto flags = item->data.flags;
+            // without it a spell too answers with its effects' charge time
+            item->data.flags |= 1;
+            item->data.spellType = RE::MagicSystem::SpellType::kEnchantment;
             const auto castingType = item->data.castingType;
             const float chargeTime = item->data.chargeTime;
             constexpr auto RIGHT = static_cast<RE::MagicSystem::CastingSource>(1);
@@ -305,6 +306,8 @@ namespace re_bench::probe::audit2_records
                 { ask(Casting::kConstantEffect, 0.0F, RIGHT), "" },
                 { ask(Casting::kFireAndForget, 0.0F, INSTANT), "" },
             } };
+            item->data.spellType = spellType;
+            item->data.flags = flags;
             item->data.castingType = castingType;
             item->data.chargeTime = chargeTime;
             bool isRight = true;

@@ -174,7 +174,10 @@ namespace re_bench::probe::r25_events
         std::string judgeWorkshop(const Event& a_event, std::string& a_sample)
         {
             a_sample = std::format("{} at {}", say(a_event.item.get()), say(a_event.workshop.get()));
-            const bool isWorkshop = a_event.workshop && a_event.workshop->extraList && a_event.workshop->extraList->template GetByType<RE::Workshop::ExtraData>();
+            // a workbench in a cell that was never loaded has no data yet, but is in the engine's list
+            const bool isWorkshop = a_event.workshop && std::ranges::any_of(*RE::Workshop::QAllWorkshopsArray(), [&](const auto& each) {
+                return each.get() == a_event.workshop;
+            });
             return a_event.item && a_event.item != a_event.workshop && isWorkshop ? "" : "the workshop isn't one, or there is no item";
         }
 

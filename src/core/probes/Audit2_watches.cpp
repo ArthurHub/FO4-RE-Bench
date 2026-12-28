@@ -93,7 +93,7 @@ namespace re_bench::probe::audit2_watches
         }
 
         /**
-         * After Activate the clip has the control that plays its animation; after Deactivate it has none.
+         * After Activate the clip has the control that plays its animation; after Deactivate it has none, or keeps one without an animation.
          */
         void afterActivate(const re::WatchCall& a_call)
         {
@@ -107,7 +107,8 @@ namespace re_bench::probe::audit2_watches
         {
             const auto* clip = pointerOf<const RE::hkbClipGenerator>(a_call, 0);
             if (isClip(clip)) {
-                (clip->animationControl ? clips().kept : clips().released)++;
+                const auto* control = clip->animationControl.get();
+                (clip->animationBindingIndex != -1 || (control && control->binding) ? clips().kept : clips().released)++;
                 const std::scoped_lock guard(clips().lock);
                 clips().places.erase(clip);
             }
@@ -192,7 +193,7 @@ namespace re_bench::probe::audit2_watches
                 std::format("{} clips with an animation control after it, {} without", all.withControl.load(), all.withoutControl.load()));
             checks.that(all.released > 0 && all.kept == 0,
                 "hkbClipGenerator::Deactivate",
-                std::format("{} clips without a control after it, {} with one", all.released.load(), all.kept.load()));
+                std::format("{} clips without an animation after it, {} with one", all.released.load(), all.kept.load()));
             checks.report(ctx);
             return checks.result();
         }

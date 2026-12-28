@@ -94,7 +94,9 @@ namespace re_bench::probe::r24_watch
         std::string isPoint(const Call& a_call, const std::size_t a_index)
         {
             const auto* point = arg<RE::NiPoint3>(a_call, a_index);
-            return point && std::isfinite(point->x) && std::abs(point->x) < 1.0e7F && std::abs(point->z) < 1.0e7F ? "" : std::format("argument {} is no place", a_index);
+            return point && std::isfinite(point->x) && std::abs(point->x) < 1.0e7F && std::abs(point->z) < 1.0e7F
+                       ? ""
+                       : std::format("argument {} is no place: {}", a_index, point ? std::format("{}, {}, {}", point->x, point->y, point->z) : "null");
         }
 
         /**

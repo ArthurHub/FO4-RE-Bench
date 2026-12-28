@@ -144,8 +144,16 @@ namespace re_bench::probe::r31_sites
                 } else if (const auto module = leadsTo(site.address); !module.empty() && module != "game") {
                     ctx.note(std::string(name), "hooked by " + module);
                     ++hooked;
+                } else if (const auto start = REL::guarded_read<std::uint32_t>(site.address); start && *start == 0xCCCCCCCC) {
+                    // a mod that puts its own function in the game's place clears the code it doesn't need any more
+                    ctx.note(std::string(name), "not judged: a mod replaced the whole function");
                 } else {
-                    wrong += std::format("{}{} has other code", wrong.empty() ? "" : "; ", name);
+                    const auto code = REL::guarded_read<std::array<std::uint8_t, 8>>(site.address).value_or(std::array<std::uint8_t, 8>{});
+                    std::string bytes;
+                    for (const auto byte : code) {
+                        bytes += std::format(" {:02X}", byte);
+                    }
+                    wrong += std::format("{}{} has other code:{}, leads to {}", wrong.empty() ? "" : "; ", name, bytes, module.empty() ? "no module" : module);
                 }
             }
             return wrong.empty() ? Step::pass(std::format("{} sites have the game's own code, {} are hooked by a mod", own, hooked)) : Step::fail(wrong);

@@ -45,3 +45,9 @@ name = "BSPathManager::GetSingletonData"
 ids = { og = 265402, ng = 2688750 }
 reason = "Both are the static object BSPathManager::QInstance builds and returns. IDMatch pairs data by its readers, and 1.10.984 inlined QInstance into other ones."
 evidence = "1.10.163 1381662: a guard bit, the constructor and atexit on 0x58CD0A8 (265402), which it returns. 1.10.984 2188695: the same with a thread-safe guard on 0x2E63040 (2688750). VR 265402 and 1.11.240 4796014 are read the same way."
+
+[[accepted]]
+name = "ImageSpaceManager::RenderEffectByID"
+ids = { og = 1309722, ng = 2316595 }
+reason = "1.10.984 inlines 1.10.163's RenderEffect (325252) into RenderEffectByID, so IDMatch pairs 2316595 with 325252. Both take the effect's index."
+evidence = "1.10.163 1309722: sets the thread's memory context to 0x1F, loads [[manager + 18] + index * 8] and calls 325252 with it. 1.10.984 2316595: the same context, the same load with edx as the index, then 325252's steps: two ImageSpaceTexture on the stack, SetTextureRenderTarget with r8d and r9d, the effect's slot 1, both textures taken out. On 1.11.240 the watch R31/watch-functions saw it with an index in the second argument."

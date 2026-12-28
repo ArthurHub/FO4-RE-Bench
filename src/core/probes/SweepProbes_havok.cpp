@@ -541,8 +541,9 @@ namespace re_bench::probe::sweep_havok
             std::atomic<bool> done{ false };
             float lowest = 1.0e9f;
             float highest = -1.0e9f;
+            float substep = 0.0f; // the longest while it sampled: on VR a substep's length follows the frame time
             std::uint32_t samples = 0;
-            std::uint32_t inside = 0; // in (0, substep]
+            std::uint32_t inside = 0; // above 0
         };
 
         struct RemainderState
@@ -560,20 +561,20 @@ namespace re_bench::probe::sweep_havok
         Step remainderStep(Context& ctx)
         {
             auto& state = ctx.state<RemainderState>();
-            const float substep = RE::bhkWorld::GetSubstepDeltaTime();
-            if (!(substep > 0.0f)) {
+            if (!(RE::bhkWorld::GetSubstepDeltaTime() > 0.0f)) {
                 return Step::fail("the substep is not positive");
             }
             if (!state.thread) {
                 state.sampler = std::make_shared<RemainderSampler>();
-                state.thread = std::make_shared<std::jthread>([sampler = state.sampler, substep] {
+                state.thread = std::make_shared<std::jthread>([sampler = state.sampler] {
                     const auto end = std::chrono::steady_clock::now() + std::chrono::milliseconds(400);
                     while (std::chrono::steady_clock::now() < end) {
                         const float rest = RE::bhkWorld::GetRemainderDeltaTime();
+                        sampler->substep = (std::max)(sampler->substep, RE::bhkWorld::GetSubstepDeltaTime());
                         sampler->lowest = (std::min)(sampler->lowest, rest);
                         sampler->highest = (std::max)(sampler->highest, rest);
                         ++sampler->samples;
-                        if (rest > 1e-6f && rest <= substep + 1e-5f) {
+                        if (rest > 1e-6f) {
                             ++sampler->inside;
                         }
                         std::this_thread::sleep_for(std::chrono::microseconds(200));
@@ -591,18 +592,18 @@ namespace re_bench::probe::sweep_havok
             state.thread->join();
             const auto& seen = *state.sampler;
             ctx.note("remainder",
-                std::format("{:.5f} to {:.5f} in {} samples, {} within one substep ({:.5f}); 0 at the frame hook in {} of {} frames",
+                std::format("{:.5f} to {:.5f} in {} samples, {} above 0, the substep up to {:.5f}; 0 at the frame hook in {} of {} frames",
                     seen.lowest,
                     seen.highest,
                     seen.samples,
                     seen.inside,
-                    substep,
+                    seen.substep,
                     state.hookZero,
                     state.hookFrames));
             if (seen.lowest < -1e-6f) {
                 return Step::fail("the remainder went below 0");
             }
-            if (seen.highest > substep + 1e-5f) {
+            if (seen.highest > seen.substep + 1e-5f) {
                 return Step::fail("the remainder went past one substep");
             }
             if (seen.inside == 0) {

@@ -21,6 +21,7 @@
 #include "core/probe/Probe.h"
 #include "core/probes/DCommon.h"
 #include "core/probes/R26_common.h"
+#include "core/re/Watch.h"
 
 namespace re_bench::probe::audit2_actors
 {
@@ -235,24 +236,81 @@ namespace re_bench::probe::audit2_actors
                 const bool surfaces = a_actor.IsSurfacing();
                 a_checks.that(!travels && surfaces, "Actor::IsSurfacing", std::format("{} for a travel package, {} for a surface one", travels, surfaces));
             }
+            if (package->IsInterruptPackage()) {
+                a_checks.note("Actor::IsAllowedToFall", "not judged: the settler runs an interrupt package, so the one in its extra data counts");
+                return;
+            }
             checkBit(a_checks, "Actor::IsAllowedToFall", package->data.packFlags, ALLOWED_TO_FALL, [&] {
                 return a_actor.IsAllowedToFall();
             });
         }
 
         /**
-         * Two values kept by the actor and read back by the engine's own reader: the injured variable of his graph and the direction he
-         * moves in, which GetDirection reads from the process.
+         * What GetInjured asks of an object whose every function is the probe's own.
          */
-        void checkInjuredAndDirection(Checks& a_checks, RE::Actor& a_actor)
+        struct AskedGraph
         {
-            const bool before = a_actor.GetInjured();
-            a_actor.SetInjured(!before);
-            const bool turned = a_actor.GetInjured();
-            a_actor.SetInjured(before);
-            const bool back = a_actor.GetInjured();
-            a_checks.that(turned != before && back == before, "Actor::SetInjured, GetInjured", std::format("{}, set to {}, put back to {}", before, turned, back));
+            static inline std::string s_variable;
+            static inline bool s_answer = false;
 
+            static bool read(const void*, const RE::BSFixedString& a_variable, bool& a_value)
+            {
+                s_variable = a_variable.c_str();
+                a_value = s_answer;
+                return true;
+            }
+
+            static bool ask(const bool a_answer)
+            {
+                static const auto s_functions = [] {
+                    std::array<bool (*)(const void*, const RE::BSFixedString&, bool&), 0x40> functions{};
+                    functions.fill(&AskedGraph::read);
+                    return functions;
+                }();
+                // GetInjured reads the graph holder's vtable of the actor and nothing else
+                alignas(16) std::array<const void*, sizeof(RE::Actor) / sizeof(void*)> actor{};
+                actor[0x48 / sizeof(void*)] = s_functions.data();
+                s_variable.clear();
+                s_answer = a_answer;
+                return reinterpret_cast<const RE::Actor*>(actor.data())->GetInjured();
+            }
+        };
+
+        /**
+         * SetInjured writes, and GetInjured reads, the bool "Injured" of the actor's graph. No graph of the game has that variable, so
+         * both are judged by what they ask of the graph's holder.
+         */
+        void checkInjured(Checks& a_checks, RE::Actor& a_actor)
+        {
+            const auto& watch = re::installWatch({ .binding = "IAnimationGraphManagerHolder::SetGraphVariable, bool",
+                .function = REL::RelocationID(1437197, 2214543).address(),
+                .prologues = { "4488442418", "4488442418", "4488442418", "4488442418" } });
+            if (!watch.written()) {
+                a_checks.note("Actor::SetInjured", "not judged: " + watch.failure());
+            } else {
+                std::string seen;
+                for (const bool injured : { true, false }) {
+                    a_actor.SetInjured(injured);
+                    for (const auto& call : watch.recent()) {
+                        if (call.thread == GetCurrentThreadId() && call.args[0] == reinterpret_cast<std::uint64_t>(&a_actor) + 0x48) {
+                            const auto& variable = *reinterpret_cast<const RE::BSFixedString*>(call.args[1]);
+                            seen = std::format("{} {}", variable.c_str(), (call.args[2] & 0xFF) != 0);
+                        }
+                    }
+                    a_checks.that(seen == std::format("Injured {}", injured), injured ? "Actor::SetInjured(true)" : "Actor::SetInjured(false)", "sets " + seen);
+                }
+            }
+            const bool yes = AskedGraph::ask(true);
+            const auto variable = AskedGraph::s_variable;
+            const bool no = AskedGraph::ask(false);
+            a_checks.that(yes && !no && variable == "Injured", "Actor::GetInjured", std::format("{} and {} for a graph whose {} is so", yes, no, variable));
+        }
+
+        /**
+         * The direction he moves in, which GetDirection reads from the process.
+         */
+        void checkDirection(Checks& a_checks, RE::Actor& a_actor)
+        {
             auto& process = *a_actor.currentProcess;
             auto& kept = process.middleHigh->rotation.z;
             const Restored keep(kept);
@@ -320,7 +378,8 @@ namespace re_bench::probe::audit2_actors
             checkKill(a_checks, a_actor);
             checkRace(a_checks, a_actor);
             checkBaseAndPackage(a_checks, a_actor);
-            checkInjuredAndDirection(a_checks, a_actor);
+            checkInjured(a_checks, a_actor);
+            checkDirection(a_checks, a_actor);
             checkCombatData(a_checks, a_actor);
             checkRelationship(a_checks, a_actor);
         }

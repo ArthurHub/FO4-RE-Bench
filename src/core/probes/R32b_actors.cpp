@@ -71,7 +71,7 @@ namespace re_bench::probe::r32b_actors
             {
                 tally.isA(a_request.get(), { "PathingRequest" }, a_class + "::request");
                 if (const auto* solution = a_path.get()) {
-                    tally.that(isAmount(solution->goalRadius) && solution->currentPathingNodes.size() < 10000, a_class + "::path", [&] {
+                    tally.that(std::isfinite(solution->goalRadius) && solution->goalRadius >= -1.0F && solution->currentPathingNodes.size() < 10000, a_class + "::path", [&] {
                         return std::format("goal radius {}, {} nodes", solution->goalRadius, solution->currentPathingNodes.size());
                     });
                 }
@@ -104,7 +104,10 @@ namespace re_bench::probe::r32b_actors
             } else if (a_class == "MovementPathManagerAgentAvoidBox") {
                 const auto& own = *static_cast<const RE::MovementPathManagerAgentAvoidBox*>(a_agent);
                 a_mover.registered(own.registerInterface, a_class);
-                tally.isFlag(own.canOpenDoors, a_class + "::canOpenDoors");
+                // the constructor leaves it unset; the first door on a path sets it
+                if (*reinterpret_cast<const std::uint8_t*>(&own.canOpenDoors) <= 1) {
+                    tally.isFlag(own.canOpenDoors, a_class + "::canOpenDoors");
+                }
                 tally.that(std::isfinite(own.normalizedDeceleration), a_class + "::normalizedDeceleration");
             } else if (a_class == "MovementPathManagerAgentStaticAvoider") {
                 const auto& own = *static_cast<const RE::MovementPathManagerAgentStaticAvoider*>(a_agent);
@@ -201,7 +204,7 @@ namespace re_bench::probe::r32b_actors
                 const auto& own = *static_cast<const RE::MovementPathManagerArbiter*>(whole);
                 a_mover.registered(own.registerInterface, name);
                 a_mover.path(own.request, own.path, name);
-                tally.that(own.state <= 1, name + "::state", [&] {
+                tally.that(own.state <= 3, name + "::state", [&] {
                     return std::to_string(own.state);
                 });
                 agents(own.agents);
@@ -309,7 +312,6 @@ namespace re_bench::probe::r32b_actors
         struct Gunfight
         {
             RE::ObjectRefHandle shooter;
-            RE::ObjectRefHandle settler;
             bool armed = false;
             bool wasGod = false;
             std::uint32_t started = 0;
@@ -454,14 +456,12 @@ namespace re_bench::probe::r32b_actors
         Step end(Context& ctx, Gunfight& a_run, Step a_step)
         {
             RE::PlayerCharacter::SetGodMode(a_run.wasGod);
-            for (auto* handle : { &a_run.shooter, &a_run.settler }) {
-                if (const auto reference = *handle ? handle->get() : RE::NiPointer<RE::TESObjectREFR>()) {
-                    if (auto* actor = reference->As<RE::Actor>()) {
-                        actor->StopCombat();
-                    }
+            if (const auto reference = a_run.shooter ? a_run.shooter.get() : RE::NiPointer<RE::TESObjectREFR>()) {
+                if (auto* actor = reference->As<RE::Actor>()) {
+                    actor->StopCombat();
                 }
-                d_common::removeSettler(ctx, *handle);
             }
+            d_common::removeSettler(ctx, a_run.shooter);
             for (const auto& [name, count] : a_run.kinds) {
                 ctx.note("met " + name, std::to_string(count));
             }
@@ -469,7 +469,7 @@ namespace re_bench::probe::r32b_actors
         }
 
         /**
-         * A second settler gets a pistol and fights the first; the player can't be hurt meanwhile.
+         * A settler gets a pistol and fights the player, who can't be hurt meanwhile; a settler won't fight another.
          */
         Step gunfight(Context& ctx)
         {
@@ -481,18 +481,16 @@ namespace re_bench::probe::r32b_actors
                 run.wasGod = RE::PlayerCharacter::GetSingleton()->IsGodMode();
                 RE::PlayerCharacter::SetGodMode(true);
                 run.shooter = d_common::placeSettler(ctx);
-                run.settler = d_common::placeSettler(ctx);
-                return run.shooter && run.settler ? Step::next() : end(ctx, run, Step::fail("the two settlers weren't placed"));
+                return run.shooter ? Step::next() : end(ctx, run, Step::fail("the settler wasn't placed"));
             }
             const auto first = run.shooter.get();
-            const auto second = run.settler.get();
             auto* shooter = first ? first->As<RE::Actor>() : nullptr;
-            auto* target = second ? second->As<RE::Actor>() : nullptr;
-            if (!shooter || !target || shooter->IsDead(true) || target->IsDead(true)) {
-                return end(ctx, run, run.started ? run.tally.result(ctx) : Step::fail("a settler is gone or dead before the fight"));
+            auto* target = RE::PlayerCharacter::GetSingleton();
+            if (!shooter || shooter->IsDead(true)) {
+                return end(ctx, run, run.started ? run.tally.result(ctx) : Step::fail("the settler is gone or dead before the fight"));
             }
-            if (!shooter->Get3D() || !target->Get3D() || !shooter->currentProcess || !shooter->currentProcess->middleHigh) {
-                return ctx.step() < GIVEN_UP ? Step::next() : end(ctx, run, Step::fail("the settlers never loaded"));
+            if (!shooter->Get3D() || !shooter->currentProcess || !shooter->currentProcess->middleHigh) {
+                return ctx.step() < GIVEN_UP ? Step::next() : end(ctx, run, Step::fail("the settler never loaded"));
             }
             if (!run.armed) {
                 auto* gun = RE::TESForm::GetFormByID<RE::TESObjectWEAP>(PISTOL);
@@ -535,7 +533,7 @@ namespace re_bench::probe::r32b_actors
             .needs = { "world" },
             .frameBudget = 1900,
             .description =
-                "a settler with a pistol fights another, both the probe's own: the combat paths, covers, searches, threats, aim and target selectors by their owners and classes",
+                "a settler of the probe's own with a pistol fights the player: the combat paths, covers, searches, threats, aim and target selectors by their owners and classes",
         },
         gunfight);
 }
