@@ -1586,8 +1586,8 @@ namespace re_bench::probe
                         reference->data.location.x,
                         reference->data.location.y,
                         reference->data.location.z));
-                const bool switched = RE::PowerArmor::SwitchToPowerArmor(*actor, reference.get(), false);
-                ctx.note("SwitchToPowerArmor", std::format("{}, in power armor {}", switched, RE::PowerArmor::ActorInPowerArmor(*actor)));
+                RE::PowerArmor::SwitchToPowerArmor(*actor, reference.get(), false);
+                ctx.note("right after SwitchToPowerArmor", std::format("in power armor {}", RE::PowerArmor::ActorInPowerArmor(*actor)));
                 return Step::next();
             }
             if (state.inside == 0) {

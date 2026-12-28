@@ -50,7 +50,7 @@
 | `GetControllingActor` gives the actor itself when nothing controls it | `S23` probes |
 | An NPC doesn't sit down when it activates a chair; the player does | `S12/furniture` |
 | `SetLookAtTarget` turns the head, up to about 1.4 radians against the body | `S19` probes |
-| `SwitchToPowerArmor` (`OG 1187476`) returns false even when the actor is then in the frame. Ask `ActorInPowerArmor`, which is true at once | `ogonly/power-armor` |
+| `SwitchToPowerArmor` (`OG 1187476`) gives no result, whatever an older declaration says. Ask `ActorInPowerArmor`, which is true at once | `ogonly/power-armor` |
 | `StopSprinting` acts only while the graph's `iSyncSprintState` is above 0 | `R13/actors-stop-sprinting` |
 
 ## Animation
