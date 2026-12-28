@@ -144,14 +144,14 @@ namespace re_bench::probe::r35a_casts
                 g_shape = sphere.get();
                 world.CastShape(&query, &upright, &stopped, nullptr);
                 g_shape = nullptr;
-                if (!met.HasHit() || !stopped.HasHit()) {
-                    if (met.HasHit() != stopped.HasHit()) {
+                if (!met.hasHit || !stopped.hasHit) {
+                    if (met.hasHit != stopped.hasHit) {
                         return Step::fail("only one of the ray and the sphere meets the ground");
                     }
                     continue;
                 }
-                const auto& ground = *met.GetHits();
-                const auto& stop = *stopped.GetHits();
+                const auto& ground = met.result;
+                const auto& stop = stopped.result;
                 if (ground.normal.z < 0.95F || stop.normal.z < 0.95F) {
                     continue; // a slope or an edge: the sphere touches elsewhere
                 }
