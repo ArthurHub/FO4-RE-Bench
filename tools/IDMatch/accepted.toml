@@ -45,3 +45,59 @@ name = "BSPathManager::GetSingletonData"
 ids = { og = 265402, ng = 2688750 }
 reason = "Both are the static object BSPathManager::QInstance builds and returns. IDMatch pairs data by its readers, and 1.10.984 inlined QInstance into other ones."
 evidence = "1.10.163 1381662: a guard bit, the constructor and atexit on 0x58CD0A8 (265402), which it returns. 1.10.984 2188695: the same with a thread-safe guard on 0x2E63040 (2688750). VR 265402 and 1.11.240 4796014 are read the same way."
+
+# RE::HookSites::ServingThreadSetContext: the check has no name for a hook site's IDs.
+[[accepted]]
+name = "?"
+ids = { og = 1166392, ng = 2227631 }
+reason = "The function of the thread that serves jobs; the newer compiler inlined other calls below it, so the two bodies compare badly."
+evidence = "The same slot of the same class' vtable (1/1). Both begin with SetThreadEventFlag on the thread's event, then make the call at +31 that sets the thread's context."
+
+# RE::HookSites::Interface3DGetAmbient, and RE::BSShaderManager::GetDirectionalAmbientColors itself.
+[[accepted]]
+name = "?"
+ids = { og = 601946, ng = 2316553 }
+reason = "The callee of a hook site; the row of GetDirectionalAmbientColors has the same pair."
+evidence = "Both copy the 0x48 bytes SetDirectionalAmbientColors keeps when the second argument is true, else work the colors out of the shaders' transform; the counterparts call them (2/2) and they use the same data (5/5)."
+
+# RE::HookSites::Interface3DSetAmbient and Interface3DRestoreAmbient, and RE::BSShaderManager::SetDirectionalAmbientColors itself.
+[[accepted]]
+name = "?"
+ids = { og = 1427080, ng = 2316552 }
+reason = "The callee of two hook sites; the row of SetDirectionalAmbientColors has the same pair."
+evidence = "Both copy 0x48 bytes of colors and put half of each axis' difference into the shaders' transform; the counterparts call them (3/3) and they use the same data (6/6)."
+
+# RE::HookSites::RegisterWindowClass: the check has no name for a hook site's IDs.
+[[accepted]]
+name = "?"
+ids = { og = 193854, ng = 2276814 }
+reason = "1.10.163 and VR make the game's window in a function of its own; 1.10.984 and 1.11.240 inlined it into BSGraphics::Renderer::Init."
+evidence = "Both sites are the one call of the import RegisterClassA in the function: 1.10.163 193854 +92, VR 0x1D9C4C0 +A3, 1.10.984 and 1.11.240 2276814 +194; GetSystemMetrics, SetRect, AdjustWindowRect and CreateWindowExA follow in all four."
+
+# RE::HookSites::PlayerLevelUpActorUpdate: the check has no name for a hook site's IDs.
+[[accepted]]
+name = "?"
+ids = { og = 1091255, ng = 2232967 }
+reason = "1.10.163 and VR make the call in the loop over the actors that the level-up runs with a lambda, which is inlined there; 1.10.984 and 1.11.240 inlined that loop into PlayerCharacter::FinishLevelUp (194884 / 2232967)."
+evidence = "Both sites have the same code around them: the actor's NPC, the test of bit 7 of its flags (+70), the call with the actor in rcx, then the release. 1.10.163 1091255 +86 and VR 0xF423A0 +86 call 986062, 1.10.984 and 1.11.240 2232967 +A6 call 2230995, whose code is the same. The lambda by itself, 1409967 and VR 0xF57370, is a copy that nothing calls."
+
+# RE::HookSites::SunShadowsCameraCheck and SunShadowsBatchCheck: the check has no name for a hook site's IDs.
+[[accepted]]
+name = "?"
+ids = { og = 432406, ng = 2318298 }
+reason = "1.10.984 inlined DrawWorld::PrepareSunShadow (432406) into its caller (339369 / 2318298), so the two sites are in the caller there. Its own copy, 2318297, has no caller."
+evidence = "Both sites call CullingJob::QBatchEnabled (891082 / 2275902) and the same code follows: 1.10.163 432406 at +4 and +31, 1.10.984 and 1.11.240 2318298 at +168 and +195, VR 0x28440C0 at +C and +58, checked in the bytes."
+
+# RE::HookSites::PitchOffsetChaseUsingGamepad: the check has no name for a hook site's IDs.
+[[accepted]]
+name = "?"
+ids = { og = 1262531, ng = 2248260 }
+reason = "1.10.984 inlined FirstPersonState::CalculatePitchOffsetChaseValue (1262531) into FirstPersonState::Update (1392051 / 2248260), so the site is there. The function's own copy, 2248276, has no caller."
+evidence = "Both sites call BSInputDeviceManager::QUsingGamepad (875683 / 2268386) after the same compare of the state's +74 with +70, and the same chase of the value follows: 1.10.163 1262531 +1F, 1.10.984 and 1.11.240 2248260 +239, checked in the bytes."
+
+# RE::HookSites::PreUIVisibilityResults: the check has no name for a hook site's IDs.
+[[accepted]]
+name = "?"
+ids = { og = 1264353, ng = 2318321 }
+reason = "1.10.984 inlined the helper 1264353 into its caller DrawWorld::RenderPreUI (984743 / 2318321), so the site is there. The helper's own copy, 2318291, has no caller."
+evidence = "Both sites call the function that reads the visibility query's results (903843 / 2317368): 1.10.163 1264353 +12F, 1.10.984 and 1.11.240 2318321 +180, checked in the bytes. It is the only call of 2317368 in code that is run."
