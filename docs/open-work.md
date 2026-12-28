@@ -8,6 +8,7 @@ today's.
 | [Run the probes on 1.10.163 and 1.10.984](#never-run-on-110163-and-110984) | Two more test installs |
 | [See what rounds 31 and 32 didn't meet](#what-the-runs-of-rounds-31-and-32-left) | A game, in scenes nobody made yet |
 | [Run round 33's probes](#round-33-hasnt-run), on both games | A game |
+| [Run round 34's probes](#round-34-hasnt-run), on both games, then its [headset test](game-actions-headset-checklist.md) | A game, then a person |
 | [Prove what is still only `checked`](#bindings-that-are-still-checked) | A game |
 | [Settle the probes that fail or skip](#probes-that-fail-or-skip) | A game, some with a mod's setting changed |
 | [Take a group of pending rows](#pending-rows) | Only the exes |
@@ -60,6 +61,38 @@ What public flat mods rely on, and the last part of round 32: proven in the exes
 
 Without a probe: the lockless queues on VR (`BSTLocklessQueue`, whose counters are 0x40 bytes apart there, and `BSResource::Streamer` behind two of them). One that reads a queue
 in use, such as the script machine's suspended stacks, is owed.
+
+## Round 34 hasn't run
+
+[Game actions](engine/game-actions.md): 12 functions, four call sites, and [the prototype](game-actions-design.md#the-prototype) that blocks and starts what a button does. Proven in the exes alone, the plain parts by unit tests.
+Its 39 probes fit in one session on each game, about ten minutes.
+
+**What the probes set up themselves:** a gun with rounds in the hand, drawn or put away, some rounds out of it for a reload; the container to activate; the walk a sprint needs; every menu, which they close again.
+**What the one who runs them does:** the place, the wands' pose, and the order below.
+
+| | VR | 1.11.240 |
+| --- | --- | --- |
+| 1 | A fresh session in `qasmoke`, god mode off. Both wands posed level and ahead (devbench `input action=pose`), for longer than the session | The same place, first person |
+| 2 | `S19/wand-pick`, which tells whether the pose is good, then `R34/start-activate` by its name, before the player has moved | `R34/start-activate` by its name |
+| 3 | `run` with the slice `R34` | The same |
+| 4 | `R31/hook-sites` | The same |
+| 5 | `coc SanctuaryExt`, `R13/ui-ws-mode`, which also closes the workshop's first tutorial box, then `R34/start-workshop` | The same |
+
+Skips to expect:
+
+| Probe | Where |
+| --- | --- |
+| `block-auto-move` | VR: its handler refuses the key |
+| `input-gate` | 1.11.240: the function is inlined |
+| `start-workshop` | In step 3, `qasmoke` has no workshop |
+| `block-sprint`, `block-move`, `block-pipboy`, `block-favorites` | VR with a Vive's wands, whose pad has events of its own. `block-favorites` with Windows Mixed Reality's too |
+| `block-move`, `block-wand-jump` | VR with the walking by stick off in the game's settings |
+| `block-pipboy` | VR, when the pose isn't one that the game opens the Pip-Boy in |
+
+Where a mod answers a button first, such as one that has a Pip-Boy or an attack of its own, the first try does nothing and the probe skips. A `start-` probe doesn't depend on the button.
+
+No probe: the quicksave, the quickload and the screenshot (they write the user's own files), the throw, grabbing, leaving power armor, teleport and swimming, and on flat aiming, bashing and the point of view. The prototype does all but
+teleport and swimming, so they can be tried by hand.
 
 ## Bindings that nothing calls on 1.10.984 and later
 
@@ -168,6 +201,7 @@ These answers aren't verified; each is a place to begin.
 | `R13/load-full-reset` on VR | Its crash comes from `po3_SpellPerkItemDistributorF4.dll`, and switching that mod off needs a hand in MO2 |
 | A session with ROCK, a physics mod for VR | Whether its hooks and the bindings of the same places get along, and the prototype's solver beside its steps. Its profile has to be chosen in MO2 |
 | Every change of how the game looks or feels | A probe measures; it doesn't judge |
+| [The game actions](game-actions-design.md) in the headset, by [their checklist](game-actions-headset-checklist.md), once the probes have passed | A probe sees that a jump comes, not whether it feels like one |
 | [The physics prototype](physics-prototype.md) in the headset, by [its checklist](physics-headset-checklist.md) | The numbers are in; whether hands and piles feel better isn't. Stairs, elevators, grenades and a real sign that breaks were not measured at all |
 
 ## Held for the owner

@@ -10,6 +10,7 @@ ones that reach across several functions, or that cost a wrong turn.
 | [World and references](world-and-references.md) | Handles, references, cells, worldspaces, workshop, power, quests, navigation, plugin data |
 | [Rendering](rendering.md) | Lights, shadows, targets, textures, meshes, materials, precombines |
 | [Menus and input](ui-and-input.md) | Menus, HUD, Pip-Boy, Scaleform, input, sound |
+| [Game actions](game-actions.md) | What each button starts, where a mod can stop it, and what to call to start it |
 | [Saves, scripts and files](saves-scripts-files.md) | Saves, Papyrus, archives, plugin files, NIF streams |
 | [Memory and threads](memory-and-threads.md) | Heaps, containers, handles, and which calls take effect later |
 | [VR](vr.md) | What only VR has: headset, wands, world-space UI, differences in the code |

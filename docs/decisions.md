@@ -33,6 +33,14 @@ What was decided, why, and what it rules out. A new proposal that goes against o
 | Test installs' settings may be changed for a proof, with a backup and a hash check after | Some code only runs without a mod | |
 | Commits keep their history, one subject each | A reader finds why a line changed | Squashing the branch |
 
+## Game actions
+
+| Decision | Why | Rules out |
+| --- | --- | --- |
+| A mod blocks an action at the game's handler and starts it by the engine's own call ([design](game-actions-design.md)) | Input stays as it is, so other mods and the button's other uses go on | Hiding or faking the controller's input for it |
+| A start asks the game's input layers first | A quest or a scene that takes the controls away must keep them | Starting an action the game has switched off |
+| The framework gets it after the probes on both games and a headset test | A wrong moment or a stuck press shows only there | Framework code before that |
+
 ## Left out on purpose
 
 | What | Why |

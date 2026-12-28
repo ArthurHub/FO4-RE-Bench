@@ -9,7 +9,7 @@
 | `MenuControls::ForcePauseGame` (`OG 1307560`) doesn't pause: it presses the pause button, and `PauseMenu` opens some frames later | `S15/pause-and-resume` |
 | It takes nothing on 1.10.163 and VR, a bool on 1.10.984, and a bool and the caller's name on 1.11, which 1.11.240 never reads | *read*, all four exes |
 | On VR that press is dropped when the secondary wand is off, or while the Pip-Boy is active | `S15/pause-and-resume`; `VR 0x1326760` |
-| A menu shown by a message may lack what its opener does. `FavoritesMenu` on VR makes no entries that way, and flat's scope menu stays invisible without flag 2 | `S27`, `Sweep` probes |
+| A menu shown by a message may lack what its opener does. `FavoritesMenu` on VR makes no entries that way, because the game's own message carries a number, 12 for "none picked" (*read*), and flat's scope menu stays invisible without flag 2 | `S27`, `Sweep` probes |
 | `UIUtils::ShowCraftingMenu` handles workbench types 2, 5, 7, 8 and 9 only | `S27` probes |
 | `WorkbenchMenuBase` opens in another mode when its parameters are zeroed instead of built by the constructor | *read*; `small/init-params` |
 | `SitWaitMenu` appears only when `PlayerCharacter::CanPassTime` allows it and the seat lacks both furniture keywords. Workshop seats carry one | `small` probes |
@@ -49,6 +49,7 @@
 | `BSInputEnableManager`'s lock is at 0x110 and its flags at 0x11C to 0x127, on every version | `R4/misc-input-force` |
 | An event of a mod's own pushed on `BSInputEventQueue` stays linked behind the queue's event after the queue is cleared: unlink it | `R21/ui-input-queue` |
 | 1.11's queue has its cursor-move events at 0x10B8, other versions at 0xB18 | `audit` probes |
+| What each button starts, and how to block or start it without one: [game actions](game-actions.md) | *read* |
 | `BSPCGamepadDevice`: on VR `IsGamepadConnected` is false while the byte at 0x46 is set, that is while the gamepad is switched off | *read*, r24 |
 
 ## Sound
