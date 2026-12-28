@@ -165,9 +165,9 @@ Some menus read wands' buttons themselves on VR. These don't go by `Accept` and 
 | VATS: next target or part | user events `Look`, `ChangePart`, or the stick | `VatsMenuObj` (`VR 0xBEF520`, `0xBEF630`) |
 | VATS: accept | `WandTrigger` | queues the shot (`VR 0xBEF2A0`) |
 | VATS: critical hit | `WandAccept` | `VatsMenuObj::ExecuteCritical` (`OG 811362`, `NG 2224752`, `VR 0xBEEDF0`) checks the meter itself |
-| VATS: back | | flat: `VatsMenuObj::CancelTargetSelect` (`OG 1502578`, `NG 2224753`) takes the last shot back or closes. VR's (`0xBEEE50`) behaves otherwise |
-| Dialogue: an answer | stick or pad in a direction | `MenuTopicManager::OnMenuButtonPress(type)` (`OG 932296`, `VR 0xCEA480`), 0 to 3 |
-| Dialogue: skip a line | | `MenuTopicManager::TryToInterruptDialogueLine` (`OG 708094`) |
+| VATS: back | | flat: `VatsMenuObj::CancelTargetSelect` (`OG 1502578`, `NG 2224753`) takes the last shot back or closes. VR's (`0xBEEE50`) behaves otherwise. No binding |
+| Dialogue: an answer | stick or pad in a direction | `MenuTopicManager::OnMenuButtonPress(type)` (`OG 932296`, `VR 0xCEA480`), 0 to 3. No binding |
+| Dialogue: skip a line | | `MenuTopicManager::TryToInterruptDialogueLine` (`OG 708094`). No binding |
 | Wait: accept, close | `WandTrigger`, `WandGrip` | the menu makes an `Accept` of its own, or hides itself |
 | Quick container: take, open, perk | each hand its own | `VR 0xA94BD0`, `0xA94DA0`, `0xB831F0`; needs `HUDQuickContainerDataModel` to have something |
 | Container: take all | | `ContainerMenu::TakeAllItems` (`OG 1323703`, `NG 2248619`) |

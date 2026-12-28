@@ -158,8 +158,9 @@ the data loads. It is judged when it is run later in the same session.
 
 ## Drawing
 
-There is no separate render thread during play; VR draws on the game thread. A probe that has to call a render function
-does it inside the frame's pass with `re::runInDrawPass(ctx, job)`.
+On VR a second thread draws what the later stages of `DrawWorld::RenderPreUI` queue ([Rendering](engine/rendering.md)). The set-up
+stages before them, the UI and the menus draw on the game thread, and so does flat. A probe that has to call a render function
+does it inside a pass of the game thread with `re::runInDrawPass(ctx, job)`.
 
 - The job runs a frame later: it must not hold a reference to a local of the step.
 - `SetCurrentViewportDefault` sets only the viewport. The targets reach Direct3D at the next draw: draw something before reading them.

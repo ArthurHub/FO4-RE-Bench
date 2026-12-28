@@ -30,15 +30,16 @@ What exists (from the projects' READMEs, December 2026; none was run or read in 
 
 ## The nearest lights on glass, water and decals in VR
 
-**Idea:** a VR fix for a bug of the engine: a surface that more lights reach than it can take keeps the farthest ones and loses
-the nearest.
+**Idea:** a VR fix for a bug of the engine: a small object that more lights reach than its surface can take keeps the farthest
+ones and loses the nearest.
 
 What is known, read in the exes and not yet seen in a game:
 
-- The engine sorts the lights that reach an object by their distance from it, as a share of the light's radius, the farthest first.
+- For an object with a bound under 150 units the engine sorts the lights that reach it by their distance as a share of the light's
+  radius, the farthest first. A larger object isn't sorted this way.
   `BSShaderPropertyLightData::CreateActiveLightList` (VR 0x28F2150) then takes them from the front until its list is full.
 - All four versions do it. How many lights fit beside the sun depends on the surface: glass and other effect surfaces 4, water 6,
-  decals 7. A surface lit forward keeps 15, but only the first 6 are drawn.
+  decals 7, and 8 where the direction of the light on a decal is asked for. A surface lit forward keeps 15, but only the first 6 are drawn.
 - Solid objects lit in the deferred pass were not seen to use this list. That isn't proven.
 - [FO4LightingFixes](https://github.com/doodlum/FO4LightingFixes) (doodlum) fixes it on flat and has no VR addresses. It also fixes a
   second bug, which wasn't checked here: with previs on, an object's light list is thrown away right after it is built.

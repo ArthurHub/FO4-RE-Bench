@@ -65,7 +65,7 @@ A cell's `bhkWorld` holds an `hknpBSWorld`, which adds a read and write lock to 
 
 | What | Value | A change works |
 | --- | --- | --- |
-| Substep length | A global (`ID 1406151`), between 1/60 and 1/30 s | At once, but `SetDeltaTime` writes it each frame while its adapt flag (`ID 286044`) is set |
+| Substep length | A global (`ID 1406151`), between 1/60 and 1/30 s | At once, but `SetDeltaTime` writes it each frame while its adapt flag (`ID 286044`) is set. Clearing the flag once doesn't stop it: `Update` can set it again |
 | How it adapts | 1.05 times longer when the frame was slow or more than a substep is left over, else 0.5 % shorter | |
 | Substeps in a frame | Gathered time / substep, rounded down, 6 at most. The rest waits for the next frame | At once |
 | Solver steps per substep, `n` | `max(4, trunc(4 / r + 0.999))` with `r = (1/60) / substep`: 4 at 1/60 s, 8 at 1/30 s | Until the next `Update` |
@@ -126,8 +126,8 @@ smoothly that way, up to one step late.
 | A contact's flags are both bodies', both materials' and both motion properties' flags or-ed, plus the world's own at `hknpModifierManager` +5F0 | read; `R27/havok-own-contact` |
 | A `hknpModifier` of a mod's own can change contacts. Its slot 01 says which callbacks it wants. **A world keeps 8 modifiers per callback and drops the ninth silently**: look at the count before adding | read; `R27/havok-own-contact` |
 | In the process callback `hknpManifold` has a factor per body (+E0, +F0) for the inverse mass in this contact. The engine changes a held object's weight in contacts this way | read |
-| In the solver callback, 0x1C isn't a step number. It says whether an impulse was cut off at its maximum | read, FO4-CommonLib commit 79577630 |
-| `hknpContactSignalData`'s numbers are impulses, not speeds | read, from the reflection data |
+| In the solver callback, 0x1C isn't a step number. It says whether an impulse was cut off at its maximum, and is any number for a contact without one | read, FO4-CommonLib commit 79577630 |
+| `hknpContactSignalData`'s numbers are impulses, not speeds | read, `ID 554301` |
 
 ### Changing one contact
 
@@ -159,11 +159,11 @@ A **body** has the shape, filter and material; its **motion** has the speeds and
 | A sleeping body lies in an island. Waking it takes some frames to show | `S5/body-activation`, `R18` probes |
 | **Sleep counts steps, not time.** A body at rest sleeps after 18 steps, one that drifts below about 23 mm/s too. Shorter steps make it sleep sooner; how close a motion is to sleep is in `hknpDeactivationManager::motionStates` | `physics/lab-sleep` |
 | To keep a body awake call `SetBodyDeactivationEnabled(id, false)` (`ID 1558449`) once, not `ActivateBody` in every frame | `R27/havok-own-bodies` |
-| `MarkBodyForActivation` crashes on a body that isn't in the world yet | *read*, S25 |
+| `MarkBodyForActivation` is unsafe for a body that isn't in the world yet: it uses the body's motion index unchecked | *read*, `ID 1139629` |
 | A motion's angular velocity is in the body's axes | `R18` probes |
 | Speed limits: 200 Havok units a second times the world's scale for dynamic and keyframed bodies, 100 for debris; 100 rad/s, 10 for debris | read |
 | Solver stabilization steadies piles by slowing bodies below 0.1 to 0.4 units a second. Only debris has it on. The threshold is a plain speed; the amount taken off is a part of gravity | read; FO4-CommonLib commit bd37631b |
-| `SetBodyLinearVelocity` does nothing for the deferred activation below the smallest float step | `R13` probes |
+| `SetBodyLinearVelocity` does nothing at all, and wakes nothing, when the new speed is the old one to within 1.2e-7 | read, `ID 1082668` |
 
 ### Changing bodies
 
@@ -187,7 +187,7 @@ Make a body the way the engine does and leave its memory to the engine:
 | The filter info: bits 0 to 6 the layer, 8 to 12 the body part, 14 no collision, 15 linked, 16 to 31 the system group | read, `VR 0x1E115B0` |
 | **System group 0 on either body collides with everything**, whatever the layers say | read; `R27/havok-collision-filter` |
 | Within one group the parts of an actor collide by the part table, and neighbours don't | read |
-| The filter's names per layer are the editor's (`L_STATIC`) | `S19` probes |
+| The filter's names per layer are the editor's (`L_STATIC`) | `S17a/collision-filter` |
 
 ## Constraints and motors
 
@@ -210,14 +210,14 @@ Setting one up:
 
 | Fact | Known from |
 | --- | --- |
-| Setting a joint in world space reads where the bodies are at that moment: place them first | read |
+| Setting a joint in world space takes both bodies' transforms: place the bodies first, and pass where they are then | read |
 | Ask `IsValid` after each change. The engine doesn't | read |
 | `SetSolvingMethod(kStabilized)` solves the joint's axes together and works the mass out in each step: stiffer and somewhat dearer. For ball and socket, hinge, limited hinge, ragdoll, fixed | read; `R28` probes |
 | A maximum impulse (`SetMaximumLinearImpulse`) works only with that method | read, `VR 0x1A5AD20` |
 | `ID 441087` adds the constraint. A full table is made larger, and its rows move: never keep a pointer into it | `R28/constraint-table` |
 | One data object may serve several constraints. The runtime buffer belongs to one | read |
 | A breakable joint raises an event above its threshold in *every* step (30 events in 30 steps) and stays. Removing it is up to the listener | measured, `R28/joint-breakable` |
-| The threshold is compared with the impulse of one step, not with a force: at 1/90 s the same joint holds 1.5 times the pull it holds at 1/60. A blow breaks it about as before | measured, `physics/lab-break` |
+| The threshold is compared with the impulse of one step, not with a force: at 1/90 s the same joint holds 1.4 times the pull it holds at 1/60 (1.5 with 8 iterations and tau 0.6). A blow breaks it about as before | measured, `physics/lab-break` |
 | The threshold is compared with all the joint's impulses together, their squares summed | read, `VR 0x180BD20` |
 | `CloneIfCanHaveMotors` copies the motors too | `R28/constraint-helpers` |
 | A limited hinge starts with limits of pi either way. Friction is off while its motor is on, as on slider and ragdoll | read; `R28` probes |
@@ -243,7 +243,7 @@ force, tau, damping and recovery speeds into each of them whenever the ragdoll i
 
 | Setting | Default | Read |
 | --- | --- | --- |
-| `fExplosionMaxImpulse`, `fMaxLinearSpeedAfterExplosion:Explosion` | 8000, 2000 | At each explosion |
+| `fExplosionMaxImpulse` (a game setting), `fMaxLinearSpeedAfterExplosion:Explosion` | 8000, 2000 | At each explosion |
 | `fPhysicsDamage1Mass` to `3Mass`, `fPhysicsDamage1Damage` to `3Damage`, `fPhysicsDamageSpeedBase`, `Mult`, `Min` | 10, 50, 100; 1, 5, 10; 1, 0.0001, 500 | At each impact |
 | `fZKeySpringDamping`, `fZKeySpringElasticity`, `fZKeyObjectDamping`, `fZKeyMaxForce` | 0.5, 0.2, 0.75, 250 | When something is grabbed |
 | `fPlayerGrabThrowImpulseBase`, `StrengthMult`, `ImpulseMax:Gameplay` | 250, 500, 1000 | At once |
@@ -279,7 +279,7 @@ is copied into a global that nothing reads on VR. A tuning guide that lists them
 | The solver's settings: iterations, tau, step length, stabilization | [Measured](#what-tuning-brings) in small scenes, and [in the game's own world](physics-prototype.md) |
 | Powered ragdolls and `hkb` | Layouts and a few functions |
 | Cloth (`hcl`) | Layouts from the reflection data |
-| Settings' defaults | Read; not tried one by one |
+| Settings' defaults | Read in the exes of VR and 1.11.240; not tried one by one |
 | The effect of a change on how the game feels | Nobody has judged it in a headset |
 
 ## What tuning brings
@@ -288,26 +288,26 @@ The five `R29/lab-*` probes build the same small scenes in a world of the bench'
 The results are the same on VR and 1.11.240, to the last digit, since nothing of the game is in them. Lengths are in millimetres
 (a thousandth of a Havok unit). "The game's" step takes the iterations and tau `ScaleSolverInfo` would set for its length.
 
-| Setting | Stack of 8 boxes: the top sinks / drifts | Chain with a heavy end: widest gap in a joint, average | Solver's work against the first line |
+| Setting | Stack of 8 boxes: the top sinks / drifts | Chain with a heavy end: widest gap in a joint, average | Time of a second of physics, against the first line |
 | --- | --- | --- | --- |
 | The game's, 1/60 s | 7.5 / 19.6, never still | 46.3, 9.3 | 1 |
 | The game's, 1/90 s | 4.9 / 10.1, never still | 36.0, 7.4 | 1.5 |
 | The game's, 1/180 s | 2.2 / 4.6, still after 3.6 s | 25.3, 4.3 | 3 |
 | 1/90 s, tau kept at 0.6 | 3.3 / 4.9, never still | 24.7, 4.2 | 1.5 |
-| 1/60 s, 8 iterations | 2.0 / 5.9, never still | 16.2, 2.5 | 1.2 |
-| 1/90 s, 8 iterations, tau 0.6 | 0.9 / 1.6, still after 0.3 s | 8.4, 1.2 | 1.8 |
-| The same with body quality 7 | 0.9 / 0.2, still after 0.1 s | 8.4, 1.2 | 2 |
+| 1/60 s, 8 iterations | 2.0 / 5.9, never still | 16.2, 2.5 | 1.1 |
+| 1/90 s, 8 iterations, tau 0.6 | 0.9 / 1.6, still after 0.3 s | 8.4, 1.2 | 1.6 |
+| The same with body quality 7 | 0.9 / 0.2, still after 0.1 s | 8.4, 1.2 | 1.6 |
 | 1/180 s, tau 0.6 | 0.8 / 1.8, still after 0.1 s | 10.2, 1.1 | 3 |
-| 1/60 s, 16 iterations | 0.5 / 0.2, still at once | 6.4, 0.7 | 1.8 |
+| 1/60 s, 16 iterations | 0.5 / 0.2, still at once | 6.4, 0.7 | 1.2 |
 | 1/60 s, tau 0.9 | 4.4 / 24.1, never still | 25.1, 5.1 | 1 |
 | 1/60 s, tau 0.3 | falls over | 79.8, 20.2 | 1 |
-| 1/60 s, 2 micro steps | 3.8 / 15.6, never still | 22.2, 4.5 | 1.2 |
+| 1/60 s, 2 micro steps | 3.8 / 15.6, never still | 22.2, 4.5 | 1.1 |
 | 1/60 s, with stabilization | 7.7 / 5.8, still after 0.2 s | 46.1, 9.3 | 1 |
 
 What this says:
 
-- **More iterations are the best buy for stacks and joints.** 16 iterations at 1/60 s beat every shorter step at the same or a
-  lower price.
+- **More iterations are the best buy for stacks and joints.** 16 iterations at 1/60 s beat every shorter step at a lower
+  price.
 - **A shorter step alone brings little**, because the engine lowers tau with it. Keep tau at 0.6 and it helps; add iterations
   and it helps a lot.
 - **A step in every frame is what makes moving things look right.** A ball held by a joint and drawn at 90 frames a second jumps
@@ -318,8 +318,8 @@ What this says:
   other settings make it move more, up to 78 mm/s. Only stabilization is better (0.4 mm/s).
 - **None of it is needed to stop fast things.** Boxes of 10 cm thrown at a wall of 4 cm, at 5 to 190 m/s, never went through nor
   into it with any setting.
-- A step of such a scene takes 6 to 16 microseconds on 1.11.240. On VR the same took 21 to 60, with much scatter: compare settings
-  by the counts above, not by VR's times. What a step costs in the game's own world is
+- A step of such a scene takes 18 to 32 microseconds on both games in the last run, and up to 45 in a slower one. The last column is
+  the average of several runs: a difference of 0.1 means nothing. What a step costs in the game's own world is
   [measured by the prototype](physics-prototype.md#what-it-brings-measured).
 
 This is about a dozen bodies in an empty world. In the game's own world, [the prototype](physics-prototype.md) measured it. Whether a player feels the difference is
@@ -333,4 +333,4 @@ This is about a dozen bodies in an empty world. In the game's own world, [the pr
 | Iterations, tau | A step listener's `BeforePhysicsStep_GenerateGraphImpl`, or after `ScaleSolverInfo` | The engine writes them again in every update |
 | Stabilization, damping | An entry of your own in the world's motion properties | It also slows what should move slowly |
 | Quality of a body | `hknpWorld::SetBodyQuality` (`ID 130358`, `NG 2255628`); 7 is the higher quality solving | |
-| Grip, softness, push of one contact | A `hknpModifier` and `hknpContactJacobianUtil` ([below](#changing-one-contact)) | Runs on the physics' threads |
+| Grip, softness, push of one contact | A `hknpModifier` and `hknpContactJacobianUtil` ([above](#changing-one-contact)) | Runs on the physics' threads |

@@ -6,12 +6,12 @@
 
 | Fact | Known from |
 | --- | --- |
-| There is no separate render thread during play. VR draws on the game thread | `D` draw probes |
+| On VR a second thread, the `RenderSubmissionThread` (`VR 0x28BBA10`), draws what the later stages of `DrawWorld::RenderPreUI` queue. The set-up stages before its unlock at `VR 0x284EC2B`, the UI, the menus and `Renderer::End` draw on the game thread. A hook around a later stage runs when its work is queued, not when it is drawn. On flat the stages draw where they are called | *read*; on VR the thread was seen at work, 65 jobs a frame outdoors |
 | `SetCurrentViewportDefault` sets only the viewport. The targets reach Direct3D at the next draw | `D/draw-targets` |
-| `UI::BeginRender`, `Renderer::Begin`, `End` and `ResetZPrePass` each run about once a frame, on their singleton | `D/watch-frame`, `D/watch-ui` |
+| `UI::BeginRender`, `Renderer::Begin`, `End` and `ResetZPrePass` each run about once a frame, on their singleton | `D/watch-frame`, `D/watch-ui`; the last `R13/render-interface3d-passes` |
 | `Interface3D`'s renderers each have a scene of their own, and the engine processes that scene's queued lights and depth pass too | `R13/render-interface3d-passes` |
 | `BSScaleformRenderer::DisplayMovie` takes a display handle, not a movie | *read*; `D/watch-scaleform` |
-| A lost device in the middle of a frame, or `NiTexture::Create` by path outside the loader, crashes the game | the Crashy probes `D/scaleform-lost-device`, `D/texture-create-path`; both games |
+| A lost device in the middle of a frame, or `NiTexture::Create` by path outside the loader, crashes the game | the Crashy probes `D/scaleform-lost-device`, `D/texture-create-path`, which leave no result; both games |
 
 ## Lights and shadows
 
@@ -20,12 +20,12 @@
 | The scene drops a queued light whose `NiLight` nobody else holds, and a second light around the same `NiLight`. A mod keeps its own reference | `R22/own-light`, `R21/rest-placed-light` |
 | `ShadowSceneNode::SetSunLight` (`OG 803964`) deletes the light the frame draws with. Only watch it | *read*, r21 |
 | A `NiPointLight`'s constructor doesn't set its three flicker phases. A light a mod makes must set them, or it can hold garbage and never flicker | *read*; `R25/names-animated` |
-| `BSLight` types 5 and 6 test a point against the light's volume: `GetLuminanceAtPoint` is 0 outside. The first plain light on 1.11.240 is type 6 | `ogonly/light` |
+| `BSLight` types 5 and 6 test a point against the light's volume: `GetLuminanceAtPoint` is 0 outside | noted in `ogonly/light`, whose result has a light of type 2 |
 | `GetSilhouetteRenderPass` returns the debug pass list, not one pass | *read* on the exes; `R12/r9-render-objects` |
 | `RenderPassArray::Add` appends at the end. On VR it takes a pass group byte after the technique (`VR 0x278E4F0`) | `R12/r9-render-objects`; *read* |
-| `BSShaderAccumulator::RenderBatchesInOrder` takes the accumulator, a pass list and the alpha flag, nothing more | *read*, r22 |
+| `BSShaderAccumulator::RenderBatchesInOrder` takes the accumulator, a pass list and the alpha flag, nothing more. Flat only: VR has no such function | *read* |
 | A render pass in a list can have no shader | FO4-CommonLib commit ab53bcbe |
-| The lights that reach an object are sorted by their distance from it, as a share of the light's radius, the farthest first. `CreateActiveLightList` takes them from the front: where a surface has room for fewer, it is the nearest that are lost ([an idea](../IDEAS.md#the-nearest-lights-on-glass-water-and-decals-in-vr)) | *read*, r33: `OG 1311210`, `OG 426179`, `VR 0x27EEAF0` |
+| For an object with a bound under 150 units, the lights that reach it are sorted by their distance as a share of the light's radius, the farthest first. `CreateActiveLightList` puts the sun first and then takes them from the front: where a small surface has room for fewer, the nearest are lost ([an idea](../IDEAS.md#the-nearest-lights-on-glass-water-and-decals-in-vr)) | *read*, r33: `OG 1311210`, `OG 426179`, `VR 0x27EEAF0`, `VR 0x27A8280`, `VR 0x28F2150` |
 | `CreateActiveLightList` puts one light first that isn't of the object's: the scene's `sunLight`, or `directionalShadowLight` when its last argument is true | *read*, r33; `R4/scene-world` |
 | Flat's `BSDFTiledLighting::AddLight` isn't VR's: VR has its own, with other arguments (`VR 0x2889940`) | *read*, r22 |
 
@@ -34,7 +34,7 @@
 The renderer keeps what Direct3D is to have in `RendererShadowState`, one for each context. Setting a member and its bit in the dirty flags is
 enough: the next draw hands on what is marked and clears the marks. A member set without its bit isn't handed on. A mod that calls Direct3D
 itself has to put back what it changed or mark it: the engine's functions, such as `SetCurrentDepthStencilTarget`, compare with this copy and mark
-nothing when it has the value already (*read*, r33; `R33c/shadow-state` is to show it).
+nothing when it has the value already (*read*, r33; `R33c/shadow-state` shows it for five members).
 
 ## Textures and targets
 
@@ -44,7 +44,7 @@ nothing when it has the value already (*read*, r33; `R33c/shadow-state` is to sh
 | `Create3DTextureFrom2D` keeps only the view | `Sweep` file probes |
 | Releasing a cube target frees the view and leaves the pointer | `Sweep`, `R13/render-cubemap` |
 | Archives of textures don't open as resource streams. A probe writes a `.dds` of its own | `D/texture-stream` |
-| VR keeps every render target of a fixed size acquired | `S21` probes |
+| Both games keep every render target of a fixed size acquired: a mod finds no free one | `S21/render-targets` |
 | `CopyRenderTargetToClipboard` frees its own copy: read the clipboard's newer format | `R13/render-clipboard` |
 
 ## Meshes, materials, nodes
@@ -57,7 +57,7 @@ nothing when it has the value already (*read*, r33; `R33c/shadow-state` is to sh
 | In a skin a null bone means the bone lives in the flattened tree. A clone gets the tree's node or the skeleton | `R26` probes |
 | `DrawParticleShaderTriShape` reads the current vertex shader, which is null outside a particle draw | *read*; `R13/render-particle-draw` |
 | `BSTempEffectParticle::Spawn` (`OG 1201446`) gives null for a path without a file. Its flag 4 takes the lifetime from the model | `R21/rest-particle` |
-| `BSFadeNode` loaded by a plain `NiStream` comes out as a `NiNode`. Cloning keeps the class | `R4` probes |
+| `BSFadeNode` loaded by a plain `NiStream` comes out as a `NiNode`. Cloning keeps the class | noted in `R4` probes |
 | `ToggleMotionBlurRecurse` does nothing in the shipped game | `R9` probes |
 | `ModelLoader::LoadAddons` only fills the cache | *read*, r21 |
 | `NiNode(n)` with n above 0 needs its children's storage from the game's heap, with the element count in the 8 bytes before it | `S22/node-children` |
@@ -67,11 +67,11 @@ nothing when it has the value already (*read*, r33; `R33c/shadow-state` is to sh
 | Fact | Known from |
 | --- | --- |
 | Fallout 4's sky has one moon only, `secunda` | `S14/screen-and-sky` |
-| A weather's precipitation fade scale can be over 1: 20 for rain | `R25/names-animated` |
+| A weather's precipitation fade scale can be over 1: 20 for rain | noted in `R25/names-animated` |
 | Trees placed as statics aren't trees: `Fallout4.esm` has one tree record, and `SetTreesEnabled` doesn't change the rest | a mod's test on VR |
 | `NiCamera::ViewPointToRay` takes view-plane coordinates with the middle at (0, 0) | `S14/frustum-and-screen` |
 | A camera placed by hand needs `UpdateWorldData` after `SetViewFrustum`, before `WorldPtToScreenPt3` | `S14/frustum-and-screen` |
-| `WorldPtToScreenPt3` takes a point behind the camera too, and gives the place it would have as far ahead. Check the side first, by the sign of `GetWorldToCam()[3]` times the point | `S14/frustum-and-screen`, both games |
+| `NiCamera::WorldPtToScreenPt3` answers true for a point behind the camera too, and gives the place it would have as far ahead. Check the side first, by the sign of `GetWorldToCam()[3]` times the point | `S14/frustum-and-screen`, both games |
 | Camera pointers the renderer keeps hold no reference and can be stale | *read*, r22 |
 | `TestParabolicCulling` gives 0, 1 or 3 | `R26/calls-render-maths` |
 | Rain and snow are one geometry with a `BSEffectShaderProperty`. Its emitter keeps a box of particles that is drawn several times around the camera: 1000 to 1200 units wide, 40 times at most | `R30/calls-precipitation` |

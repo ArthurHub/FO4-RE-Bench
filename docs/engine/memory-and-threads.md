@@ -9,7 +9,7 @@ calls them:
 
 | Call | When it lands |
 | --- | --- |
-| `Actor::CombatHit`, `Actor::HitMe` | Some frames later, through the task queue |
+| `Actor::CombatHit`, `Actor::HitMe` | By the next frame, through the task queue |
 | `TESObjectREFR::Disable` on an actor | The next frame. On other references at once |
 | `Actor::RemovePerk`, a cast spell's effect | The next frame |
 | `Console::ExecuteCommand` | A later frame |
@@ -26,13 +26,13 @@ A probe waits for the effect with a frame limit. Checking at once is wrong in ei
 
 | Fact | Known from |
 | --- | --- |
-| During play the game thread also draws. Skinned 3D is attached on other threads | `D`, `R15a` probes |
-| On VR, `UI::ProcessMessages` and the HUD's level-up callback run on another thread than the bench's frame | `R16a/ui-process-messages`, `R16a/ui-level-up` |
+| During play the game thread also draws, and on VR a second one beside it ([Rendering](rendering.md)). Skinned 3D is attached on other threads | `D`, `R15a` probes |
+| `UI::ProcessMessages` and the HUD's level-up callback run on another thread than the bench's frame, on both games | `R16a/ui-process-messages`, `R16a/ui-level-up` |
 | Havok's callbacks run on the physics' threads. Don't change bodies in them | [Havok](../havok.md#changing-bodies) |
 | A thread that touches Havok needs `hkMemorySystem::ThreadInit` first and `ThreadQuit` at the end | *read*, r28 |
 | `BSThread::CallThreadProc` ends its thread's records: only call it on a thread of its own | `R14/misc-mem-thread` |
 | A thread created at plugin load starts only after the loader is done. Waiting for it there is a deadlock | `R16a` load probes |
-| Addictol raises threads of below-normal priority on the 1.11.240 install | `R4` probes |
+| On the 1.11.240 install a thread that is set to below-normal priority ends up at normal. On VR it stays below. Most likely Addictol raises it | `R4/core-threads` |
 | `CheckForNewPackage` can be called with a null actor | `R15a/vrmods-watch` |
 
 ## Heaps
@@ -43,12 +43,12 @@ A probe waits for the effect with a frame limit. Checking at once is wrong in ei
 | Never ask `MemoryManager::Size` about a block of theirs: it corrupts the heap | seen in r21 |
 | `MemoryHeap::DecommitPages` on 1.10.163 and VR masks the address in 32 bits, so above 4 GB it gives nothing back. Fixed by Bethesda in 1.10.984 | *read*, r15 |
 | An engine array's storage has its element count in the 8 bytes before it (`NiTObjectArray`) | `S22/node-children` |
-| An empty `BSTSmallArray` starts inline: the top bit of its first dword is set. Zeroed, the engine reads through null when it grows | `S17a` probes |
+| An empty `BSTSmallArray` starts inline: the top bit of its first dword is set. Zeroed, the engine reads through null when it grows | noted in `S17a` probes |
 | Render data for `AppendShaderFXInfos` needs 16-byte aligned arrays | *read*, r7 |
 | `hkArray` grows by `ReserveMore` with the size, not with the capacity | *read*, S25 |
 | An empty hash map's sentinel is `0xDEADBEEF` | `audit` probes |
-| `NiTArray::size()` is how many places are filled, not where they end: `CombatManager::groups` has empty ones between them. Walk to `capacity()` | `R23/watch-calls` |
-| `ExtraFXPickNodes::nodes` aren't counted and outlive the actor's 3D: 14 of 18 were freed memory. Look one up in the 3D before using it | `R32/layouts-extra-rest` |
+| `NiTArray::size()` is how many places are filled, not where they end: `CombatManager::groups` has empty ones between them. Walk to `capacity()` | noted in `R23/watch-calls` |
+| `ExtraFXPickNodes::nodes` aren't counted and can outlive the actor's 3D. Look one up in the 3D before using it | noted in `R32/layouts-extra-rest` |
 
 ### A free list that runs in a circle
 
@@ -62,4 +62,4 @@ back, look at a longer session on VR.
 | --- | --- |
 | The engine's handle class has a copy constructor, so it is passed by address: declare `const ObjectRefHandle&` | [static analysis](../static-analysis.md#classes-by-value) |
 | 1.10.984 and later reach the handle table through a pointer (`NG 2688744`, `AE 4796008`), 1.10.163 and VR hold the table itself | `S28/player-reference` |
-| A binding for something that lost its ID stops the game with a box when it is *called*. Its `address()` is 0 without a box | *read*; r19 |
+| Any use of a binding for something the running game lacks (a call, `get()`, `*`, `->`, a write) stops the game with a box that names the binding. `address()` is 0 without a box | FO4-CommonLib's unit tests |

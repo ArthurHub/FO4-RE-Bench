@@ -27,5 +27,6 @@ ones that reach across several functions, or that cost a wrong turn.
 | `VR 0x1B70860` | Address in the VR exe, from its base |
 | `S12/attack-alarm` | The probe that shows it. Its notes are in [results/](../../results/README.md) |
 | *read* | Read from the code only. Nobody has seen it in a running game |
+| noted in `R12` probes | A comment in the probe's source says it. The probe's result doesn't show it |
 
 "Both games" is VR 1.2.72 and flat 1.11.240, the two that probes run on.

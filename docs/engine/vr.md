@@ -21,10 +21,10 @@ that matter:
 | Fact | Known from |
 | --- | --- |
 | `VRWorldData` holds the room's place and rotation in the world. The eyes are drawn from its rotation, not from `PlayerWorldNode`'s | `R24/headset-rotation` |
-| `VRWorldData::GetHmdRotation` (`VR 0x1BA7C60`) gives the headset's rotation in the world. The eyes lie along it with a dot product of 1.0000, along `PlayerWorldNode` with -0.71 | `R24/headset-rotation` |
+| `VRWorldData::GetHmdRotation` (`VR 0x1BA7C60`) gives the headset's rotation in the world. The eyes lie along it with a dot product of 1.0000, along `PlayerWorldNode` with a value that depends on how the player stands in the room (0.99 and 0.82 in one run) | `R24/headset-rotation` |
 | `UpdateHmdOffset` (`VR 0x1BA7A80`) runs twice a frame: from `Main::OnIdle`, and from a second update at `VR 0xD8D5B0` | `R10/hmd-offset` |
 | `NiCamera` keeps a place and a rotation for each view, filled by `UpdateWorldData` | `R25/names-scene` |
-| `BSShaderUtil::SetCameraFOV` ignores its angle on VR and gives each view the headset's own, uneven projection | `S14/screen-and-sky` |
+| `BSShaderUtil::SetCameraFOV` doesn't use its angle for the projection on VR: each view has the headset's own, uneven one. The angle only sets the LOD factor | `S14/screen-and-sky` |
 | In a VR build `BSGraphics::CameraStateData` holds two eyes | *read*; `R22/render-camera` |
 | `ImageSpaceManager`'s effect numbers and members are VR's own | *read*; `R22/render-effects` |
 | `Set1stPerson` and the camera state's push do nothing while the headset runs | `R12`, `R13/actors-camera-pov` |
@@ -36,7 +36,7 @@ that matter:
 | Fact | Known from |
 | --- | --- |
 | The wands' hands are in `VRPlayerState::primaryWandHand` and `secondaryWandHand`: 0 left, 1 right | *read*; `S19/openvr` |
-| The view casters exist on both games. `ViewCasterPrimaryWand` is VR's; `GetSingleton()` is null on flat | `S19/view-caster` |
+| `ViewCaster` exists on both games. The two wand casters are VR's, and their `GetSingleton()` is null on flat | `S19/view-caster` |
 | A caster picks the object on its ray 4 or 5 casts after it is placed. A test needs a posed wand | `R10/pick-trace`, `S19/wand-pick` |
 | `UpdateVRUI`'s last argument is a bool. A call with a large yaw clamps it to the setting | `R13/actors-update-vrui` |
 | A switched-off wand sends no events, and the pause button's press is dropped | `S15/pause-and-resume` |
@@ -47,7 +47,7 @@ that matter:
 | Fact | Known from |
 | --- | --- |
 | The HUD's parts are models in the world, `WS...` classes. The three seated ones are made only in seated play | `S19/world-space-ui`, `D/vr-seated` |
-| VR draws the UI through `VR 0x284E370`, never through `DrawWorld::Render_UI`'s twin | `R22/render-watch` |
+| On VR `DrawWorld::RenderUI` (`VR 0x284ED20`) is only a jump to `VR 0x284E370`, where its code is | *read* |
 | `Interface3D::Renderer` has a fourth camera, "UI Camera (World Space UI)" | `R8/renderer-layout` |
 | `WSScopeModel` has functions of its own for the scope's housing and visibility | `R15/mods-scope-model` |
 | `BSShaderUtil::RenderScene` takes an object more on VR, a `SceneRenderState` made on the stack from the camera and the accumulator (`VR 0x2812BE0`). The interface's renderer passes one through its own steps too | *read*; `R30/watch-calls` |

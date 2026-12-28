@@ -112,7 +112,8 @@ A frame on VR has 11.1 ms: all of it together adds less than one percent of that
   after 1.7 to 4.7 s with `frame` in any combination and after 2.6 to 9.7 with the game's steps, and when it was woken nothing in it
   fell: the farthest thing moved 0.2 to 31 mm. `bTimedSleep` made no difference there: shorter steps let a pile settle sooner. On
   1.11.240 beside High FPS Physics Fix eleven of twelve piles moved less than 0.4 mm, and one, with `bTimedSleep`, 47.
-- **Breakable joints hold a heavier steady pull**: 1.5 times at 90 steps a second, 2.1 at 125, since one step's impulse is compared. A
+- **Breakable joints hold a heavier steady pull**: 1.4 times at 90 steps a second and 1.7 at 125, with 8
+  iterations and tau 0.6 1.5 and 2.1, since one step's impulse is compared. A
   blow breaks them about as before, 0.9 to 1.2 times (`physics/lab-break`).
 - A thing is shown up to 1/60 s late with `between`.
 - High FPS Physics Fix has had flat players with one step a frame for years, with these same differences.
