@@ -884,6 +884,26 @@ namespace re_bench::probe::r16a_workshop
             }
         }
 
+        /**
+         * HaveSharedPowerGrid on two of the probe's items, either way round, against whether the workshop's grids connect them.
+         */
+        std::optional<std::string> checkSharedGrid(const RE::Workshop::ExtraData& a_extra, RE::TESObjectREFR& a_first, RE::TESObjectREFR& a_second, const bool a_expected)
+        {
+            const bool isConnected = connected(a_extra, a_first.GetFormID(), a_second.GetFormID());
+            const bool isShared = RE::Workshop::HaveSharedPowerGrid(a_first, a_second);
+            const bool isSharedBack = RE::Workshop::HaveSharedPowerGrid(a_second, a_first);
+            if (isConnected == a_expected && isShared == a_expected && isSharedBack == a_expected) {
+                return std::nullopt;
+            }
+            return std::format("HaveSharedPowerGrid of {} and {} is {} and {}, the grids connect them {}, expected {}",
+                formText(&a_first),
+                formText(&a_second),
+                isShared,
+                isSharedBack,
+                isConnected,
+                a_expected);
+        }
+
         Step powerStep(Context& ctx)
         {
             auto& state = ctx.state<PowerState>();
@@ -1037,7 +1057,11 @@ namespace re_bench::probe::r16a_workshop
                 state.checks.push_back(wireless ? std::nullopt : std::optional<std::string>("AddItem on the radiator didn't connect the receiver in its range"));
                 const auto generator = part(state, kGenerator);
                 const auto lamp = part(state, kLamp);
+                state.checks.push_back(checkSharedGrid(*extra, *generator, *lamp, false));
                 const bool spline = attachWire(*extra, *part(state, kWire1), *generator, *lamp);
+                state.checks.push_back(checkSharedGrid(*extra, *generator, *lamp, true));
+                state.checks.push_back(checkSharedGrid(*extra, *generator, *radiator, false));
+                ctx.note("HaveSharedPowerGrid", "generator and lamp before the wire and after, generator and radiator");
                 auto* params = part(state, kWire1)->extraList ? part(state, kWire1)->extraList->GetByType<RE::ExtraBendableSplineParams>() : nullptr;
                 state.checks.push_back(spline && params ? std::nullopt : std::optional<std::string>("UpdateSpline answered false, or the wire has no ExtraBendableSplineParams"));
                 state.checks.push_back(
@@ -2076,9 +2100,10 @@ namespace re_bench::probe::r16a_workshop
             .needs = { "exterior" },
             .frameBudget = 4000,
             .byName = true,
-            .description = "in a settlement: AddItem (a radiator once its receivers' collision is in), UpdateSpline, AddConnection, EstablishTerminalLinks, "
-                           "UpdateMovingWirelessItem on the probe's pieces, judged by the grids and links; watches on all six (GetSnappedReference on og/VR) "
-                           "judge every call on the probe's items, workshop mode's grab and drop of its conduit and receiver included",
+            .description =
+                "in a settlement: AddItem (a radiator once its receivers' collision is in), UpdateSpline, AddConnection, EstablishTerminalLinks, "
+                "UpdateMovingWirelessItem and HaveSharedPowerGrid on the probe's pieces, judged by the grids and links; watches on all six (GetSnappedReference on og/VR) "
+                "judge every call on the probe's items, workshop mode's grab and drop of its conduit and receiver included",
         },
         powerStep);
 

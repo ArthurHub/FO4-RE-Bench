@@ -198,6 +198,7 @@ change needs no build:
 | [full](../plans/full.txt) | The full run, the menus, outside, the by-name probes, the saves | From the main menu; thrown away after |
 | [travel](../plans/travel.txt) | The probes that go from cell to cell | One of its own |
 | [types](../plans/types.txt) | The sizes the engine allocates, and the game's own memory manager | One with [other settings](running-games.md#a-whole-test) |
+| [scenes](../plans/scenes.txt) | Scenes that have the engine do what nothing else has it do: a fight, a town, crimes, Papyrus calls, lost limbs, four more menus. Then the watches | One of its own, thrown away after. No wands |
 
 `run plan=full safety=mutating` starts one. `run probes="setup/sanctuary, R32/*, @exterior" safety=mutating` takes a plan in the call.
 
@@ -223,7 +224,14 @@ change needs no build:
 | `wands` | Both wands on. It waits for someone to hold or pose them, as the bench can't. A load ends a pose |
 | `gun`, `bare-hands` | A 10mm pistol in the hand, or nothing |
 | `console` | The console's menu made |
+| `vats` | V.A.T.S. open on a settler placed ahead, his body parts listed. On VR he stands on the primary wand's ray, as [only its hit gives parts](engine/ui-and-input.md#menus) |
+| `vats-off` | V.A.T.S. closed and that settler deleted. Always after `vats` |
 | `menu-<name>` | That menu open: `LevelUpMenu`, `SleepWaitMenu`, `FavoritesMenu`, `CreditsMenu`, `VignetteMenu` |
+| `scene-cooking`, `scene-robot`, `scene-book`, `scene-fader` | `CookingMenu`, `RobotModMenu`, `BookMenu` or `FaderMenu` open, on a bench or a book of its own |
+| `scene-papyrus`, `scene-crime`, `scene-pickpocket` | A settler on whom Papyrus natives were called, who saw a theft, or whose pocket is being picked |
+| `scene-fight`, `scene-gore` | Three raiders against three settlers, still fighting; or two corpses without arms and legs |
+| `diamond-city`, `load-door` | The player in Diamond City; or behind the nearest unlocked door that leads elsewhere |
+| `clear` | The last scene taken down: its menus, actors, objects and god mode. Each scene begins with it, and a run stopped in the middle needs it |
 
 - **A new by-name probe goes into a plan**, or into the list of `full.txt` that says why it is in none. A unit test checks both, and that
   every name in a plan exists.
@@ -231,7 +239,7 @@ change needs no build:
 ## Probes that run by name
 
 A full run leaves out the probes that change cells, load a save, or can't be undone. `grep -rn "byName = true" src` finds all
-72. The [plans](#plans) run most of them, in an order that follows these rules:
+73. The [plans](#plans) run most of them, in an order that follows these rules:
 
 | Probe | How to run it |
 | --- | --- |
@@ -251,7 +259,7 @@ A full run leaves out the probes that change cells, load a save, or can't be und
 | `R15/types-alloc-trace`, `R16a/types-alloc-tour`, `R16a/papyrus-gc-save`, `R16a/own-scaleform-waits` | Need `aLoadTimeProbes`; the first two also the mods' memory patches off |
 | `S19/wand-pick`, `S19/view-caster-pick`, `R10/pick-trace` | A fresh session, on VR with the wands posed. `pick-trace` needs first person on flat |
 | `R13/actors-camera-pov` | A fresh session on VR, before the wands are posed |
-| `R13/ui-pa-pipboy` | Early: after `R23/calls-yield` it can leave the player in power armor |
+| `R13/ui-pa-pipboy`, `R35b/start-exit-power-armor` | Early: after `R23/calls-yield` they can leave the player in power armor |
 | `R29/engine-calls-later` | After the full run, in the same session: it judges what the engine called since `R29/engine-calls` |
 | `R30/calls-save-now` | Before `R30/calls-fragments` or in another session. It makes and deletes saves of its own |
 | `physics/pile-rests` | Any time in `qasmoke`. It takes two minutes, and its numbers are for the reader |
@@ -261,7 +269,7 @@ And some that a full run includes but that do better in some order:
 
 - `R26/watch-calls` sees most after combat: run it again last. So do `R30/watch-calls`, `R31/watch-functions` and the `watch-calls` of `R33a`, `R33b` and `R33c`.
 - `R34/start-activate` opens a container of its own in front of the player: a fresh session, before he has moved, with VR's wands posed level and ahead.
-- `R33c/vats-menu` needs V.A.T.S. open on someone, which no set-up step does.
+- `R33c/vats-menu` needs V.A.T.S. open on someone: `setup/vats, R33c/vats-menu, setup/vats-off`, as the plan `full` has it.
 - `R30/calls-fragments` registers a script fragment for a form that doesn't exist, until the game ends. Don't save the game after it.
 - `physics/step-each-frame` judges only where no mod sets the steps ([High FPS Physics Fix](running-games.md#mods-that-change-what-a-probe-sees)
   does), and `physics/sites` skips there.

@@ -17,6 +17,14 @@ setup/gun
 *
 !R30/calls-fragments            # in [last]: it leaves something that no save should hold
 
+[vats]
+setup/qasmoke
+setup/wands                     # the pose of [full], or a new one: the primary wand's ray has to hit the settler
+setup/gun
+setup/vats
+R33c/vats-menu
+setup/vats-off
+
 [after]
 setup/qasmoke
 setup/gun
@@ -33,6 +41,7 @@ R24/own-plugins-write
 R23/calls-quest-completed
 R23/calls-wake-up
 R13/ui-pa-pipboy                # before R23/calls-yield
+R35b/start-exit-power-armor
 
 [menus]
 setup/qasmoke

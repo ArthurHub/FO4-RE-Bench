@@ -1,0 +1,82 @@
+# Staged scenes, in a session of their own that is thrown away and never saved: `run plan=scenes safety=mutating`, no wands needed.
+# Each scene has the engine make or do what no other plan gets it to: the probes behind it judge what it made, and the watches
+# in [last] the calls it brought. A scene takes the one before it down first, so a scene that fails costs only its own section.
+
+[start]
+setup/qasmoke
+setup/console
+
+[cooking]
+setup/scene-cooking
+R32/layouts-open-menus
+
+[robot]
+setup/scene-robot               # skipped without DLCRobot.esm
+R32/layouts-open-menus
+
+[book]
+setup/scene-book
+R32/layouts-open-menus
+
+[fader]
+setup/scene-fader
+R32/layouts-open-menus
+
+[papyrus]
+setup/scene-papyrus
+R36/layouts-procedures
+
+[pickpocket]
+setup/scene-pickpocket
+R32/layouts-open-menus
+
+[crime]
+setup/scene-crime               # the crimes stay in the game's list
+
+# outside, for the cover and the paths; before the town, as VR can crash on a way outside after it
+[fight]
+setup/clear
+setup/sanctuary
+setup/scene-fight
+R36/layouts-fighters
+R36/layouts-procedures
+R32/layouts-actors
+R32/layouts-movement
+setup/clear
+
+[town]
+setup/clear
+setup/diamond-city
+R36/layouts-procedures
+R32/layouts-actors
+R32/layouts-movement
+R32/layouts-extra-*
+R32/layouts-scene-objects
+setup/load-door                 # to a shop or a house, whose people run other packages
+R36/layouts-procedures
+R32/layouts-actors
+R32/layouts-extra-*
+
+# every watch, for what it saw since the game started
+[last]
+setup/qasmoke
+R21/watch-calls
+R22/render-watch
+R23/watch-calls
+R24/watch-calls
+R26/watch-calls
+R30/watch-calls
+R31/watch-functions
+R33a/watch-calls
+R33b/watch-calls
+R33c/watch-calls
+
+# the likeliest to crash, so behind all else
+[gore]
+setup/qasmoke
+setup/scene-gore
+setup/clear
+R31/watch-functions
+R33a/watch-calls
+R33b/watch-calls
+R33c/watch-calls

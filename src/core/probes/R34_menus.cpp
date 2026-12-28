@@ -181,6 +181,10 @@ namespace re_bench::probe::r34
 
         void giveWorkshopBack(const bool isOver)
         {
+            // VR's button is the pause menu's too, where the workshop doesn't take the hold
+            if (RE::UI::GetSingleton()->GetMenuOpen<RE::PauseMenu>()) {
+                RE::UIMessageQueue::GetSingleton()->AddMessage(RE::PauseMenu::MENU_NAME, RE::UI_MESSAGE_TYPE::kHide);
+            }
             // the first time in workshop mode the game explains it in a box, which stops the game
             if (RE::UI::GetSingleton()->GetMenuOpen<RE::MessageBoxMenu>()) {
                 RE::UIMessageQueue::GetSingleton()->AddMessage(RE::MessageBoxMenu::MENU_NAME, RE::UI_MESSAGE_TYPE::kHide);
@@ -191,17 +195,28 @@ namespace re_bench::probe::r34
             }
         }
 
+        /**
+         * The button is held past fEnterWorkshopDelay (1.5 s): the point of view's on flat, the pause menu's on VR.
+         */
         ActionCase workshop()
         {
-            return { .action = Action::Workshop,
+            ActionCase action{ .action = Action::Workshop,
+                .key = "TogglePOV",
                 .measure = isOpen("WorkshopMenu"),
                 .undo =
                     [] {
                         RE::Workshop::RequestExitWorkshop(true);
                     },
                 .prepare = isByWorkshop,
+                .pressFrames = 150,
                 .meanwhile = giveWorkshopBack,
                 .wait = 900 };
+#ifdef ENABLE_FALLOUT_VR
+            action.trigger = [](Context&, const std::uint32_t frame, const bool isDown) {
+                return pressWand(Wand::Secondary, MENU_BUTTON, frame, isDown);
+            };
+#endif
+            return action;
         }
 
         REBENCH_PROBE("R34", "block-pause", Safety::Mutating,
@@ -277,6 +292,15 @@ namespace re_bench::probe::r34
             { .kind = Kind::Call, .needs = { "world", "exterior" }, .frameBudget = ACTION_FRAMES, .description = "workshop mode entered and left without input, in a settlement" },
             [](Context& ctx) -> Step {
                 return startAction(ctx, workshop());
+            });
+
+        REBENCH_PROBE("R35b", "block-workshop", Safety::Mutating,
+            { .kind = Kind::Call,
+                .needs = { "world", "exterior", "wands" },
+                .frameBudget = 7000,
+                .description = "the workshop's button held enters workshop mode in a settlement, not while Workshop is blocked, and again after" },
+            [](Context& ctx) -> Step {
+                return blockAction(ctx, workshop());
             });
 
         struct PageRun
