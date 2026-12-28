@@ -49,6 +49,8 @@ def main() -> int:
     kinds = Counter((site.file.rpartition("/")[2], site.kind) for site in found.sites)
     print(f"{tree.label()}: {len(found.sites)} declarations read, {len(found.unread)} not")
     print("\n".join(f"  {file}: {count} {kind} sites" for (file, kind), count in kinds.items()))
+    if found.aliases:
+        print(f"  {len(found.aliases)} other names for some of them")
     print("\n".join(check.summary(verdicts, runtimes)))
     for item in verdicts:
         if args.list and re.search(args.list, item.site.name):

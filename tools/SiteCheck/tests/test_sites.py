@@ -11,6 +11,7 @@ HEADER = """
         // A CallSite in a comment is no declaration.
         struct CallSite
         {
+            constexpr CallSite(REL::VariantID a_function);
             REL::VariantID function;
         };
         struct PatchSite
@@ -46,7 +47,7 @@ class Read(unittest.TestCase):
 
     def test_a_call_site_with_a_value_of_its_own_on_ae_and_without(self):
         site = self.one(CALL)
-        self.assertEqual((site.name, site.kind, site.line), ("HookSites::Tick", "call", 17))
+        self.assertEqual((site.name, site.kind, site.line), ("HookSites::Tick", "call", 18))
         self.assertEqual(site.function, {"og": 11, "ng": 12, "vr": 0x1000, "ae": 14})
         self.assertEqual(site.offset, {"og": 1, "ng": 2, "vr": 3, "ae": 2})
         self.assertEqual(site.target, {"og": 21, "ng": 0, "vr": 0x2000, "ae": 0})
@@ -88,6 +89,27 @@ class Read(unittest.TestCase):
             with self.subTest(what):
                 found = read(body)
                 self.assertEqual((len(found.sites), len(found.unread)), (0, 1))
+
+    def test_another_name_for_a_site(self):
+        old = "namespace RE::FlatHookSites\n{\n using HookSites::CallSite;\n using HookSites::Tick;\n consteval CallSite OnFlat(CallSite a_site) { return a_site; }\n BODY\n}\n"
+        files = {"HookSites.h": textwrap.dedent(HEADER).replace("BODY", CALL)}
+        found = sites.read(files | {"Old.h": old.replace("BODY", "inline constexpr CallSite Old = OnFlat(HookSites::Tick);")})
+        self.assertEqual((len(found.sites), found.unread), (1, []))
+        self.assertEqual(found.aliases, [("Old.h", 6, "CallSite", "Old", "HookSites::Tick")])
+        for wrong in ("CallSite Old = OnFlat(HookSites::Gone);", "PatchSite Old = OnFlat(HookSites::Tick);", "CallSite Old(0x10, 0x20);"):
+            with self.subTest(wrong):
+                self.assertEqual(len(sites.read(files | {"Old.h": old.replace("BODY", f"inline constexpr {wrong}")}).unread), 1)
+
+    def test_another_name_for_a_site_of_the_same_header_is_read(self):
+        """
+        `CallSite Same = Tick;` is Tick once more, and what it names has to be a site.
+        """
+        header = textwrap.dedent(HEADER)
+        found = sites.read({"HookSites.h": header.replace("BODY", CALL + "\n\tinline constexpr CallSite Same = Tick;")})
+        self.assertEqual((len(found.sites), found.unread), (1, []))
+        self.assertEqual([alias[2:] for alias in found.aliases], [("CallSite", "Same", "HookSites::Tick")])
+        found = sites.read({"HookSites.h": header.replace("BODY", CALL + "\n\tinline constexpr CallSite Same = Gone;")})
+        self.assertEqual(len(found.unread), 1)
 
     def test_a_site_declared_anywhere_is_read(self):
         found = sites.read({"a.h": "namespace RE\n{\n inline constexpr HookSites::CallSite Far{ 0x10, 0x20 };\n}\n", "b.h": "// CallSite\nint x;\n"})

@@ -8,13 +8,13 @@ from pathlib import Path
 from tools.LibxseSync import compare
 from tools.LibxseSync.trees import ROOT, SourceError, source_path
 from tools.ModREIndex.image import IMAGE_BASE
+from tools.SiteCheck import sites
 
 VR_CSVS = ROOT / "inputs" / "vr-csv"
 NUMBER = r"(0x[0-9A-Fa-f]+|\d+)"
 VARIANT_OFFSET = re.compile(rf"REL::VariantOffset\s*[({{]\s*{NUMBER}\s*,\s*{NUMBER}\s*,\s*{NUMBER}")
 # a relocation kept as a constant: `static constexpr REL::ID SetTransformID{ 1387039 };`
 NAMED = re.compile(rf"REL::(ID|RelocationID|Offset)\s+(\w+)\s*[({{]\s*{NUMBER}(?:\s*,\s*\d+\s*,\s*(\d+))?")
-CALL_SITE = re.compile(r"\bCallSite\s+(\w+)\s*\{\s*(0x[0-9A-Fa-f]+)\s*,\s*(0x[0-9A-Fa-f]+)")
 SETTING = re.compile(r"inline Setting\*\s*(\w+)\(\)\s*\{\s*return detail::At\((0x[0-9A-Fa-f]+)\)")
 
 
@@ -94,6 +94,13 @@ def commonlib_members(side: compare.Side, ids: dict[int, int]) -> dict[int, list
         else:
             # a RelocationID's third value is VR's own ID, where it has one
             add(ids.get(item.values[2] if len(item.values) > 2 and item.values[2] else item.values[0]), name)
+    declared = sites.read(side.tree.files).sites
+    for site in declared:
+        if function := site.function.get("vr"):
+            add(function + site.offset["vr"], f"RE::{site.name}")
+            add(site.target.get("vr"), f"RE::{site.name} callee")
+    # a site's VariantOffset is a place in its function, no address
+    of_sites = {site.file for site in declared}
     for path, text in side.tree.files.items():
         stem = Path(path).stem
         if path.endswith(tuple(ours for _, ours in compare.TABLES.values())):
@@ -104,16 +111,13 @@ def commonlib_members(side: compare.Side, ids: dict[int, int]) -> dict[int, list
             continue
         for number, line in enumerate(text.splitlines(), 1):
             code = line.partition("//")[0]
-            for match in VARIANT_OFFSET.finditer(code):
+            for match in VARIANT_OFFSET.finditer(code) if path not in of_sites else ():
                 around = [f for f in side.library.functions if f.file == path and f.body and f.body_line <= number <= f.body_line + f.body.count("\n")]
                 add(int(match.group(3), 0), f"RE::{around[-1].qualified()}" if around else f"{stem}.h:{number}")
             for match in NAMED.finditer(code):
                 value = int(match.group(3), 0)
                 # as above, a RelocationID's third value is VR's own ID
                 add(value if match.group(1) == "Offset" else ids.get(int(match.group(4) or 0) or value), f"RE::{stem}::{match.group(2)}")
-            for match in CALL_SITE.finditer(code):
-                add(int(match.group(2), 16), f"RE::{stem}::{match.group(1)}")
-                add(int(match.group(3), 16), f"RE::{stem}::{match.group(1)} callee")
             for match in SETTING.finditer(code):
                 add(int(match.group(2), 16), f"RE::{stem}::{match.group(1)}")
     return dict(found)

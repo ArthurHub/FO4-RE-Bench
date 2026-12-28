@@ -16,8 +16,7 @@ read. Exit 2: an input is missing, or the library declares no site. [Gates](../G
 
 ## What it checks
 
-It reads the sites of the whole library: `HookSites.h`, `VRHookSites.h`, `FlatHookSites.h`, and any other header or source
-that declares one.
+It reads the sites of the whole library: `HookSites.h`, and any other header or source that declares one.
 
 | Site | On each version it has a function for |
 | --- | --- |
@@ -25,11 +24,12 @@ that declares one.
 | `PatchSite` | The stated bytes are there, and the int3 bytes of its padding, where it has some |
 | Both | The version's Address Library has the IDs. VR's values are addresses already |
 
-- **Absent** is a version whose function is 0, or one the header isn't for (flat in `VRHookSites.h`, VR in `FlatHookSites.h`).
+- **Absent** is a version whose function is 0, or one a site of a single game says nothing about (`CallSite X{ 0x10, 0x20 }`
+  is VR's alone).
   It fails when an offset or bytes are stated for it all the same: one of the two is wrong. A callee may be stated.
 - 1.11.240 takes the fourth value, or the second when there is none, as `REL` does.
-- **No declaration is passed over.** Every mention of `CallSite` or `PatchSite` in code has to be the type's definition or a
-  declaration it read, and every constant of a header that defines them a site or an array of bytes. Anything else, such as a
+- **No declaration is passed over.** Every mention of `CallSite` or `PatchSite` in code has to be in the type's definition, a
+  declaration it read, or another name for the type or for a site it read (`VRHookSites.h`, `FlatHookSites.h`), and every constant of a header that defines them a site or an array of bytes. Anything else, such as a
   new way to write a site, is a failure with its line, until `sites.py` knows it.
 
 ```text

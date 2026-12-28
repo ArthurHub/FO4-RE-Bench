@@ -12,6 +12,10 @@ KINDS = {"CallSite": "call", "PatchSite": "patch"}
 
 KIND = re.compile(rf"\b(?:{'|'.join(KINDS)})\b")
 DEFINITION = re.compile(rf"\bstruct\s+(?:{'|'.join(KINDS)})\s*\{{")
+# what code may say about the types beside declaring a site: a name for the type, and a helper from one site to another
+OTHER_USE = re.compile(rf"\busing\s+[\w:]*::(?:{'|'.join(KINDS)})\s*;|\bconsteval\s+(\w+)\s+\w+\(\1\s+\w+\)")
+# another name for a site: `inline constexpr CallSite Tick = detail::OnFlat(HookSites::Main);`
+ALIAS = re.compile(rf"\b({'|'.join(KINDS)})\s+(\w+)\s*=\s*(?:[\w:]+\((HookSites::\w+)\)|(\w+))\s*;")
 CONSTANT = re.compile(r"\bconstexpr\s+(?:const\s+)?([\w:]+)\s+(\w+)\s*(\[\s*\]\s*)?(?==|\{)")
 BYTES = re.compile(r"\bconstexpr\s+(?:const\s+)?(?:std::)?uint8_t\s+(\w+)\s*\[\s*\d*\s*\]\s*(?:=\s*)?\{([^{}]*)\}", re.S)
 NAMESPACE = re.compile(r"\bnamespace\s+([\w:]+)")
@@ -52,10 +56,12 @@ class Site:
 @dataclass
 class Found:
     """
-    What the headers declare: the sites, and each place that mentions one and can't be read, with the reason.
+    What the headers declare: the sites, the other names some have, and each place that mentions one and can't be read,
+    with the reason.
     """
 
     sites: list[Site] = field(default_factory=list)
+    aliases: list[tuple[str, int, str, str, str]] = field(default_factory=list)
     unread: list[tuple[str, int, str]] = field(default_factory=list)
 
 
@@ -164,24 +170,32 @@ def read_site(kind: str, arguments: list[str], arrays: dict[str, bytes]) -> dict
     return fields
 
 
-def initializer(code: str, text: str, start: int) -> str | None:
+def closing(code: str, start: int) -> int:
     """
-    The text between the brace at `start` and the one that closes it, when that ends the declaration. The braces are
-    counted in `code`, which is the same text without its strings.
+    Where the brace that closes the one at `start` is, the end of the text without one.
     """
     depth = 0
     for i in range(start, len(code)):
         depth += (code[i] == "{") - (code[i] == "}")
         if depth == 0:
-            return text[start + 1 : i] if re.match(r"\s*;", code[i + 1 : i + 100]) else None
-    return None
+            return i
+    return len(code)
+
+
+def initializer(code: str, text: str, start: int) -> str | None:
+    """
+    The text between the brace at `start` and the one that closes it, when that ends the declaration. The braces are
+    counted in `code`, which is the same text without its strings.
+    """
+    end = closing(code, start)
+    return text[start + 1 : end] if re.match(r"\s*;", code[end + 1 : end + 100]) else None
 
 
 def read(files: dict[str, str]) -> Found:
     """
-    The sites of all files. Every mention of a site's type in code has to be its definition or a declaration that is
-    read here, and in a header that defines one every constant has to be a site or an array of bytes: anything else
-    is `unread`, so a site written another way, or of a new kind, is reported and never passed over.
+    The sites of all files. Every mention of a site's type in code has to be in its definition, one of OTHER_USE, or a
+    declaration that is read here, and in a header that defines one every constant has to be a site or an array of
+    bytes: anything else is `unread`, so a site written another way, or of a new kind, is reported and never passed over.
     """
     found = Found()
     for file, source in files.items():
@@ -190,10 +204,15 @@ def read(files: dict[str, str]) -> Found:
         if not KIND.search(code):
             continue
         arrays = byte_arrays(text)
-        definitions = [KIND.search(code, match.start()).start() for match in DEFINITION.finditer(code)]
+        definitions = [(match.start(), closing(code, match.end() - 1)) for match in DEFINITION.finditer(code)]
+        known = definitions + [match.span() for match in OTHER_USE.finditer(code)]
         for mention in KIND.finditer(code):
             line = code.count("\n", 0, mention.start()) + 1
-            if mention.start() in definitions:
+            if any(low <= mention.start() < high for low, high in known):
+                continue
+            if alias := ALIAS.match(code, mention.start()):
+                kind, name, converted, same = alias.groups()
+                found.aliases.append((file, line, kind, name, converted or f"HookSites::{same}"))
                 continue
             declared = re.match(r"\w+\s+(\w+)\s*(?=\{)", code[mention.start() :])
             body = initializer(code, text, mention.start() + declared.end()) if declared else None
@@ -212,4 +231,8 @@ def read(files: dict[str, str]) -> Found:
             if constant.group(1).rpartition("::")[2] not in KINDS and constant.group(2) not in arrays:
                 line = code.count("\n", 0, constant.start()) + 1
                 found.unread.append((file, line, f"{constant.group(2)}: a {constant.group(1)} is neither a site nor bytes this tool can read"))
+    declared = {(site.name, site.kind) for site in found.sites}
+    for file, line, kind, name, of in found.aliases:
+        if (of, KINDS[kind]) not in declared:
+            found.unread.append((file, line, f"{name}: {of} is no {kind} that was read"))
     return found

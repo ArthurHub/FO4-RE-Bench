@@ -22,6 +22,19 @@ namespace RE
 }
 """
 
+SITES = """
+namespace RE::HookSites
+{
+    inline constexpr CallSite Tick{
+        REL::VariantID(11, 22, 0x1000),  // Main::OnIdle, VR: tested
+        REL::VariantOffset(0x10, 0x20, 0x30),
+        REL::VariantID(33, 44, 0x2000)
+    };
+    inline constexpr PatchSite Gate{ REL::VariantID(0, 0, 0x3000), REL::VariantOffset(0, 0, 0x8), REL::VariantBytes("", "", "74 72") };
+    inline constexpr PatchSite FlatGate{ REL::VariantID(11, 22, 0), REL::VariantOffset(0x8, 0x8, 0), REL::VariantBytes("74", "74", "") };
+}
+"""
+
 
 class Engine(unittest.TestCase):
     def test_members_by_vr_address(self):
@@ -36,6 +49,13 @@ class Engine(unittest.TestCase):
                 0x1DF7130: ["RE::bhkWorld::SetD"],
             },
         )
+
+    def test_a_site_is_at_its_function_plus_its_offset(self):
+        members = engine.commonlib_members(side(RE__HookSites=SITES), {})
+        self.assertEqual(members[0x1030], ["RE::HookSites::Tick"])
+        self.assertIn("RE::HookSites::Tick callee", members[0x2000])
+        self.assertEqual(members[0x3008], ["RE::HookSites::Gate"])
+        self.assertFalse({0x8, 0x30} & members.keys())
 
 
 class Parts(unittest.TestCase):

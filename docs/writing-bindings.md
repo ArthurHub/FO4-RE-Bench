@@ -73,10 +73,12 @@ They live in `RE/Bethesda/HookSites.h`, one declaration per site for every game 
 - `CallSite`: the function, the offset of the call in it, and the function it calls. `Verify()` is true while it is still
   the game's own call.
 - `PatchSite`: the function, the offset of the first byte a mod writes, and the bytes the unpatched game has there, per
-  version, as hex text that is checked when compiling. `Verify()` is true while they are untouched.
+  version, as hex text that is checked when compiling. `Verify()` is true while they are untouched. A function's start can
+  also say where the int3 bytes a hot patch needs are: `PaddingAddress()`, `HasPadding()`.
 
 A version without the site has function ID 0, and `address()` is 0 there. The comment says what the site does and which mod
-writes it. `VRHookSites.h` and `FlatHookSites.h` keep the sites they already had.
+writes it. `VRHookSites.h` and `FlatHookSites.h` only keep the names some sites had there, for mods written with them: nothing
+new goes in.
 
 A mod must call `Verify()` before it writes, and leave the game alone when it is false: another mod is there, or it is another
 build.
