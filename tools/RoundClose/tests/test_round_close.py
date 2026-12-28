@@ -55,6 +55,33 @@ PROBES = """
     REBENCH_PROBE("R1", "other", Safety::Safe, {}, [](Context& ctx) { return Step::pass("ok"); });
 """
 
+# how the probes of rounds 24, 30 and 32 stand in their files, which had them credited with their neighbors' calls
+NEIGHBORS = """
+namespace bench::forms
+{
+    constexpr std::array<Writer, 1> WRITERS{ { { "ExtraKeywords::SaveGame", 1 } } };
+    void cell(Tally& a_tally) { a_tally.that(own->GetFirstRefr() == first, "TESObjectCELL::GetFirstRefr"); }
+    void npcs(Tally& a_tally) { a_tally.that(npc->GetUniqueActor() == actor, "TESNPC::GetUniqueActor"); }
+    void water(Tally& a_tally) { a_tally.that(tes->GetWaterHeight(here) == 1, "TES::GetWaterHeight"); }
+    Step forms(Context& ctx) { npcs(tally); return tally.end(ctx); }
+    Step places(Context& ctx) { const auto& npcs = list.npcs; for (auto* forms : RE::TESDataHandler::forms) { use(forms, npcs); } cell(tally); water(tally); return tally.end(ctx); }
+    Step nearby(Context& ctx) { auto* cell = player().parentCell; return look(cell) ? Step::pass("ok") : Step::fail("no"); }
+    Step saves(Context& ctx) { return watch(WRITERS[0]); }
+    REBENCH_PROBE("R1", "forms", Safety::Safe, {}, forms);
+    REBENCH_PROBE("R1", "places", Safety::Safe, {}, places);
+    Step managers(Context& ctx) { return RE::PlayerRegionState::GetSingleton() ? Step::pass("ok") : Step::fail("no"); }
+    REBENCH_PROBE("R1", "nearby", Safety::Safe, {}, nearby);
+    REBENCH_PROBE("R1", "managers", Safety::Safe, {}, [](Context& ctx) -> Step { return managers(ctx); });
+    REBENCH_PROBE("R1", "saves", Safety::Safe, {}, saves);
+}
+namespace bench::doors
+{
+    void cell(Tally& a_tally) { door->CanActorUnlock(actor); }
+    Step doors(Context& ctx) { if (first) { auto* cell = here(); } cell(tally); return Step::pass("ok"); }
+    REBENCH_PROBE("R2", "doors", Safety::Safe, {}, doors);
+}
+"""
+
 
 def outcomes(**statuses: str) -> rows.Results:
     """
@@ -189,6 +216,31 @@ class Credit(unittest.TestCase):
     def test_a_call_counts_through_the_files_functions_and_a_text_doesnt(self):
         self.assertEqual(credit.credit({"name": "A::IsOn"}, self.code, outcomes()).calls, ["R1/sound"])
         self.assertEqual(credit.credit({"name": "A::Unused"}, self.code, outcomes()).calls, [])
+
+    def judging(self, name: str) -> list[str]:
+        """
+        The probes of NEIGHBORS that judge a function which a draft claims all of them for.
+        """
+        code = credit.probe_code({"R1_forms.cpp": NEIGHBORS})
+        return credit.credit({"name": name, "probes": list(code)}, code, outcomes()).calls
+
+    def test_a_probe_isnt_credited_with_its_neighbors_calls(self):
+        self.assertEqual(self.judging("TESNPC::GetUniqueActor"), ["R1/forms"])
+        # the function that stands behind a probe's registration is the next one's
+        self.assertEqual(self.judging("PlayerRegionState::GetSingleton"), ["R1/managers"])
+        # a variable named as another probe's helper is no call of it
+        self.assertEqual(self.judging("TESObjectCELL::GetFirstRefr"), ["R1/places"])
+
+    def test_a_probe_reaches_its_own_namespaces_helper_and_a_table(self):
+        self.assertEqual(self.judging("TESObjectDOOR::CanActorUnlock"), ["R2/doors"])
+        self.assertEqual(self.judging("ExtraKeywords::SaveGame"), ["R1/saves"])
+
+    def test_a_function_missing_from_a_count_by_function_wasnt_judged(self):
+        code = credit.probe_code({"R1_forms.cpp": NEIGHBORS})
+        results = {**outcomes(), "vr": {"R1/places": Outcome("passed", "2026-01-02T03:04:05Z", "2 members", {"TESObjectCELL::GetFirstRefr": "195 ok", "UI::GetSingleton": "1 ok"})}}
+        for name, probes in (("TESObjectCELL::GetFirstRefr", ["R1/places"]), ("TES::GetWaterHeight", [])):
+            row = {"name": name, "probes": ["R1/places"]}
+            self.assertEqual(credit.by_exe(row, credit.credit(row, code, results), results)["vr"], probes)
 
     def test_a_method_of_that_name_counts_only_when_the_draft_claims_the_probe(self):
         found = credit.credit({"name": "A::Play"}, self.code, outcomes())

@@ -71,6 +71,9 @@ The marker comes from the header and each probe's outcome from `results/`, not f
 - **A class counts only where the run met it.** For a `type` or `layout` row `credit` reads the notes of each game's run: `Class: 0x18 x4`
   or `Class::member: 3 ok` met it, `0 ok`, `not judged` or a class noted on the other game alone didn't. A probe whose notes name no
   class counts when its code names it. When neither does, it is `NONE`: give the probe in `by`, for the games where you know it.
+- **A probe has what its own body leads to**: the functions, classes and tables of its file and of what it includes that it names, and what those
+  name in turn. What a neighbor in the same file calls isn't its. A local variable with a helper's name hides the helper.
+- A probe that counts its checks by function (`TES::CanAttach3D: 379 ok`) didn't judge a function it calls but doesn't count.
 - **`credit` reads code, not intent.** A method called on an object (`world->Step()`) can be another class's method of
   that name. It counts for a probe the draft claims; else it is printed as a lead. Add the probe to `probes` when it is right.
 - **`mark` goes by VR only.** A pass on flat never makes a marker `tested`, and `tested` and `broken` stay as they are.

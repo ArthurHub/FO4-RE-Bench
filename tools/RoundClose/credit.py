@@ -6,6 +6,7 @@ layout is judged where a session met the class, which only the notes of that gam
 """
 
 import re
+from bisect import bisect
 from collections import defaultdict
 from dataclasses import dataclass, field
 
@@ -16,9 +17,19 @@ from tools.RoundClose.rows import Draft, Results, judges
 CLASSES = ("type", "layout")
 PROBE = re.compile(r'REBENCH_PROBE\(\s*"([^"]+)",\s*"([^"]+)"')
 STRING = re.compile(r'"(?:[^"\\\n]|\\.)*"')
+# a name with what stands before it: the scopes, or the object it is a member of
+WORD = re.compile(r"(?P<object>(?:->|\.)\s*)?(?<![\w:])(?P<scope>(?:\w+\s*::\s*)*)(?P<name>[A-Za-z_]\w*)")
+CALL = re.compile(r"\s*\(")
+# what makes `name(` a declaration and not a call: a type before it
+TYPE = re.compile(r"(?<!\breturn)(?<!\belse)(?<=[\w>&*])[ \t]+$")
+# the scopes of what is not the bench's
+FOREIGN = ("RE::", "REL::", "std::", "F4SE::", "REX::")
+# a constant or a table outside functions, up to its name
+CONSTANT = re.compile(r"^[ \t]*(?:(?:inline|static|constexpr|const)\s+)+[^;(){}=\n]*?\b([A-Za-z_]\w*)\s*(?:\[[^\]\n]*\]\s*)?(?==|\{)", re.M)
 INCLUDE = re.compile(r'^#include "([^"]+)"', re.M)
 # what a watching probe notes for a binding the engine called, and what one notes that judged nothing
 CALLED = re.compile(r"\b([1-9]\d*) calls?\b")
+COUNTED = re.compile(r"\d+ ok\b")
 UNJUDGED = re.compile(r"^(?:0 calls?\b|none\b|no hook\b|not (?:judged|called|reached|on this))", re.I)
 # the same for a probe of classes: a count of nothing at the start, or a word that says the class wasn't met or is wrong
 UNMET = re.compile(r"^(?:0(?![\w.])|none\b|no\b)|\bnot (?:judged|known|met|reached|here|on this)\b|\babsent\b|\bWRONG\b", re.I)
@@ -37,42 +48,144 @@ class Credit:
     denies: dict[str, list[str]] = field(default_factory=lambda: defaultdict(list))
 
 
-def probe_code(files: dict[str, str]) -> dict[str, str]:
+def closing(plain: str, at: int) -> int:
     """
-    The code each probe runs, by "<slice>/<name>": what its registration names, and everything of its file, and of the
+    The end of the first bracketed text from a position on, in a source without its comments and strings.
+    """
+    depth = 0
+    for bracket in re.compile(r"[()]").finditer(plain, at):
+        depth += 1 if bracket.group() == "(" else -1
+        if depth == 0:
+            return bracket.end()
+    return len(plain)
+
+
+@dataclass
+class Helper:
+    """
+    A function of the probes' sources, or a constant or table outside functions, which has no parameters. `body` is as written;
+    `plain` is without comments and strings, with the parameters and the result's type.
+    """
+
+    file: str
+    name: str
+    owner: str
+    namespace: str
+    body: str
+    plain: str
+    params: tuple[str, ...] = ()
+
+
+def helpers(path: str, text: str, plain: str, library: cpp.Library) -> dict[str, list[Helper]]:
+    """
+    The functions of a source with a body, by their own name and by their class's, as what names a class can reach its methods;
+    and the constants and tables outside them.
+    """
+    found = defaultdict(list)
+    inside = [(match.start(), closing(plain, match.start())) for match in PROBE.finditer(text)]
+    starts = [0, *(match.end() for match in re.finditer("\n", text))]
+    for function in library.functions:
+        if function.body:
+            inside.append((starts[function.line - 1], starts[min(function.body_line + function.body.count("\n"), len(starts) - 1)]))
+            owner = function.owner.rpartition("::")[2]
+            own = cpp.strip_code(f"{function.returns} ({', '.join(function.params)}) {function.body}")[0]
+            helper = Helper(path, function.name, owner, function.namespace, function.body, own, tuple(function.params))
+            for name in {function.name, owner} - {""}:
+                found[name].append(helper)
+    inside.sort()
+    for match in CONSTANT.finditer(plain):
+        before = bisect(inside, (match.start(1), len(text)))
+        if before and match.start(1) < inside[before - 1][1]:
+            continue
+        depth, end = 0, len(plain)
+        for mark in re.compile(r"[;(){}]").finditer(plain, match.end()):
+            depth += {"(": 1, "{": 1, ")": -1, "}": -1}.get(mark.group(), 0)
+            if depth < 0 or mark.group() == ";" and depth == 0:
+                end = mark.start()
+                break
+        line = text.count("\n", 0, match.start()) + 1
+        found[match[1]].append(Helper(path, match[1], "", namespace_at(library, line), text[match.start() : end], plain[match.end() : end]))
+    return found
+
+
+def namespace_at(library: cpp.Library, line: int) -> str:
+    """
+    The namespace of the function next above a line.
+    """
+    return max(((function.line, function.namespace) for function in library.functions if function.line <= line), default=(0, ""))[1]
+
+
+def declares(plain: str, name: str) -> bool:
+    """
+    Whether a piece of code has a variable or parameter of a name: behind its type, or in a structured binding.
+    """
+    word = re.escape(name)
+    behind_type = rf"(?<!\breturn)(?<!\belse)(?<!\bcase)(?<!\bnew)(?<=[\w>])(?:\s*[&*]\s*|\s+){word}\s*(?:=(?!=)|[;,){{\[]|:(?!:))"
+    return bool(re.search(rf"{behind_type}|\bauto\s*&{{0,2}}\s*\[[^\]]*\b{word}\b", plain))
+
+
+def reached(plain: str, namespace: str, known: dict[str, list[Helper]]) -> list[Helper]:
+    """
+    The helpers a piece of code names. A word that the code declares itself, as a local variable or a parameter, is no
+    helper's, nor is one of the game's; behind a dot or an arrow it can only be a method. Of helpers with one name, those of the
+    code's own namespace count where there are any.
+    """
+    found = []
+    words = defaultdict(set)
+    for match in WORD.finditer(plain):
+        if match["name"] in known and not match["scope"].startswith(FOREIGN):
+            words[match["name"]].add("member" if match["object"] else "call" if CALL.match(plain, match.end()) and not TYPE.search(plain, max(0, match.start() - 40), match.start()) else "word")
+    for name, uses in words.items():
+        some = known[name]
+        # a variable of a helper's name hides it, but a call in another block can still be the helper's
+        if not ("call" in uses and not re.search(rf"\bauto\s+{re.escape(name)}\s*=\s*\[", plain) or "word" in uses and not declares(plain, name)):
+            some = [helper for helper in some if helper.owner and helper.name == name and "member" in uses]
+        near = [helper for helper in some if helper.namespace == namespace]
+        found += near or some
+    return found
+
+
+def reach(files: dict[str, str]) -> dict[str, tuple[str, list[Helper]]]:
+    """
+    What each probe runs, by "<slice>/<name>": its registration without the strings, and every helper of its file, and of the
     given files it includes, that this leads to.
     """
-    bodies = {}
-    for path, text in files.items():
-        library = cpp.scan_library({path: text})
-        found = defaultdict(str)
-        for function in library.functions:
-            found[function.name] += f"{function.body or ''}\n"
-            # a probe that names a class can reach its methods
-            owner = function.owner.rpartition("::")[2] if function.owner else ""
-            found[owner] += f"{function.body or ''}\n" if owner else ""
-        bodies[path] = dict(found)
+    libraries = {path: cpp.scan_library({path: text}) for path, text in files.items()}
+    plains = {path: cpp.strip_code(text)[0] for path, text in files.items()}
+    known_in = {path: helpers(path, text, plains[path], libraries[path]) for path, text in files.items()}
     code = {}
     for path, text in files.items():
-        known = dict(bodies[path])
+        probes = list(PROBE.finditer(text))
+        if not probes:
+            continue
+        known = dict(known_in[path])
         for name in INCLUDE.findall(text):
-            for other, found in bodies.items():
+            for other, found in known_in.items():
                 if other != path and other.rpartition("/")[2] == name.rpartition("/")[2]:
                     known = {**found, **known}
-        probes = list(PROBE.finditer(text))
-        for i, match in enumerate(probes):
-            end = probes[i + 1].start() if i + 1 < len(probes) else len(text)
+        plain, onward = plains[path], {}
+        for match in probes:
+            # what stands behind the registration is the next probe's
+            end = closing(plain, match.start())
+            namespace = namespace_at(libraries[path], text.count("\n", 0, match.start()) + 1)
             whole = STRING.sub('""', text[match.end() : end])
-            seen, todo = set(), re.findall(r"\b\w+\b", whole)
+            seen, todo = {}, reached(plain[match.end() : end], namespace, known)
             while todo:
-                word = todo.pop()
-                if word in seen or word not in known:
-                    continue
-                seen.add(word)
-                whole += "\n" + known[word]
-                todo += re.findall(r"\b\w+\b", known[word])
-            code[f"{match[1]}/{match[2]}"] = whole
+                helper = todo.pop()
+                if id(helper) not in seen:
+                    seen[id(helper)] = helper
+                    if id(helper) not in onward:
+                        onward[id(helper)] = reached(helper.plain, helper.namespace, known)
+                    todo += onward[id(helper)]
+            code[f"{match[1]}/{match[2]}"] = whole, list(seen.values())
     return code
+
+
+def probe_code(files: dict[str, str]) -> dict[str, str]:
+    """
+    The code each probe runs as one text, by "<slice>/<name>".
+    """
+    return {name: "\n".join([own, *(helper.body for helper in some)]) for name, (own, some) in reach(files).items()}
 
 
 def names(row: Draft) -> tuple[str, str]:
@@ -114,13 +227,19 @@ def credit(row: Draft, code: dict[str, str], results: Results) -> Credit:
         for probe, outcome in probes.items():
             if outcome.status != "passed" or probe not in code and probe not in claimed:
                 continue
+            named = False
             for title, value in outcome.notes.items():
                 if title != full and not title.endswith(f"::{full}") and not title.startswith((f"{full} ", f"{full}(", f"{full},")):
+                    named = named or name == "GetSingleton" and title.startswith(f"{owner}::")
                     continue
+                named = True
                 if UNJUDGED.search(value):
                     found.denies[exe].append(probe)
                 elif CALLED.search(value):
                     found.sees[exe].append(probe)
+            # a probe that counts its checks by function left out what it had nothing to check on
+            if not named and any(COUNTED.match(value) and "::" in title for title, value in outcome.notes.items()):
+                found.denies[exe].append(probe)
     return found
 
 
