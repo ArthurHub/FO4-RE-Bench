@@ -522,9 +522,9 @@ namespace re_bench::probe::r8_world
         }
 
         /**
-         * Places a toolbox in front of the player, then on the next frame takes it out of its cell's list
-         * (RemoveReference) and puts it back with each AddReference overload in turn: each must list it once in its
-         * cell, which stays its parent cell. The toolbox is deleted at the end.
+         * Places a toolbox in front of the player, then takes it out of its cell's list (RemoveReference) and puts it back
+         * with each AddReference overload in turn: each must list it once in its cell. RemoveReference clears the parent
+         * cell, but not in a persistent cell, and leaves the 3D where it is. The toolbox is deleted at the end.
          */
         Step addReferenceStep(Context& ctx)
         {
@@ -552,7 +552,13 @@ namespace re_bench::probe::r8_world
             if (!reference) {
                 return Step::fail("the placed toolbox is gone");
             }
+            const auto* model = reference->Get3D();
+            if (!model) {
+                return ctx.frame() < 600 ? Step::next() : Step::fail("the toolbox has no 3D");
+            }
+            const auto* modelParent = model->parent;
             auto* cell = reference->GetParentCell();
+            const bool persistent = cell && cell->worldSpace && cell->worldSpace->persistentCell == cell;
             Step answer = Step::pass();
             if (!cell || listed(*cell, reference.get()) != 1) {
                 answer = Step::fail("the placed toolbox isn't listed once in its parent cell");
@@ -561,6 +567,8 @@ namespace re_bench::probe::r8_world
                 for (const bool byHandle : { false, true }) {
                     cell->RemoveReference(reference.get());
                     const auto removed = listed(*cell, reference.get());
+                    const auto* parentAfter = reference->GetParentCell();
+                    const bool keeps3D = reference->Get3D() == model && model->parent == modelParent && modelParent;
                     if (byHandle) {
                         cell->AddReference(placed.handle, false);
                     } else {
@@ -568,10 +576,16 @@ namespace re_bench::probe::r8_world
                     }
                     const auto added = listed(*cell, reference.get());
                     ctx.note(byHandle ? "by handle" : "by reference",
-                        std::format("listed {} after RemoveReference, {} after AddReference, parent {:08X}",
+                        std::format("listed {} after RemoveReference, parent {:08X}, 3D left {}; {} after AddReference, parent {:08X}",
                             removed,
+                            parentAfter ? parentAfter->GetFormID() : 0,
+                            keeps3D,
                             added,
                             reference->GetParentCell() ? reference->GetParentCell()->GetFormID() : 0));
+                    if (parentAfter != (persistent ? cell : nullptr) || !keeps3D) {
+                        why = "RemoveReference left the parent cell, or took the 3D out of the scene";
+                        break;
+                    }
                     if (removed != 0 || added != 1 || reference->GetParentCell() != cell) {
                         why = std::format("AddReference {} doesn't list the toolbox once in its cell", byHandle ? "by handle" : "by reference");
                         break;
@@ -603,9 +617,9 @@ namespace re_bench::probe::r8_world
         {
             .kind = Kind::Call,
             .needs = { "world" },
-            .frameBudget = 10,
-            .description = "TESObjectCELL::AddReference by reference and by handle on a placed toolbox, after RemoveReference: listed "
-                           "once in its cell, its parent cell",
+            .frameBudget = 700,
+            .description = "TESObjectCELL::AddReference by reference and by handle on a placed toolbox, after RemoveReference, which clears the "
+                           "parent cell and leaves the 3D: listed once in its cell, its parent cell",
         },
         addReferenceStep);
 }

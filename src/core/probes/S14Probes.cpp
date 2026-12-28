@@ -4,6 +4,10 @@
 #include "core/common/CommonUtils.h"
 #include "core/probe/Probe.h"
 #include "core/re/Rtti.h"
+#ifndef ENABLE_FALLOUT_VR
+#include "flat/game/ScreenRay.h"
+#include "flat/render/ScreenSize.h"
+#endif
 
 #include <cmath>
 #include <deque>
@@ -178,6 +182,96 @@ namespace re_bench::probe
             return wrong.empty() ? Step::pass("the singletons are of their classes and agree") : Step::fail(wrong);
         }
 
+        /**
+         * What WorldPtToScreenPt3 says of a point the camera doesn't see: one behind gives true, at the place it would
+         * have as far ahead; one in the camera's own plane gives false and leaves the outputs.
+         */
+        std::string checkBehind(Context& ctx, const RE::NiCamera& a_camera, const RE::NiPoint3& a_origin, const RE::NiPoint3& a_direction)
+        {
+            RE::NiPoint3 side{ a_direction.y, -a_direction.x, 0.0f };
+            if (side.Length() < 0.01f) {
+                side = { 1.0f, 0.0f, 0.0f };
+            }
+            side = side * (100.0f / side.Length());
+            const auto pointAhead = a_origin + a_direction * 500.0f + side;
+            const auto pointBehind = a_origin - a_direction * 500.0f + side;
+            float x = 0.0f, y = 0.0f, z = 0.0f;
+            float behindX = 0.0f, behindY = 0.0f, behindZ = 0.0f;
+            const bool ahead = a_camera.WorldPtToScreenPt3(pointAhead, x, y, z);
+            const bool behind = a_camera.WorldPtToScreenPt3(pointBehind, behindX, behindY, behindZ);
+            ctx.note("off the middle, ahead / behind", std::format("{} {:.3f} {:.3f} / {} {:.3f} {:.3f}", ahead, x, y, behind, behindX, behindY));
+            if (!ahead || isClose(x, 0.5f, 0.02f)) {
+                return "the point ahead and beside isn't on the screen beside its middle";
+            }
+            if (!behind || !isClose(x, behindX, 0.01f) || !isClose(y, behindY, 0.01f)) {
+                return "WorldPtToScreenPt3 doesn't give a point behind the camera the place of the one as far ahead";
+            }
+            const auto& row = a_camera.GetWorldToCam()[3];
+            const auto depthOf = [&](const RE::NiPoint3& a_point) {
+                return row[0] * a_point.x + row[1] * a_point.y + row[2] * a_point.z + row[3];
+            };
+            ctx.note("fourth row, ahead / behind", std::format("{:.0f} / {:.0f}", depthOf(pointAhead), depthOf(pointBehind)));
+            if (!(depthOf(pointAhead) > 0.0f) || !(depthOf(pointBehind) < 0.0f)) {
+                return "the sign of the fourth row doesn't tell what is behind";
+            }
+            float untouchedX = -7.0f, untouchedY = -7.0f, untouchedZ = -7.0f;
+            if (a_camera.WorldPtToScreenPt3(a_origin + side, untouchedX, untouchedY, untouchedZ, 5.0f) || !isClose(untouchedX, -7.0f, 0.001f) ||
+                !isClose(untouchedY, -7.0f, 0.001f) || !isClose(untouchedZ, -7.0f, 0.001f)) {
+                return "WorldPtToScreenPt3 gives a point in the camera's plane a place";
+            }
+            return {};
+        }
+
+#ifndef ENABLE_FALLOUT_VR
+        /**
+         * getScreenPixel against the ray through the middle of the screen: a point ahead is in the middle, one ahead but to
+         * the side beyond the edge, one behind has no pixel although WorldPtToScreenPt3 itself gives it one.
+         */
+        Step screenPixel(Context& ctx)
+        {
+            const auto screen = f4cf::render::screenSize();
+            const f4cf::game::ScreenPixel middle{ .x = 0.5f * static_cast<float>(screen.width), .y = 0.5f * static_cast<float>(screen.height) };
+            const auto ray = f4cf::game::getScreenRay(middle);
+            const auto edge = f4cf::game::getScreenRay({ .x = static_cast<float>(screen.width), .y = middle.y });
+            const auto camera = RE::Main::WorldRootCamera();
+            if (!ray || !edge || !camera) {
+                return Step::fail("no camera or no screen");
+            }
+            const auto& direction = ray->direction;
+            ctx.note("looks along", std::format("{:.2f} {:.2f} {:.2f}", direction.x, direction.y, direction.z));
+            const auto ahead = ray->origin + direction * 500.0f;
+            const auto behind = ray->origin - direction * 500.0f;
+            // from the middle to the right edge, one unit ahead
+            const auto toEdge = edge->direction * (1.0f / edge->direction.Dot(direction)) - direction;
+            const auto beside = ahead + toEdge * 1000.0f;
+
+            const auto text = [](const std::optional<f4cf::game::ScreenPixel>& a_pixel) {
+                return a_pixel ? std::format("{:.1f} {:.1f}", a_pixel->x, a_pixel->y) : std::string("none");
+            };
+            const auto pixelAhead = f4cf::game::getScreenPixel(ahead);
+            const auto pixelBehind = f4cf::game::getScreenPixel(behind);
+            const auto pixelBeside = f4cf::game::getScreenPixel(beside);
+            float x = 0.0f, y = 0.0f, z = 0.0f;
+            const bool engine = camera->WorldPtToScreenPt3(behind, x, y, z);
+            ctx.note("screen", std::format("{} {}", screen.width, screen.height));
+            ctx.note("ahead / behind / beside", std::format("{} / {} / {}", text(pixelAhead), text(pixelBehind), text(pixelBeside)));
+            ctx.note("behind, from the engine", std::format("{} {:.3f} {:.3f}", engine, x, y));
+            if (!pixelAhead || !isClose(pixelAhead->x, middle.x, 1.0f) || !isClose(pixelAhead->y, middle.y, 1.0f)) {
+                return Step::fail("the point ahead isn't in the middle of the screen");
+            }
+            if (!engine) {
+                return Step::fail("WorldPtToScreenPt3 refuses the point behind");
+            }
+            if (pixelBehind) {
+                return Step::fail("getScreenPixel gives the point behind a pixel");
+            }
+            if (!pixelBeside || !(pixelBeside->x > static_cast<float>(screen.width))) {
+                return Step::fail("the point beside the screen has no pixel to the right of it");
+            }
+            return Step::pass("ahead in the middle, beside it outside, behind nowhere");
+        }
+#endif
+
         Step frustumAndScreen(Context& ctx)
         {
             std::string why;
@@ -200,6 +294,9 @@ namespace re_bench::probe
             float x = 0.0f, y = 0.0f, z = 0.0f;
             if (!camera->WorldPtToScreenPt3(front, x, y, z) || !isClose(x, 0.5f, 0.01f) || !isClose(y, 0.5f, 0.01f)) {
                 return Step::fail(std::format("the point in front is at {} {} on the screen", x, y));
+            }
+            if (const auto wrongBehind = checkBehind(ctx, *camera, origin, direction); !wrongBehind.empty()) {
+                return Step::fail(wrongBehind);
             }
             RE::NiBound bound;
             bound.center = front;
@@ -666,6 +763,20 @@ namespace re_bench::probe
         [](Context& ctx) -> Step {
             return frustumAndScreen(ctx);
         });
+
+#ifndef ENABLE_FALLOUT_VR
+    // The framework's getScreenPixel, which has to leave out what is behind the camera: the engine doesn't.
+    REBENCH_PROBE("S14", "screen-pixel", Safety::Safe,
+        {
+            .kind = Kind::Call,
+            .needs = { "world" },
+            .frameBudget = 10,
+            .description = "the framework's getScreenPixel of three points around the ray through the middle of the screen: ahead, behind, and ahead beyond the edge",
+        },
+        [](Context& ctx) -> Step {
+            return screenPixel(ctx);
+        });
+#endif
 
     // The world culler's accumulator, the sky's root and its multibound shape, read where the game has them.
     REBENCH_PROBE("S14", "culling-objects", Safety::Safe,

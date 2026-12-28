@@ -1108,6 +1108,8 @@ namespace re_bench::probe::r16a_worldb
             // the verdict, kept while the weapon is drawn again
             bool passed = false;
             std::string answer;
+            // StopInteractingQuick put the player at the chair's exit, at once
+            bool movedOut = false;
         };
 
         bool weaponSettled(RE::Actor& a_actor)
@@ -1304,7 +1306,17 @@ namespace re_bench::probe::r16a_worldb
                     return finishChair(ctx, run, Step::fail(*why));
                 }
                 me.currentProcess->SetSitSleepState(&me, RE::SIT_SLEEP_STATE::kWantToStand);
+                // without a_instant neither the move nor the 3D's update happens; with it both do, in the same frame
+                const auto seat = me.data.location;
+                me.StopInteractingQuick(false, true, true);
+                const float slow = (me.data.location - seat).Length();
                 me.StopInteractingQuick(true, true, true);
+                const float instant = (me.data.location - seat).Length();
+                ctx.note("moved by StopInteractingQuick", std::format("{:.1f} without a_instant, {:.1f} with it", slow, instant));
+                if (slow > 0.1f) {
+                    return finishChair(ctx, run, Step::fail("StopInteractingQuick moves the player without a_instant"));
+                }
+                run.movedOut = instant > 1.0f;
                 run.since = ctx.frame();
                 run.phase = 3;
                 return Step::next();
@@ -1313,7 +1325,10 @@ namespace re_bench::probe::r16a_worldb
                 if (ctx.frame() < run.since + 30) {
                     return Step::next();
                 }
-                const auto why = checkReserved(ctx, run);
+                auto why = checkReserved(ctx, run);
+                if (!why && !run.movedOut) {
+                    why = "StopInteractingQuick with a_instant and a_moveActor left the player on the seat";
+                }
                 run.passed = !why;
                 run.answer = why ? *why : "no user, the player at the marker its process keeps while it sits, none after, then its reservation unless ignored";
                 run.since = ctx.frame();
