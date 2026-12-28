@@ -64,19 +64,19 @@ one that hooks it gets nothing, and has to go to the caller that has the code in
 
 ## Bindings that are still `checked`
 
-2,283 lines of FO4-CommonLib's headers carry `// VR: checked`: proven in the exe, and nobody has seen on VR what they do. 1,695 of them
+2,259 lines of FO4-CommonLib's headers carry `// VR: checked`: proven in the exe, and nobody has seen on VR what they do. 1,671 of them
 were `tested` until 2026-12-28, when [the rule for `tested`](method.md#kinds-of-proof) became stricter. Most of those run in the game already, and
 need a probe that looks at what they do. The ones a mod is likely to call come first.
 
 | What the ledger's `proof` says | Rows | What earns `tested` |
 | --- | --- | --- |
-| `watched`: a hook saw the game call it as declared | 928 | A probe that looks at what the function changes or answers |
-| `ran`: a probe called it and looked at nothing | 210 | A check, often in the probe that calls it already |
-| `result`: its answer is plausible | 115 | A comparison with something the function didn't make; `gap` says what is missing |
-| `site` without a `place` | 77 | NeighbourCheck on the function, reading the code, a mod's live write, or a hook there that does its work |
+| `watched`: a hook saw the game call it as declared | 927 | A probe that looks at what the function changes or answers |
+| `ran`: a probe called it and looked at nothing | 209 | A check, often in the probe that calls it already |
+| `result`: its answer is plausible | 114 | A comparison with something the function didn't make; `gap` says what is missing |
+| `site` without a `place` | 76 | NeighbourCheck on the function, reading the code, a mod's live write, or a hook there that does its work |
 | Nothing: 299 lines whose test nobody wrote down | None for 221 of the lines | A row, and the probe to name in it. Many are called by passing probes: `hknpWorld`, `bhkNPCollisionObject`, the hook IDs of `BGSSaveLoad.h`. FO4-CommonLib's commit `ed07617a` is the list |
 
-The other rows with that marker are 1,194 layouts, 544 types and 103 vtables, which have no line to mark in a header, and functions the engine
+The other rows with that marker are 1,306 layouts (112 of them only read in the exes), 544 types and 103 vtables, which have no line to mark in a header, and functions the engine
 didn't call in a session of probes. This lists the rows of one kind:
 
 ```sh
