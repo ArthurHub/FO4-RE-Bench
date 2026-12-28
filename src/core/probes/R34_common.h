@@ -33,6 +33,9 @@ namespace re_bench::probe::r34
         bool wasDrawn = false;
         std::uint32_t since = 0;
         std::uint32_t asked = 0;
+        // the weapon's state, and since when
+        RE::WEAPON_STATE state = RE::WEAPON_STATE::kSheathed;
+        std::uint32_t stateSince = 0;
     };
 
     /**
@@ -46,8 +49,10 @@ namespace re_bench::probe::r34
      * a menu is open. `trigger` is the button that starts the action in the
      * game, held for `pressFrames`; without one it is the keyboard's key of the user event `key`. `undo` puts the player or the menu back. `prepare` runs once before
      * anything else and answers why the action can't be judged now, if it can't. `meanwhile` runs in each frame the action is waited for: what
-     * it needs beside it, such as a walk for a sprint. `renew` runs before each try: what a try uses up. The gun is made ready as `gun` says
-     * before the first one, and put back after the last.
+     * it needs beside it, such as a walk for a sprint; its last call says that it is over. `renew` runs before each try: what a try uses up. The
+     * gun is made ready as `gun` says before the first one, and put back after the last.
+     * `isState`: the measure is a state, which has to be as it was before the next try; else a place, which only has to be still. `lead`: the frames
+     * of `meanwhile` before the button goes down, or the start. `isWalk`: each try begins where the first did, as the cell's walls are near. `wait`: the action shows within this, or it didn't come. `quiet`: so long the measure is still between the tries.
      */
     struct ActionCase
     {
@@ -61,14 +66,20 @@ namespace re_bench::probe::r34
         std::uint32_t pressFrames = 6;
         actions::StartArguments arguments;
         bool isHeld = false;
-        std::function<void()> meanwhile;
+        std::function<void(bool isOver)> meanwhile;
         std::function<void()> renew;
         Gun gun = Gun::Any;
+        bool isState = true;
+        bool isWalk = false;
+        std::uint32_t lead = 0;
+        std::uint32_t wait = 300;
+        std::uint32_t quiet = 45;
     };
 
     // the frames either probe takes at most
-    inline constexpr std::uint32_t ACTION_FRAMES = 2400;
+    inline constexpr std::uint32_t ACTION_FRAMES = 4000;
 
+    ActionCase reload(std::string_view key);
     Step blockAction(Context& ctx, const ActionCase& action);
     Step startAction(Context& ctx, const ActionCase& action);
     std::optional<std::string> readyGun(Context& ctx, GunScene& scene, bool isDrawn, bool& isReady);

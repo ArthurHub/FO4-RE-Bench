@@ -12,17 +12,17 @@ namespace re_bench::probe::r34
     namespace
     {
         constexpr auto OWNER = "R34 probe";
-        // an action shows within this, or it didn't come
-        constexpr std::uint32_t WAIT = 180;
-        // its measure has to be still for so long before the next try, and is waited for no longer than this: a reload takes over two seconds
-        constexpr std::uint32_t QUIET = 45;
-        constexpr std::uint32_t REST = 400;
+        // what the player or a menu needs at most to be as before
+        constexpr std::uint32_t REST = 900;
+        // an undo that came while the game was still busy with the action is asked for again
+        constexpr std::uint32_t UNDO_AGAIN = 120;
         // what a button says it has been held for, in a frame
         constexpr float FRAME_SECONDS = 1.0F / 60.0F;
 
         enum class Phase : std::uint8_t
         {
             Prepare,
+            Lead,
             Free,
             RestAfterFree,
             Blocked,
@@ -36,6 +36,10 @@ namespace re_bench::probe::r34
             Phase phase = Phase::Prepare;
             std::uint32_t since = 0;
             std::uint32_t quietSince = 0;
+            std::uint32_t undone = 0;
+            // the measure at the start of the first try, and of the present one
+            float home = 0.0F;
+            RE::NiPoint3 place;
             float before = 0.0F;
             float furthest = 0.0F;
             // the frames of the press so far; the last one lets go of it
@@ -45,32 +49,28 @@ namespace re_bench::probe::r34
         };
 
 #ifdef ENABLE_FALLOUT_VR
-        /**
-         * The OpenVR device of a wand, by the game's own answer for each device: its handlers tell the wands apart by that number.
-         */
         std::optional<std::int32_t> deviceOf(const Wand wand)
         {
             const auto& hands = RE::PlayerCharacter::GetSingleton()->vrState;
-            const auto hand = static_cast<std::uint32_t>(wand == Wand::Primary ? hands.primaryWandHand : hands.secondaryWandHand);
-            // as many as OpenVR has at most; the first is the headset
-            constexpr std::uint32_t DEVICES = 64;
-            for (std::uint32_t device = 1; device < DEVICES; ++device) {
-                if (RE::VROpenVR::GetHandForTrackedDevice(device) == hand) {
-                    return static_cast<std::int32_t>(device);
-                }
-            }
-            return std::nullopt;
+            return actions::deviceOfHand(static_cast<std::uint32_t>(wand == Wand::Primary ? hands.primaryWandHand : hands.secondaryWandHand));
         }
 #endif
 
         void enter(Context& ctx, Run& run, const ActionCase& action, const Phase phase)
         {
             run.phase = phase;
-            if (action.renew && phase != Phase::RestAfterFree && phase != Phase::RestAtEnd) {
+            if (action.isWalk) {
+                RE::PlayerCharacter::GetSingleton()->SetPosition(run.place, true);
+            }
+            // the lead of a start is its try's beginning
+            if (action.renew && phase != Phase::RestAfterFree && phase != Phase::RestAtEnd && phase != Phase::Started) {
                 action.renew();
             }
             run.since = run.quietSince = ctx.frame();
             run.before = action.measure();
+            if (phase == Phase::Free || phase == Phase::Started) {
+                run.home = run.before;
+            }
             run.furthest = 0.0F;
             run.pressed = 0;
         }
@@ -81,10 +81,14 @@ namespace re_bench::probe::r34
         }
 
         /**
-         * One frame of the game's own trigger in this phase: the button is down for the case's frames, then let go of. False when there is none.
+         * One frame of the game's own trigger in this phase: after the case's lead the button is down for its frames, then let go of. False when
+         * there is none.
          */
         bool trigger(Context& ctx, Run& run, const ActionCase& action)
         {
+            if (ctx.frame() - run.since < action.lead) {
+                return true;
+            }
             if (run.pressed > action.pressFrames) {
                 return true;
             }
@@ -115,6 +119,7 @@ namespace re_bench::probe::r34
                     return Step::skip(*why);
                 }
             }
+            run.place = RE::PlayerCharacter::GetSingleton()->data.location;
             return std::nullopt;
         }
 
@@ -124,17 +129,47 @@ namespace re_bench::probe::r34
             return run.furthest >= action.least;
         }
 
+        bool isWaiting(Context& ctx, const Run& run, const ActionCase& action)
+        {
+            return ctx.frame() - run.since < action.wait + action.lead;
+        }
+
+        bool isAway(const Run& run, const ActionCase& action)
+        {
+            return std::abs(action.measure() - run.home) > action.least / 2.0F;
+        }
+
+        void undo(Context& ctx, Run& run, const ActionCase& action)
+        {
+            run.undone = ctx.frame();
+            if (action.undo) {
+                action.undo();
+            }
+        }
+
+        bool isOverdue(Context& ctx, const Run& run)
+        {
+            return ctx.frame() - run.since >= REST;
+        }
+
         /**
-         * Whether the measure has been still for a while, or it is no use to wait on.
+         * Whether the measure has been still for a while: a state where it was before the first try, which the undo is repeated for; a place
+         * wherever it is.
          */
         bool isAtRest(Context& ctx, Run& run, const ActionCase& action)
         {
-            const auto now = action.measure();
-            if (std::abs(now - run.before) > action.least / 4.0F) {
+            if (action.isState) {
+                if (isAway(run, action)) {
+                    run.quietSince = ctx.frame();
+                    if (ctx.frame() - run.undone >= UNDO_AGAIN) {
+                        undo(ctx, run, action);
+                    }
+                }
+            } else if (const auto now = action.measure(); std::abs(now - run.before) > action.least / 4.0F) {
                 run.before = now;
                 run.quietSince = ctx.frame();
             }
-            return ctx.frame() - run.quietSince >= QUIET || ctx.frame() - run.since >= REST;
+            return ctx.frame() - run.quietSince >= action.quiet;
         }
 
         /**
@@ -142,8 +177,11 @@ namespace re_bench::probe::r34
          */
         Step finish(Context& ctx, Run& run, const ActionCase& action)
         {
-            if (!isAtRest(ctx, run, action)) {
+            if (!isAtRest(ctx, run, action) && !isOverdue(ctx, run)) {
                 return Step::next();
+            }
+            if (action.isState && isAway(run, action)) {
+                ctx.note("left", "the undo didn't put it back");
             }
             putGunBack(run.gun);
             return *run.outcome;
@@ -160,9 +198,12 @@ namespace re_bench::probe::r34
             }
             actions::g_actionHooks.blocks.allow(OWNER, action.action);
             actions::g_actionStarter.release(action.action);
+            if (action.meanwhile) {
+                action.meanwhile(true);
+            }
             enter(ctx, run, action, Phase::RestAtEnd);
-            if (isDone && action.undo) {
-                action.undo();
+            if (action.isState ? isAway(run, action) : isDone) {
+                undo(ctx, run, action);
             }
             run.outcome = std::move(outcome);
             return Step::next();
@@ -183,11 +224,23 @@ namespace re_bench::probe::r34
         constexpr RE::TESFormID PISTOL = 0x4822;
         constexpr std::uint32_t ROUNDS = 24;
         // a draw takes some seconds the first time; asked again when it was lost
-        constexpr std::uint32_t LIMIT = 600;
+        constexpr std::uint32_t LIMIT = 900;
         constexpr std::uint32_t ASK_AGAIN = 180;
         auto& player = *RE::PlayerCharacter::GetSingleton();
         const RE::BGSEquipIndex hand{ 0 };
         const auto state = player.GetWeaponState();
+        // the probe before may have asked for a change that hasn't begun
+        constexpr std::uint32_t SETTLED = 30;
+        // the state says drawn well before the arms are ready to shoot or reload
+        constexpr std::uint32_t READY = 200;
+        if (scene.stateSince == 0 || state != scene.state) {
+            scene.state = state;
+            scene.stateSince = ctx.frame() + 1;
+        }
+        const auto settled = ctx.frame() + 1 - scene.stateSince;
+        if (!scene.isBegun && settled < SETTLED) {
+            return std::nullopt;
+        }
         auto held = player.GetCurrentWeapon(hand);
         const auto* weapon = held.object ? held.object->As<RE::TESObjectWEAP>() : nullptr;
         if (!scene.isBegun) {
@@ -215,6 +268,9 @@ namespace re_bench::probe::r34
             return std::nullopt;
         }
         if (state == (isDrawn ? RE::WEAPON_STATE::kDrawn : RE::WEAPON_STATE::kSheathed)) {
+            if (settled < (isDrawn ? READY : SETTLED)) {
+                return std::nullopt;
+            }
             if (player.GetInventoryObjectCount(weapon->weaponData.ammo) < ROUNDS) {
                 f4cf::game::addToInventory(player, *weapon->weaponData.ammo, ROUNDS);
             }
@@ -311,15 +367,39 @@ namespace re_bench::probe::r34
 #endif
 
     /**
+     * A reload: the gun's state says so, or it has more rounds than the few each try leaves in it. An undo ends no reload, so the tries are
+     * further apart than one takes.
+     */
+    ActionCase reload(const std::string_view key)
+    {
+        constexpr std::uint32_t LEFT = 3;
+        const auto empty = [] {
+            RE::PlayerCharacter::GetSingleton()->SetCurrentAmmoCount(RE::BGSEquipIndex{ 0 }, LEFT);
+        };
+        return { .action = actions::Action::Reload,
+            .key = key,
+            .measure =
+                [] {
+                    auto& player = *RE::PlayerCharacter::GetSingleton();
+                    return player.gunState == RE::GUN_STATE::kReloading || player.GetCurrentAmmoCount(RE::BGSEquipIndex{ 0 }) > LEFT ? 1.0F : 0.0F;
+                },
+            .undo = empty,
+            .renew = empty,
+            .gun = Gun::Drawn,
+            .lead = 30,
+            .wait = 500,
+            .quiet = 300 };
+    }
+
+    /**
      * The game's own trigger works, does nothing while the action is blocked, and works again after. Without the first there is nothing to
      * judge, and the probe skips.
      */
     Step blockAction(Context& ctx, const ActionCase& action)
     {
         auto& run = ctx.state<Run>();
-        const auto passed = ctx.frame() - run.since;
         if (action.meanwhile && run.phase != Phase::Prepare && run.phase != Phase::RestAtEnd) {
-            action.meanwhile();
+            action.meanwhile(false);
         }
         switch (run.phase) {
         case Phase::Prepare:
@@ -337,15 +417,18 @@ namespace re_bench::probe::r34
             if (hasHappened(run, action) && isLetGo(run, action)) {
                 ctx.note("free", measured(run, action));
                 enter(ctx, run, action, Phase::RestAfterFree);
-                if (action.undo) {
-                    action.undo();
-                }
+                undo(ctx, run, action);
                 return Step::next();
             }
-            return passed < WAIT ? Step::next() : end(ctx, run, action, Step::skip("the game's own trigger did nothing here: " + measured(run, action)));
+            return isWaiting(ctx, run, action) ? Step::next() : end(ctx, run, action, Step::skip("the game's own trigger did nothing here: " + measured(run, action)));
         case Phase::RestAfterFree:
             if (!isAtRest(ctx, run, action)) {
-                return Step::next();
+                if (!isOverdue(ctx, run)) {
+                    return Step::next();
+                }
+                if (action.isState) {
+                    return end(ctx, run, action, Step::fail("it works, and can't be undone for the next try"));
+                }
             }
             if (const auto why = actions::g_actionHooks.hookFor(action.action); !why.empty()) {
                 return end(ctx, run, action, Step::fail(why));
@@ -358,7 +441,7 @@ namespace re_bench::probe::r34
             if (hasHappened(run, action)) {
                 return end(ctx, run, action, Step::fail("blocked, and it still happened: " + measured(run, action)));
             }
-            if (passed < WAIT) {
+            if (isWaiting(ctx, run, action)) {
                 return Step::next();
             }
             ctx.note("blocked", measured(run, action));
@@ -370,7 +453,7 @@ namespace re_bench::probe::r34
             if (hasHappened(run, action) && isLetGo(run, action)) {
                 return end(ctx, run, action, Step::pass("works, blocked, works again"));
             }
-            return passed < WAIT ? Step::next() : end(ctx, run, action, Step::fail("it doesn't come back once it is allowed: " + measured(run, action)));
+            return isWaiting(ctx, run, action) ? Step::next() : end(ctx, run, action, Step::fail("it doesn't come back once it is allowed: " + measured(run, action)));
         default:
             return finish(ctx, run, action);
         }
@@ -386,7 +469,7 @@ namespace re_bench::probe::r34
             return finish(ctx, run, action);
         }
         if (action.meanwhile && run.phase != Phase::Prepare) {
-            action.meanwhile();
+            action.meanwhile(false);
         }
         if (run.phase == Phase::Prepare) {
             bool isReady = false;
@@ -400,14 +483,24 @@ namespace re_bench::probe::r34
                 actions::g_actionHooks.blocks.block(OWNER, action.action);
                 ctx.note("blocked meanwhile", "yes");
             }
+            enter(ctx, run, action, Phase::Lead);
+            return Step::next();
+        }
+        if (run.phase == Phase::Lead) {
+            if (ctx.frame() - run.since < action.lead) {
+                return Step::next();
+            }
+            // a walk that has begun goes on
+            const auto place = std::exchange(run.place, RE::PlayerCharacter::GetSingleton()->data.location);
             enter(ctx, run, action, Phase::Started);
+            run.place = place;
             const auto why = action.isHeld ? actions::g_actionStarter.hold(action.action, action.arguments) : actions::g_actionStarter.start(action.action, action.arguments);
             return why.empty() ? Step::next() : end(ctx, run, action, Step::fail(why));
         }
         if (hasHappened(run, action)) {
             return end(ctx, run, action, Step::pass(measured(run, action)));
         }
-        if (ctx.frame() - run.since < WAIT) {
+        if (isWaiting(ctx, run, action)) {
             return Step::next();
         }
         return end(ctx, run, action, Step::fail(std::format("it didn't happen: {}. {}", measured(run, action), actions::g_actionStarter.lastProblem())));

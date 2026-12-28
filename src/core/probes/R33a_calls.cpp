@@ -410,12 +410,35 @@ namespace re_bench::probe::r33a_calls
 
             std::int32_t Write(const void* a_buffer, const std::int32_t a_bytes) override
             {
-                const auto* from = static_cast<const char*>(a_buffer);
-                bytes.insert(bytes.end(), from, from + a_bytes);
+                const auto end = _at + static_cast<std::size_t>(a_bytes);
+                bytes.resize((std::max)(bytes.size(), end));
+                std::memcpy(bytes.data() + _at, a_buffer, static_cast<std::size_t>(a_bytes));
+                _at = end;
                 return a_bytes;
             }
 
+            // the packfile's header is written again at the end, so a writer that can't go back is refused
+            RE::hkBool SeekTellSupported() const override
+            {
+                return true;
+            }
+
+            RE::hkResult Seek(const std::int32_t a_offset, const SeekWhence a_whence) override
+            {
+                const auto from = a_whence == SeekWhence::kSet ? 0 : a_whence == SeekWhence::kCur ? _at : bytes.size();
+                _at = from + a_offset;
+                return { RE::hkResultEnum::kSuccess };
+            }
+
+            std::int32_t Tell() const override
+            {
+                return static_cast<std::int32_t>(_at);
+            }
+
             std::vector<char> bytes;
+
+        private:
+            std::size_t _at = 0;
         };
 
         /**

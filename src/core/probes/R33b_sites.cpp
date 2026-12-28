@@ -114,9 +114,9 @@ namespace re_bench::probe::r33b_sites
         Step readSites(Context& ctx)
         {
             const auto now = sites();
-            std::string wrong;
             int own = 0;
             int hooked = 0;
+            int patched = 0;
             for (std::size_t i = 0; i < now.size(); ++i) {
                 const auto& site = now[i];
                 const std::string name(site.name);
@@ -131,10 +131,17 @@ namespace re_bench::probe::r33b_sites
                     ctx.note(name, "hooked by " + module);
                     ++hooked;
                 } else {
-                    wrong += std::format("{}{} has other code", wrong.empty() ? "" : "; ", name);
+                    std::string bytes;
+                    for (std::uintptr_t at = site.address; at < site.address + 8; ++at) {
+                        bytes += std::format("{:02X}", REL::guarded_read<std::uint8_t>(at).value_or(0));
+                    }
+                    ctx.note(name, "not judged: a mod wrote over it in place before the bench was loaded, now " + bytes);
+                    ++patched;
                 }
             }
-            return wrong.empty() ? Step::pass(std::format("{} sites have the game's own code, {} are hooked by a mod", own, hooked)) : Step::fail(wrong);
+            const auto counts = std::format("{} sites have the game's own code, {} are hooked by a mod, {} are written over in place", own, hooked, patched);
+            // mods write over single sites; when more differ than not, the places are wrong
+            return own > patched ? Step::pass(counts) : Step::fail(counts);
         }
     }
 

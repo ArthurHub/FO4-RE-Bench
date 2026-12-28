@@ -2029,9 +2029,12 @@ namespace re_bench::probe::r16a_load
             }
         }
 
+        constexpr RE::TESFormID COMBAT_KNIFE = 0x913CA;
+
         struct InstanceState
         {
             int phase = 0;
+            bool isKnifeOurs = false;
             std::string name;
             int settled = 0;
             std::uint32_t since = 0;
@@ -2040,8 +2043,8 @@ namespace re_bench::probe::r16a_load
         /**
          * A save of the probe's own and its load: the load reads each actor's equipped items (EquippedItem::LoadGame) through
          * BGSObjectInstance::LoadGame(BGSLoadFormBuffer*), watched: on the engine's form buffers, and at least once the
-         * weapon the player held. An unarmed player gets the 10mm pistol first (lasting), as an unarmed save has no instance
-         * to read. The save is deleted.
+         * weapon the player held. An unarmed player holds a combat knife for it, as an unarmed save has no instance to
+         * read: a gun would run into the mods that count ammunition after a load. The save is deleted.
          */
         Step saveInstancesStep(Context& ctx)
         {
@@ -2057,14 +2060,17 @@ namespace re_bench::probe::r16a_load
                 if (!watch.written()) {
                     return Step::fail("no hook: " + watch.failure());
                 }
-                constexpr RE::TESFormID PISTOL = 0x4822;
                 constexpr std::uint32_t MOST_EQUIP_FRAMES = 300;
                 const auto weapon = player->GetCurrentWeapon(mainHand);
                 if (!weapon.object && ctx.step() < MOST_EQUIP_FRAMES) {
                     if (ctx.step() == 0) {
-                        auto* pistol = RE::TESForm::GetFormByID<RE::TESObjectWEAP>(PISTOL);
-                        player->AddObjectToContainer(pistol, nullptr, 1, nullptr, RE::ITEM_REMOVE_REASON::kNone);
-                        RE::ActorEquipManager::GetSingleton()->EquipObject(player, RE::BGSObjectInstance(pistol, nullptr), 0, 1, nullptr, false, false, false, true, false);
+                        auto* knife = RE::TESForm::GetFormByID<RE::TESObjectWEAP>(COMBAT_KNIFE);
+                        if (!knife) {
+                            return Step::fail("no combat knife in the game's data");
+                        }
+                        state.isKnifeOurs = true;
+                        player->AddObjectToContainer(knife, nullptr, 1, nullptr, RE::ITEM_REMOVE_REASON::kNone);
+                        RE::ActorEquipManager::GetSingleton()->EquipObject(player, RE::BGSObjectInstance(knife, nullptr), 0, 1, nullptr, false, false, false, true, false);
                     }
                     return Step::next();
                 }
@@ -2114,6 +2120,9 @@ namespace re_bench::probe::r16a_load
                 manager->DeleteSaveFile(state.name.c_str());
             });
             watch.setAfter({});
+            if (state.isKnifeOurs) {
+                RE::Console::ExecuteCommand(std::format("player.removeitem {:X} 1", COMBAT_KNIFE).c_str());
+            }
             ctx.note("loads", std::format("{} instances, {} wrong, {} of the player's weapon", tally.calls.load(), tally.wrong.load(), tally.weapon.load()));
             if (tally.wrong.load() > 0) {
                 const std::scoped_lock lock(tally.lock);

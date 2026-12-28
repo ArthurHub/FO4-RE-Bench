@@ -135,7 +135,7 @@ namespace re_bench::probe::audit2_refs
             auto& cached = a_actor.loadedData->cachedRadius;
             const float before = cached;
             cached = 77.0F;
-            const float read = a_actor.GetRadius();
+            const float read = a_actor.TESObjectREFR::GetRadius(); // Actor has a GetRadius of its own
             cached = before;
             a_checks.that(isNear(read, 77.0F, 0.001F), "TESObjectREFR::GetRadius", std::format("{:.1f} for a cached radius of 77", read));
 

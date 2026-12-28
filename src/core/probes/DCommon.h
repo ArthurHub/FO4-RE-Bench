@@ -345,12 +345,12 @@ namespace re_bench::probe::d_common
     }
 
     /**
-     * A settler (WorkshopNPC, 0x20593) of the probe's own, placed 250 units ahead of the player; an empty handle when
+     * A settler (WorkshopNPC, 0x20593), or someone else, of the probe's own, placed 250 units ahead of the player; an empty handle when
      * none was placed. removeSettler deletes it again: a settler left behind fights in later probes' alarms.
      */
-    inline RE::ObjectRefHandle placeSettler(Context& ctx)
+    inline RE::ObjectRefHandle placeSettler(Context& ctx, const RE::TESFormID a_base = 0x20593)
     {
-        auto* base = RE::TESForm::GetFormByID(0x20593);
+        auto* base = RE::TESForm::GetFormByID(a_base);
         auto* object = base ? base->As<RE::TESBoundObject>() : nullptr;
         const auto* player = RE::PlayerCharacter::GetSingleton();
         if (!object || !player) {
@@ -374,6 +374,20 @@ namespace re_bench::probe::d_common
             });
         }
         a_handle = {};
+    }
+
+    // a raider, who fights a settler; a settler doesn't fight another
+    inline constexpr RE::TESFormID RAIDER = 0x1846DB;
+
+    /**
+     * Gives an actor so much health that he outlives a probe's fight, and says what he had.
+     */
+    inline float toughen(RE::Actor& a_actor, const float a_health = 5000.0F)
+    {
+        auto& health = *RE::ActorValue::GetSingleton()->health;
+        const float before = a_actor.GetBaseActorValue(health);
+        a_actor.SetBaseActorValue(health, a_health);
+        return before;
     }
 
     /**

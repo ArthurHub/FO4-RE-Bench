@@ -4,6 +4,7 @@
 
 #include "core/actions/ActionStarter.h"
 #include "core/game/Placing.h"
+#include "core/probes/R26_common.h"
 #include "core/probes/R34_common.h"
 #include "core/re/RayTarget.h"
 
@@ -54,6 +55,8 @@ namespace re_bench::probe::r34
 
         struct ActivateRun
         {
+            // the game's own word for an activation: a container needn't open its menu for one
+            std::shared_ptr<r26_common::Listener<RE::TESActivateEvent>> activated;
             RE::ObjectRefHandle container;
             std::uint32_t formId = 0;
             std::uint32_t since = 0;
@@ -61,7 +64,7 @@ namespace re_bench::probe::r34
         };
 
         /**
-         * A container of the probe's own on the ray: once the game picks it, Activate opens its menu.
+         * A container of the probe's own on the ray: once the game picks it, Activate has the player activate it.
          */
         Step activate(Context& ctx)
         {
@@ -85,6 +88,7 @@ namespace re_bench::probe::r34
                 if (isOpen && ctx.frame() - run.since < 240) {
                     return Step::next();
                 }
+                run.activated.reset();
                 if (const auto reference = run.container.get()) {
                     ctx.destroyRef(run.formId, [&] {
                         f4cf::game::deleteReference(*reference);
@@ -103,22 +107,29 @@ namespace re_bench::probe::r34
             if (run.since == 0) {
                 if (picked() == run.container) {
                     run.since = ctx.frame();
+                    run.activated = std::make_shared<r26_common::Listener<RE::TESActivateEvent>>(RE::TESActivateEvent::GetEventSource(),
+                        [container = run.container.get(), player = RE::PlayerCharacter::GetSingleton()](const RE::TESActivateEvent& event) {
+                            return event.objectActivated == container && event.actionRef.get() == player;
+                        });
                     const auto why = actions::g_actionStarter.start(Action::Activate, {});
                     return why.empty() ? Step::next() : end(Step::fail(why));
                 }
                 return ctx.frame() < 240 ? Step::next() : end(Step::skip("the game never picked the container: stand freer, and on VR point the primary wand level ahead"));
             }
-            if (isOpen) {
-                return end(Step::pass("the container's menu opened"));
+            // the menu, if it comes, comes after the lid
+            if (!isOpen && ctx.frame() - run.since < 300) {
+                return Step::next();
             }
-            return ctx.frame() - run.since < 180 ? Step::next() : end(Step::fail("no container opened. " + actions::g_actionStarter.lastProblem()));
+            const bool isActivated = run.activated->seen() > 0;
+            ctx.note("menu", isOpen ? "opened" : "didn't open");
+            return end(isActivated ? Step::pass("the player activated the container") : Step::fail("nobody activated the container. " + actions::g_actionStarter.lastProblem()));
         }
 
         REBENCH_PROBE("R34", "start-activate", Safety::Mutating,
             { .kind = Kind::Call,
                 .needs = { "world", "wands" },
                 .frameBudget = 900,
-                .description = "Activate started without input opens a container of the probe's own; on VR through ActivatePickRefOfHand" },
+                .description = "Activate started without input has the player activate a container of the probe's own; on VR through ActivatePickRefOfHand" },
             [](Context& ctx) -> Step {
                 return activate(ctx);
             });

@@ -149,8 +149,9 @@ namespace re_bench::probe::r32c_actors
                 const auto total = own.GetTotalAccumulatedCrimeGold(faction);
                 own.SetCrimeGoldValue(faction, true, 0);
                 own.SetCrimeGoldValue(faction, false, 0);
-                a_tally.that(total == 12 && own.GetTotalAccumulatedCrimeGold(faction) == 0, "PlayerCharacter::GetTotalAccumulatedCrimeGold", [&] {
-                    return std::format("{}, not 12", total);
+                const auto later = own.GetTotalAccumulatedCrimeGold(faction);
+                a_tally.that(total == 12 && later == 12 && own.GetCrimeGoldValue(faction) == 0, "PlayerCharacter::GetTotalAccumulatedCrimeGold", [&] {
+                    return std::format("{}, not 12; {} once the bounty is paid", total, later);
                 });
             }
 
@@ -315,7 +316,9 @@ namespace re_bench::probe::r32c_actors
             for (auto* actor : { static_cast<RE::Actor*>(&player()), &a_settler }) {
                 for (std::int32_t slot = 0; actor->biped && slot < 30; ++slot) {
                     const auto* worn = actor->biped->object[slot].parent.object;
-                    if (!worn || worn->GetFormType() != RE::ENUM_FORM_ID::kARMO) {
+                    // the skin is on the body and not among the things he carries, which is where the function looks
+                    if (!worn || worn->GetFormType() != RE::ENUM_FORM_ID::kARMO ||
+                        actor->GetInventoryObjectCount(static_cast<RE::TESObjectARMO*>(const_cast<RE::TESForm*>(worn))) == 0) {
                         continue;
                     }
                     const auto got = actor->GetEquippedObject(static_cast<RE::BIPED_OBJECT>(slot), RE::ENUM_FORM_ID::kARMO);
@@ -416,14 +419,18 @@ namespace re_bench::probe::r32c_actors
         }
 
         /**
-         * Whether an effect of the settler's ends by itself: what DispelAllSpells is to take off.
+         * How many effects of the settler's that end by themselves are at work: what DispelAllSpells is to end. A dispelled one stays listed until
+         * the target's next update.
          */
         std::uint32_t passing(RE::Actor& a_settler)
         {
             std::uint32_t count = 0;
             if (auto* effects = static_cast<RE::MagicTarget&>(a_settler).GetActiveEffectList()) {
                 for (const auto& effect : effects->data) {
-                    count += effect && effect->spell && effect->spell->GetCastingType() != RE::MagicSystem::CastingType::kConstantEffect ? 1 : 0;
+                    count += effect && !effect->flags.any(RE::ActiveEffect::Flags::kDispelled) && effect->spell &&
+                                     effect->spell->GetCastingType() != RE::MagicSystem::CastingType::kConstantEffect
+                                 ? 1
+                                 : 0;
                 }
             }
             return count;

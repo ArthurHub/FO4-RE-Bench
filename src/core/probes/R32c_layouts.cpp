@@ -69,16 +69,20 @@ namespace re_bench::probe::r32c_layouts
             isMap(a_tally, a_manager.finalizeDismembermentMap, "BGSDismembermentManager::finalizeDismembermentMap");
             const RE::NiPoint3 across(a_manager.refPoseBinormal.x, a_manager.refPoseBinormal.y, a_manager.refPoseBinormal.z);
             const RE::NiPoint3 along(a_manager.refPoseTangent.x, a_manager.refPoseTangent.y, a_manager.refPoseTangent.z);
-            a_tally.that(isUnit(across) && isUnit(along) && std::abs(across.Dot(along)) < 0.01F, "BGSDismembermentManager::refPoseBinormal", [&] {
-                return std::format("({}, {}, {}) and ({}, {}, {})", across.x, across.y, across.z, along.x, along.y, along.z);
-            });
+            // the first cut of the session writes them
+            if (across.Length() > 0.0F || along.Length() > 0.0F) {
+                a_tally.that(isUnit(across) && isUnit(along) && std::abs(across.Dot(along)) < 0.01F, "BGSDismembermentManager::refPoseBinormal", [&] {
+                    return std::format("({}, {}, {}) and ({}, {}, {})", across.x, across.y, across.z, along.x, along.y, along.z);
+                });
+            }
             a_tally.that(std::isfinite(a_manager.finalCutOffset) && std::abs(a_manager.finalCutOffset) < 1000.0F, "BGSDismembermentManager::finalCutOffset", [&] {
                 return std::to_string(a_manager.finalCutOffset);
             });
         }
 
         /**
-         * Each race's index leads to an entry that names the race among its owners.
+         * Each race's index leads to an entry, whose owners are races too. The subgraphs of a role are sorted by how many keywords they ask of the
+         * actor, most first, and each start index is the first with that many or fewer.
          */
         void animations(Tally& a_tally, RE::BGSAnimationSubGraphDataSingleton& a_data)
         {
@@ -95,18 +99,28 @@ namespace re_bench::probe::r32c_layouts
                     continue;
                 }
                 const auto& entry = a_data.raceSubGraphData[index];
-                const auto* owners = entry.ownedRaces.data();
-                a_tally.that(std::find(owners, owners + entry.ownedRaces.size(), race) != owners + entry.ownedRaces.size(),
-                    "BGSAnimationSubGraphDataSingleton::RaceSubGraphData::ownedRaces",
-                    [&] {
-                        return std::format("{:08X} isn't one of its {} races", race, entry.ownedRaces.size());
+                for (std::uint32_t i = 0; i < entry.ownedRaces.size(); ++i) {
+                    const auto* owner = RE::TESForm::GetFormByID(entry.ownedRaces[i]);
+                    a_tally.that(owner && owner->Is(RE::ENUM_FORM_ID::kRACE), "BGSAnimationSubGraphDataSingleton::RaceSubGraphData::ownedRaces", [&] {
+                        return std::format("{:08X} is no race", entry.ownedRaces[i]);
                     });
+                }
                 for (const auto& role : entry.subGraphs) {
-                    const bool ordered = std::ranges::is_sorted(role.actorKeywordCountStartIndices);
-                    const bool within = role.actorKeywordCountStartIndices.empty() || role.actorKeywordCountStartIndices.back() <= role.subGraphs.size();
-                    a_tally.that(ordered && within, "BGSAnimationSubGraphDataSingleton::RaceSubGraphData::SubGraphDataArray::actorKeywordCountStartIndices", [&] {
-                        return std::format("last {} for {} subgraphs", role.actorKeywordCountStartIndices.back(), role.subGraphs.size());
-                    });
+                    // FO4-CommonLib has no members of a subgraph; how many keywords it asks of the actor is where the game reads it
+                    constexpr std::size_t SUBGRAPH = 0x70;
+                    constexpr std::size_t KEYWORD_COUNT = 0x18;
+                    const auto* subGraphs = reinterpret_cast<const std::byte*>(role.subGraphs.data());
+                    const auto& starts = role.actorKeywordCountStartIndices;
+                    for (std::uint32_t count = 0; count < starts.size(); ++count) {
+                        std::uint32_t want = 0;
+                        while (want < role.subGraphs.size() && *reinterpret_cast<const std::uint32_t*>(subGraphs + want * SUBGRAPH + KEYWORD_COUNT) > count) {
+                            ++want;
+                        }
+                        want = want < role.subGraphs.size() ? want : UINT32_MAX;
+                        a_tally.that(starts[count] == want, "BGSAnimationSubGraphDataSingleton::RaceSubGraphData::SubGraphDataArray::actorKeywordCountStartIndices", [&] {
+                            return std::format("{} for {} keywords, not {}, of {} subgraphs", starts[count], count, want, role.subGraphs.size());
+                        });
+                    }
                 }
             }
         }
@@ -198,10 +212,19 @@ namespace re_bench::probe::r32c_layouts
                 [&] {
                     return std::format("{} of {}, a table of {}", manager->active, manager->maxActive, manager->tableSize);
                 });
-            std::uint32_t used = 0;
+            // a place whose material was taken out holds a mark, one for all of them; a material is in one place only
+            std::map<const RE::BSShaderMaterial*, std::uint32_t> places;
             for (std::uint32_t i = 0; i < manager->tableSize && manager->tableSize < MANY; ++i) {
-                used += manager->table[i] ? 1 : 0;
+                if (manager->table[i]) {
+                    ++places[manager->table[i]];
+                }
             }
+            const auto used = std::ranges::count_if(places, [](const auto& place) {
+                return place.second == 1;
+            });
+            a_tally.that(places.size() - used <= 1, "BSMaterialManager::table", [&] {
+                return std::format("{} materials have several places", places.size() - used);
+            });
             a_tally.that(used > 0 && used <= manager->active, "BSMaterialManager::table", [&] {
                 return std::format("{} places in use for {} materials", used, manager->active);
             });

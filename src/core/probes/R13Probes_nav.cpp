@@ -551,7 +551,8 @@ namespace re_bench::probe::r13_nav_mesh
          */
         std::optional<std::string> compareRead(Context& ctx, const RE::BSNavmesh& a_read, const RE::BSNavmesh& a_live)
         {
-            const bool cut = !a_live.obstacles.empty();
+            // the vertices a cut added stay for a while after its obstacle has left the list
+            const bool cut = !a_live.obstacles.empty() || a_live.vertices.size() > a_read.vertices.size();
             ctx.note("sizes",
                 std::format("read {} vertices / {} triangles / {} edge infos / {} door portals / {} cover / {} waypoints; live {} / {} / {} / {} / {} / {}{}",
                     a_read.vertices.size(),
@@ -567,7 +568,7 @@ namespace re_bench::probe::r13_nav_mesh
                     a_live.coverArray.size(),
                     a_live.waypoints.size(),
                     cut ? " (live cut by obstacles)" : ""));
-            if (a_read.vertices.empty() || a_read.vertices.size() > a_live.vertices.size() || (!cut && a_read.vertices.size() != a_live.vertices.size())) {
+            if (a_read.vertices.empty() || a_read.vertices.size() > a_live.vertices.size()) {
                 return "the vertices read aren't the live navmesh's";
             }
             for (std::uint32_t i = 0; i < a_read.vertices.size(); ++i) {

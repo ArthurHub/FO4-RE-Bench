@@ -3966,7 +3966,7 @@ namespace re_bench::probe::r31_watch
                         return address(REL::VariantID(210663, 2192675, 0x141210));
                     },
                     { "4C8BDC45884B20", "4C8BDC45884B20", "4C8BDC45884B20", "4C8BDC45884B20" },
-                    "0=TESObjectREFR x0 3b",
+                    "0! 1=TESObjectREFR x0 3b",
                     re::WatchShape::ThisIntFloat },
                 { "PlayerCharacter::UpdateHighSpeedLoadingFlag",
                     [] {

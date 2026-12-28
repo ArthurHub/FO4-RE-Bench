@@ -46,9 +46,9 @@ namespace re_bench::probe::r32c_forms
             std::int32_t largest = 0;
             bool any = false;
             for (const auto* effect : a_item.listOfEffects) {
-                if (effect) {
+                if (effect && effect->effectSetting && !effect->effectSetting->data.flags.all(RE::EffectSetting::EffectSettingData::Flag::kNoArea)) {
                     largest = (std::max)(largest, effect->data.area);
-                    any = any || (effect->data.area > 0 && effect->effectSetting && !effect->effectSetting->data.flags.all(RE::EffectSetting::EffectSettingData::Flag::kNoArea));
+                    any = any || effect->data.area > 0;
                 }
             }
             a_tally.that(a_item.GetLargestArea() == largest, "MagicItem::GetLargestArea", [&] {
@@ -57,21 +57,20 @@ namespace re_bench::probe::r32c_forms
             a_tally.that(a_item.HasAreaEffect() == any, "MagicItem::HasAreaEffect", [&] {
                 return std::format("{} for {}", !any, named(a_item));
             });
-            const auto* costliest = a_item.GetCostliestEffect(static_cast<RE::MagicSystem::Delivery>(-1), false);
-            float cost = -1.0F;
+            // one past the last delivery is any; the search leaves out the effects whose setting has this flag
+            constexpr auto ANY = static_cast<RE::MagicSystem::Delivery>(5);
+            constexpr std::uint32_t LEFT_OUT = 1U << 24;
+            const auto* costliest = a_item.GetCostliestEffect(ANY, false);
+            std::int32_t cost = -1;
             for (const auto* effect : a_item.listOfEffects) {
-                cost = (std::max)(cost, effect ? effect->rawCost : -1.0F);
+                if (effect && effect->effectSetting && (effect->effectSetting->data.flags.underlying() & LEFT_OUT) == 0) {
+                    cost = (std::max)(cost, static_cast<std::int32_t>(effect->GetCost(nullptr)));
+                }
             }
-            a_tally.that(a_item.listOfEffects.empty() ? !costliest : costliest && std::ranges::find(a_item.listOfEffects, costliest) != a_item.listOfEffects.end(),
-                "MagicItem::GetCostliestEffect",
-                [&] {
-                    return std::format("isn't an effect of {}", named(a_item));
-                });
-            if (costliest) {
-                a_tally.that(costliest->rawCost >= cost - 0.01F, "MagicItem::GetCostliestEffect", [&] {
-                    return std::format("costs {}, another {} for {}", costliest->rawCost, cost, named(a_item));
-                });
-            }
+            const bool isIts = costliest && std::ranges::find(a_item.listOfEffects, costliest) != a_item.listOfEffects.end();
+            a_tally.that(cost < 0 ? !costliest : isIts && static_cast<std::int32_t>(costliest->GetCost(nullptr)) == cost, "MagicItem::GetCostliestEffect", [&] {
+                return std::format("{} for {}, whose costliest is {}", isIts ? std::to_string(costliest->GetCost(nullptr)) : "not one of its own", named(a_item), cost);
+            });
         }
 
         RE::COMBAT_WEAPON_TYPE kindOf(const RE::WEAPON_TYPE a_type)
@@ -364,8 +363,8 @@ namespace re_bench::probe::r32c_forms
             for (const auto& actor : highActors()) {
                 auto* package = actor->currentProcess ? actor->currentProcess->currentPackage.package : nullptr;
                 if (package && !package->packLoc) {
-                    tally.that(!package->GetLocationReference(actor.get()), "TESPackage::GetLocationReference", [&] {
-                        return "one for a package without a location, " + named(*package);
+                    tally.that(package->GetLocationReference(actor.get()) == actor.get(), "TESPackage::GetLocationReference", [&] {
+                        return "not the actor for a package without a location, " + named(*package);
                     });
                 } else if (package) {
                     const auto* got = package->GetLocationReference(actor.get());
@@ -384,13 +383,13 @@ namespace re_bench::probe::r32c_forms
         bool collect(RE::TESObjectREFR* a_reference, const std::int64_t a_data)
         {
             reinterpret_cast<Found*>(a_data)->references.insert(a_reference);
-            return true;
+            return false;
         }
 
         bool stopAtOnce(RE::TESObjectREFR* a_reference, const std::int64_t a_data)
         {
             reinterpret_cast<Found*>(a_data)->references.insert(a_reference);
-            return false;
+            return true;
         }
 
         /**

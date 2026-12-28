@@ -1,9 +1,12 @@
 // Round 34 (R34): the menus, blocked and started below the controller's input. The probes judge by whether UI has a menu open, and close it.
 
+#include <cmath>
 #include <format>
 #include <string>
 
 #include "core/actions/ActionStarter.h"
+#include "core/game/Placing.h"
+#include "core/probes/DCommon.h"
 #include "core/probes/R34_common.h"
 
 namespace re_bench::probe::r34
@@ -36,9 +39,24 @@ namespace re_bench::probe::r34
             };
         }
 
+        /**
+         * What a menu's case needs before it begins: the menu closed.
+         */
+        std::function<std::optional<std::string>()> whileClosed(std::function<float()> measure)
+        {
+            return [measure = std::move(measure)]() -> std::optional<std::string> {
+                return measure() > 0.0F ? std::optional<std::string>("it is open already") : std::nullopt;
+            };
+        }
+
+        float isPipboyUp()
+        {
+            return RE::PipboyManager::GetSingleton()->QPipboyActive() ? 1.0F : 0.0F;
+        }
+
         ActionCase pause()
         {
-            ActionCase action{ .action = Action::Pause, .key = "Pause", .measure = isOpen("PauseMenu"), .undo = hide("PauseMenu") };
+            ActionCase action{ .action = Action::Pause, .key = "Pause", .measure = isOpen("PauseMenu"), .undo = hide("PauseMenu"), .prepare = whileClosed(isOpen("PauseMenu")) };
 #ifdef ENABLE_FALLOUT_VR
             action.trigger = [](Context&, const std::uint32_t frame, const bool isDown) {
                 return pressWand(Wand::Secondary, MENU_BUTTON, frame, isDown);
@@ -52,13 +70,7 @@ namespace re_bench::probe::r34
          */
         ActionCase pipboy()
         {
-            ActionCase action{ .action = Action::Pipboy,
-                .key = "Pipboy",
-                .measure =
-                    [] {
-                        return RE::PipboyManager::GetSingleton()->QPipboyActive() ? 1.0F : 0.0F;
-                    },
-                .undo = again(Action::Pipboy) };
+            ActionCase action{ .action = Action::Pipboy, .key = "Pipboy", .measure = isPipboyUp, .undo = again(Action::Pipboy), .prepare = whileClosed(isPipboyUp), .wait = 500 };
 #ifdef ENABLE_FALLOUT_VR
             action.trigger = [](Context&, const std::uint32_t frame, const bool isDown) {
                 return wandKind() != WandKind::Lighthouse && pressWand(Wand::Secondary, TRIGGER, frame, isDown);
@@ -69,12 +81,57 @@ namespace re_bench::probe::r34
 
         ActionCase console()
         {
-            return { .action = Action::Console, .key = "Console", .measure = isOpen("Console"), .undo = again(Action::Console) };
+            return { .action = Action::Console, .key = "Console", .measure = isOpen("Console"), .undo = again(Action::Console), .prepare = whileClosed(isOpen("Console")) };
         }
+
+#ifndef ENABLE_FALLOUT_VR
+        RE::ObjectRefHandle g_enemy;
+        float g_health = 0.0F;
+
+        void removeEnemy()
+        {
+            if (const auto enemy = g_enemy.get()) {
+                f4cf::game::deleteReference(*enemy);
+            }
+            g_enemy = {};
+        }
+
+        /**
+         * Puts a raider ahead of the player, in place of the last one, who has gone somewhere since.
+         */
+        void placeEnemy()
+        {
+            removeEnemy();
+            const auto& at = RE::PlayerCharacter::GetSingleton()->data;
+            const RE::NiPoint3 ahead{ at.location.x + std::sin(at.angle.z) * 400.0F, at.location.y + std::cos(at.angle.z) * 400.0F, at.location.z };
+            if (auto* raider = RE::TESForm::GetFormByID<RE::TESNPC>(d_common::RAIDER)) {
+                g_enemy = f4cf::game::placeInWorld(*raider, ahead, 0.0F);
+            }
+        }
+#endif
 
         ActionCase vats()
         {
-            ActionCase action{ .action = Action::Vats, .key = "VATS", .measure = isOpen("VATSMenu"), .undo = hide("VATSMenu") };
+            ActionCase action{ .action = Action::Vats, .key = "VATS", .measure = isOpen("VATSMenu"), .undo = hide("VATSMenu"), .prepare = whileClosed(isOpen("VATSMenu")) };
+#ifndef ENABLE_FALLOUT_VR
+            // on flat the menu opens only with someone to aim at, whom the player has to stand
+            action.prepare = []() -> std::optional<std::string> {
+                if (RE::UI::GetSingleton()->GetMenuOpen<RE::VATSMenu>()) {
+                    return "it is open already";
+                }
+                g_health = d_common::toughen(*RE::PlayerCharacter::GetSingleton());
+                return std::nullopt;
+            };
+            action.renew = placeEnemy;
+            action.meanwhile = [](const bool isOver) {
+                if (isOver) {
+                    removeEnemy();
+                    RE::PlayerCharacter::GetSingleton()->SetBaseActorValue(*RE::ActorValue::GetSingleton()->health, g_health);
+                }
+            };
+            // the raider's body and the player's eyes for him take a while
+            action.lead = 150;
+#endif
 #ifdef ENABLE_FALLOUT_VR
             action.trigger = [](Context&, const std::uint32_t frame, const bool isDown) {
                 return pressWand(Wand::Primary, MENU_BUTTON, frame, isDown);
@@ -85,7 +142,11 @@ namespace re_bench::probe::r34
 
         ActionCase favorites()
         {
-            ActionCase action{ .action = Action::Favorites, .key = "Quickkeys", .measure = isOpen("FavoritesMenu"), .undo = hide("FavoritesMenu") };
+            ActionCase action{ .action = Action::Favorites,
+                .key = "Quickkeys",
+                .measure = isOpen("FavoritesMenu"),
+                .undo = hide("FavoritesMenu"),
+                .prepare = whileClosed(isOpen("FavoritesMenu")) };
 #ifdef ENABLE_FALLOUT_VR
             action.trigger = [](Context&, const std::uint32_t frame, const bool isDown) {
                 return wandKind() == WandKind::Oculus && pressWand(Wand::Primary, STICK_CLICK, frame, isDown);
@@ -96,16 +157,38 @@ namespace re_bench::probe::r34
 
         ActionCase wait()
         {
-            return { .action = Action::Wait, .measure = isOpen("SleepWaitMenu"), .undo = hide("SleepWaitMenu") };
+            return { .action = Action::Wait, .measure = isOpen("SleepWaitMenu"), .undo = hide("SleepWaitMenu"), .prepare = whileClosed(isOpen("SleepWaitMenu")) };
         }
 
+        // ExtraFlags: only scripts answer when the thing is activated. A settlement's workshop has it until the settlement is the player's
+        constexpr std::uint32_t ACTIVATION_BLOCKED = 1;
+        RE::ObjectRefHandle g_freedWorkshop;
+
+        /**
+         * Whether the player stands by a workshop. One that isn't his yet is lent to him until the probe ends.
+         */
         std::optional<std::string> isByWorkshop()
         {
             auto status = RE::Workshop::StartWorkshopStatus::kOk;
-            if (RE::Workshop::FindNearbyWorkshop(status)) {
-                return std::nullopt;
+            auto* workshop = RE::Workshop::FindNearbyWorkshop(status);
+            if (status == RE::Workshop::StartWorkshopStatus::kActivationBlocked) {
+                workshop->extraList->SetExtraFlag(ACTIVATION_BLOCKED, false);
+                g_freedWorkshop = RE::ObjectRefHandle(workshop);
+                workshop = RE::Workshop::FindNearbyWorkshop(status);
             }
-            return "stand in a settlement of the player's";
+            return workshop && status == RE::Workshop::StartWorkshopStatus::kOk ? std::nullopt : std::optional<std::string>("stand in a settlement");
+        }
+
+        void giveWorkshopBack(const bool isOver)
+        {
+            // the first time in workshop mode the game explains it in a box, which stops the game
+            if (RE::UI::GetSingleton()->GetMenuOpen<RE::MessageBoxMenu>()) {
+                RE::UIMessageQueue::GetSingleton()->AddMessage(RE::MessageBoxMenu::MENU_NAME, RE::UI_MESSAGE_TYPE::kHide);
+            }
+            if (const auto workshop = isOver ? g_freedWorkshop.get() : nullptr) {
+                workshop->extraList->SetExtraFlag(ACTIVATION_BLOCKED, true);
+                g_freedWorkshop = {};
+            }
         }
 
         ActionCase workshop()
@@ -116,7 +199,9 @@ namespace re_bench::probe::r34
                     [] {
                         RE::Workshop::RequestExitWorkshop(true);
                     },
-                .prepare = isByWorkshop };
+                .prepare = isByWorkshop,
+                .meanwhile = giveWorkshopBack,
+                .wait = 900 };
         }
 
         REBENCH_PROBE("R34", "block-pause", Safety::Mutating,
@@ -162,7 +247,7 @@ namespace re_bench::probe::r34
             { .kind = Kind::Call,
                 .needs = { "world", "wands" },
                 .frameBudget = ACTION_FRAMES,
-                .description = "the VATS key opens VATSMenu, not while Vats is blocked, and again after" },
+                .description = "the VATS key opens VATSMenu, not while Vats is blocked, and again after; on flat with a raider of the probe's own to aim at" },
             [](Context& ctx) -> Step {
                 return blockAction(ctx, vats());
             });
@@ -189,10 +274,7 @@ namespace re_bench::probe::r34
                 return startAction(ctx, wait());
             });
         REBENCH_PROBE("R34", "start-workshop", Safety::Mutating,
-            { .kind = Kind::Call,
-                .needs = { "world", "exterior" },
-                .frameBudget = ACTION_FRAMES,
-                .description = "workshop mode entered and left without input, in a settlement of the player's" },
+            { .kind = Kind::Call, .needs = { "world", "exterior" }, .frameBudget = ACTION_FRAMES, .description = "workshop mode entered and left without input, in a settlement" },
             [](Context& ctx) -> Step {
                 return startAction(ctx, workshop());
             });

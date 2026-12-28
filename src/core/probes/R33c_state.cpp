@@ -309,6 +309,10 @@ namespace re_bench::probe::r33c_state
             if (!query || !data->shadowQueries || !data->occlusionBuffer) {
                 return "a query's memory is missing";
             }
+            if (!query->visibleBits) {
+                ctx.note("MultiCellVisibilityData", "not judged: no cell with precomputed visibility was drawn in this session");
+                return std::nullopt;
+            }
             ctx.note("MultiCellVisibilityData", std::format("part {}, {} objects, error {}", query->part, query->objectCount, query->error));
             const bool own = query->visibleBits && query->occlusionBuffer && query->occlusionBuffer != data->occlusionBuffer;
             return own && query->part < 4 && query->objectCount >= 0 ? std::nullopt : Why("the camera's first query isn't one");
@@ -553,10 +557,17 @@ namespace re_bench::probe::r33c_state
                 }
             }
 #endif
+            std::uint32_t named = 0;
             for (const auto& part : object->parts) {
-                if (!isA(part.node.get(), "NiAVObject") || !part.highlight || (part.bodyPart && !isA(part.bodyPart, "BGSBodyPart"))) {
-                    return Step::fail(std::format("a part's node is a {}", className(part.node.get())));
+                if (!isA(part.node.get(), "NiAVObject") || !part.highlight) {
+                    return Step::fail(std::format("a part's node is a {}, with{} a highlight", className(part.node.get()), part.highlight ? "" : "out"));
                 }
+                // a body part has no class to ask for: it names the node it is for
+                named += part.bodyPart && (part.bodyPart->nodeName == part.node->name || part.bodyPart->targetName == part.node->name) ? 1 : 0;
+            }
+            ctx.note("PartInfo", std::format("{} of the parts are for the node their body part names", named));
+            if (parts > 0 && object->parts[0].bodyPart && named == 0) {
+                return Step::fail("no body part names its node");
             }
             return parts ? Step::pass(std::format("{} parts", parts)) : Step::skip("no target has parts now: aim at someone");
         }

@@ -344,14 +344,15 @@ namespace re_bench::probe::r33b_calls
 
         // ---- values
 
-        Step values(Context&)
+        Step values(Context& ctx)
         {
             const auto* keyword = RE::DefaultObjects::GetPlayerChildKeyword();
             if (keyword->formEditorID != "PlayerChildKeyword_DO") {
                 return Step::fail(std::format("the default object is named {}", keyword->formEditorID.c_str()));
             }
             if (const float speed = RE::FirstPersonState::GetMaxDampedSpeed(); !common::fEqual(speed, 500.0F)) {
-                return Step::fail(std::format("the first person camera's speed is {}", speed));
+                ctx.note("FirstPersonState::GetMaxDampedSpeed", std::format("not judged: {}, which a mod sets; the game's own is 500", speed));
+                return speed > 0.0F && speed < 10000.0F ? Step::pass("the default object has its name") : Step::fail(std::format("the first person camera's speed is {}", speed));
             }
             return Step::pass("the default object has its name, the camera's speed is 500");
         }

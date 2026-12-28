@@ -152,7 +152,13 @@ namespace re_bench::probe::r32c_hooks
                 return std::to_string(task.refCount);
             });
             a_tally.isA(task.request.get(), { "PathingRequest" }, "PathingTaskData::request", false);
-            a_tally.isA(task.solution.get(), { "PathingSolution" }, "PathingTaskData::solution");
+            // a solution has no vtable: it starts with its reference count
+            if (const auto* solution = task.solution.get()) {
+                const auto references = *reinterpret_cast<const std::uint32_t*>(solution);
+                a_tally.that(references > 0 && references < 1000, "PathingTaskData::solution", [&] {
+                    return std::format("{} references", references);
+                });
+            }
             a_tally.isA(task.pathBuilder, { "PathBuilder" }, "PathingTaskData::pathBuilder");
             a_tally.isFlag(task.waitingForRayCasts, "PathingTaskData::waitingForRayCasts");
             a_tally.isFlag(task.waitingForHavokPath, "PathingTaskData::waitingForHavokPath");
@@ -207,7 +213,9 @@ namespace re_bench::probe::r32c_hooks
             const auto& timer = self<RE::CombatBehaviorGunFire>(a_call).waitTimer;
             static_assert(sizeof(timer) == 2 * sizeof(float));
             const auto* parts = reinterpret_cast<const float*>(&timer);
-            a_tally.that(std::isfinite(parts[0]) && std::isfinite(parts[1]) && std::abs(parts[1]) < 1000.0F, "CombatBehaviorGunFire::waitTimer", [&] {
+            // the lowest number is a timer that waits for nothing
+            const bool isUnset = parts[1] <= std::numeric_limits<float>::lowest();
+            a_tally.that(std::isfinite(parts[0]) && std::isfinite(parts[1]) && (isUnset || std::abs(parts[1]) < 1000.0F), "CombatBehaviorGunFire::waitTimer", [&] {
                 return std::format("{} and {}", parts[0], parts[1]);
             });
         }
@@ -518,11 +526,12 @@ namespace re_bench::probe::r32c_hooks
             RE::ObjectRefHandle settler;
             bool armed = false;
             std::uint32_t started = 0;
+            float health = 0.0F;
         };
 
         /**
-         * A settler with a pistol against one with bare hands, both the probe's own: the first works with the gun's context, the second with
-         * the fists' and looks for a weapon.
+         * A raider with a pistol against a settler with bare hands, both the probe's own: the first works with the gun's context, the second
+         * with the fists' and looks for a weapon.
          */
         Step fight(Context& ctx)
         {
@@ -533,6 +542,7 @@ namespace re_bench::probe::r32c_hooks
             auto& sites = inFight();
             auto& run = ctx.state<Fight>();
             const auto end = [&](Step a_step) {
+                RE::PlayerCharacter::GetSingleton()->SetBaseActorValue(*RE::ActorValue::GetSingleton()->health, run.health);
                 for (auto* handle : { &run.shooter, &run.settler }) {
                     if (const auto reference = *handle ? handle->get() : RE::NiPointer<RE::TESObjectREFR>()) {
                         if (auto* actor = reference->As<RE::Actor>()) {
@@ -547,24 +557,28 @@ namespace re_bench::probe::r32c_hooks
                 for (auto& site : sites) {
                     site.install(false);
                 }
-                run.shooter = d_common::placeSettler(ctx);
+                // the raider may turn on him
+                run.health = d_common::toughen(*RE::PlayerCharacter::GetSingleton());
+                run.shooter = d_common::placeSettler(ctx, d_common::RAIDER);
                 run.settler = d_common::placeSettler(ctx);
-                return run.shooter && run.settler ? Step::next() : end(Step::fail("the two settlers weren't placed"));
+                return run.shooter && run.settler ? Step::next() : end(Step::fail("the raider and the settler weren't placed"));
             }
             const auto first = run.shooter.get();
             const auto second = run.settler.get();
             auto* shooter = first ? first->As<RE::Actor>() : nullptr;
             auto* target = second ? second->As<RE::Actor>() : nullptr;
             if (!shooter || !target || shooter->IsDead(true) || target->IsDead(true) || (run.started && ctx.step() - run.started > FIGHTING)) {
-                return run.started ? end(judge(ctx, sites)) : end(Step::fail("a settler is gone before the fight"));
+                return run.started ? end(judge(ctx, sites)) : end(Step::fail("the raider or the settler is gone before the fight"));
             }
             if (!shooter->Get3D() || !target->Get3D() || !shooter->currentProcess || !shooter->currentProcess->middleHigh) {
-                return ctx.step() < GIVEN_UP ? Step::next() : end(Step::fail("the settlers never loaded"));
+                return ctx.step() < GIVEN_UP ? Step::next() : end(Step::fail("the two never loaded"));
             }
             if (!run.armed) {
                 auto* gun = RE::TESForm::GetFormByID<RE::TESObjectWEAP>(PISTOL);
                 shooter->AddObjectToContainer(gun, nullptr, 1, nullptr, RE::ITEM_REMOVE_REASON::kNone);
                 shooter->AddObjectToContainer(gun->weaponData.ammo, nullptr, 100, nullptr, RE::ITEM_REMOVE_REASON::kNone);
+                d_common::toughen(*shooter);
+                d_common::toughen(*target);
                 run.armed = true;
                 return Step::next();
             }
@@ -578,7 +592,7 @@ namespace re_bench::probe::r32c_hooks
                         one->StartCombat(other);
                     }
                 }
-                return ctx.step() < GIVEN_UP || run.started ? Step::next() : end(Step::fail("the settlers never fought"));
+                return ctx.step() < GIVEN_UP || run.started ? Step::next() : end(Step::fail("the two never fought"));
             }
             if (run.started == 0) {
                 run.started = ctx.step();
@@ -613,7 +627,8 @@ namespace re_bench::probe::r32c_hooks
             .kind = Kind::Hook,
             .needs = { "world" },
             .frameBudget = 1700,
-            .description = "a settler with a pistol against one with bare hands, both the probe's own: the contexts of gun and fists and the search for a weapon, read by hooks",
+            .description =
+                "a raider with a pistol against a settler with bare hands, both the probe's own: the contexts of gun and fists and the search for a weapon, read by hooks",
         },
         fight);
 

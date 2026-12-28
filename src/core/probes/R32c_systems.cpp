@@ -115,7 +115,8 @@ namespace re_bench::probe::r32c_systems
                 pending.make(RE::IO_TASK_PRIORITY::kMid);
                 const bool first = manager->TryCancelTask(&pending.get(), &ctx);
                 const bool second = manager->TryCancelTask(&pending.get(), &ctx);
-                if (!first || second || pending.cancels != 1 || pending.owner != &ctx) {
+                // the second call finds it canceled: true again, with no second Cancel
+                if (!first || !second || pending.cancels != 1 || pending.owner != &ctx) {
                     return Step::fail(std::format("TryCancelTask said {}, then {}, after {} calls of Cancel", first, second, pending.cancels.load()));
                 }
                 task.make(RE::IO_TASK_PRIORITY::kCritical);
@@ -140,7 +141,7 @@ namespace re_bench::probe::r32c_systems
                     task.thread.load(),
                     ::GetCurrentThreadId(),
                     std::to_underlying(task.state())));
-            if (task.runs != 1 || task.thread == ::GetCurrentThreadId() || (manager->GetThreadID() != 0 && task.thread == manager->GetThreadID())) {
+            if (task.runs != 1 || task.thread == ::GetCurrentThreadId() || task.thread != manager->GetThreadID()) {
                 return Step::fail("the task didn't run once on the manager's thread");
             }
             return ctx.notes().size() > 1 ? Step::pass("run, waited for and canceled") : Step::fail("the task was never seen running, so WaitForTask wasn't judged");

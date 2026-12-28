@@ -32,7 +32,8 @@ namespace re_bench::probe::r34
                     [] {
                         return player().data.location.z;
                     },
-                .least = 12.0F };
+                .least = 12.0F,
+                .isState = false };
         }
 
         ActionCase sneak()
@@ -69,7 +70,6 @@ namespace re_bench::probe::r34
                     },
                 .undo =
                     [] {
-                        actions::g_actionStarter.release(Action::Move);
                         if (player().GetWantSprinting()) {
                             player().ToggleControllerSprint();
                         }
@@ -81,9 +81,12 @@ namespace re_bench::probe::r34
                     return std::nullopt;
                 },
                 .meanwhile =
-                    [] {
-                        actions::g_actionStarter.hold(Action::Move, { .x = 0.0F, .y = 1.0F });
-                    } };
+                    [](const bool isOver) {
+                        isOver ? actions::g_actionStarter.release(Action::Move) : actions::g_actionStarter.hold(Action::Move, { .x = 0.0F, .y = 1.0F });
+                    },
+                // the handler asks how he walked in the frame before
+                .isWalk = true,
+                .lead = 45 };
 #ifdef ENABLE_FALLOUT_VR
             action.trigger = [](Context&, const std::uint32_t frame, const bool isDown) {
                 switch (wandKind()) {
@@ -125,14 +128,28 @@ namespace re_bench::probe::r34
 
         ActionCase autoMove()
         {
-            return { .action = Action::AutoMove, .key = "AutoMove", .measure = walked, .least = 40.0F, .undo = [] {
+            return { .action = Action::AutoMove,
+                .key = "AutoMove",
+                .measure = walked,
+                .least = 40.0F,
+                .undo =
+                    [] {
                         controlsData().autoMove = false;
-                    } };
+                    },
+                .isState = false,
+                .isWalk = true };
         }
 
         ActionCase move()
         {
-            ActionCase action{ .action = Action::Move, .key = "Forward", .measure = walked, .least = 5.0F, .arguments = { .x = 0.7F, .y = 0.7F }, .isHeld = true };
+            ActionCase action{ .action = Action::Move,
+                .key = "Forward",
+                .measure = walked,
+                .least = 5.0F,
+                .arguments = { .x = 0.7F, .y = 0.7F },
+                .isHeld = true,
+                .isState = false,
+                .isWalk = true };
             action.pressFrames = 45;
 #ifdef ENABLE_FALLOUT_VR
             action.trigger = [](Context&, const std::uint32_t frame, const bool isDown) {
@@ -151,7 +168,8 @@ namespace re_bench::probe::r34
                     },
                 .least = 0.1F,
                 .arguments = { .x = 1.0F },
-                .isHeld = true };
+                .isHeld = true,
+                .isState = false };
         }
 
         ActionCase weapon()
@@ -181,32 +199,15 @@ namespace re_bench::probe::r34
                     [] {
                         player().SetCurrentAmmoCount(RE::BGSEquipIndex{ 0 }, 6);
                     },
-                .gun = Gun::Drawn };
+                .gun = Gun::Drawn,
+                .lead = 30 };
+            action.pressFrames = 15;
 #ifdef ENABLE_FALLOUT_VR
             action.trigger = [](Context&, const std::uint32_t frame, const bool isDown) {
                 return pressWand(Wand::Primary, TRIGGER, frame, isDown);
             };
 #endif
             return action;
-        }
-
-        /**
-         * Judged by the gun's state: the rounds in the gun and in the bag stay the same number until the reload is done. Each try takes
-         * rounds out of the gun, which has to have room for some.
-         */
-        ActionCase reload()
-        {
-            return { .action = Action::Reload,
-                .key = "ReadyWeapon",
-                .measure =
-                    [] {
-                        return player().gunState == RE::GUN_STATE::kReloading ? 1.0F : 0.0F;
-                    },
-                .renew =
-                    [] {
-                        player().SetCurrentAmmoCount(RE::BGSEquipIndex{ 0 }, 3);
-                    },
-                .gun = Gun::Drawn };
         }
 
         ActionCase light()
@@ -325,11 +326,11 @@ namespace re_bench::probe::r34
         REBENCH_PROBE("R34", "block-reload", Safety::Mutating,
             { .kind = Kind::Call, .needs = { "world" }, .frameBudget = ACTION_FRAMES, .description = "the reload button reloads, not while Reload is blocked" },
             [](Context& ctx) -> Step {
-                return blockAction(ctx, reload());
+                return blockAction(ctx, reload("ReadyWeapon"));
             });
         REBENCH_PROBE("R34", "start-reload", Safety::Mutating,
             { .kind = Kind::Call, .needs = { "world" }, .frameBudget = ACTION_FRAMES, .description = "Reload started without input reloads" }, [](Context& ctx) -> Step {
-                return startAction(ctx, reload());
+                return startAction(ctx, reload("ReadyWeapon"));
             });
         REBENCH_PROBE("R34", "start-light", Safety::Mutating,
             { .kind = Kind::Call, .needs = { "world" }, .frameBudget = ACTION_FRAMES, .description = "PipboyLight started without input turns the light, and turns it back" },

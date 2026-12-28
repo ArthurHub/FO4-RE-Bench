@@ -1,4 +1,4 @@
-// Round 32 (R32), third batch, the weapons of a fight: a settler of the probe's own with a pistol fights another, and its combat
+// Round 32 (R32), third batch, the weapons of a fight: a settler of the probe's own with a pistol fights a raider, and its combat
 // inventory is read, asked and told what to hold.
 
 #include <algorithm>
@@ -166,7 +166,7 @@ namespace re_bench::probe::r32c_combat
                 return std::format("{}, the actor does {}", most, a_actor.CalculateDamagePerSecond(&a_target));
             });
             if (auto* group = a_actor.GetCombatGroup(); group && group->GetCombatTargetForActor(a_target.GetActorHandle())) {
-                // Actor::CalculateGuard's mark, lent to the other settler
+                // Actor::CalculateGuard's mark, lent to the raider
                 constexpr std::uint32_t GUARD = 1U << 30;
                 const auto flags = a_target.niFlags.flags;
                 a_target.niFlags.flags = flags & ~GUARD;
@@ -218,19 +218,20 @@ namespace re_bench::probe::r32c_combat
         struct Gunfight
         {
             RE::ObjectRefHandle shooter;
-            RE::ObjectRefHandle settler;
+            RE::ObjectRefHandle raider;
             Tally tally;
-            bool wasGod = false;
+            float health = 0.0F;
             bool armed = false;
             std::uint32_t started = 0;
             std::uint32_t attacks = 0;
             std::uint32_t idle = 0;
+            std::uint32_t drawing = 0;
         };
 
         Step end(Context& ctx, Gunfight& a_run, Step a_step)
         {
-            RE::PlayerCharacter::SetGodMode(a_run.wasGod);
-            for (auto* handle : { &a_run.shooter, &a_run.settler }) {
+            RE::PlayerCharacter::GetSingleton()->SetBaseActorValue(*RE::ActorValue::GetSingleton()->health, a_run.health);
+            for (auto* handle : { &a_run.shooter, &a_run.raider }) {
                 if (const auto reference = *handle ? handle->get() : RE::NiPointer<RE::TESObjectREFR>()) {
                     if (auto* actor = reference->As<RE::Actor>()) {
                         actor->StopCombat();
@@ -238,7 +239,7 @@ namespace re_bench::probe::r32c_combat
                 }
                 d_common::removeSettler(ctx, *handle);
             }
-            ctx.note("frames", std::format("{} in an attack, {} not", a_run.attacks, a_run.idle));
+            ctx.note("frames", std::format("{} in an attack, {} not, {} between drawn and put away", a_run.attacks, a_run.idle, a_run.drawing));
             return a_step;
         }
 
@@ -259,27 +260,29 @@ namespace re_bench::probe::r32c_combat
             const RE::BGSEquipIndex any{ static_cast<std::uint32_t>(-1) };
             auto& run = ctx.state<Gunfight>();
             if (ctx.step() == 0) {
-                run.wasGod = RE::PlayerCharacter::GetSingleton()->IsGodMode();
-                RE::PlayerCharacter::SetGodMode(true);
+                // the raider may turn on him
+                run.health = d_common::toughen(*RE::PlayerCharacter::GetSingleton());
                 run.shooter = d_common::placeSettler(ctx);
-                run.settler = d_common::placeSettler(ctx);
-                return run.shooter && run.settler ? Step::next() : end(ctx, run, Step::fail("the two settlers weren't placed"));
+                run.raider = d_common::placeSettler(ctx, d_common::RAIDER);
+                return run.shooter && run.raider ? Step::next() : end(ctx, run, Step::fail("the settler and the raider weren't placed"));
             }
             const auto first = run.shooter.get();
-            const auto second = run.settler.get();
+            const auto second = run.raider.get();
             auto* shooter = first ? first->As<RE::Actor>() : nullptr;
             auto* target = second ? second->As<RE::Actor>() : nullptr;
             const bool judged = run.started && ctx.step() - run.started > SETTLED;
             if (!shooter || !target || shooter->IsDead(true) || target->IsDead(true)) {
-                return judged ? judge(ctx, run) : end(ctx, run, Step::fail("a settler is gone or dead before the fight was judged"));
+                return judged ? judge(ctx, run) : end(ctx, run, Step::fail("the settler or the raider is gone or dead before the fight was judged"));
             }
             if (!shooter->Get3D() || !target->Get3D() || !shooter->currentProcess || !shooter->currentProcess->middleHigh) {
-                return ctx.step() < GIVEN_UP ? Step::next() : end(ctx, run, Step::fail("the settlers never loaded"));
+                return ctx.step() < GIVEN_UP ? Step::next() : end(ctx, run, Step::fail("the two never loaded"));
             }
             if (!run.armed) {
                 auto* gun = RE::TESForm::GetFormByID<RE::TESObjectWEAP>(PISTOL);
                 shooter->AddObjectToContainer(gun, nullptr, 1, nullptr, RE::ITEM_REMOVE_REASON::kNone);
                 shooter->AddObjectToContainer(gun->weaponData.ammo, nullptr, 100, nullptr, RE::ITEM_REMOVE_REASON::kNone);
+                d_common::toughen(*shooter);
+                d_common::toughen(*target);
                 run.armed = true;
                 return Step::next();
             }
@@ -299,9 +302,12 @@ namespace re_bench::probe::r32c_combat
             run.tally.that(attacking || !shooting, "Actor::IsAttacking", [] {
                 return std::string("shooting and not attacking");
             });
-            run.tally.that(!(shooter->CanMeleeAttack() && shooter->IsRangedAttacking(any)), "Actor::CanMeleeAttack", [] {
-                return std::string("yes in the middle of a shot");
+            const auto state = shooter->weaponState;
+            const bool isBetween = state != RE::WEAPON_STATE::kSheathed && state != RE::WEAPON_STATE::kDrawn;
+            run.tally.that(!isBetween || !shooter->CanMeleeAttack(), "Actor::CanMeleeAttack", [] {
+                return std::string("yes while the weapon is drawn or put away");
             });
+            run.drawing += isBetween ? 1 : 0;
             ++(shooting ? run.attacks : run.idle);
             const auto frames = ctx.step() - run.started;
             if (frames == SETTLED) {
@@ -322,7 +328,7 @@ namespace re_bench::probe::r32c_combat
             .needs = { "world" },
             .frameBudget = 1900,
             .description =
-                "a settler with a pistol fights another, both the probe's own: the members of its combat inventory against its gear, and what the inventory's functions answer "
+                "a settler with a pistol fights a raider, both the probe's own: the members of its combat inventory against its gear, and what the inventory's functions answer "
                 "against its items",
         },
         fight);

@@ -30,7 +30,8 @@ namespace re_bench::probe::r34
                             [](Context&, const std::uint32_t frame, const bool isDown) {
                                 return wandKind() == WandKind::Lighthouse ? pressWand(Wand::Secondary, TRIGGER, frame, isDown)
                                                                           : pushStick(Wand::Primary, RE::DIRECTION_VAL::kUp, frame, isDown);
-                            } });
+                            },
+                        .isState = false });
             });
         REBENCH_PROBE("R34", "block-wand-reload", Safety::Mutating,
             { .kind = Kind::Call,
@@ -38,21 +39,11 @@ namespace re_bench::probe::r34
                 .frameBudget = ACTION_FRAMES,
                 .description = "the primary wand's grip reloads, not while Reload is blocked, and again after" },
             [](Context& ctx) -> Step {
-                return blockAction(ctx,
-                    { .action = Action::Reload,
-                        .measure =
-                            [] {
-                                return player().gunState == RE::GUN_STATE::kReloading ? 1.0F : 0.0F;
-                            },
-                        .trigger =
-                            [](Context&, const std::uint32_t frame, const bool isDown) {
-                                return pressWand(Wand::Primary, GRIP, frame, isDown);
-                            },
-                        .renew =
-                            [] {
-                                player().SetCurrentAmmoCount(RE::BGSEquipIndex{ 0 }, 3);
-                            },
-                        .gun = Gun::Drawn });
+                auto action = reload({});
+                action.trigger = [](Context&, const std::uint32_t frame, const bool isDown) {
+                    return pressWand(Wand::Primary, GRIP, frame, isDown);
+                };
+                return blockAction(ctx, action);
             });
     }
 }
