@@ -2,9 +2,11 @@
 
 #include "core/probe/AtomicFile.h"
 
+#include <chrono>
 #include <format>
 #include <fstream>
 #include <system_error>
+#include <thread>
 
 namespace re_bench::probe
 {
@@ -28,8 +30,19 @@ namespace re_bench::probe
                 return std::unexpected(std::format("can't write '{}'", tmp.string()));
             }
         }
+        // on Windows a reader that has the file open, such as a tool that watches the results, refuses the rename for a moment
+        constexpr int TRIES = 20;
+        constexpr std::chrono::milliseconds PAUSE{ 10 };
         std::error_code error;
-        std::filesystem::rename(tmp, file, error);
+        for (int i = 0; i < TRIES; ++i) {
+            if (i > 0) {
+                std::this_thread::sleep_for(PAUSE);
+            }
+            std::filesystem::rename(tmp, file, error);
+            if (!error) {
+                break;
+            }
+        }
         if (error) {
             std::error_code ignored;
             std::filesystem::remove(tmp, ignored);

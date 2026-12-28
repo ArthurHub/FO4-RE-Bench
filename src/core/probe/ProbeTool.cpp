@@ -506,7 +506,7 @@ namespace re_bench::probe
             _recorded = 0;
             _merged = nlohmann::json();
             _resultsFile.clear();
-            _resultsError = "every probe was skipped: nothing to record";
+            _resultsError = "nothing to record: each probe was skipped, or is a set-up step";
             logger::info("probe run {} done: {}", run.id, _resultsError);
             return;
         }
