@@ -36,6 +36,9 @@ ctest --test-dir build -C Debug --output-on-failure       # the unit tests
   `tools/IDMatch/cache/`, which the tools fill on their first run.
 - **Before a change is done:** [tools/Gates/](tools/Gates/README.md) runs the checks it has to pass ([which ones](docs/method.md#the-static-gates)).
 - After editing, `pre-commit run --files <changed files>` formats and runs the repo's checks.
+- **Flow:** commit once the static gates pass, marked `checked`; test in batches, only the new and touched probes; a full run only
+  before a push. Fix a batch's failures together, and after two passes put the rest in open work
+  ([keeping it moving](docs/method.md#keeping-it-moving)).
 
 ## Submodules and branches
 

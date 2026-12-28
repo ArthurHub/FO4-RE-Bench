@@ -73,13 +73,33 @@ Two rules of thumb for a failure:
 3. **Hold what breaks mods.** A renamed or removed member, a changed signature, or a change of meaning is
    [the owner's decision](writing-bindings.md#breaking-changes). Set it aside with the evidence and the choices, and go on.
 4. **Integrate.** Apply the draft, build FO4-CommonLib first and then the bench, and run the gates below.
-5. **Run the new probes alone** on one game, fix what fails, then on the other ([running the games](running-games.md)).
-6. **Full run** on both games: every probe that isn't by name. It finds probes that disturb each other.
-7. **Close.** Markers, ledger rows with their evidence, results. The ledger check must pass.
-8. **Commit**, one change at a time: first in FO4-CommonLib, then the bench's probes, then results and ledger.
+5. **Commit** once the gates pass, one change at a time: first in FO4-CommonLib, then the bench's probes, then the ledger rows. The
+   markers say `checked`. This doesn't wait for a game.
+6. **Test in a batch.** Run the new and touched probes on one game, fix what fails, then on the other
+   ([running the games](running-games.md)). One batch can serve several rounds.
+7. **Close.** Markers to `tested`, ledger rows with their evidence, results. The ledger check must pass. Commit.
+8. **Full run** on both games before a push: every probe that isn't by name. It finds probes that disturb each other.
 
-Two people, or two agents, can draft at the same time. Only one integrates at a time, because the tree, the builds and the
-games are shared.
+### Keeping it moving
+
+A full run takes 8 to 9 minutes. One afternoon of testing round 32 on two games took over four hours and 850 tool calls, and finished
+work waited behind it. The time went on setting probes up by hand, waiting, and rebuilding for one fix at a time.
+
+- **Game time is the scarce part, so nothing waits for it that doesn't need it.** Drafting, reviewing, gates and commits go on while
+  a game runs or is in use by someone else.
+- **Run what changed.** After a change only the new and touched probes run. A full run is for a push.
+- **Collect failures, then fix them together.** Finish the batch, read all its failures, fix them, rebuild and relaunch once. Look for a
+  shared cause first: one open message box pauses the game and fails dozens of probes.
+- **Two passes over a failure, then it waits.** What still fails after the second goes to [open work](open-work.md) with what is known,
+  and the batch ends. A crash, or a binding that is wrong, doesn't wait: fix it or take the binding out before the push.
+- **Set-up belongs in the bench.** When a probe needs the same place, item, menu or save by hand a second time, write that set-up into
+  the bench.
+- **Wait for a state, not for a time.** Poll the log or `inspect` for what has to happen, with a limit, in place of a fixed sleep.
+- **Free the game as soon as the last run ends.** Results, markers and rows need no game.
+
+Several people or agents can draft at the same time, each in a copy of its own. Only one integrates at a time, because the tree, the
+builds and the games are shared. The next batch is prepared as a series of patches on a copy meanwhile, so that it goes in as soon as
+the tree is free. Nobody else commits in a tree while an integrator has changes in it: `pre-commit` stashes them.
 
 ### Reviewing a draft
 
@@ -172,7 +192,7 @@ cmake --preset build-debug-msvc-vcpkg-vr && cmake --build --preset debug-msvc-vc
 
 ## Full runs
 
-A full run is one `run` action without a slice, on a fresh session in `qasmoke`. It takes about 7 minutes on VR. Prepare it
+A full run is one `run` action without a slice, on a fresh session in `qasmoke`. It takes 8 to 9 minutes. Prepare it
 as [running the games](running-games.md#before-a-full-run) says. Judge it so:
 
 - The known failures and skips are listed in [open work](open-work.md#probes-that-fail-or-skip). Anything else is new.
