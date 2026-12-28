@@ -97,6 +97,10 @@ stays locked on "launching".
 | VR | Papyrus Common Library VR | Its editor ID patch (`bEnableEditorIDCachePatch`) adds exterior cells to the game's map of editor IDs and leaves them there when the engine frees them: `coc` then loads a freed cell and crashes. Proven both ways: `coc SanctuaryExt`, `cow Commonwealth 0 0`, `coc SanctuaryExt` crashes with the patch, and without it the map stays clean |
 | VR | FalloutVRESL | Keeps the first bytes of `AddFileLoop` and jumps away behind them |
 | 1.11.240 | Addictol | Replaces the memory manager like Buffout 4; keeps data-file IDs outside `Archive2::Index`; hooks a slot of `MagicItemFindKeywordFunctor` |
+| VR, 1.11.240 | Upscaling | Copies the start of `RenderLensFlare` after the bench has hooked it, and crashes in the first frame. `R31/watch-functions` hooks that one at its first run, or notes that it can't |
+| 1.11.240 | Bullet Counted Reload | After any load of a save it reads a pointer that isn't one: a gun in hand then crashes the game. Load with empty hands, and take no gun in that session |
+| 1.11.240 | Addictol, again | Replaces `BSPreCulledObjects::AddToCullingGroup` as a whole: `R31/hook-sites` notes the site as not judged |
+| 1.11.240 | A mod that takes the choice of a blend curve out | `evaluateBlendCurve` gives a straight line for all four: `R31/calls` notes it |
 | 1.11.240 | High FPS Physics Fix | Makes the physics' step the frame's time |
 | 1.11.240 | Fusion framework | Hooks `BSFile::SetPageCache` and ends the process for a file it doesn't know |
 | 1.11.240 | Garden of Eden Papyrus Extender | Stops a second data load with an error box |
@@ -127,6 +131,7 @@ after. What worked:
 | The game is gone, a new `crash-*.log` in `Documents/My Games/<game>/F4SE` | A crash | The bench's log ends with the probe and its step |
 | The game is gone, no crash log | A fast-fail: the C library refuses a null string or a short buffer | Same: the bench's log |
 | Physics and AI probes all fail, "1.98 s by the physics in 0.67" | A menu is open, or a tutorial box paused the game | `menu action=describe`, close it, start a fresh session |
+| Dozens of probes fail with "the game is paused" or "runs no package" | A message box of a mod is open, as from a spell a probe cast | `inspect kind=ui` before the run and after a failure; answer the box, run again |
 | Many probes skip with "no world loaded" in the middle | The session fell back to the main menu | The last probe that changed the player or placed an NPC |
 | VR hangs minutes after a mutating probe | A freed block is in the allocator's list twice, and it runs in a circle | Suspect the last new probe that hands memory back. |
 | VR crashes in `TESObjectCELL::LoadAllTempData` after a `coc` | The cell of that name was freed ([Papyrus Common Library VR](#mods-that-change-what-a-probe-sees)) | `R31/cell-by-name` tells before; go by `cow <world> <x> <y>` |

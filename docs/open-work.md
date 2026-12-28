@@ -6,8 +6,7 @@ today's.
 | Work | Needs |
 | --- | --- |
 | [Run the probes on 1.10.163 and 1.10.984](#never-run-on-110163-and-110984) | Two more test installs |
-| [Run round 31's and 32's probes](#rounds-31-and-32-havent-run), on both games | A game |
-| [Run the proof audit's probes](#the-proof-audits-probes-havent-run), on both games | A game |
+| [See what rounds 31 and 32 didn't meet](#what-the-runs-of-rounds-31-and-32-left) | A game, in scenes nobody made yet |
 | [Prove what is still only `checked`](#bindings-that-are-still-checked) | A game |
 | [Settle the probes that fail or skip](#probes-that-fail-or-skip) | A game, some with a mod's setting changed |
 | [Take a group of pending rows](#pending-rows) | Only the exes |
@@ -27,59 +26,30 @@ Probes that skip or have a limit for one version may have it wrong for these two
 
 `R15/types-alloc-trace` on 1.10.163 also gives the sizes that no code there states ([below](#pending-rows)).
 
-## Rounds 31 and 32 haven't run
+## What the runs of rounds 31 and 32 left
 
-Their bindings, and the names round 32 gave to members, are proven in the exes alone. Their probes compile for both games, and none has run.
-On VR and on 1.11.240, in this order:
+Both rounds and the [proof audit](method.md#kinds-of-proof) ran on VR and on 1.11.240 on 2026-12-27. What they didn't see waits for the next batch:
 
-1. `R27/havok-own-contact`, which judges [two members more](#changed-since-they-ran).
-2. `R31/read-globals`, `R31/hook-sites`, `R31/calls`.
-3. The [proof audit's](#the-proof-audits-probes-havent-run) eleven.
-4. The slice `R32` in `qasmoke`: `run` with that slice takes all 26. The walks over every form take a long frame each, and
-   `layouts-effect-models` loads up to 2,250 models. `layouts-hud` skips on VR, whose HUD has no widgets.
-5. After `coc SanctuaryExt`: `R32/fixed-water-lights` (it needs a water), `layouts-scene`, `layouts-scene-objects`, `layouts-sounds-regions` and `layouts-extra-*` again, which see more outside.
-6. `R32/layouts-open-menus` by its name once in each of these menus: Pip-Boy, workshop, container, barter, terminal, book, dialogue, SPECIAL, looks.
-7. A full run, since the rounds changed the size of six base classes, and named 181 virtuals with their arguments and results.
-8. `R31/watch-functions`, after menus, a workshop, combat, VATS and a save in that session. It watches 620 functions, and for 166 of them
-   it only counts the calls: no argument has a type to check. Its notes say "not judged" there, and such a function stays `checked`.
-9. `R31/types-sizes`, in [a session of its own](probes.md#probes-that-run-by-name).
+| What | How many | What would show it |
+| --- | --- | --- |
+| Functions of `R31/watch-functions` the engine didn't call on VR | 120 of 569 | Scenes nobody made: cooking, the robot workbench, a book, a scope, a companion's commands, crimes, sleeping |
+| Functions it only counts, since no argument has a type to check | 127 on VR | A check of what the function changes, in the probe |
+| What `TESWaterSystem::IsWaterObjectVisible` answers | 1 | `R22/own-water` at a water with a bound of its own; so far only the engine's calls of it are checked |
+| `VATSMenu::UpdatePartInfos` on VR | 1 | VATS on a target, up to the list of its body parts. The binding was wrong and is corrected; 1.11.240 shows the new one |
+| Rows of round 32 whose class no session had an object of | 160 with a probe, and 507 without one | `R32/layouts-open-menus` in the menus for cooking, robots, books, prompts and scopes, magic effects and packages of other kinds. A class that lives for less than a frame needs a hook |
+| Members of round 32 seen, but not judged | In 123 classes; each row says which | Mostly plain numbers with nothing to compare them with |
+| Sizes of `CachedRaycastData` and `TextureImage` | 2 types | `R31/types-sizes` saw them only inside larger blocks |
 
-A probe of round 32 passes on the members it saw. One that no object of the session had isn't in its notes: read them before a row turns
-`tested`. 522 of the round's 873 rows of members have no probe: their classes live for less than a frame, or no session was found that makes
-one. A hook could see most of the first kind.
-
-Then [close the round](method.md#closing-a-round) for what they judged. A failure is as likely an error of the binding as of the probe.
-
-## The proof audit's probes haven't run
-
-The audit read what the probe of each `tested` binding compares ([kinds of proof](method.md#kinds-of-proof)). 252 rows
-have a `kept` in their `proof`: a probe only ran them, or none looked at them, and they keep the marker from before the rule. Twelve
-probes of the slice `audit` judge what the audit found weak or wrong. None has run. On VR and on 1.11.240, all in `qasmoke`:
-
-1. `audit/default-objects`, `world-records`, `magic-records`, `reference-members`, `own-objects`, `actor-answers`, `head-tracking`,
-   `process-values`, `gun-rounds`, `clip-generators`, `knock-down`: `run` with the slice `audit` takes all eleven.
-2. `audit/save-buffers`, by its name, after the full run: it makes and deletes saves of its own.
-
-Nine functions are `tested` in the headers with no probe that judged them, and no mod proved them. Each keeps the marker only until its
-probe has run. If it fails, or there is none, the marker goes back to `checked`:
-
-| Function | Its probe |
-| --- | --- |
-| `BGSLoadGameBuffer::Load`, `BGSSaveGameBuffer::Save` | `audit/save-buffers` |
-| `Actor::SetCurrentAmmoCount` | `audit/gun-rounds` |
-| `Actor::SetRelationshipRank` | `audit/actor-answers` |
-| `BSStringT::Set`, `TESQuestTarget::REF_DATA::GetReference` | `audit/own-objects` |
-| `TESWaterSystem::IsWaterObjectVisible` | `R22/own-water`, at a water that has bounds of its own |
-| `ControlMap::DoLoadControlMapFile`, `TaskQueueInterface::QueueWorkshopItemRepair` | None yet |
+A `kept` in a row's `proof` says that a probe only ran it, or none looked, and that it keeps the marker from before the rule: 217 rows.
 
 ## Bindings that are still `checked`
 
-840 lines of FO4-CommonLib's headers carry `// VR: checked`: proven in the exes, not seen to work on VR. Most are of round 31, whose probes
-[haven't run](#rounds-31-and-32-havent-run). The ledger has 2,626 rows with that marker: 1,088 layouts, 726 functions, 537 types, 114 globals,
-103 vtables, 39 hook sites and 19 fixes, helpers and enums. A type, a layout or a vtable has no line to mark in a header.
+513 lines of FO4-CommonLib's headers carry `// VR: checked`: proven in the exes, not seen to work on VR. The ledger has 2,174 rows with that marker:
+1,031 layouts, 536 types, 380 functions, 103 vtables, 66 globals, 39 hook sites and 19 fixes, helpers and enums. A type, a layout or a vtable has
+no line to mark in a header.
 
-Of the ones from before, 45 functions are watched by `R30/watch-calls`: the engine didn't call them in a session of probes, so what is
-missing is a session that does what they are for (loading a save, building in the workshop, aiming, VATS). This lists the rows:
+Many are watched by `R30/watch-calls` and `R31/watch-functions`: the engine didn't call them in a session of probes, so what is
+missing is a session that does what they are for. For some of `R30/watch-calls`'s only the marker is late: it saw 101 of 139 on 2026-12-27. This lists the rows:
 
 ```sh
 grep '"marker":"checked"' tools/LibxseSync/ledger.jsonl
@@ -101,26 +71,28 @@ The outcomes in `results/`. Anything else that fails is new.
 | `D/physics-world` | Both | Old outcome. The probe waits for the engine to call a function that it doesn't call in a normal session |
 | `D/ext-cell`, `D/target-reset` | 1.11.240 | The same |
 
-The first fails in every full run on VR. In the last ones (2026-12-26) `R26/items-gun` failed on VR and `S4/restore-and-toggle` on
-1.11.240 as well, after others had used the weapon; both pass when they are run again. So did `R14/misc-actor-death` on 1.11.240 on 2026-12-27: it had read an
-actor of the engine's as no actor, once. The three `D/` probes
-[run by name](probes.md#probes-that-run-by-name), so a full run leaves them out, and their outcomes are of 2026-12-23. They need another
-scene or another way to look; the bindings aren't known to be wrong.
+The first fails in every full run on VR. The three `D/` probes [run by name](probes.md#probes-that-run-by-name), so a full run leaves them out, and
+their outcomes are of 2026-12-23. They need another scene or another way to look; the bindings aren't known to be wrong.
 
-### Changed since they ran
+These depend on what ran before them, and pass when they are run again alone:
 
-`R27/havok-own-contact` judges two more members, `hknpCsContactJacRange::numTempBytes` and `maxManifoldPoints`, since 2026-12-27. Its outcomes are
-from before that: run it on both games, then mark the ledger row that names it.
+| Probe | What disturbs it |
+| --- | --- |
+| `R26/items-gun`, `S4/restore-and-toggle` | Another probe that used the weapon |
+| `S3/equip-sound-sites` | `R16a` first |
+| `S25/substeps`, `R24/watch-calls`, `R14/misc-actor-death` | Failed once each: the length of a frame, one sound without a place, an actor read as none |
+| `audit/settler`, `audit/actor-answers` | Enemies nearby: the settler goes back to the fight |
 
 ### Skips
 
 | Why | Probes | To settle it |
 | --- | --- | --- |
-| A mod replaces the game's memory manager | `D/scrap-heap`, `R13/render-clean-pools`, `R14/misc-mem-scrap-heap`, `R14/misc-mem-heap-pages`, `R16a/load-mem-layout`, `R16a/types-alloc-tour`, `R28/havok-heap`, `R28/havok-memory-system` | A session with [that patch off](running-games.md#mods-that-change-what-a-probe-sees). The two of `R28` passed that way |
+| A mod replaces the game's memory manager | `R28/havok-heap`, `R28/havok-memory-system` (VR); `R16a/types-alloc-tour` (1.11.240) | A session with [that patch off](running-games.md#mods-that-change-what-a-probe-sees). The two of `R28` passed that way on 1.11.240 |
+| A mod changes what it judges | `physics/sites`, `physics/step-each-frame` (1.11.240) | A session without High FPS Physics Fix |
 | Not in this version of the game | `R14/files-qempty-string`, `R14/files-res-id-converters` (VR); `R14/misc-ui-sfx-pause`, `R15/mods-force-activate` (1.11.240) | Nothing to do |
-| Not on VR | `R21/ui-camera-states`, `R21/ui-hud-widget` | Nothing to do |
+| Not on VR | `R21/ui-camera-states`, `R21/ui-hud-widget`, `R32/layouts-hud` | Nothing to do |
 | The scene has nothing to judge | `R22/render-tiled-lights` (lamps), `R17b/sinks-workshop-pickref` (a listener for the event), `R17a/events-bink` (a video), `R24/menus-container` (an item to show), `R13/hooks-equip-spell` (a one-handed item to come back) | Run it in such a scene |
-| The engine didn't get there | `D/menu-code-object`, `D/physics-system` | Another way to cause the call |
+| The engine didn't get there | `D/menu-code-object`, `D/physics-system`, `R15a/ngvr-contains-character` (1.11.240) | Another way to cause the call |
 | Needs a new session, or two | `R14/save-vm-linker`, `R14/save-form-record-load`, `R13/nav-cells-kill-statics` | [Its rules](probes.md#probes-that-run-by-name) |
 | Its hook has to be written while the game loads | `R16a/papyrus-gc-save` (1.11.240) | Name it in `aLoadTimeProbes` |
 
