@@ -18,6 +18,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -233,6 +234,7 @@ namespace re_bench::probe::r24_own
         struct CacheRun
         {
             Phase phase;
+            // by editor ID, in its order
             std::vector<std::pair<std::string, const RE::BGSSoundDescriptorForm*>> sounds;
             std::size_t next = 0;
             std::uint32_t before = 0;
@@ -256,6 +258,53 @@ namespace re_bench::probe::r24_own
         }
 
         /**
+         * The data handler's sound descriptors with their editor IDs, in the IDs' order. The names come from the editor ID
+         * map, whose pointers are only compared, never followed: it keeps the key of a form made at run time after the form
+         * is freed. Its entries that read as a descriptor and aren't one of the data handler's are noted.
+         */
+        std::vector<std::pair<std::string, const RE::BGSSoundDescriptorForm*>> namedDescriptors(Context& ctx)
+        {
+            std::unordered_set<const RE::TESForm*> live;
+            std::uint32_t wrong = 0;
+            for (const auto* sound : RE::TESDataHandler::GetSingleton()->GetFormArray<RE::BGSSoundDescriptorForm>()) {
+                if (className(sound) == "BGSSoundDescriptorForm") {
+                    live.insert(sound);
+                } else {
+                    ++wrong;
+                }
+            }
+            std::vector<std::pair<std::string, const RE::BGSSoundDescriptorForm*>> sounds;
+            std::uint32_t strays = 0;
+            std::string firstStray = "none";
+            {
+                const auto& [map, lock] = RE::TESForm::GetAllFormsByEditorID();
+                const RE::BSAutoReadLock held{ lock };
+                for (const auto& [id, form] : *map) {
+                    if (live.contains(form)) {
+                        sounds.emplace_back(id.c_str(), static_cast<const RE::BGSSoundDescriptorForm*>(form));
+                        continue;
+                    }
+                    const auto type = REL::guarded_read<std::uint8_t>(reinterpret_cast<std::uintptr_t>(form) + offsetof(RE::TESForm, formType));
+                    if (type == static_cast<std::uint8_t>(RE::ENUM_FORM_ID::kSNDR) && strays++ == 0) {
+                        firstStray = std::format("{}, a {}", id.c_str(), className(form));
+                    }
+                }
+            }
+            std::ranges::sort(sounds);
+            ctx.note("descriptors",
+                std::format("{} live, {} of another class; {} named; {} other map entries read as one, the first: {}", live.size(), wrong, sounds.size(), strays, firstStray));
+            return sounds;
+        }
+
+        /**
+         * Writes a sound to the log before the engine gets it, so that a crash in the call names it.
+         */
+        void announceSound(const char* a_call, const std::pair<std::string, const RE::BGSSoundDescriptorForm*>& a_sound)
+        {
+            logger::info("own-sound-cache: {} with {} ({:08X})", a_call, a_sound.first, a_sound.second->GetFormID());
+        }
+
+        /**
          * Sounds of the data put into the cache one after another until its size grows, first by descriptor, then by
          * editor ID; one that is cached already or too long for the cache leaves the size alone. Emptied at the end.
          */
@@ -264,24 +313,18 @@ namespace re_bench::probe::r24_own
             auto& run = ctx.state<CacheRun>();
             auto* manager = RE::BSAudioManager::GetSingleton();
             if (ctx.step() == 0) {
-                const auto& [map, lock] = RE::TESForm::GetAllFormsByEditorID();
-                const RE::BSAutoReadLock held{ lock };
-                for (const auto& [id, form] : *map) {
-                    if (form && form->GetFormType() == RE::ENUM_FORM_ID::kSNDR) {
-                        run.sounds.emplace_back(id.c_str(), static_cast<const RE::BGSSoundDescriptorForm*>(form));
-                    }
-                }
-                std::ranges::sort(run.sounds);
+                run.sounds = namedDescriptors(ctx);
                 ctx.note("cache",
                     std::format("{} of {} bytes, a sound at most {}; {} descriptors",
                         manager->currentCacheSize,
                         manager->maxAudioCacheSize,
                         manager->maxSizeForCachedSound,
                         run.sounds.size()));
-                return Step::next();
+                return run.sounds.empty() ? Step::fail("no sound descriptor with an editor ID") : Step::next();
             }
             if (ctx.step() == 1) {
                 // as the game runs: the streamer is on, and a precache leaves no trace
+                announceSound("PrecacheDescriptor", run.sounds.front());
                 manager->PrecacheDescriptor(*run.sounds.front().second, 0.0F, 0x10);
                 run.before = manager->currentCacheSize;
                 const bool isOn = manager->stateFlags.any(RE::BSAudioManager::State::kCacheEnabled);
@@ -313,6 +356,7 @@ namespace re_bench::probe::r24_own
             if (run.next == run.sounds.size() || run.next > 150) {
                 return Step::fail(run.way == 0 ? "PrecacheDescriptor left the cache's size alone" : "Precache left the cache's size alone");
             }
+            announceSound(run.way == 0 ? "PrecacheDescriptor" : "Precache", run.sounds[run.next]);
             const auto& [name, form] = run.sounds[run.next++];
             run.before = manager->currentCacheSize;
             withoutStreamer([&, sound = form, id = name.c_str()] {

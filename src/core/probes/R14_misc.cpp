@@ -1491,12 +1491,6 @@ namespace re_bench::probe::r14_misc_c
             return name == "Actor" || name == "PlayerCharacter";
         }
 
-        std::optional<std::string> thisIsActor(const re::WatchCall& a_call)
-        {
-            return isActorClass(a_call.args[0]) ? std::nullopt
-                                                : std::optional<std::string>(std::format("this is a {}, not an actor", className(reinterpret_cast<const void*>(a_call.args[0]))));
-        }
-
         // ---- R14/misc-actor-detection
 
         struct Run
@@ -1614,6 +1608,28 @@ namespace re_bench::probe::r14_misc_c
         };
 
         /**
+         * Has a_watch keep the class of `this` while each call runs: an actor another probe deletes (a settler, a raider) can
+         * be freed before the calls are judged, and has no class to read then.
+         */
+        void keepThisClass(re::Watch& a_watch)
+        {
+            keepText(a_watch, [](const re::WatchCall& a_call) {
+                return className(reinterpret_cast<const void*>(a_call.args[0]));
+            });
+        }
+
+        /**
+         * A check that `this` was an actor when a_watch's call ran (keepThisClass).
+         */
+        std::function<std::optional<std::string>(const re::WatchCall&)> thisWasActor(const re::Watch& a_watch)
+        {
+            return [&a_watch](const re::WatchCall& a_call) -> std::optional<std::string> {
+                const auto name = keptText(a_watch, a_call);
+                return name == "Actor" || name == "PlayerCharacter" ? std::nullopt : std::optional<std::string>(std::format("this was a {} at the call, not an actor", name));
+            };
+        }
+
+        /**
          * Whether the DoDeathStuff watch has a call on the probe's settler among its recent calls.
          */
         bool diedSeen(const Death& a_death)
@@ -1644,25 +1660,15 @@ namespace re_bench::probe::r14_misc_c
                 return "Actor::DoDeathStuff didn't run on the settler KillImpl killed";
             }
             return firstOf({
-                judge(ctx, a_specs[kDoDeathStuff], died, thisIsActor),
-                judgeSeen(ctx, a_specs[kApplyCriticalStage], *a_death.watches[kApplyCriticalStage], thisIsActor),
-                judgeSeen(ctx, a_specs[kCreateDismemberedLimbs], *a_death.watches[kCreateDismemberedLimbs], thisIsActor),
-                judgeSeen(ctx,
-                    a_specs[kUpdateDismemberedLimbVel],
-                    *a_death.watches[kUpdateDismemberedLimbVel],
-                    [&](const re::WatchCall& a_call) -> std::optional<std::string> {
-                        // an actor another probe killed and deleted has no class to read any more: one that still lives has to be among the calls
-                        const auto calls = a_death.watches[kUpdateDismemberedLimbVel]->recent();
-                        const bool isOneAlive = std::ranges::any_of(calls, [](const re::WatchCall& a_each) {
-                            return isActorClass(a_each.args[0]);
-                        });
-                        return isOneAlive && className(reinterpret_cast<const void*>(a_call.args[0])) == "?" ? std::nullopt : thisIsActor(a_call);
-                    }),
+                judge(ctx, a_specs[kDoDeathStuff], died, thisWasActor(died)),
+                judgeSeen(ctx, a_specs[kApplyCriticalStage], *a_death.watches[kApplyCriticalStage], thisWasActor(*a_death.watches[kApplyCriticalStage])),
+                judgeSeen(ctx, a_specs[kCreateDismemberedLimbs], *a_death.watches[kCreateDismemberedLimbs], thisWasActor(*a_death.watches[kCreateDismemberedLimbs])),
+                judgeSeen(ctx, a_specs[kUpdateDismemberedLimbVel], *a_death.watches[kUpdateDismemberedLimbVel], thisWasActor(*a_death.watches[kUpdateDismemberedLimbVel])),
                 judgeSeen(ctx,
                     a_specs[kPollItemEquip],
                     *a_death.watches[kPollItemEquip],
-                    [](const re::WatchCall& a_call) -> std::optional<std::string> {
-                        if (const auto why = thisIsActor(a_call)) {
+                    [&](const re::WatchCall& a_call) -> std::optional<std::string> {
+                        if (const auto why = thisWasActor(*a_death.watches[kPollItemEquip])(a_call)) {
                             return why;
                         }
                         return (a_call.args[1] & 0xFF) <= 1 ? std::nullopt : std::optional<std::string>("a flag that isn't a bool");
@@ -1670,8 +1676,8 @@ namespace re_bench::probe::r14_misc_c
                 judgeSeen(ctx,
                     a_specs[kModifyMovementType],
                     *a_death.watches[kModifyMovementType],
-                    [](const re::WatchCall& a_call) -> std::optional<std::string> {
-                        if (const auto why = thisIsActor(a_call)) {
+                    [&](const re::WatchCall& a_call) -> std::optional<std::string> {
+                        if (const auto why = thisWasActor(*a_death.watches[kModifyMovementType])(a_call)) {
                             return why;
                         }
                         return a_call.args[1] ? std::nullopt : std::optional<std::string>("no movement type data");
@@ -1712,6 +1718,9 @@ namespace re_bench::probe::r14_misc_c
             auto& death = ctx.state<Death>();
             if (ctx.step() == 0) {
                 death.watches = installAll(ctx, specs);
+                for (std::size_t i = kDoDeathStuff; i <= kModifyMovementType; ++i) {
+                    keepThisClass(*death.watches[i]);
+                }
                 for (auto* watch : death.watches) {
                     watch->clear();
                 }

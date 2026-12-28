@@ -89,6 +89,9 @@ Each of these cost at least one run.
 **Data that is gone**
 
 - An argument that a watch recorded points at live data only during the call. Read names and events in `setAfter`, by value.
+- The class of an actor a watch recorded is read during the call too (`keepText`): another probe may delete him before the calls are judged.
+- The map of editor IDs [keeps the names of freed forms](engine/world-and-references.md). Take forms from the data handler's arrays, or
+  follow a pointer from the map only when the form map has it under its form ID.
 - An allocation judged one frame later can be another object at the same address.
 - A probe that keeps a pointer to an object of the engine's across frames holds a reference to it.
 
