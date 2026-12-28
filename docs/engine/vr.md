@@ -51,6 +51,7 @@ that matter:
 | `Interface3D::Renderer` has a fourth camera, "UI Camera (World Space UI)" | `R8/renderer-layout` |
 | `WSScopeModel` has functions of its own for the scope's housing and visibility | `R15/mods-scope-model` |
 | `BSShaderUtil::RenderScene` takes an object more on VR, a `SceneRenderState` made on the stack from the camera and the accumulator (`VR 0x2812BE0`). The interface's renderer passes one through its own steps too | *read*; `R30/watch-calls` |
+| The V.A.T.S. playback is mode 2 on VR (`kPlaybackVR`), 1 on flat. `VATS::SetMode` only stores a 1 on VR (`VR 0x1064F60`; the game passes 2 at `VR 0xBEEAAE`) | *read* |
 | `HUDQuickContainerDataModel::SelectNext` and `SelectPrevious` take the hand whose controller ticks, 3 for none | *read* |
 
 ## Settings

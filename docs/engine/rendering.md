@@ -71,6 +71,7 @@ nothing when it has the value already (*read*, r33; `R33c/shadow-state` is to sh
 | Trees placed as statics aren't trees: `Fallout4.esm` has one tree record, and `SetTreesEnabled` doesn't change the rest | a mod's test on VR |
 | `NiCamera::ViewPointToRay` takes view-plane coordinates with the middle at (0, 0) | `S14/frustum-and-screen` |
 | A camera placed by hand needs `UpdateWorldData` after `SetViewFrustum`, before `WorldPtToScreenPt3` | `S14/frustum-and-screen` |
+| `WorldPtToScreenPt3` takes a point behind the camera too, and gives the place it would have as far ahead. Check the side first, by the sign of `GetWorldToCam()[3]` times the point | `S14/frustum-and-screen`, both games |
 | Camera pointers the renderer keeps hold no reference and can be stale | *read*, r22 |
 | `TestParabolicCulling` gives 0, 1 or 3 | `R26/calls-render-maths` |
 | Rain and snow are one geometry with a `BSEffectShaderProperty`. Its emitter keeps a box of particles that is drawn several times around the camera: 1000 to 1200 units wide, 40 times at most | `R30/calls-precipitation` |

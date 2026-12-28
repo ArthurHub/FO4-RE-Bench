@@ -1,6 +1,6 @@
 # Open work
 
-What isn't done, and where to begin with each. Counts are of 2026-12-27; the ledger and [results/](../results/README.md) have
+What isn't done, and where to begin with each. Counts are of 2026-12-27 and 28; the ledger and [results/](../results/README.md) have
 today's.
 
 | Work | Needs |
@@ -10,6 +10,7 @@ today's.
 | [See what rounds 33 and 34 left](#what-the-run-of-rounds-33-and-34-left) | A game, mostly for new probes |
 | [Try the game actions](game-actions-headset-checklist.md) | A person in the headset |
 | [Prove what is still only `checked`](#bindings-that-are-still-checked) | A game |
+| [Read more bindings blind](#bindings-that-nobody-read-blind) | Only the exes, and two readers |
 | [Settle the probes that fail or skip](#probes-that-fail-or-skip) | A game, some with a mod's setting changed |
 | [Take a group of pending rows](#pending-rows) | Only the exes |
 | [Answer an open question](#open-questions) | Mostly only the exes |
@@ -84,10 +85,23 @@ grep '"marker":"checked"' tools/LibxseSync/ledger.jsonl | grep '"kind":"watched"
 ```
 
 Among them are `DrawWorld::SetUpdateWaterFunc`, which `audit/draw-callbacks` judges only where the draw updates water, and the VR draw functions of
-`R35a/watch-states`, each called as declared.
+`R35a/watch-states`, each called as declared. `VATS::SetMode` too: `R21/ui-vats` gives it the mode it has already. A probe that enters the
+playback (`kPlayback` on flat, `kPlaybackVR` on VR) and leaves it again would show what it does.
 
 A row's note says what was tried. Look first whether a newer probe already shows what the function does: then only the marker is late
 ([closing a round](method.md#closing-a-round)).
+
+## Bindings that nobody read blind
+
+246 lines carry `// VR: verified`, after two sets of [blind readings](method.md#blind-readings) on 2026-12-28: about 300 functions, of which
+14 had a wrong description and 53 an incomplete one. The other 4,318 `tested` lines work, but one in twenty may have a wrong word in its
+comment. These come first:
+
+- The 14 that were wrong, since their new words are only their author's: the ledger's rows whose `reading` is `wrong`.
+- Five that agree but for one part nobody checked: `BGSOpenCloseForm::SetOpenState` (does its third argument skip the animation?),
+  `GridCellArray::Get` (which index is x?), `MagicCaster::Cast` (its two bools), `Actor::UnequipObject` (another slot, with a stack named) and
+  `BSAudioManager::GetSoundHandleByFile` (the engine's fifth argument, which isn't declared).
+- What a mod is likely to call.
 
 ## Probes that fail or skip
 
