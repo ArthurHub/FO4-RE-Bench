@@ -1113,13 +1113,18 @@ namespace re_bench::probe::r21_ui
                 state.settler = placeSettler(ctx);
                 return state.settler ? Step::next() : Step::fail("no settler placed");
             }
+            // on every way out: a settler left behind joins the later fights and kills the player
+            const auto end = [&](Step outcome) {
+                removeSettler(ctx, state.settler);
+                return outcome;
+            };
             const auto settler = state.settler.get();
             auto* actor = settler ? settler->As<RE::Actor>() : nullptr;
             if (ctx.step() < 300 && (!actor || !actor->currentProcess || !actor->Get3D())) {
                 return Step::next();
             }
             if (!actor || !actor->currentProcess) {
-                return Step::fail("the settler has no process");
+                return end(Step::fail("the settler has no process"));
             }
             RE::TESFurniture* chair = nullptr;
             for (auto* form : RE::TESDataHandler::GetSingleton()->GetFormArray<RE::TESFurniture>()) {
@@ -1155,11 +1160,11 @@ namespace re_bench::probe::r21_ui
                         ignored,
                         isUsed));
                 if (!reserved) {
-                    return Step::fail("the settler didn't reserve the marker");
+                    return end(Step::fail("the settler didn't reserve the marker"));
                 }
-                return !taken && refused && ignored && isUsed ? Step::pass() : Step::fail("SetMarkerUsed took a reserved marker, or refused it with reservations ignored");
+                return end(!taken && refused && ignored && isUsed ? Step::pass() : Step::fail("SetMarkerUsed took a reserved marker, or refused it with reservations ignored"));
             }
-            return Step::skip("no furniture with an enabled marker");
+            return end(Step::skip("no furniture with an enabled marker"));
         }
 
         REBENCH_PROBE("R21", "ui-marker-reserved", Safety::Mutating,
