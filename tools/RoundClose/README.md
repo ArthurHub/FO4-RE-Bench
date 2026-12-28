@@ -83,7 +83,7 @@ The marker comes from the header and each probe's outcome from `results/`, not f
   `checked`. `close` refuses them when the header says `tested` anyway. A row that has a word keeps it unless the draft gives a better one. When
   a new probe proves more, give the new word.
 - **A draft's `reading`** (`result`, `date`, `by`, `read`, `compared`) goes into the row with a hash of the declaration as the header has it, so
-  correct the header first. When it agrees, `mark` turns `tested` into `verified`; what is `checked` needs its proof first.
+  correct the header first. With `agrees` or `corrected`, `mark` turns `tested` into `verified`; what is `checked` needs its proof first.
 - `close` twice adds nothing twice.
 
 ## Files

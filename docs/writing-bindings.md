@@ -46,7 +46,7 @@ The marker stands at the end of the relocation's line.
 
 - **`tested` needs a proof that is strong enough**: `effect`, `partial` or `mod` ([kinds of proof](method.md#kinds-of-proof)). The ledger's `proof`
   says which, and what a `partial` one leaves out. The headers don't repeat it. The ledger's `check` refuses a `tested` line without such a row.
-- **`verified` needs that proof and a [blind reading](method.md#blind-readings) that agrees**, in the row's `reading`. It counts as `tested` wherever
+- **`verified` needs that proof and a [blind reading](method.md#blind-readings) that found nothing wrong** (`agrees` or `corrected`), in the row's `reading`. It counts as `tested` wherever
   that counts. Changing the name, the arguments, the result or the comment makes it `tested` again: `check` reports the reading as stale.
 - **What the owner's released mods call or hook is `tested`**, with proof `mod` and the mod named in the evidence. Search them
   [before a mark is lowered](method.md#kinds-of-proof).

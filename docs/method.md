@@ -16,7 +16,7 @@ game, and recorded in the ledger. This page says what each step proves, how the 
 
 A function is **checked** when its address and arguments were read in the exe, and nobody saw it work. It is **tested** when a probe saw it
 work in the game, or a mod proved it. That it ran, that the game was seen to call it, or that its answer is plausible isn't enough. It is
-**verified** when it is tested and a [blind reading](#blind-readings) agrees with every word of its declaration. The marker on its line says
+**verified** when it is tested and a [blind reading](#blind-readings) found nothing wrong in its declaration, comment included. The marker on its line says
 which ([markers](writing-bindings.md#markers)).
 
 ### Kinds of proof
@@ -38,7 +38,7 @@ setter read back only through its own getter is `result`. A note in the results 
 
 | Proof | Marker |
 | --- | --- |
-| `effect`, `partial`, `mod` | `tested`, or `verified` with a blind reading that agrees |
+| `effect`, `partial`, `mod` | `tested`, or `verified` with a blind reading that found nothing wrong |
 | `site` | The same when its place is proven too, as `place` says; else `checked` |
 | `watched`, `result`, `ran`, `none` | `checked`, until a probe sees what it does |
 
@@ -80,13 +80,13 @@ reading finds these:
    result, what it changes.
 2. Somebody else compares that with the declaration, word by word, and settles each difference in the exes.
 
-The ledger row's `reading` has the outcome, `verified` needs one that agrees, and the proof `tested` needs:
+The ledger row's `reading` has the outcome. `verified` needs one whose result is `agrees` or `corrected`, and the proof `tested` needs:
 
 | `result` | Means |
 | --- | --- |
 | `agrees` | Nothing in the declaration is wrong or missing |
 | `corrected` | Nothing was wrong, and what the comment left out was added since |
-| `wrong` | An argument, the result, the name or the comment said something else than the code. The declaration is corrected, goes back to `checked` until a probe passes that the old words would have failed, and needs a new reading for `verified` |
+| `wrong` | An argument, the result, the name or the comment said something else than the code. The declaration is corrected, and a probe gets the case that the old words would have failed. `verified` needs a new reading. `tested` stays when the address was right and the effect was seen |
 
 The reading keeps a hash of the declaration. When its name, arguments, result or comment changes, the ledger's `check` says that the reading is
 stale: the marker goes back to `tested` until somebody reads the code again.
@@ -277,7 +277,7 @@ By-name probes run after the full run, in the order [probes](probes.md#probes-th
 1. **Markers.** Turn `// VR: checked` into `// VR: tested` where a probe passed on VR *and saw what that binding does*. A probe can
    pass while it notes "not judged" for one of several bindings: read the notes. Say for each binding what
    [kind of proof](#kinds-of-proof) it has: the ledger's check refuses a tested one without, and one whose proof is too weak. A tested one
-   whose [reading](#blind-readings) agrees becomes `verified`.
+   whose [reading](#blind-readings) is `agrees` or `corrected` becomes `verified`.
 2. **Ledger rows.** One per item: status, IDs, marker, and evidence that names the tool, the runtime, the date and
    FO4-CommonLib's commit. Close rows that stay `pending` first, then the ported ones, so that a stale draft row can't
    overwrite a decided one.
