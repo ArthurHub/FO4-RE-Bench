@@ -1083,13 +1083,14 @@ namespace re_bench::probe::r12_r9
         /**
          * SetBlendingOutFirstPersonRotationOffset's effect at the offsets the four exes' bodies write (flags byte bit 5 at
          * 0xE01 flat / 0x12A1 VR, timer 0xD54 / 0x11C4): true sets the bit; false clears a set bit, and sets a clear one;
-         * every call zeroes the timer. The player's bytes come back afterwards.
+         * every call zeroes the timer. On a mount, which an actor's interaction extra (kActorInteraction) makes of the player for
+         * one call, only the timer changes. The player's bytes come back afterwards.
          */
         Step blendOutStep(Context& ctx)
         {
             auto* player = RE::PlayerCharacter::GetSingleton();
             if (!player || player->IsOnMount()) {
-                return Step::fail("no player, or the player is on a mount (the call does nothing then)");
+                return Step::fail("no player, or the player is on a mount (the call leaves the bit then)");
             }
             auto& flags = at<std::uint8_t>(player, REL::Module::IsVR() ? 0x12A1 : 0xE01);
             auto& timer = at<float>(player, REL::Module::IsVR() ? 0x11C4 : 0xD54);
@@ -1105,6 +1106,17 @@ namespace re_bench::probe::r12_r9
                 const bool bit = (flags & 0x20) != 0;
                 seen += std::format(" {}+{}->{} timer {}", start ? 1 : 0, argument ? 1 : 0, bit ? 1 : 0, timer);
                 right = right && bit == expected && common::fEqual(timer, 0.0f);
+            }
+            if (!player->extraList->HasType(RE::EXTRA_DATA_TYPE::kActorInteraction)) {
+                flags = static_cast<std::uint8_t>(flags & ~0x20);
+                timer = 5.0f;
+                player->extraList->AddExtra(new RE::BSExtraData(RE::EXTRA_DATA_TYPE::kActorInteraction));
+                const bool mounted = player->IsOnMount();
+                player->SetBlendingOutFirstPersonRotationOffset(true);
+                static_cast<void>(player->extraList->RemoveExtra(RE::EXTRA_DATA_TYPE::kActorInteraction));
+                const bool bit = (flags & 0x20) != 0;
+                seen += std::format(" on a mount ({}) 0+1->{} timer {}", mounted, bit ? 1 : 0, timer);
+                right = right && mounted && !bit && common::fEqual(timer, 0.0f);
             }
             flags = savedFlags;
             timer = savedTimer;
@@ -1819,7 +1831,7 @@ namespace re_bench::probe::r12_r9
             .kind = Kind::Call,
             .needs = { "world" },
             .frameBudget = 3,
-            .description = "PlayerCharacter::SetBlendingOutFirstPersonRotationOffset's bit and timer, the player's bytes restored",
+            .description = "PlayerCharacter::SetBlendingOutFirstPersonRotationOffset's bit and timer, off a mount and on one, the player's bytes restored",
         },
         blendOutStep);
 

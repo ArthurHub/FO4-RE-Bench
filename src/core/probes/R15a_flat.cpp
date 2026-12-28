@@ -8,7 +8,9 @@
 #include <cmath>
 #include <cstring>
 #include <format>
+#include <set>
 #include <string>
+#include <vector>
 
 #include "core/probe/Probe.h"
 #include "core/probes/DCommon.h"
@@ -571,18 +573,103 @@ namespace re_bench::probe::r15a_flat
                         break;
                     }
                 }
-                // the grass of the cell's land, exteriors only
-                if (auto* land = cell->IsExterior() ? cell->GetLand() : nullptr) {
-                    std::array<std::byte, 0x50 * 8> params{};
-                    const auto count = land->GetGrassParameters(0, 0, reinterpret_cast<RE::TESGrassAreaParam*>(params.data()), 8);
-                    ctx.note("grass params at quad 0, 0", std::to_string(count));
-                    if (count < 0 || count > 8) {
-                        return Step::fail("GetGrassParameters filled more than it was given room for");
-                    }
-                }
             }
             ctx.note("loaded statics in the model database", std::format("{} of {}", inDB, asked));
             return Step::pass("IsRunning quests are enabled, CanDisplay is the screen's conditions, ExistsIn knows no made-up model");
+        }
+
+        constexpr std::uint32_t MAX_GRASSES = 16;
+        constexpr std::int32_t VERTICES_IN_ROW = 17;
+
+        /**
+         * The form IDs of the grasses a land has at a vertex, worked out from its data: those of the quarter's default texture,
+         * then those of each texture layer that is above 0x19 at the vertex or one of the eight around it. Of one texture the
+         * game takes one more than iMaxGrassTypesPerTexure.
+         */
+        std::vector<std::uint32_t> grassesAt(const RE::TESObjectLAND::LoadedLandData& a_land, const std::int32_t a_quadrant, const std::int32_t a_vertex, const std::int32_t a_most)
+        {
+            std::vector<std::uint32_t> found;
+            const auto add = [&](RE::TESLandTexture& a_texture) {
+                std::int32_t taken = 0;
+                for (const auto* grass : a_texture.textureGrassList) {
+                    if (found.size() == MAX_GRASSES || taken > a_most) {
+                        break;
+                    }
+                    if (grass) {
+                        found.push_back(grass->GetFormID());
+                        ++taken;
+                    }
+                }
+            };
+            if (auto* texture = a_land.defQuadTexture[a_quadrant]) {
+                add(*texture);
+            }
+            for (std::size_t layer = 0; layer < std::size(a_land.quadTextureArray[a_quadrant]); ++layer) {
+                bool isThere = false;
+                for (std::int32_t row = -1; row <= 1; ++row) {
+                    for (std::int32_t column = -1; column <= 1; ++column) {
+                        isThere |= a_land.percentArrays[a_quadrant][a_vertex + row * VERTICES_IN_ROW + column][layer] > 0x19;
+                    }
+                }
+                if (auto* texture = a_land.quadTextureArray[a_quadrant][layer]; texture && isThere) {
+                    add(*texture);
+                }
+            }
+            return found;
+        }
+
+        /**
+         * GetGrassParameters for each quarter and every inner vertex of the loaded lands round the player, against grassesAt.
+         */
+        Step landGrass(Context& ctx)
+        {
+            const auto* setting = RE::GetINISetting("iMaxGrassTypesPerTexure:Grass");
+            if (!setting) {
+                return Step::fail("no setting iMaxGrassTypesPerTexure:Grass");
+            }
+            const auto most = setting->GetInt();
+            std::uint32_t lands = 0;
+            std::uint32_t asked = 0;
+            std::uint32_t withGrass = 0;
+            std::set<std::vector<std::uint32_t>> lists;
+            auto* grid = RE::TES::GetSingleton()->gridCells;
+            for (std::uint32_t x = 0; x < grid->dimension; ++x) {
+                for (std::uint32_t y = 0; y < grid->dimension; ++y) {
+                    auto* cell = grid->GetCell(x, y);
+                    auto* land = cell ? cell->GetLand() : nullptr;
+                    if (!land || !land->loadedData) {
+                        continue;
+                    }
+                    ++lands;
+                    for (std::int32_t quadrant = 0; quadrant < 4; ++quadrant) {
+                        for (std::int32_t row = 1; row < VERTICES_IN_ROW - 1; ++row) {
+                            for (std::int32_t column = 1; column < VERTICES_IN_ROW - 1; ++column) {
+                                const auto vertex = row * VERTICES_IN_ROW + column;
+                                std::array<RE::TESGrassAreaParam, MAX_GRASSES> params{};
+                                const auto count = land->GetGrassParameters(quadrant, vertex, params.data(), MAX_GRASSES);
+                                std::vector<std::uint32_t> got;
+                                for (std::int32_t i = 0; i < count && i < static_cast<std::int32_t>(MAX_GRASSES); ++i) {
+                                    got.push_back(params[i].grassParam.grassID);
+                                }
+                                const auto want = grassesAt(*land->loadedData, quadrant, vertex, most);
+                                if (count < 0 || got != want) {
+                                    return Step::fail(std::format("land {:08X}, quarter {}, vertex {}: {} grasses, its textures there have {}",
+                                        land->GetFormID(),
+                                        quadrant,
+                                        vertex,
+                                        count,
+                                        want.size()));
+                                }
+                                ++asked;
+                                withGrass += count > 0 ? 1 : 0;
+                                lists.insert(got);
+                            }
+                        }
+                    }
+                }
+            }
+            ctx.note("lands / vertices / with grass / different lists", std::format("{} / {} / {} / {}", lands, asked, withGrass, lists.size()));
+            return lists.size() > 2 ? Step::pass() : Step::skip("the lands here have the same grass everywhere, or none");
         }
 
         Step as3Value(Context& ctx)
@@ -788,9 +875,19 @@ namespace re_bench::probe::r15a_flat
             .needs = { "world" },
             .frameBudget = 5,
             .description = "TESQuest::IsRunning quests are enabled; TESLoadScreen::CanDisplay is its conditions on the player; TESModelDB::ExistsIn knows "
-                           "no made-up model; TESObjectLAND::GetGrassParameters stays in bounds (exteriors)",
+                           "no made-up model",
         },
         forms);
+
+    REBENCH_PROBE("R15a", "land-grass", Safety::Safe,
+        {
+            .kind = Kind::Call,
+            .needs = { "world", "exterior" },
+            .frameBudget = 5,
+            .description = "TESObjectLAND::GetGrassParameters by quarter and vertex over the cells round the player: the grasses of the textures the "
+                           "land has there",
+        },
+        landGrass);
 
     REBENCH_PROBE("R15a", "flat-as3-value", Safety::Safe,
         {

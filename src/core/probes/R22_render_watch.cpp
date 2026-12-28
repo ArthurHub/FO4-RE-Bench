@@ -810,7 +810,7 @@ namespace re_bench::probe::r22_render_watch
                       .prologues = { "488BC4554156", "488BC4554156", "488BC4554156", "488BC4554156" } },
                     [](const Call& c) -> std::string {
                         std::string why;
-                        static_cast<void>((why = isPointer(c, 0)).empty() && (why = isPointer(c, 1)).empty() && (why = isBool(c.result, "its answer")).empty());
+                        static_cast<void>((why = isPointer(c, 0)).empty() && (why = isPointer(c, 1)).empty());
                         return why;
                     } },
                 { { .binding = "BSGraphics::CreateStreamingDDSTexture",

@@ -537,7 +537,7 @@ namespace re_bench::probe::r31_watch
                     },
                     { "", "", "", "40534881EC00010000" },
                     "0=PlayerCharacter" },
-                { "PlayerCharacter::SetGeometryAlpha",
+                { "PlayerCharacter::SetGeometryFade",
                     [] {
                         return address(REL::VariantID(0, 0, 0xF4B270));
                     },
@@ -2045,7 +2045,7 @@ namespace re_bench::probe::r31_watch
                         return address(REL::RelocationID(8292, 2190484));
                     },
                     { "4883EC28B258", "4883EC28B258", "4883EC28B258", "4883EC28B258" },
-                    "0! r?BGSMaterialSwap" },
+                    "0! r?TESModel" },
                 { "ExtraDataList::GetPackageStartLocation",
                     [] {
                         return address(REL::RelocationID(953086, 2190239));

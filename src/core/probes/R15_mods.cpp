@@ -179,7 +179,7 @@ namespace re_bench::probe::r15_mods
         re::WatchSpec drawSpec()
         {
             const REL::VariantID at(441398, 2233094, 0xF203B0);
-            return { .binding = "Actor::ApplyAcceptedWeaponDraw",
+            return { .binding = "PlayerCharacter::YieldOrResistArrest",
                 .function = at.address(),
                 .prologues = { "48895C2408574883EC20", "48895C2408574883EC20", "48895C2408574883EC20", "48895C2408574883EC20" } };
         }
@@ -197,7 +197,7 @@ namespace re_bench::probe::r15_mods
         { .kind = Kind::Read,
             .needs = { "world" },
             .frameBudget = 400,
-            .description = "a watch on Actor::ApplyAcceptedWeaponDraw while the player sheathes and draws: called on the player (needs a weapon in hand)" },
+            .description = "a watch on PlayerCharacter::YieldOrResistArrest while the player sheathes and draws: called on the player (needs a weapon in hand)" },
         [](Context& ctx) -> Step {
             auto& state = ctx.state<DrawState>();
             auto* player = RE::PlayerCharacter::GetSingleton();

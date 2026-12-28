@@ -3094,6 +3094,17 @@ namespace re_bench::probe::r13_actors_fx
 
         thread_local bool t_inOwnQueue = false;
         thread_local std::vector<std::uint64_t> t_requested;
+        // of the last request: its collection's priority and its load level
+        thread_local std::uint8_t t_priority = 0;
+        thread_local std::uint32_t t_loadLevel = 0;
+
+        /**
+         * The priority a queued task was made with: the top byte of its key.
+         */
+        std::uint8_t priorityOf(const std::uint64_t a_task)
+        {
+            return at<std::uint8_t>(reinterpret_cast<void*>(a_task), 0xF);
+        }
 
         /**
          * The models QueueAddons requests for a_model: each addon index's node by the engine's own lookup, unless the
@@ -3113,8 +3124,9 @@ namespace re_bench::probe::r13_actors_fx
 
         /**
          * The engine's first QueueAddons call with addons after the probe armed it: within the call, on its thread,
-         * the binding's own call with the same model, parent and priority must make one TESQueuedHandles::AddRequest per
-         * eligible addon, of that addon's model.
+         * the binding's own call with the same model and parent must make one TESQueuedHandles::AddRequest per eligible
+         * addon, of that addon's model, with the load level it was given and at the parent's priority. A load level that
+         * equals that priority would show nothing: the call waits for another then.
          */
         void answerQueueAddons(const re::WatchCall& a_call)
         {
@@ -3126,24 +3138,32 @@ namespace re_bench::probe::r13_actors_fx
             if (!model || model->numAddons <= 0 || !model->addons) {
                 return;
             }
+            auto* parent = reinterpret_cast<RE::QueuedFile*>(a_call.args[1]);
+            const auto loadLevel = static_cast<std::uint32_t>(a_call.args[2]);
+            const auto priority = priorityOf(a_call.args[1]);
             bool expected = true;
-            if (!seen.armed.compare_exchange_strong(expected, false)) {
+            if (loadLevel == priority || !seen.armed.compare_exchange_strong(expected, false)) {
                 return;
             }
-            auto* parent = reinterpret_cast<RE::QueuedFile*>(a_call.args[1]);
-            const auto priority = static_cast<std::uint32_t>(a_call.args[2]);
             const auto models = expectedAddonModels(*model);
             t_requested.clear();
             t_inOwnQueue = true;
-            model->QueueAddons(parent, priority);
+            model->QueueAddons(parent, loadLevel);
             t_inOwnQueue = false;
             std::string verdict;
             if (t_requested.size() != models.size() || !std::ranges::is_permutation(t_requested, models)) {
                 verdict = std::format("the binding's call requested {} models, the addons' eligible models are {}", t_requested.size(), models.size());
+            } else if (!models.empty() && (t_loadLevel != loadLevel || t_priority != priority)) {
+                verdict = std::format("load level {} and a parent of priority {} gave a request of load level {} and priority {}", loadLevel, priority, t_loadLevel, t_priority);
             }
             const std::lock_guard guard{ seen.lock };
-            seen.engine =
-                std::format("'{}' with {} addons ({} eligible), parent {}, priority {}", model->model.c_str(), model->numAddons, models.size(), className(parent), priority);
+            seen.engine = std::format("'{}' with {} addons ({} eligible), parent {} of priority {}, load level {}",
+                model->model.c_str(),
+                model->numAddons,
+                models.size(),
+                className(parent),
+                priority,
+                loadLevel);
             seen.verdict = verdict;
             seen.done = true;
         }
@@ -3186,6 +3206,8 @@ namespace re_bench::probe::r13_actors_fx
                 request.setAfter([](const re::WatchCall& a_call) {
                     if (t_inOwnQueue) {
                         t_requested.push_back(a_call.args[1]);
+                        t_priority = priorityOf(a_call.args[0]);
+                        t_loadLevel = reinterpret_cast<const RE::BSModelDB::DBTraits::ArgsType*>(a_call.args[2])->loadLevel;
                     }
                 });
                 queue.setAfter(answerQueueAddons);
@@ -3519,7 +3541,7 @@ namespace re_bench::probe::r13_actors_fx
             .needs = { "world" },
             .frameBudget = 1300,
             .description = "TESModel::QueueAddons as the engine calls it while models load; called again inside it, it requests each "
-                           "eligible addon node's model (AddRequest watched)",
+                           "eligible addon node's model, with its load level and at the parent's priority (AddRequest watched)",
         },
         [](Context& ctx) {
             return queueAddonsStep(ctx, ctx.state<QueueRun>());

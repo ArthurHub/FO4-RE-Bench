@@ -401,6 +401,17 @@ namespace re_bench::probe::r23_combat
             if (reaction != a_roach.GetFactionFightReaction(&self) || a_roach.ShouldAttackKillActor(&self)) {
                 return "the reaction worked out isn't the one kept, or a radroach's bite would kill the player";
             }
+            // with next to no health left the player's blow would kill the radroach, and its bite still not him
+            const auto& health = *RE::ActorValue::GetSingleton()->health;
+            const float taken = a_roach.GetActorValue(health) - 0.5f;
+            a_roach.ModActorValue(RE::ACTOR_VALUE_MODIFIER::kDamage, health, -taken);
+            const bool playerKills = self.ShouldAttackKillActor(&a_roach);
+            const bool roachKills = a_roach.ShouldAttackKillActor(&self);
+            a_roach.ModActorValue(RE::ACTOR_VALUE_MODIFIER::kDamage, health, taken);
+            ctx.note("with 0.5 health left, the player would kill the radroach / it him", std::format("{} / {}", playerKills, roachKills));
+            if (!playerKills || roachKills) {
+                return "ShouldAttackKillActor doesn't have the player kill a radroach with 0.5 health, or has the radroach kill him";
+            }
             if (a_roach.GetShouldHelp(&self)) {
                 return "GetShouldHelp has the radroach help the player it fights";
             }
@@ -465,7 +476,28 @@ namespace re_bench::probe::r23_combat
             if (!forced || a_controller.desiredStance != 0) {
                 return std::format("ForceStance(2) gave {}, ClearStance left {}", forced, a_controller.desiredStance);
             }
-            a_roach.UpdateCombatData();
+            {
+                // the target and the searching bit come from the controller; the combat style isn't touched
+                constexpr std::uint32_t SEARCHING = 0x4000;
+                const auto target = a_roach.currentCombatTarget;
+                const auto flags = a_roach.niFlags.flags;
+                auto* const style = a_controller.combatStyle;
+                const bool searches = a_group.searchCount > 0;
+                a_roach.currentCombatTarget = {};
+                a_roach.niFlags.flags = searches ? flags & ~SEARCHING : flags | SEARCHING;
+                a_controller.combatStyle = nullptr;
+                a_roach.UpdateCombatData();
+                const bool styleLeft = a_controller.combatStyle == nullptr;
+                const bool follows = a_roach.currentCombatTarget == a_controller.target;
+                const bool bit = (a_roach.niFlags.flags & SEARCHING) != 0;
+                a_controller.combatStyle = style;
+                a_roach.currentCombatTarget = target;
+                a_roach.niFlags.flags = flags;
+                ctx.note("UpdateCombatData", std::format("target follows {}, bit {} while the controller searches {}, style left alone {}", follows, bit, searches, styleLeft));
+                if (!follows || bit != searches || !styleLeft) {
+                    return "UpdateCombatData didn't copy the controller's target and searching, or touched the combat style";
+                }
+            }
             ctx.note("the group could take its own targets", std::format("{}", RE::CombatGroup::CanMergeGroups(&a_group, &a_group)));
             a_group.NotifyMemberAttacked(&a_roach, &self);
             if (!a_group.GetTargetHostile(&self) || a_group.GetTargetLastAttackTime(&self) > 1.0f) {

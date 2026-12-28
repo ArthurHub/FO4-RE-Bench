@@ -4,6 +4,7 @@
 // binding: a tested binding, an engine invariant, the field the engine writes, RTTI.
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstring>
 #include <format>
@@ -114,6 +115,48 @@ namespace re_bench::probe::sweep_worldforms
     namespace
     {
         /**
+         * SetFile with a master and two files of the probe's own that aren't: a file that isn't a master goes after those
+         * there are, a master takes the place of the ones that aren't. The form ends without files.
+         */
+        Check checkFileOrder(Context& ctx, RE::TESObjectMISC& a_made, RE::TESFile& a_master)
+        {
+            // zeroed: no flag, so no master, and no thread-safe parent
+            struct alignas(16) Storage
+            {
+                std::array<std::byte, sizeof(RE::TESFile)> bytes{};
+            };
+
+            static const auto storage = std::make_unique<std::array<Storage, 2>>();
+            const std::array own{ reinterpret_cast<RE::TESFile*>((*storage)[0].bytes.data()), reinterpret_cast<RE::TESFile*>((*storage)[1].bytes.data()) };
+            const auto files = [&] {
+                std::string text;
+                const auto* list = a_made.sourceFiles.array;
+                for (std::uint32_t i = 0; list && i < list->size(); ++i) {
+                    const auto* file = (*list)[i];
+                    text += file == &a_master ? "M" : file == own[0] ? "a" : file == own[1] ? "b" : "?";
+                }
+                return text;
+            };
+            std::array<std::string, 5> seen;
+            a_made.SetFile(own[0]);
+            a_made.SetFile(own[1]);
+            seen[0] = files();
+            a_made.SetFile(&a_master);
+            seen[1] = files();
+            a_made.SetFile(own[0]);
+            seen[2] = files();
+            a_made.SetFile(nullptr);
+            seen[3] = files();
+            a_made.SetFile(nullptr);
+            seen[4] = files();
+            ctx.note("files after a, b, M(aster), a, null, null", std::format("{} {} {} {} '{}'", seen[0], seen[1], seen[2], seen[3], seen[4]));
+            if (seen != std::array<std::string, 5>{ "ab", "M", "Ma", "M", "" }) {
+                return "SetFile doesn't add a file that isn't a master, or a master doesn't take their place";
+            }
+            return std::nullopt;
+        }
+
+        /**
          * A misc item made by its form factory: the TESForm constructor gives it the data handler's next ID and puts it
          * in the form map (VR 0x158A60 calls GetNextID, then inserts it). CopyAllComponents copies another misc item's
          * name, model and value into it; SetFile adds Fallout4.esm to its files and SetFile(null) takes the last off.
@@ -164,7 +207,7 @@ namespace re_bench::probe::sweep_worldforms
             if (before || set != esm || last != esm || after) {
                 return "SetFile(Fallout4.esm) didn't make it the form's only file, or SetFile(null) didn't take it off";
             }
-            return std::nullopt;
+            return checkFileOrder(ctx, a_made, *esm);
         }
 
         /**

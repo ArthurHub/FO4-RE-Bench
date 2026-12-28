@@ -1097,6 +1097,82 @@ namespace re_bench::probe::r21_ui
             return allUsed && noneFree && allFree ? Step::pass() : Step::fail("SetFurnitureUsed didn't use and free the markers");
         }
 
+        /**
+         * A chair of the probe's own whose first marker a settler reserved: SetMarkerUsed refuses the marker to the player
+         * unless reservations are ignored, and the game's function says so by its bool.
+         */
+        Step reservedMarker(Context& ctx)
+        {
+            struct State
+            {
+                RE::ObjectRefHandle settler;
+            };
+
+            auto& state = ctx.state<State>();
+            if (ctx.step() == 0) {
+                state.settler = placeSettler(ctx);
+                return state.settler ? Step::next() : Step::fail("no settler placed");
+            }
+            const auto settler = state.settler.get();
+            auto* actor = settler ? settler->As<RE::Actor>() : nullptr;
+            if (ctx.step() < 300 && (!actor || !actor->currentProcess || !actor->Get3D())) {
+                return Step::next();
+            }
+            if (!actor || !actor->currentProcess) {
+                return Step::fail("the settler has no process");
+            }
+            RE::TESFurniture* chair = nullptr;
+            for (auto* form : RE::TESDataHandler::GetSingleton()->GetFormArray<RE::TESFurniture>()) {
+                const auto placed = form && form->GetMarkerEnabled(0) ? place(ctx, *form, ahead(400.0F)) : nullptr;
+                if (!placed) {
+                    continue;
+                }
+                chair = form;
+                // AIProcess::InitLoadGameFurniture, not in the library: for an actor that isn't in the furniture it reserves
+                using restore_t = void(RE::AIProcess*, RE::Actor*, RE::NiPointer<RE::TESObjectREFR>, std::uint32_t);
+                static REL::Relocation<restore_t*> restore{ REL::RelocationID(609919, 2231914) };
+                restore(actor->currentProcess, actor, placed, 0);
+                const auto* extra = placed->extraList ? placed->extraList->GetByType<RE::ExtraReservedMarkers>() : nullptr;
+                const bool reserved = extra && std::ranges::any_of(extra->reservedMarkers, [&](const RE::MarkerUsedData& a_marker) {
+                    return a_marker.markerIndex == 0 && a_marker.actor.get().get() == actor;
+                });
+                auto* player = RE::PlayerCharacter::GetSingleton();
+                placed->SetMarkerUsed(0, *player, true, false);
+                const bool taken = placed->GetMarkerUsed(0, true);
+                using answer_t = bool(RE::TESObjectREFR*, std::uint32_t, RE::Actor&, bool, bool);
+                static REL::Relocation<answer_t*> answer{ REL::RelocationID(132520, 2202567) };
+                const bool refused = !answer(placed.get(), 0, *player, true, false);
+                const bool ignored = answer(placed.get(), 0, *player, true, true);
+                const bool isUsed = placed->GetMarkerUsed(0, true);
+                placed->SetMarkerUsed(0, *player, false, true);
+                destroy(ctx, placed);
+                ctx.note("marker 0 the settler reserved",
+                    std::format("{}: reserved {}; respecting it: used {}, refused {}; ignoring it: answers {}, used {}",
+                        formText(chair),
+                        reserved,
+                        taken,
+                        refused,
+                        ignored,
+                        isUsed));
+                if (!reserved) {
+                    return Step::fail("the settler didn't reserve the marker");
+                }
+                return !taken && refused && ignored && isUsed ? Step::pass() : Step::fail("SetMarkerUsed took a reserved marker, or refused it with reservations ignored");
+            }
+            return Step::skip("no furniture with an enabled marker");
+        }
+
+        REBENCH_PROBE("R21", "ui-marker-reserved", Safety::Mutating,
+            {
+                .kind = Kind::Call,
+                .needs = { "world" },
+                .frameBudget = 310,
+                .description = "a chair's marker that a settler reserved: SetMarkerUsed refuses it to the player, and gives it when reservations are ignored",
+            },
+            [](Context& ctx) -> Step {
+                return reservedMarker(ctx);
+            });
+
         REBENCH_PROBE("R21", "ui-furniture", Safety::Mutating,
             {
                 .kind = Kind::Call,

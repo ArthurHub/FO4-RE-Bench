@@ -604,11 +604,39 @@ namespace re_bench::probe::r27_havok
             RE::hkArray<RE::hknpBodyId> ids;
             ids.push_back(first);
             ids.push_back(second);
+            const auto active = std::to_underlying(RE::hknpCollisionFlagsEnum::kIsActive);
+            const auto areActive = [&] {
+                return std::array{ (world.GetBody(first).flags & active) != 0, (world.GetBody(second).flags & active) != 0 };
+            };
+            // resting for long enough puts them to sleep: without gravity they rest where they are
+            world.gravity = {};
+            std::uint32_t steps = 0;
+            for (const auto id : { first, second }) {
+                RE::hkVector4f linear{};
+                RE::hkVector4f angular{};
+                world.SetBodyVelocity(id, linear, angular);
+            }
+            while ((areActive()[0] || areActive()[1]) && steps < 600) {
+                own.step();
+                ++steps;
+            }
+            const auto asleep = areActive();
+            // layer 5 collides with none, layer 0 with those of moving bodies
+            world.ActivateBodies(ids, 5);
+            own.step();
+            const auto refused = areActive();
             world.ActivateBodies(ids, 0);
             own.step();
-            const auto active = std::to_underlying(RE::hknpCollisionFlagsEnum::kIsActive);
-            return (world.GetBody(first).flags & active) != 0 && (world.GetBody(second).flags & active) != 0 ? Step::pass()
-                                                                                                             : Step::fail("a body isn't active after ActivateBodies and a step");
+            const auto woken = areActive();
+            ctx.note("active after rest / layer 5 / layer 0",
+                std::format("{} {} after {} steps / {} {} / {} {}", asleep[0], asleep[1], steps, refused[0], refused[1], woken[0], woken[1]));
+            if (asleep[0] || asleep[1]) {
+                return Step::fail("the two bodies never went to sleep: nothing for ActivateBodies to wake");
+            }
+            if (refused[0] || refused[1]) {
+                return Step::fail("ActivateBodies woke a body for a layer that collides with none");
+            }
+            return woken[0] && woken[1] ? Step::pass() : Step::fail("a body isn't active after ActivateBodies and a step");
         }
 
         // ---- materials and motion properties in the probe's own world
