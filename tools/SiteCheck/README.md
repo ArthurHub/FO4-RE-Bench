@@ -33,9 +33,9 @@ It reads the sites of the whole library: `HookSites.h`, and any other header or 
   new way to write a site, is a failure with its line, until `sites.py` knows it.
 
 ```text
-FO4-CommonLib <commit> (<date>): 474 declarations read, 0 not
+FO4-CommonLib <commit> (<date>): 472 declarations read, 0 not
   ...
-1.10.163: 224 of 224 call sites hold, 75 absent; 129 of 129 patch sites hold, 46 absent
+1.10.163: 224 of 224 call sites hold, 75 absent; 129 of 129 patch sites hold, 44 absent
 ```
 
 ## What it doesn't

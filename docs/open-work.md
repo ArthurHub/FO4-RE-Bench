@@ -1,6 +1,6 @@
 # Open work
 
-What isn't done, and where to begin with each. Counts are of 2026-12-27 and 28; the ledger and [results/](../results/README.md) have
+What isn't done, and where to begin with each. Counts are of 2026-12-28; the ledger and [results/](../results/README.md) have
 today's.
 
 | Work | Needs |
@@ -11,6 +11,8 @@ today's.
 | [Try the game actions](game-actions-headset-checklist.md) | A person in the headset |
 | [Prove what is still only `checked`](#bindings-that-are-still-checked) | A game |
 | [Read more bindings blind](#bindings-that-nobody-read-blind) | Only the exes, and two readers |
+| [Correct five declarations](#five-declarations-to-correct) | Nothing. The owner said yes, and the next round has them |
+| [Finish the renderer's study](#the-renderer) | The exes, then a VR game |
 | [Settle the probes that fail or skip](#probes-that-fail-or-skip) | A game, some with a mod's setting changed |
 | [Take a group of pending rows](#pending-rows) | Only the exes |
 | [Answer an open question](#open-questions) | Mostly only the exes |
@@ -19,8 +21,8 @@ today's.
 
 ## Never run on 1.10.163 and 1.10.984
 
-Only the first seven probes ever ran there, on 2026-12-18 and 19. Every ID of those two versions is proven by the static checks
-alone. They catch an ID that leads nowhere, and most that lead to the wrong function, but not all: on VR and 1.11.240 the probes
+Only the first seven probes ever ran there, on 2026-12-18 and 19. Every ID of those two versions is only checked, by the static
+tools. They catch an ID that leads nowhere, and most that lead to the wrong function, but not all: on VR and 1.11.240 the probes
 still found errors the static checks had passed.
 
 **To begin:** set up the install as [running the games](running-games.md) says, run the Safe probes first, then a full run, and
@@ -35,7 +37,7 @@ Both rounds and the [proof audit](method.md#kinds-of-proof) ran on VR and on 1.1
 
 | What | How many | What would show it |
 | --- | --- | --- |
-| Functions of `R31/watch-functions` the engine didn't call on VR, still `checked` | 112 of 599 | Scenes nobody made: sleeping, a companion's commands, a warning for stealing, a combat group that splits. The plan `scenes` made the menus, the crimes, the fights and the lost limbs |
+| Functions of `R31/watch-functions` the engine didn't call on VR, still `checked` | About half of its 597 in one session; nobody has counted them over the sessions | Scenes nobody made: sleeping, a companion's commands, a warning for stealing, a combat group that splits. The plan `scenes` made the menus, the crimes, the fights and the lost limbs |
 | Functions it only counts, since no argument has a type to check | 121 on VR | A check of what the function changes, in the probe |
 | What `TESWaterSystem::IsWaterObjectVisible` answers | 1 | `R22/own-water` at a water with a bound of its own; so far only the engine's calls of it are checked |
 | Rows of round 32 whose class no session had an object of | 148 with a probe, and 468 without one | Magic effects and packages of other kinds, a mount, a scope. A class that lives for less than a frame needs a hook |
@@ -44,8 +46,8 @@ Both rounds and the [proof audit](method.md#kinds-of-proof) ran on VR and on 1.1
 
 ## What the run of rounds 33 and 34 left
 
-The rest of round 32, round 33 and the [game actions](engine/game-actions.md) of round 34 ran on VR and 1.11.240 on 2026-12-27, and the scenes and owed probes of `R35b` and `R36` on 2026-12-28. No address was wrong; `GameScript::PlayIdleAction`
-had the arguments of 1.10.984 and later in another order, and is corrected. What waits:
+The rest of round 32, round 33 and the [game actions](engine/game-actions.md) of round 34 ran on VR and 1.11.240 on 2026-12-27, and the scenes and owed probes of `R35b` and `R36` on 2026-12-28. The runs showed no wrong address,
+but a run can't tell a neighbour of the right one: that takes [NeighbourCheck](../tools/NeighbourCheck/README.md). What waits:
 
 | What | How many | What would show it |
 | --- | --- | --- |
@@ -65,7 +67,7 @@ one that hooks it gets nothing, and has to go to the caller that has the code in
 
 ## Bindings that are still `checked`
 
-2,259 lines of FO4-CommonLib's headers carry `// VR: checked`: proven in the exe, and nobody has seen on VR what they do. 1,671 of them
+2,246 lines of FO4-CommonLib's headers carry `// VR: checked`: read in the exe, and nobody has seen on VR what they do. 1,671 of them
 were `tested` until 2026-12-28, when [the rule for `tested`](method.md#kinds-of-proof) became stricter. Most of those run in the game already, and
 need a probe that looks at what they do. The ones a mod is likely to call come first.
 
@@ -88,13 +90,16 @@ Among them are `DrawWorld::SetUpdateWaterFunc`, which `audit/draw-callbacks` jud
 `R35a/watch-states`, each called as declared. `VATS::SetMode` too: `R21/ui-vats` gives it the mode it has already. A probe that enters the
 playback (`kPlayback` on flat, `kPlaybackVR` on VR) and leaves it again would show what it does.
 
+Probes are drafted for 238 of the rows that lost `tested`, and haven't run. They aren't in the tree. The rest is ranked: first what the owner's
+mods use, then what other mods hard-code, then what changes something in the game.
+
 A row's note says what was tried. Look first whether a newer probe already shows what the function does: then only the marker is late
 ([closing a round](method.md#closing-a-round)).
 
 ## Bindings that nobody read blind
 
 246 lines carry `// VR: verified`, after two sets of [blind readings](method.md#blind-readings) on 2026-12-28: about 300 functions, of which
-14 had a wrong description and 53 an incomplete one. The other 4,318 `tested` lines work, but one in twenty may have a wrong word in its
+14 had a wrong description and 53 an incomplete one. The other 4,320 `tested` lines work, but one in twenty may have a wrong word in its
 comment. These come first:
 
 - The 14 that were wrong, since their new words are only their author's: the ledger's rows whose `reading` is `wrong`.
@@ -102,6 +107,26 @@ comment. These come first:
   `GridCellArray::Get` (which index is x?), `MagicCaster::Cast` (its two bools), `Actor::UnequipObject` (another slot, with a stack named) and
   `BSAudioManager::GetSoundHandleByFile` (the engine's fifth argument, which isn't declared).
 - What a mod is likely to call.
+
+## Five declarations to correct
+
+Found with [f4_decomp's signatures](sources.md#f4_decomp) and read in the four exes. Each correction breaks a caller:
+
+| Declaration | What the code does | Correction |
+| --- | --- | --- |
+| `BSResource::EntryDBBaseUtil::DemandEntryAction` gives a `bool`, true when the entry is taken for loading | It gives an error code: 0 when the entry is taken for loading or loaded already, 1 when there is no stream | `ErrorCode` as the result. A test of it turns round |
+| `Actor::RewardExperience` takes the weapon as a `TESObjectREFR*` | It wants the weapon's form | `TESObjectWEAP*` |
+| `BSGraphics::Renderer::UpdateStructuredBuffer` takes a `Buffer*` | It uses 0x28 as an event, 0x30 as the pending requests and 0x34 as the number of elements. `Buffer` has its two sizes there | A `StructuredBuffer` of its own |
+| `Actor::GetClosestBone` takes the point of the hit by value | It writes the point it found back | `NiPoint3&`, and `const NiPoint3&` for the direction |
+| `TESDataHandler::SelectCell` takes the point by value | It writes a new x and y into it, and 0 as z | `NiPoint3&` |
+
+## The renderer
+
+- A study of how a frame is drawn on VR, 1.10.163 and 1.11.240 is drafted: a page of its own, and about 80 bindings to add as `checked`.
+- What share of VR's draw calls its [second thread](engine/rendering.md) makes isn't measured. It finished 65 jobs a frame outdoors and used 22 % of a core,
+  against 57 % for the main thread. A count of the draw calls by thread would say.
+- `BSDFCompositeShader` and seven more classes derived from `BSShader` lack `GetMember`. Their own members lie 0x78 further on from 1.10.984 on, so
+  a mod reads the wrong place there.
 
 ## Probes that fail or skip
 
@@ -140,7 +165,7 @@ These depend on what ran before them, and pass when they are run again alone:
 | A mod changes what it judges | `physics/sites`, `physics/step-each-frame` (1.11.240) | A session without High FPS Physics Fix |
 | Not in this version of the game | `R14/files-qempty-string`, `R14/files-res-id-converters` (VR); `R14/misc-ui-sfx-pause`, `R15/mods-force-activate`, `R34/input-gate` (1.11.240) | Nothing to do |
 | Not on VR | `R21/ui-camera-states`, `R21/ui-hud-widget`, `R32/layouts-hud`, `R34/block-auto-move` | Nothing to do |
-| The scene has nothing to judge | `R22/render-tiled-lights` (lamps), `R17b/sinks-workshop-pickref` (a listener for the event), `R17a/events-bink` (a video), `R16a/worldb-travel-command` (a location ahead of the player), `R24/menus-container` (an item to show), `R13/hooks-equip-spell` (a one-handed item to come back) | Run it in such a scene |
+| The scene has nothing to judge | `R22/render-tiled-lights` (lamps), `R17b/sinks-workshop-pickref` (a listener for the event), `R17a/events-bink` (a video), `R24/menus-container` (an item to show), `R13/hooks-equip-spell` (a one-handed item to come back) | Run it in such a scene |
 | The engine didn't get there | `D/menu-code-object`, `D/physics-system`, `R15a/ngvr-contains-character` (1.11.240) | Another way to cause the call |
 | Needs a new session, or two | `R14/save-vm-linker`, `R14/save-form-record-load`, `R13/nav-cells-kill-statics` | [Its rules](probes.md#probes-that-run-by-name) |
 | Its hook has to be written while the game loads | `R16a/papyrus-gc-save` (1.11.240) | Name it in `aLoadTimeProbes` |
@@ -209,6 +234,10 @@ A change that would break a mod's code or change what it means waits for the [ow
 
 ## Other things owed
 
+- **216 VR addresses that [NeighbourCheck](../tools/NeighbourCheck/README.md) can't decide.** For 180 of them only VR has the function; the other 36 have
+  nothing that refers to them on both games. Reading the code around them is what is left.
+- **ReturnCheck**, a check that finds a binding declared with a result or an argument the code doesn't have, and a result that is dropped. It is
+  drafted, and not in the tree.
 - **A second batch for the VR Address Library's database:** the VR addresses proven since release 1.15.0
   ([giving back](sources.md#giving-back)). They are the rows of the ledger with a VR address and no row in the release's CSV. ID 374413 is wrong
   in the release: it has to be `0x20CEF40`.

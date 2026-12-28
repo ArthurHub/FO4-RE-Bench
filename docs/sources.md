@@ -112,6 +112,10 @@ Where it and FO4-CommonLib differed, FO4-CommonLib was right far more often. But
 as 32 bits at 0xE4, is 16 bits at 0xE2, and two members of `hknpCsContactJacRange` had the wrong meaning: a difference is worth a look at the
 exe.
 
+**Its signatures are a second opinion on ours.** For the six functions that FO4-CommonLib gave a result the game doesn't, it says `void`
+each time. It is wrong on others, such as `TESFile::ChangeBufferSize` and `Actor::GetLevel`. So a difference names a suspect, and the exe
+decides.
+
 - It is about 1.10.163 only. An offset or a signature can differ on 1.10.984, 1.11 and VR.
 - What may be taken is the fact, in your own words, once the exe agrees. Its code and its comments may not be copied: that a repository is
   labelled public domain gives nobody the right to what isn't its author's.

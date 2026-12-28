@@ -4,8 +4,8 @@ What was done with this bench, how it is done, what was learned about the engine
 this repo and its submodules; to run the tools, also the files and public repos that [inputs/](../inputs/README.md) names.
 
 **In one paragraph:** Fallout 4 VR and flat Fallout 4 ship without symbols. FO4-CommonLib declares the game's functions
-and classes in C++, so that a mod can use them. The bench finds what FO4-CommonLib lacks or has wrong, proves each item
-in the game's exes with static tools, then proves it again in the running game with small test programs called probes. A
+and classes in C++, so that a mod can use them. The bench finds what FO4-CommonLib lacks or has wrong, checks each item
+in the game's exes with static tools, then tests what it can in the running game with small test programs called probes. A
 ledger records every item, its state and its evidence.
 
 ## Which page to read

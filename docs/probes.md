@@ -126,9 +126,9 @@ Each of these cost at least one run.
 
 ## Watches
 
-A watch hooks a function's start, or one call of it, and records each call: thread, frame, arguments, result. It proves a
-binding that a probe can't call itself: the engine calls it, and the watch sees whether the arguments are what the
-declaration says.
+A watch hooks a function's start, or one call of it, and records each call: thread, frame, arguments, result. It is for a
+binding that a probe can't call itself: it shows that the engine calls the function, with arguments of the kind the declaration says.
+That alone leaves the binding `checked`. To earn `tested`, the watch compares what the call changes or answers with something else.
 
 - It stays for the session. 4,096 watches fit, in a 192 KB trampoline; a full run writes 1,984 on VR
   and 1,916 on 1.11.240. The log's line after each run says how many are used. Both sizes are in

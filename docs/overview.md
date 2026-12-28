@@ -43,7 +43,7 @@ The failures and their reasons are in [open work](open-work.md#probes-that-fail-
 **Two things to keep in mind when reading those numbers:**
 
 - On flat 1.10.163 and 1.10.984 only the first seven probes ever ran, before the first slice was ported. Everything later
-  is proven on those two by the static checks alone.
+  is only checked on those two, by the static tools.
 - FO4-CommonLib's work is on its branch `Libxse-commonlib-sync`. It hasn't been merged into the library's main branch,
   and the library's version is still 2.0.0.
 
@@ -115,7 +115,7 @@ quests, navigation).
 | r19 | Five bindings a mod's author needed: kill, ghost, ownership, essential, protected | |
 | r20 | The signature check became a gate | Four wrong declarations, and 28 functions that dropped the engine's result |
 
-### r21 to r34: other people's mods, rendering, gameplay, Havok
+### r21 to r36: other people's mods, rendering, gameplay, Havok
 
 | Round | What it added | What it found wrong |
 | --- | --- | --- |
@@ -134,6 +134,21 @@ quests, navigation).
 | r32 | Names, types and comments for 3,300 members in 800 classes that were `unk`, and for 175 virtuals: menus, packages, combat, movement, particles, geometry, sounds. [What no session met](open-work.md#what-the-runs-of-rounds-31-and-32-left) | Four base classes and `BSMemStorage` were 8 to 16 bytes too small; `BSWaterShaderProperty`'s list of passes was one of lights |
 | r33 | What public flat mods hard-code beyond the survey: the renderer's shadow state, the script machine's stacks and strings, sub-graphs, wires, packfiles, and 73 hook sites | Four comments said the wrong thing about what a function gives, which only the running game showed |
 | r34 | [Game actions](engine/game-actions.md): how the engine starts and refuses what a button does, and [a prototype](game-actions-design.md) that blocks and starts it | On VR some menus take only an event that names a wand |
+| r35a | FO4VR's own forms of functions: its draws that take the scene's render state, its visibility queries, the view caster's long ray; the members of the HUD's quick container and of a movie; the types of a shape cast | `MakeSortedGroupBatch` and `QueueGroup` took the wrong one of VR's two render states |
+| r35b | Probes for what r33 and r34 left: a grenade thrown, a thing grabbed, power armor left, the script machine's lockless queue | `PlayIdleAction` has its arguments in another order from 1.10.984 on |
+| r36 | [Staged scenes](probes.md#plans): a fight, a town, crimes, lost limbs, four menus, and a probe of what only those have | |
+
+### Tools, marks and blind readings (2026-12-28)
+
+| What | What it added | What it found wrong |
+| --- | --- | --- |
+| Unit tests per runtime | FO4-CommonLib's tests run as each game of the build, without a game | Six classes' `GetMember` gave flat's offsets on VR in the build for all games |
+| [SiteCheck](../tools/SiteCheck/README.md) | Every hook and patch site is declared in one header, `HookSites`, and held against the four exes | Two sites of Archive2 on 1.10.984 and later, which have none |
+| [NeighbourCheck](../tools/NeighbourCheck/README.md) | Compares the code around a VR address with flat's | Five VR addresses that were a neighbour's: four callbacks of `DrawWorld` and `LoadingMenuPickGate` |
+| The stop at a missing address | Any use of a binding the running game lacks, or a write near address 0, stops with a message that names the binding | |
+| Three marks | `checked`, `tested` and `verified`, and [what each needs](method.md#kinds-of-proof) | |
+| [Blind readings](method.md#blind-readings) | About 300 functions read again by somebody who hadn't seen the declaration | 14 wrong descriptions, 53 incomplete ones |
+| f4_decomp's signatures against ours | A [second opinion](sources.md#f4_decomp) on 2,660 functions | Six functions with a result the game doesn't give, `BindCObject`'s ID on 1.10.984 and later, and [five declarations](open-work.md#five-declarations-to-correct) still to correct |
 
 ## What the work taught about its own method
 

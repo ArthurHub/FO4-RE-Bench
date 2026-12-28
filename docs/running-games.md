@@ -144,7 +144,7 @@ after. What worked:
 
 | Sign | Meaning | Do |
 | --- | --- | --- |
-| The tool's `state` shows a growing `ageMs`, and the log ends with "has no address library id" | A binding without an ID for this game opened F4SE's box | End the process. The log names the 1.10.163 ID; find its twin |
+| The tool's `state` shows a growing `ageMs`, and the log ends with "This version of the game has no address for something this plugin uses" | A binding without an address for this game opened a box | End the process. The message names the binding and its line: give it an ID for this version, or keep the probe off it |
 | The same, without that line | An `assert` of the Debug build, or a hang | Look for a message box; then read the stacks |
 | The game is gone, a new `crash-*.log` in `Documents/My Games/<game>/F4SE` | A crash | The bench's log ends with the probe and its step |
 | The game is gone, no crash log | A fast-fail: the C library refuses a null string or a short buffer | Same: the bench's log |

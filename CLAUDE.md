@@ -44,7 +44,7 @@ ctest --test-dir build -C Debug --output-on-failure       # the unit tests
 
 `external/FO4-CommonFramework` holds `external/FO4-CommonLib` as its own submodule. Both are on the branch
 `Libxse-commonlib-sync`. The work is written in that FO4-CommonLib copy, so what is written is what the bench builds and tests.
-There is no `COMMON_LIB_F4VR_PATH` or `F4VR_COMMON_FRAMEWORK_PATH` override. Don't push either branch without asking. A breaking
+Leave `F4VR_COMMON_FRAMEWORK_PATH` empty in the presets, so that the bench builds this copy. Don't push either branch without asking. A breaking
 change to FO4-CommonLib needs the owner's yes first ([breaking changes](docs/writing-bindings.md#breaking-changes)).
 
 ## Layout
@@ -56,7 +56,7 @@ change to FO4-CommonLib needs the owner's yes first ([breaking changes](docs/wri
 | [src/Config.h](src/Config.h) / [.cpp](src/Config.cpp) | The config through `ConfigBase` (`g_config`); [data/config/REBenchFO4.toml](data/config/REBenchFO4.toml), one file for both games, main section `[Main]` |
 | `src/core/`, `src/vr/`, `src/flat/` | Code for both games, VR-only and flat-only (no flat-only code yet, so no folder); `CMakeLists.txt` leaves the other game's folder out of a build |
 | [src/core/probe/](src/core/probe/) | The probe model. Plain std, unit tested: `Probe.h` (safety, kind, `Step`, `Context`, `REBENCH_PROBE`), `Registry` (and `select`), `Plan` (reads a plan's text), `Runner` (one step a frame, needs, set-up steps, frame budget, crash trail), `AtomicFile` (a temp file renamed over the old one), `UserText` (takes the Windows user out of a text). Game side: `ProbeTool` (the devbench actions `list`, `run`, `results`; the needs; the trail in the log; the results file, merged after each probe) |
-| `src/core/probes/`, `src/vr/probes/` | The probes, one file per batch: `S<n>Probes.cpp` for the libxse slices, `R<n>Probes[_<area>].cpp` and `R<n>[<letter>]_<group>.cpp` for the rounds past libxse, `SweepProbes_<area>.cpp` for bindings that were only `checked`, `SmallProbes.cpp`, `AuditProbes.cpp`, `Audit2_<area>.cpp`, `OgOnlyProbes.cpp`; `BenchProbes.cpp` holds the bench's own |
+| `src/core/probes/`, `src/vr/probes/` | The probes, one file per batch: `S<n>Probes.cpp` for the libxse slices, `R<n>Probes[_<area>].cpp` and `R<n>[<letter>]_<group>.cpp` for the rounds past libxse, `SweepProbes_<area>.cpp` for bindings that were only `checked`, `SmallProbes.cpp`, `AuditProbes.cpp`, `Audit2_<area>.cpp`, `Audit3_<area>.cpp`, `OgOnlyProbes.cpp`; `BenchProbes.cpp` holds the bench's own |
 | [plans/](docs/probes.md#plans) | Ordered lists of set-up steps and probes, read at each run: `full`, `scenes`, `travel`, `types`. The steps are in [SetUpSteps.cpp](src/core/probes/SetUpSteps.cpp) |
 | [src/core/re/](src/core/re/) | Helpers for probes: `rttiName`, `MenuScene`, `RayTarget`, `Watch`, `DrawPass` ([what each is for](docs/probes.md#helpers-in-srccorere)) |
 | [src/core/physics/](src/core/physics/) | The physics prototype ([how to use it](docs/physics-prototype.md)): `PhysicsTool` (the devbench action `physics`), `PhysicsTuning` (hooks, step listener), `PhysicsSites` (who else changed the places), `PhysicsScene`, `PhysicsMeter`, `NearBodies`, `SleepClock`. Plain std, unit tested: `StepPlan`, `Measures`. Switches in the config's `[Physics]`, all off by default |
@@ -105,7 +105,7 @@ The full guide is [docs/probes.md](docs/probes.md): read it before writing one. 
   proves it, the owner's mods included), `// VR: verified` (tested, and a [blind reading](docs/method.md#blind-readings) agrees with every word of
   its declaration; optional, and its absence takes nothing away) or `// VR: broken (why)`. `tested` needs a [proof](docs/method.md#kinds-of-proof) of kind `effect`, `partial` or `mod`, a hook site its bytes and its
   place; what was only watched, only ran or gave a plausible answer stays `checked`. Before lowering a mark, [search the owner's mods](docs/method.md#kinds-of-proof) for a use: one
-  means that it stays. What was `tested` before the bench was proven by a mod: never downgrade it. The marks' meaning is
+  means that it stays. What was `tested` before the bench was proven by a mod: never downgrade it, unless its ID or address changes or it is found wrong. The marks' meaning is
   [settled](docs/decisions.md#about-proof): changing it, or marking in bulk, needs the owner's yes. "Can't be probed" is not an end state: such a binding stays
   `checked` and its ledger row says why, never `wont-port`. More in
   [writing bindings](docs/writing-bindings.md#markers).

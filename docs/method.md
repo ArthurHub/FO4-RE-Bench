@@ -19,6 +19,9 @@ work in the game, or a mod proved it. That it ran, that the game was seen to cal
 **verified** when it is tested and a [blind reading](#blind-readings) found nothing wrong in its declaration, comment included. The marker on its line says
 which ([markers](writing-bindings.md#markers)).
 
+**A second opinion on a signature** comes from [f4_decomp](sources.md#f4_decomp). Where it has another result or argument than FO4-CommonLib,
+the function is a suspect: read it in the exes, which decide. It knows only 1.10.163, and is wrong itself on some.
+
 ### Kinds of proof
 
 A probe that passes proves only what it looked at. The ledger's `proof` says what that was, and it decides whether the binding may be
@@ -92,8 +95,8 @@ The reading keeps a hash of the declaration. When its name, arguments, result or
 stale: the marker goes back to `tested` until somebody reads the code again.
 
 "It can't be probed" is not an end state. Such a binding stays `checked`, its row says why, and a later round looks for a way:
-a hook that records the engine's own calls, a probe at load time, a call inside the draw. Of the 174 bindings once given up on,
-nearly all were proven that way.
+a hook on the engine's own calls that looks at what they do, a probe at load time, a call inside the draw. Most of the 174 bindings once
+given up on got a probe that way; the ledger says which of them are `tested`.
 
 ## Which game proves which ID
 

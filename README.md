@@ -2,7 +2,8 @@
 
 A mod on the [FO4 Common Framework](external/FO4-CommonFramework/README.md) that hosts reverse-engineering tools and
 runtime probes for FO4-CommonLib, on Fallout 4 VR and flat Fallout 4. FO4-CommonLib declares the game's functions and classes
-in C++ for mods to use; the bench finds what it lacks or has wrong, and proves each item in the game's exes and in the running game.
+in C++ for mods to use; the bench finds what it lacks or has wrong, checks each item in the game's exes and tests what it can in
+the running game.
 
 It is a developer's tool, not a mod for players: there is no release and no package.
 
