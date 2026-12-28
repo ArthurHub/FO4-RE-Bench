@@ -78,8 +78,9 @@ The marker comes from the header and each probe's outcome from `results/`, not f
   that name. It counts for a probe the draft claims; else it is printed as a lead. Add the probe to `probes` when it is right.
 - **`mark` goes by VR only.** A pass on flat never makes a marker `tested`, and `tested` and `broken` stay as they are.
 - **`--layout-checked` is your word** that the static gates passed at `--commit` (default HEAD); nothing checks it.
-- **A function that only ran isn't tested.** `mark` leaves one with the word `ran` or `none` at `checked`, and stops at one without a word.
-  `close` refuses both when the header says `tested` anyway. A row that has a word keeps it unless the draft gives a better one. When
+- **A function whose effect nobody saw isn't tested.** `mark` leaves one with the word `watched`, `result`, `ran` or `none` at `checked`, and
+  stops at one without a word. A hook site needs `"proof": {"kind": "site", "place": "aligned"}`, `read` or `mod`: without a place it stays
+  `checked`. `close` refuses them when the header says `tested` anyway. A row that has a word keeps it unless the draft gives a better one. When
   a new probe proves more, give the new word.
 - `close` twice adds nothing twice.
 

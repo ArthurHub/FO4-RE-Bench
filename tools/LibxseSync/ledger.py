@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from tools.LibxseSync import compare, cpp
-from tools.LibxseSync.compare import Side
+from tools.LibxseSync.compare import Marked, Side
 from tools.LibxseSync.history import Commit
 
 HERE = Path(__file__).resolve().parent
@@ -29,11 +29,14 @@ MARKERS = ("tested", "checked", "broken")
 # how well the best probe proves a binding, the best first (docs/method.md): it saw the effect; it left something out; it only
 # saw the engine's own calls; any plausible answer would do; it only ran; a mod ships it; a site's bytes; nothing reached it
 PROOFS = ("effect", "partial", "watched", "result", "ran", "mod", "site", "none")
-PROOF_FIELDS = ("kind", "by", "gap", "kept")
-# the proofs that say nothing about what a binding does: `tested` needs a better one
-WEAK = ("ran", "none")
-# why a marker from before that rule stays: it is older; a mod or its library has the binding; its new probe hasn't run yet
-KEPT = ("older", "mod", "owed")
+PROOF_FIELDS = ("kind", "by", "gap", "place")
+# the proofs that are enough for `tested`: somebody saw what the binding does
+STRONG = ("effect", "partial", "mod")
+# the proofs that aren't: `tested` needs a better one
+WEAK = ("watched", "result", "ran", "none")
+# what shows that a site's bytes are the right ones and not a neighbour's with the same bytes: NeighbourCheck finds the
+# instruction at the same place of a flat exe; a person read the code around it; a shipped mod's own write was seen there
+PLACES = ("aligned", "read", "mod")
 # the kinds of row whose `tested` needs a proof: what a line of the header binds
 PROVEN = ("fn", "helper", "global", "hook-site")
 ID_FIELDS = ("og", "ng", "ae", "vr")
@@ -144,7 +147,7 @@ def problems(row: Row) -> list[str]:
 def proof_problems(row: Row) -> list[str]:
     """
     What is wrong with a row's `proof`: a binding marked as tested says how well its best probe proves it, by which probe,
-    and what a proof that isn't whole leaves out. That a probe only ran it isn't enough, but for the rows that say why.
+    and what a proof that isn't whole leaves out. A probe that didn't see what the binding does isn't enough.
     """
     if "proof" not in row:
         return ["tested without proof"] if row.get("marker") == "tested" and row["kind"] in PROVEN else []
@@ -156,12 +159,19 @@ def proof_problems(row: Row) -> list[str]:
         found.append(f"proof {proof['kind']} names no probe")
     if proof["kind"] in ("partial", "result") and not proof.get("gap"):
         found.append(f"proof {proof['kind']} doesn't say what is left out")
-    weak = proof["kind"] in WEAK and row.get("marker") == "tested"
-    if "kept" in proof and (not weak or proof["kept"] not in KEPT):
-        found.append(f"proof {proof['kind']} with kept {proof['kept']}")
-    if weak and "kept" not in proof:
-        found.append(f"tested with proof {proof['kind']}: it stays `checked` until a probe sees what it does")
+    if "place" in proof and (proof["kind"] != "site" or proof["place"] not in PLACES):
+        found.append(f"proof {proof['kind']} with place {proof['place']}")
+    if row.get("marker") == "tested" and not enough(proof):
+        until = "its place is proven too" if proof["kind"] == "site" else "a probe sees what it does"
+        found.append(f"tested with proof {proof['kind']}: it stays `checked` until {until}")
     return found
+
+
+def enough(proof: dict[str, str]) -> bool:
+    """
+    Whether a proof lets a binding be marked as tested: what it does was seen, or a site's bytes and its place are proven.
+    """
+    return proof.get("kind") in STRONG or proof.get("kind") == "site" and proof.get("place") in PLACES
 
 
 class SliceRules:
@@ -351,7 +361,49 @@ def check(rows: list[Row], found: Findings) -> list[str]:
             wrong.append(f"{label}: libxse changed it after it was ported")
         if row["kind"] == "fn":
             wrong += [f"{label}: {problem}" for problem in check_relocation(row, found)]
-    return wrong
+    return wrong + unproven(rows, found.marked)
+
+
+def by_name(marked: list[Marked]) -> dict[str, list[Marked]]:
+    """
+    The headers' markers by the function or variable they stand by.
+    """
+    found: dict[str, list[Marked]] = defaultdict(list)
+    for item in marked:
+        found[item.name].append(item)
+    return dict(found)
+
+
+def lines_of(row: Row, known: dict[str, list[Marked]]) -> list[Marked]:
+    """
+    The markers of what a row names: by its name in FO4-CommonLib and its IDs. For a type, those of the functions inside
+    it, or next to it in its namespace, that hold the row's IDs. A hook site has one for its function and one for its callee.
+    """
+    name = re.sub(r" ?\(.*$", "", str(row.get("cl_name") or "")).removeprefix("RE::")
+    wanted = wanted_numbers({"ids": row.get("ids") or {}})
+    here = known.get(name, [])
+    if name.startswith("HookSites::"):
+        return here
+    # a line that binds VR by its ID doesn't hold the address a row can give
+    flat = wanted_numbers({"ids": {**(row.get("ids") or {}), "vr": None}})
+    for numbers in (wanted, flat):
+        if holding := [item for item in here if numbers and numbers <= item.values]:
+            return holding
+    if wanted and name:
+        for scope in (name, name.rpartition("::")[0]):
+            if inside := [item for other, some in known.items() if scope and other.startswith(f"{scope}::") for item in some if wanted <= item.values]:
+                return inside
+    # a name can have overloads, each with IDs of its own
+    return here if not wanted else []
+
+
+def unproven(rows: list[Row], marked: list[Marked]) -> list[str]:
+    """
+    The lines of the headers marked as tested that no row proves. A line nobody wrote a row for is one nobody can check.
+    """
+    known = by_name(marked)
+    proven = {(line.file, line.line) for row in rows if enough(row.get("proof") or {}) for line in lines_of(row, known)}
+    return [f"{line.name} ({line.file.rpartition('/')[2]}:{line.line}): tested, and no row proves it" for line in marked if line.marker == "tested" and (line.file, line.line) not in proven]
 
 
 def wanted_numbers(row: Row) -> set[int]:

@@ -57,7 +57,7 @@ change to FO4-CommonLib needs the owner's yes first ([breaking changes](docs/wri
 | `src/core/`, `src/vr/`, `src/flat/` | Code for both games, VR-only and flat-only (no flat-only code yet, so no folder); `CMakeLists.txt` leaves the other game's folder out of a build |
 | [src/core/probe/](src/core/probe/) | The probe model. Plain std, unit tested: `Probe.h` (safety, kind, `Step`, `Context`, `REBENCH_PROBE`), `Registry` (and `select`), `Plan` (reads a plan's text), `Runner` (one step a frame, needs, set-up steps, frame budget, crash trail), `AtomicFile` (a temp file renamed over the old one), `UserText` (takes the Windows user out of a text). Game side: `ProbeTool` (the devbench actions `list`, `run`, `results`; the needs; the trail in the log; the results file, merged after each probe) |
 | `src/core/probes/`, `src/vr/probes/` | The probes, one file per batch: `S<n>Probes.cpp` for the libxse slices, `R<n>Probes[_<area>].cpp` and `R<n>[<letter>]_<group>.cpp` for the rounds past libxse, `SweepProbes_<area>.cpp` for bindings that were only `checked`, `SmallProbes.cpp`, `AuditProbes.cpp`, `Audit2_<area>.cpp`, `OgOnlyProbes.cpp`; `BenchProbes.cpp` holds the bench's own |
-| [plans/](docs/probes.md#plans) | Ordered lists of set-up steps and probes, read at each run: `full`, `travel`, `types`. The steps are in [SetUpSteps.cpp](src/core/probes/SetUpSteps.cpp) |
+| [plans/](docs/probes.md#plans) | Ordered lists of set-up steps and probes, read at each run: `full`, `scenes`, `travel`, `types`. The steps are in [SetUpSteps.cpp](src/core/probes/SetUpSteps.cpp) |
 | [src/core/re/](src/core/re/) | Helpers for probes: `rttiName`, `MenuScene`, `RayTarget`, `Watch`, `DrawPass` ([what each is for](docs/probes.md#helpers-in-srccorere)) |
 | [src/core/physics/](src/core/physics/) | The physics prototype ([how to use it](docs/physics-prototype.md)): `PhysicsTool` (the devbench action `physics`), `PhysicsTuning` (hooks, step listener), `PhysicsSites` (who else changed the places), `PhysicsScene`, `PhysicsMeter`, `NearBodies`, `SleepClock`. Plain std, unit tested: `StepPlan`, `Measures`. Switches in the config's `[Physics]`, all off by default |
 | [src/core/actions/](src/core/actions/) | The game actions prototype ([how to use it](docs/game-actions-design.md#the-prototype)): `ActionsTool` (the devbench action `actions`), `ActionHooks` (blocks at the game's handlers), `ActionStarter` (starts without input). Plain std, unit tested: `ActionTable`, `BlockList`, `PressGate`, `HeldPress`. Hooks nothing before the first call |
@@ -101,8 +101,9 @@ The full guide is [docs/probes.md](docs/probes.md): read it before writing one. 
 - **Draw:** a probe that must call a render function does it inside the frame's pass with `re::runInDrawPass`.
 - **VR-only bindings** are written `REL::VariantID(0, 0, 0x...)`: the ledger's `check` and IDMatch don't read
   `REL::VariantOffset`.
-- **Markers:** `// VR: checked` (proven statically), `// VR: tested` (a probe passed on VR) or `// VR: broken (why)`. A `tested`
-  from before the bench means a mod proved it and is never downgraded. "Can't be probed" is not an end state: such a binding stays
+- **Markers:** `// VR: checked` (proven statically), `// VR: tested` (seen on VR to do what it says) or `// VR: broken (why)`. `tested` needs
+  a [proof](docs/method.md#kinds-of-proof) of kind `effect`, `partial` or `mod`, a hook site its bytes and its place; what was only watched, only
+  ran or gave a plausible answer stays `checked`. A `tested` from before the bench means a mod proved it and is never downgraded. "Can't be probed" is not an end state: such a binding stays
   `checked` and its ledger row says why, never `wont-port`. More in
   [writing bindings](docs/writing-bindings.md#markers).
 - **Running:** `run` (slice, name, safety) returns a `runId` at once; `results` (runId) reads it. A `name` ending in `*` takes

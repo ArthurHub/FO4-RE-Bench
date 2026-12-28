@@ -15,11 +15,12 @@ game, and recorded in the ledger. This page says what each step proves, how the 
 | **Consumer** | A mod that ships it works | A mod's author moves to the binding | |
 
 A function is **checked** when its address and its signature are proven. It is **tested** when a probe or a shipping mod
-has seen it work on VR; that it ran without a crash isn't enough. The marker on its line says which ([markers](writing-bindings.md#markers)).
+has seen on VR what it does. That it ran, that the game was seen to call it, or that its answer is plausible isn't enough. The marker on its line says which ([markers](writing-bindings.md#markers)).
 
 ### Kinds of proof
 
-`tested` says that a probe passed. How much the probe saw is in the ledger's `proof`. Ask in this order and stop at the first answer:
+A probe that passes proves only what it looked at. The ledger's `proof` says what that was, and it decides whether the binding may be
+marked as `tested`. Ask in this order and stop at the first answer:
 
 1. **Does a passing probe reach the function?** It calls it, itself or through an inline function that only hands on, or its
    notes count a call of the engine's. A call its notes say was left out doesn't count. If none does: `mod` when a mod ships it, else `none`.
@@ -30,15 +31,32 @@ has seen it work on VR; that it ran without a crash isn't enough. The marker on 
 4. **Is anything left out?** An answer that is dropped, an output argument nobody reads, an argument that was always null, 0 or false, a
    yes-or-no question of which one answer was seen. Then `partial`, else `effect`.
 
-A hook or patch site has `site`: its bytes, or a mod's write there, were read. The best probe decides. A getter's effect is its answer. A
+A hook or patch site has `site`: its bytes, or a mod's write there, were read in the running game. The best probe decides. A getter's effect is its answer. A
 setter read back only through its own getter is `result`. A note in the results is no check: nobody fails on it.
 
-**`ran` and `none` aren't enough for `tested`.** Such a function stays `checked` until a probe sees what it does; the ledger's `check` and
-RoundClose refuse the marker. `result` is allowed, and its `gap` says what wasn't checked. About 250 functions were marked before this rule. They
-keep `tested`, and their `proof` says so with `kept`.
+| Proof | Marker |
+| --- | --- |
+| `effect`, `partial`, `mod` | `tested` |
+| `site` | `tested` when its place is proven too, as `place` says; else `checked` |
+| `watched`, `result`, `ran`, `none` | `checked`, until a probe sees what it does |
 
-Aim for `effect` where a mod will call the function. `partial` is enough when the gap is an argument nobody uses. `result` and the old `ran` are
-leads for a later round: a swapped pair of answers or a name that says the wrong thing passes both.
+The ledger's `check` and RoundClose refuse `tested` with a weaker proof, and `check` refuses a `tested` line in a header that no row proves.
+Four VR addresses showed why. Each was a neighbour of the right one, with the same arguments. A hook saw the game call them as declared, or a
+site had the bytes it should, so they were marked as `tested`, and they were wrong. A swapped pair of answers or a name that says the wrong
+thing passes the same way.
+
+**A site's bytes don't say that it is the right place**: the same bytes often occur again a few lines on. Its `place` says what does:
+
+| `place` | Shown by |
+| --- | --- |
+| `aligned` | [NeighbourCheck](../tools/NeighbourCheck/README.md): the code around it is the code around the site of 1.10.163 or 1.11.240 |
+| `read` | A person who read the code; `accepted.toml` has the reason |
+| `mod` | The write of a mod that ships, seen there in the running game |
+
+A probe that sees what a hook at the site does gives `effect`.
+
+Aim for `effect` where a mod will call the function. `partial` is enough when the gap is an argument nobody uses. The weak ones are
+[leads for a later round](open-work.md#bindings-that-are-still-checked).
 
 "It can't be probed" is not an end state. Such a binding stays `checked`, its row says why, and a later round looks for a way:
 a hook that records the engine's own calls, a probe at load time, a call inside the draw. Of the 174 bindings once given up on,
@@ -223,9 +241,9 @@ By-name probes run after the full run, in the order [probes](probes.md#probes-th
 
 ## Closing a round
 
-1. **Markers.** Turn `// VR: checked` into `// VR: tested` where a probe passed on VR *and judged that binding*. A probe can
+1. **Markers.** Turn `// VR: checked` into `// VR: tested` where a probe passed on VR *and saw what that binding does*. A probe can
    pass while it notes "not judged" for one of several bindings: read the notes. Say for each binding what
-   [kind of proof](#kinds-of-proof) it has: the ledger's check refuses a tested one without, and one that only `ran`.
+   [kind of proof](#kinds-of-proof) it has: the ledger's check refuses a tested one without, and one whose proof is too weak.
 2. **Ledger rows.** One per item: status, IDs, marker, and evidence that names the tool, the runtime, the date and
    FO4-CommonLib's commit. Close rows that stay `pending` first, then the ported ones, so that a stale draft row can't
    overwrite a decided one.

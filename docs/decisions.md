@@ -25,10 +25,11 @@ What was decided, why, and what it rules out. A new proposal that goes against o
 
 | Decision | Why | Rules out |
 | --- | --- | --- |
-| A `VR: tested` from before the bench means that a mod proved it. It is never lowered for want of a probe | A shipped mod is the better test | Cleaning up "unproven" markers |
+| A `VR: tested` from before the bench (FO4-CommonLib at `e7f6d8ed`, where this branch starts) means that a mod proved it. It is never lowered for want of a probe | A shipped mod is the better test | Cleaning up "unproven" markers |
+| `tested` needs a proof of kind `effect` or `partial`, or a mod; a hook site its bytes and its place ([the rule](method.md#kinds-of-proof)). About 1,700 lines went back to `checked` | Four wrong VR addresses were `tested`, since a hook saw the game call them with the right kind of arguments | A marker for what was only watched, only ran, or gave a plausible answer |
 | "It can't be probed" is no end state. The binding stays `checked`, with the reason | Nearly all of them were proven later | Closing such a row as `wont-port` |
 | Lasting effects in a test session are fine | It is thrown away and never saved | Skipping a probe over a bounty |
-| A mod's patch on a site counts as proof when the mod's known write is seen live and the game's own bytes were proven in the exe | The site is in use | The same for a function a mod *replaces*: `ScrapHeap` needed a session with that mod's patch off |
+| A mod's patch on a site counts as proof when the mod's known write is seen live and the game's own bytes were proven in the exe | The site is in use, and a mod that ships has the right place | The same for a function a mod *replaces*: `ScrapHeap` needed a session with that mod's patch off |
 | VR and 1.11.240 are tested in every round, 1.10.163 and 1.10.984 later | The first two cover the players and nearly all IDs | |
 | Test installs' settings may be changed for a proof, with a backup and a hash check after | Some code only runs without a mod | |
 | Commits keep their history, one subject each | A reader finds why a line changed | Squashing the branch |

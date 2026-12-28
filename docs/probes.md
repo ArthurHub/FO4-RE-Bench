@@ -53,7 +53,7 @@ function of the engine, devbench.
 | An overload | It returns | A call on an object with a vtable of 256 recorders lands in the right slot (`OVL/...` probes) |
 
 What the check sees decides the [kind of proof](method.md#kinds-of-proof) the binding gets, so plan it when writing the probe. A probe that
-only calls a function leaves it at `checked`:
+only calls a function, or only sees the game call it, leaves it at `checked`:
 
 - Give arguments values that can be told apart: 64 x 32 with 3 mip levels and 5 slices, not four times the same number. Then swapped answers show.
 - Give each argument a value that means something at least once. One that is always null, 0 or false stays unproven.

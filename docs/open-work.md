@@ -41,8 +41,6 @@ Both rounds and the [proof audit](method.md#kinds-of-proof) ran on VR and on 1.1
 | Members of round 32 seen, but not judged | In 123 classes; each row says which | Mostly plain numbers with nothing to compare them with |
 | Sizes of `CachedRaycastData` and `TextureImage` | 2 types | `R31/types-sizes` saw them only inside larger blocks |
 
-A `kept` in a row's `proof` says that a probe only ran it, or none looked, and that it keeps the marker from before the rule: 217 rows.
-
 ## What the run of rounds 33 and 34 left
 
 The rest of round 32, round 33 and the [game actions](engine/game-actions.md) of round 34 ran on VR and 1.11.240 on 2026-12-27, and the scenes and owed probes of `R35b` and `R36` on 2026-12-28. No address was wrong; `GameScript::PlayIdleAction`
@@ -66,20 +64,26 @@ one that hooks it gets nothing, and has to go to the caller that has the code in
 
 ## Bindings that are still `checked`
 
-570 lines of FO4-CommonLib's headers carry `// VR: checked`: proven in the exes, not seen to work on VR. The ledger has 2,313 rows with that marker:
-1,121 layouts, 536 types, 401 functions, 103 vtables, 69 globals, 41 hook sites and 42 fixes, helpers and enums. A type, a layout or a vtable has
-no line to mark in a header.
+2,293 lines of FO4-CommonLib's headers carry `// VR: checked`: proven in the exe, and nobody has seen on VR what they do. 1,695 of them
+were `tested` until 2026-12-28, when [the rule for `tested`](method.md#kinds-of-proof) became stricter. Most of those run in the game already, and
+need a probe that looks at what they do. The ones a mod is likely to call come first.
 
-Many are watched by `R30/watch-calls` and `R31/watch-functions`: the engine didn't call them in a session of probes, so what is
-missing is a session that does what they are for. The sessions of 2026-12-28 had 37
-more of them called. They stay `checked`, as a hook that sees a call doesn't show what the function does, and each needs a probe of its own;
-29 have a note that says so. This lists the rows:
+| What the ledger's `proof` says | Rows | What earns `tested` |
+| --- | --- | --- |
+| `watched`: a hook saw the game call it as declared | 928 | A probe that looks at what the function changes or answers |
+| `ran`: a probe called it and looked at nothing | 210 | A check, often in the probe that calls it already |
+| `result`: its answer is plausible | 117 | A comparison with something the function didn't make; `gap` says what is missing |
+| `site` without a `place` | 77 | NeighbourCheck on the function, reading the code, a mod's live write, or a hook there that does its work |
+| Nothing: 299 lines whose test nobody wrote down | None for 221 of the lines | A row, and the probe to name in it. Many are called by passing probes: `hknpWorld`, `bhkNPCollisionObject`, the hook IDs of `BGSSaveLoad.h`. FO4-CommonLib's commit `ed07617a` is the list |
+
+The other rows with that marker are 1,194 layouts, 544 types and 103 vtables, which have no line to mark in a header, and functions the engine
+didn't call in a session of probes. This lists the rows of one kind:
 
 ```sh
-grep '"marker":"checked"' tools/LibxseSync/ledger.jsonl
+grep '"marker":"checked"' tools/LibxseSync/ledger.jsonl | grep '"kind":"watched"'
 ```
 
-A row's note says what was tried. Look first whether a newer probe already calls the function: then only the marker is late
+A row's note says what was tried. Look first whether a newer probe already shows what the function does: then only the marker is late
 ([closing a round](method.md#closing-a-round)).
 
 ## Probes that fail or skip

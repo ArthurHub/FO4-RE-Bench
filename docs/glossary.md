@@ -14,8 +14,8 @@ One word for one thing, as these docs, the ledger and the commit messages use it
 | **libxse** | [libxse/commonlibf4](https://github.com/libxse/commonlibf4), the flat-only library the first part of the work ported from |
 | **Binding** | A declaration in FO4-CommonLib that reaches something in the exe: a function, a global, a hook site |
 | **Marker** | The comment on a binding's line that says how far it is known to work on VR: `// VR: checked`, `// VR: tested` or `// VR: broken (why)` |
-| **Checked** | Address and signature proven by reading the exe. Never called in the game |
-| **Tested** | Seen to work in the running VR game, by a probe or by a mod that ships it |
+| **Checked** | Address and signature proven by reading the exe. It may have run in the game, but nobody has seen that it does what it says |
+| **Tested** | Seen in the running VR game to do what it says, by a probe that looked at its effect or by a mod that ships it. A hook site: its bytes and its place are both proven |
 | **Probe** | A small test in the bench's DLL that runs inside the game and passes, fails or skips |
 | **Watch** | A hook a probe writes to record the calls the engine itself makes of a function |
 | **By name** | Said of a probe that a full run leaves out, because it leaves the cell, loads a save or can't be undone. It runs only when the run names it (`byName` in the code) |

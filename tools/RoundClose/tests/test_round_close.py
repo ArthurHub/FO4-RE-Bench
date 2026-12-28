@@ -117,15 +117,14 @@ class Close(unittest.TestCase):
     def test_a_weak_word_isnt_enough_and_doesnt_replace_a_better_one(self):
         self.side = side(CommonLibF4__A=HEADER.replace("VR: checked", "VR: tested"))
         good = {"kind": "effect", "by": "R1/sound"}
-        for word in ("ran", "none"):
-            self.assertIn(f"tested with proof {word}", self.close({**DRAFT, "proof": word}, outcomes(vr="passed"))[1].problems[0])
-            for had in (good, {"kind": "ran", "by": "R1/sound", "kept": "older"}):
-                row, plan = self.close({**DRAFT, "proof": word}, outcomes(vr="passed"), row={**PENDING, "marker": "tested", "proof": had})
-                self.assertEqual((plan.problems, row["proof"]), ([], had))
-        # a better word takes the place of a weak one, and with it goes the reason the marker was kept
-        row, plan = self.close({**DRAFT, "proof": "effect"}, outcomes(vr="passed"), row={**PENDING, "proof": {"kind": "none", "kept": "owed"}})
+        for word in ledger.WEAK:
+            weak = {"kind": word, "gap": "the answer"} if word == "result" else word
+            self.assertIn(f"tested with proof {word}", self.close({**DRAFT, "proof": weak}, outcomes(vr="passed"))[1].problems[0])
+            row, plan = self.close({**DRAFT, "proof": weak}, outcomes(vr="passed"), row={**PENDING, "marker": "tested", "proof": good})
+            self.assertEqual((plan.problems, row["proof"]), ([], good))
+        # a better word takes the place of a weak one
+        row, plan = self.close({**DRAFT, "proof": "effect"}, outcomes(vr="passed"), row={**PENDING, "proof": {"kind": "none"}})
         self.assertEqual((plan.problems, row["proof"]), ([], good))
-        self.assertIn("only a row from before", self.close({**DRAFT, "proof": {"kind": "ran", "kept": "older"}}, outcomes(vr="passed"))[1].problems[0])
 
     def test_closing_twice_changes_nothing(self):
         once, _ = self.close(DRAFT, outcomes(vr="passed"))
@@ -177,13 +176,13 @@ class Mark(unittest.TestCase):
         self.assertEqual(self.mark(draft, vr="passed")[0], HEADER.replace("VR: checked", "VR: tested"))
         self.assertEqual(self.mark(draft, vr="failed", ae="passed")[0], "")
 
-    def test_a_probe_that_only_ran_it_doesnt_mark(self):
-        for word in ("ran", "none", {"kind": "ran", "by": "R1/sound"}):
+    def test_a_probe_that_didnt_see_what_it_does_doesnt_mark(self):
+        for word in ("watched", "ran", "none", {"kind": "result", "by": "R1/sound", "gap": "the answer"}):
             text, plan = self.mark({**DRAFT, "proof": word}, vr="passed")
             self.assertEqual((text, plan.problems, len(plan.notes)), ("", [], 1))
         self.assertIn("no word for its proof", self.mark(DRAFT, vr="passed")[1].problems[0])
 
-    def test_a_hook_site_is_marked_behind_its_functions_name(self):
+    def test_a_hook_site_is_marked_behind_its_functions_name_once_its_place_is_shown(self):
         text = """namespace HookSites
 {
 	inline constexpr CallSite Horn{
@@ -196,8 +195,10 @@ class Mark(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             (Path(folder) / "CommonLibF4").mkdir()
             (Path(folder) / "CommonLibF4/A.h").write_text(text, encoding="utf-8", newline="")
-            files, plan = close.mark([draft], side(CommonLibF4__A=text), Path(folder), outcomes(vr="passed"))
-        self.assertEqual((plan.problems, b"".join(files.values()).decode()), ([], text.replace("VR: checked", "VR: tested")))
+            for proof, marked in ((None, False), ("site", False), ({"place": "aligned"}, True), ("effect", True)):
+                files, plan = close.mark([{**draft, "proof": proof}], side(CommonLibF4__A=text), Path(folder), outcomes(vr="passed"))
+                self.assertEqual((plan.problems, len(plan.notes)), ([], 0 if marked else 1))
+                self.assertEqual(b"".join(files.values()).decode(), text.replace("VR: checked", "VR: tested") if marked else "")
 
     def test_another_marker_stays(self):
         self.assertEqual(self.mark({**DRAFT, "cl_name": "RE::A::Stop", "ids": {"og": 56}}, vr="passed")[0], "")

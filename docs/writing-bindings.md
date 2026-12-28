@@ -39,14 +39,16 @@ The marker stands at the end of the relocation's line.
 | Marker | Means |
 | --- | --- |
 | `// VR: tested` | A probe saw on VR what it does, or a mod that ships it uses it |
-| `// VR: checked` | Address and signature are read from the VR exe. Nobody has seen there what it does; a probe that only called it doesn't change that |
+| `// VR: checked` | Address and signature are read from the VR exe. Nobody has seen there what it does. A probe that only called it, only saw the game call it, or got a plausible answer doesn't change that |
 | `// VR: broken (why)` | It can't work on VR: VR has no such function, or its signature differs |
 | none | Nobody has looked |
 
-- **`tested` doesn't say how much was seen.** The ledger's `proof` does: whether the probe saw the effect, a part of it, or only the
-  engine's own calls ([kinds of proof](method.md#kinds-of-proof)). The headers don't repeat it. About 250 from before 2026-12-27 only ran.
-- **A `tested` from before this bench means that a mod proved it.** Keep it, whether a probe covers it or not. The one exception:
-  when the ID or the address changes, it goes back to `checked` until its probe passes.
+- **`tested` needs a proof that is strong enough**: `effect`, `partial` or `mod` ([kinds of proof](method.md#kinds-of-proof)). The ledger's `proof`
+  says which, and what a `partial` one leaves out. The headers don't repeat it. The ledger's `check` refuses a `tested` line without such a row.
+- **A `tested` from before this bench means that a mod proved it.** Its proof is `mod`. Keep it, whether a probe covers it or not. The one
+  exception: when the ID or the address changes, it goes back to `checked` until its probe passes.
+- **A hook or patch site** needs more than its bytes, which can occur twice: its place is shown by NeighbourCheck, by reading, or by a mod's
+  write. Else it stays `checked`.
 - **A hook or patch site a mod has rewritten** is `tested` when a probe reads that mod's known write live *and* the exe's own
   bytes were proven statically.
 - A type has no marker. Its ledger row says what is proven, and the header comment says what isn't.

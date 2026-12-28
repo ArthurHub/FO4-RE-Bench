@@ -109,27 +109,59 @@ class LedgerTests(unittest.TestCase):
         for proof, problem in (
             ({"kind": "good", "by": "R1/sound"}, "proof {'kind': 'good', 'by': 'R1/sound'}"),
             ("effect", "proof effect"),
-            ({"kind": "watched"}, "proof watched names no probe"),
+            ({"kind": "effect"}, "proof effect names no probe"),
             ({"kind": "partial", "by": "R1/sound"}, "proof partial doesn't say what is left out"),
-            ({"kind": "result", "by": "R1/sound"}, "proof result doesn't say what is left out"),
             ({"kind": "effect", "by": "R1/sound", "why": ""}, "proof has an unknown field why"),
         ):
             self.assertEqual(ledger.problems(tested | {"proof": proof}), [problem])
+        for proof, problem in (({"kind": "watched"}, "names no probe"), ({"kind": "result", "by": "R1/sound"}, "doesn't say what is left out")):
+            self.assertEqual(ledger.problems(PORTED | {"proof": proof}), [f"proof {proof['kind']} {problem}"])
         layout = {"source": "re", "kind": "layout", "name": "A: size", "slice": "R1", "status": "ported", "cl_name": "RE::A", "marker": "tested", "evidence": [{"by": "exe", "result": "0x10"}]}
         self.assertEqual(ledger.problems(layout), [])
         self.assertEqual(ledger.proofs([tested | {"proof": {"kind": "ran", "by": "R1/sound"}}, layout]), "Proof of the tested bindings: ran 1")
 
     def test_a_proof_that_saw_nothing_isnt_enough_for_tested(self):
-        ran, none = {"kind": "ran", "by": "R1/sound"}, {"kind": "none"}
-        for proof in (ran, none):
+        gap = {"by": "R1/sound", "gap": "the answer"}
+        for proof in ({"kind": "watched", "by": "R1/sound"}, {"kind": "result", **gap}, {"kind": "ran", "by": "R1/sound"}, {"kind": "none"}):
             row = PORTED | {"marker": "tested", "proof": proof}
             self.assertEqual(ledger.problems(row), [f"tested with proof {proof['kind']}: it stays `checked` until a probe sees what it does"])
             self.assertEqual(ledger.problems(row | {"marker": "checked"}), [])
-            # a marker from before the rule stays, and says why
-            for why in ledger.KEPT:
-                self.assertEqual(ledger.problems(row | {"proof": proof | {"kept": why}}), [])
-            self.assertEqual(ledger.problems(row | {"proof": proof | {"kept": "please"}}), [f"proof {proof['kind']} with kept please"])
-        self.assertEqual(ledger.problems(PORTED | {"marker": "tested", "proof": {"kind": "effect", "by": "R1/sound", "kept": "older"}}), ["proof effect with kept older"])
+        for proof in ({"kind": "partial", **gap}, {"kind": "mod"}):
+            self.assertEqual(ledger.problems(PORTED | {"marker": "tested", "proof": proof}), [])
+
+    def test_a_site_needs_its_place_and_not_only_its_bytes(self):
+        site = {"source": "re", "kind": "hook-site", "name": "Horn", "slice": "R1", "status": "ported", "cl_name": "RE::HookSites::Horn", "marker": "tested", "evidence": [{"by": "exe", "result": "read"}]}
+        read = {"kind": "site", "by": "R1/hook-sites"}
+        self.assertEqual(ledger.problems(site | {"proof": read}), ["tested with proof site: it stays `checked` until its place is proven too"])
+        self.assertEqual(ledger.problems(site | {"proof": read, "marker": "checked"}), [])
+        for place in ledger.PLACES:
+            self.assertEqual(ledger.problems(site | {"proof": read | {"place": place}}), [])
+        self.assertEqual(ledger.problems(site | {"proof": read | {"place": "there"}, "marker": "checked"}), ["proof site with place there"])
+        self.assertEqual(ledger.problems(site | {"proof": {"kind": "effect", "by": "R1/hook-sites", "place": "mod"}}), ["proof effect with place mod"])
+
+    def test_a_row_finds_the_lines_of_its_binding(self):
+        def line(number: int, name: str, *values: int) -> ledger.Marked:
+            return ledger.Marked(name, set(values), "tested", "A.h", number)
+
+        known = ledger.by_name([line(1, "Horn::Load", 12, 34), line(2, "Horn::Load", 56, 78), line(3, "HookSites::Horn", 90), line(4, "HookSites::Horn", 91)])
+        found = lambda name, **ids: [item.line for item in ledger.lines_of({"cl_name": f"RE::{name}", "ids": ids}, known)]
+        self.assertEqual(found("Horn::Load", og=56, ng=78, vr="id"), [2])
+        # the line binds VR by its ID, and the row says which address that is
+        self.assertEqual(found("Horn::Load", og=56, ng=78, vr="0x1000"), [2])
+        self.assertEqual(found("Horn::Load", og=57, vr="0x1000"), [])
+        # a site's function and its callee
+        self.assertEqual(found("HookSites::Horn", og=90), [3, 4])
+
+    def test_every_tested_line_of_the_headers_needs_a_row_that_proves_it(self):
+        def check(*rows: ledger.Row) -> list[str]:
+            return ledger.unproven(list(rows), ledger.compare.marked_lines(libraries(ours=bound("  // VR: tested"))[1]))
+
+        tested = PORTED | {"marker": "tested"}
+        proven = tested | {"proof": {"kind": "effect", "by": "R1/sound"}}
+        self.assertEqual(check(proven), [])
+        for rows in ((), (tested,), (tested | {"proof": {"kind": "ran", "by": "R1/sound"}},), (proven | {"ids": {"og": 56}},)):
+            self.assertEqual([line.partition(": ")[2] for line in check(*rows)], ["tested, and no row proves it"])
+        self.assertEqual(ledger.unproven([], ledger.compare.marked_lines(libraries(ours=bound())[1])), [])
 
     def test_an_own_finding_needs_no_libxse_id(self):
         row = {"source": "re", "kind": "fn", "name": "A::Play (11)", "slice": "audit", "status": "exists"}
@@ -212,7 +244,7 @@ class LedgerTests(unittest.TestCase):
         self.assertEqual(check("type", "Quest", "tested"), [])
 
         rows = [*found.rows.values(), {"source": "mod:X", "kind": "global", "name": "Load", "slice": "S5", "status": "ported", "cl_name": "RE::Quest::LoadID", "marker": "checked", "evidence": [{"by": "exe", "result": "x"}]}]
-        self.assertEqual(ledger.check(rows, found), [f"global Load: {stale[0]}"])
+        self.assertEqual(ledger.check(rows, found), [f"global Load: {stale[0]}", *ledger.unproven(rows, found.marked)])
 
     def test_slice_rules(self):
         rules = ledger.SliceRules()

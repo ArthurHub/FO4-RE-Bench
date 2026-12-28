@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from tools.LibxseSync import compare, ledger
-from tools.LibxseSync.compare import Marked, Side
+from tools.LibxseSync.compare import Side
 from tools.RoundClose.rows import CLOSED, Draft, Results, judges, label, passed, runtime
 
 # a hook site names its function before the marker
@@ -36,48 +36,23 @@ class Plan:
         return "\n".join(lines)
 
 
-def marked_by_name(side: Side) -> dict[str, list[Marked]]:
-    """
-    The headers' markers by the function or variable they stand by.
-    """
-    found: dict[str, list[Marked]] = {}
-    for item in compare.marked_lines(side):
-        found.setdefault(item.name, []).append(item)
-    return found
-
-
-def markers(row: Draft, known: dict[str, list[Marked]]) -> list[Marked]:
-    """
-    The markers of what a row names: by its name in FO4-CommonLib and its IDs, as the ledger's check looks them up. For
-    a type, those of the functions inside it, or next to it in its namespace, that hold the row's IDs.
-    """
-    name = re.sub(r" ?\(.*$", "", str(row.get("cl_name") or "")).removeprefix("RE::")
-    wanted = ledger.wanted_numbers({"ids": row.get("ids") or {}})
-    here = known.get(name, [])
-    if holding := [item for item in here if wanted and wanted <= item.values]:
-        return holding
-    if wanted and name:
-        for scope in (name, name.rpartition("::")[0]):
-            if inside := [item for other, some in known.items() if scope and other.startswith(f"{scope}::") for item in some if wanted <= item.values]:
-                return inside
-    # a name can have overloads, each with IDs of its own
-    return here if not wanted else []
-
-
 def mark(drafts: list[Draft], side: Side, folder: Path, results: Results) -> tuple[dict[Path, bytes], Plan]:
     """
     The headers with `checked` turned into `tested` for each ported row a probe of which passed on VR. Another marker is
-    left alone, and so is `checked` when the draft's word for the proof is too weak for `tested`. Returns the changed files
-    with their new content.
+    left alone, and so is `checked` when the draft's word for the proof is too weak for `tested`, or when nothing shows a
+    hook site's place. Returns the changed files with their new content.
     """
-    plan, known, files = Plan(), marked_by_name(side), {}
+    plan, known, files = Plan(), ledger.by_name(compare.marked_lines(side)), {}
     for row in drafts:
         if row["status"] != "ported" or not passed(row, "vr", results):
             continue
-        found = markers(row, known)
+        found = ledger.lines_of(row, known)
         if not found and (row["kind"] in ("fn", "global", "hook-site") or any((row.get("ids") or {}).values())):
             (plan.problems if row["kind"] in ("fn", "global", "hook-site") else plan.notes).append(f"{label(row)}: no `// VR:` marker by {row.get('cl_name')} with its IDs")
         open_ones = [item for item in found if item.marker == "checked"]
+        if open_ones and row["kind"] == "hook-site" and not ledger.enough(site_proof(row)):
+            plan.notes.append(f"{label(row)}: nothing shows its place: it stays `checked`")
+            continue
         if open_ones and row["kind"] in ledger.PROVEN and row["kind"] != "hook-site":
             word = proof_kind(row.get("proof"))
             if not word:
@@ -147,12 +122,20 @@ def proof_kind(said: object) -> str:
     return str(said.get("kind", "")) if isinstance(said, dict) else str(said or "")
 
 
+def site_proof(draft: Draft) -> dict[str, str]:
+    """
+    A hook site's proof: the draft's, which is a `site` one when it doesn't say.
+    """
+    said = draft.get("proof") or {}
+    return {"kind": said} if isinstance(said, str) else {"kind": "site", **said}
+
+
 def rate(draft: Draft, row: ledger.Row, results: Results) -> ledger.Row | None:
     """
     How well a tested row is proven: the draft's word for it, with the probe filled in, or what the row says already. A
-    weak word doesn't replace what the row says. A hook site needs no word: its probe reads the site.
+    weak word doesn't replace what the row says. A hook site's is what its probe read, with what shows its place.
     """
-    word = draft.get("proof")
+    word = site_proof(draft) if draft["kind"] == "hook-site" and draft.get("proof") else draft.get("proof")
     if proof_kind(word) in ledger.WEAK and row.get("proof"):
         word = None
     said = word or row.get("proof") or ({"kind": "site"} if draft["kind"] == "hook-site" else None)
@@ -168,7 +151,7 @@ def close(drafts: list[Draft], rows: list[ledger.Row], side: Side, results: Resu
     """
     Puts the drafts into the ledger's rows, which it changes in place. A row's marker is the header's.
     """
-    plan, known = Plan(), marked_by_name(side)
+    plan, known = Plan(), ledger.by_name(compare.marked_lines(side))
     for name, count in Counter(label(draft) + (f" {draft['libxse_id']}" if "libxse_id" in draft else "") for draft in drafts).items():
         if count > 1:
             plan.problems.append(f"{name}: {count} drafts")
@@ -198,15 +181,13 @@ def close(drafts: list[Draft], rows: list[ledger.Row], side: Side, results: Resu
             row["ids"] = draft["ids"]
         if draft.get("cl_name"):
             row["cl_name"] = draft["cl_name"]
-        if here := markers(row, known):
+        if here := ledger.lines_of(row, known):
             row["marker"] = here[0].marker
         elif draft.get("marker"):
             row["marker"] = draft["marker"]
         row["status"] = draft["status"]
         if proven := rate(draft, row, results):
             row["proof"] = proven
-        if isinstance(draft.get("proof"), dict) and "kept" in draft["proof"]:
-            plan.problems.append(f"{label(draft)}: only a row from before the rule has kept in its proof")
         # the draft's own IDs can be missing where the row has them
         new = [item for item in proof({**draft, "ids": row.get("ids")}, results, commit, layout_checked, plan) if item not in row.get("evidence", [])]
         if new:
