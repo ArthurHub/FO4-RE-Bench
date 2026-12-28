@@ -2,6 +2,7 @@
 
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -75,4 +76,8 @@ namespace re_bench::actions
     };
 
     inline ActionStarter g_actionStarter;
+
+#ifdef ENABLE_FALLOUT_VR
+    std::optional<std::int32_t> deviceOfHand(std::uint32_t hand);
+#endif
 }

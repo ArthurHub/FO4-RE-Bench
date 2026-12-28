@@ -68,9 +68,9 @@ for the session once it is written, and so does the handler that is registered w
 | `do=` | For |
 | --- | --- |
 | `list` | Every action: whether it can be blocked and started on this game, what a block stops too, who blocks it, what is held, why the last start did nothing |
-| `block`, `allow` with `action`, `owner` | Refusing the game's own trigger, or letting it be |
-| `do` with `action`, `hand`, `page` | Starting it once |
-| `hold`, `release` with `action`, `x`, `y` | Attack, aim, throw, grab, move, turn |
+| `block`, `allow` with `name`, `owner` | Refusing the game's own trigger, or letting it be |
+| `do` with `name`, `hand`, `page` | Starting it once |
+| `hold`, `release` with `name`, `x`, `y` | Attack, aim, throw, grab, move, turn |
 | `menu` with `event` | A user event for the open menus: `Accept`, `Cancel`, `LShoulder` |
 
 Its parts: `ActionTable` (what can be done on each game), `BlockList` (who blocks what), `PressGate` (whole presses) and `HeldPress` are plain std with unit tests. `ActionHooks` has the
@@ -78,7 +78,7 @@ blocks, `ActionStarter` the starts, `ActionsTool` the devbench action.
 
 ## Steps
 
-1. The probes pass on both games ([the batch](open-work.md#round-34-hasnt-run)), then the headset test.
+1. The headset test. The probes [pass on both games](engine/game-actions.md#what-the-probes-showed).
 2. Move the plain parts with their tests, the hooks and the starter to the framework's `src/core/actions/`; VR's own rows behind the VR build.
 3. Bindings from the config, on VR first, tried in one mod.
 4. Then blocking single user events in open menus, if a mod asks for it.

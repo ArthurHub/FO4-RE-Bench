@@ -45,7 +45,7 @@ namespace
 
     Action actionOf(const nlohmann::json& args)
     {
-        const auto name = f4cf::devbench::argString(args, "action");
+        const auto name = f4cf::devbench::argString(args, "name");
         const auto action = actionNamed(name);
         if (!action) {
             throw std::runtime_error("no action '" + name + "': see do=list");
@@ -85,11 +85,11 @@ namespace re_bench::actions
         f4cf::devbench::addAction({
             .name = "actions",
             .description = "The game actions prototype: jump, sneak, attack, VATS, the Pip-Boy, the pause menu and more, below the controller's input. do=list: every action, "
-                           "whether it can be blocked and started here, who blocks it; do=block / allow (action, owner): refuse the game's own trigger, or let it be; "
-                           "do=do (action): start it without input; do=hold / release (action, x, y): keep an attack, a throw, a grab or a stick's movement up; "
+                           "whether it can be blocked and started here, who blocks it; do=block / allow (name, owner): refuse the game's own trigger, or let it be; "
+                           "do=do (name): start it without input; do=hold / release (name, x, y): keep an attack, a throw, a grab or a stick's movement up; "
                            "do=menu (event): give the open menus a user event such as Accept or Cancel",
             .arguments = { { "do", f4cf::devbench::argument("string", "list, block, allow, do, hold, release or menu") },
-                { "action", f4cf::devbench::argument("string", "an action's name from do=list") },
+                { "name", f4cf::devbench::argument("string", "an action from do=list") },
                 { "owner", f4cf::devbench::argument("string", "for block and allow: whose block it is, devbench when not given") },
                 { "x", f4cf::devbench::argument("number", "for hold Move and Turn: right, -1 to 1") },
                 { "y", f4cf::devbench::argument("number", "for hold Move and, on flat, Turn: forward or up, -1 to 1") },

@@ -78,6 +78,30 @@ namespace
         return {};
     }
 
+    /**
+     * Whether what an action opens is open, so that the same order closes it. The open menu's own input context may be what switched the
+     * action off.
+     */
+    bool isOpen(const Action action)
+    {
+        const auto* ui = RE::UI::GetSingleton();
+        switch (action) {
+        case Action::Console:
+            return ui->GetMenuOpen<RE::Console>();
+        case Action::Pause:
+            return ui->GetMenuOpen<RE::PauseMenu>();
+        case Action::Pipboy:
+            return RE::PipboyManager::GetSingleton()->QPipboyActive();
+        default:
+            return false;
+        }
+    }
+
+    std::string problemOf(const Action action)
+    {
+        return isOpen(action) ? std::string{} : switchedOff(infoOf(action, GAME));
+    }
+
 #ifdef ENABLE_FALLOUT_VR
     std::uint32_t handOf(const StartArguments& arguments)
     {
@@ -154,6 +178,24 @@ namespace
 
 namespace re_bench::actions
 {
+#ifdef ENABLE_FALLOUT_VR
+    /**
+     * The OpenVR device of the wand in a hand (0 left, 1 right), by the game's own answer for each device: its handlers and menus tell the wands
+     * apart by that number.
+     */
+    std::optional<std::int32_t> deviceOfHand(const std::uint32_t hand)
+    {
+        // as many as OpenVR has at most; the first is the headset
+        constexpr std::uint32_t DEVICES = 64;
+        for (std::uint32_t device = 1; device < DEVICES; ++device) {
+            if (RE::VROpenVR::GetHandForTrackedDevice(device) == hand) {
+                return static_cast<std::int32_t>(device);
+            }
+        }
+        return std::nullopt;
+    }
+#endif
+
     /**
      * Starts an action, or for a held one a short press of it. Answers what keeps it from that; an order that waits for the player's input can
      * still be dropped later (lastProblem).
@@ -241,7 +283,7 @@ namespace re_bench::actions
         if (!controls || !RE::UI::GetSingleton() || !RE::PlayerCharacter::GetSingleton()) {
             return "the game isn't up yet";
         }
-        if (auto problem = switchedOff(info); !problem.empty()) {
+        if (auto problem = problemOf(action); !problem.empty()) {
             return problem;
         }
         if (!g_isRegistered) {
@@ -302,7 +344,11 @@ namespace re_bench::actions
         }
         for (const auto& name : events) {
             for (const auto& press : { PressEvent{ .value = 1.0F, .heldSeconds = 0.0F }, PressEvent{ .value = 0.0F, .heldSeconds = static_cast<float>(TAP_SECONDS) } }) {
-                const auto event = makeEvent(name, press);
+                auto event = makeEvent(name, press);
+#ifdef ENABLE_FALLOUT_VR
+                // some menus take events only of a hand that points at them
+                event.deviceID = deviceOfHand(handOf({})).value_or(event.deviceID);
+#endif
                 g_menuInput(ui, &event);
             }
         }
@@ -323,7 +369,7 @@ namespace re_bench::actions
     void ActionStarter::once(const Order& order)
     {
         // the layers may have changed since the order was given
-        _lastProblem = switchedOff(infoOf(order.action, GAME));
+        _lastProblem = problemOf(order.action);
         if (!_lastProblem.empty()) {
             return;
         }
@@ -413,8 +459,20 @@ namespace re_bench::actions
             break;
         case Action::Workshop: {
             auto status = RE::Workshop::StartWorkshopStatus::kOk;
-            if (!RE::Workshop::StartNearbyWorkshop(status)) {
-                _lastProblem = std::format("no workshop to enter: status {}", std::to_underlying(status));
+            // one that can't be entered is found all the same
+            RE::Workshop::StartNearbyWorkshop(status);
+            switch (status) {
+            case RE::Workshop::StartWorkshopStatus::kOk:
+                break;
+            case RE::Workshop::StartWorkshopStatus::kActivationBlocked:
+                _lastProblem = "the workshop here isn't the player's yet";
+                break;
+            case RE::Workshop::StartWorkshopStatus::kAlreadyInWorkshopMode:
+                _lastProblem = "the player is in workshop mode already";
+                break;
+            default:
+                _lastProblem = "no workshop near enough";
+                break;
             }
             break;
         }
