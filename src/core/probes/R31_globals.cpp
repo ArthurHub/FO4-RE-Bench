@@ -48,6 +48,7 @@
 
 #include "core/probe/Probe.h"
 #include "core/probes/DCommon.h"
+#include "core/probes/DrawFunctions.h"
 #include "core/probes/R31_common.h"
 #include "core/re/Watch.h"
 
@@ -340,13 +341,13 @@ namespace re_bench::probe::r31_globals
                     { true, true, true, true },
                     [] {
                         const auto& v = RE::DrawWorld::GetInterface3DRenderFunc();
-                        return read(v);
+                        return read(v, reinterpret_cast<const void*>(v) == drawFunction(DrawFunction::Interface3D), "it isn't what Main sets there");
                     } },
                 { "DrawWorld::GetInterface3DPostRenderFunc",
                     { true, true, true, true },
                     [] {
                         const auto& v = RE::DrawWorld::GetInterface3DPostRenderFunc();
-                        return read(v);
+                        return read(v, reinterpret_cast<const void*>(v) == drawFunction(DrawFunction::Interface3DPost), "it isn't what Main sets there");
                     } },
                 { "DrawWorld::GetSunCascadeMaskVR",
                     { false, false, false, true },
@@ -761,7 +762,7 @@ namespace re_bench::probe::r31_globals
                     { true, true, true, true },
                     [] {
                         const auto& v = RE::DrawWorld::GetOcclusionMapRenderFunc();
-                        return read(v);
+                        return read(v, reinterpret_cast<const void*>(v) == drawFunction(DrawFunction::OcclusionMap), "it isn't what Main sets there");
                     } },
                 { "DrawWorld::GetTwoCascadeShadowDistanceVR",
                     { false, false, false, true },

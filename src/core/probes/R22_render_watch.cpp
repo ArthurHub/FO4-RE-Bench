@@ -18,6 +18,7 @@
 
 #include "core/probe/Probe.h"
 #include "core/probes/DCommon.h"
+#include "core/probes/DrawFunctions.h"
 #include "core/re/Watch.h"
 
 namespace re_bench::probe::r22_render_watch
@@ -1024,19 +1025,19 @@ namespace re_bench::probe::r22_render_watch
                       .function = address(REL::VariantID(570869, 2318355, 0x284F030)),
                       .site = callAt({ 378257, 2228974, 0xD88F90 }, { 0x4FE, 0x4EA, 0x642 }) },
                     [](const Call& c) -> std::string {
-                        return isPointer(c, 0);
+                        return is(c, 0, drawFunction(DrawFunction::UpdateWater), "the game's own");
                     } },
                 { { .binding = "DrawWorld::SetInterface3DRenderFunc",
-                      .function = address(REL::VariantID(304631, 2318358, 0x284F070)),
-                      .site = callAt({ 378257, 2228974, 0xD88F90 }, { 0x522, 0x50E, 0x672 }) },
+                      .function = address(REL::VariantID(304631, 2318358, 0x284F060)),
+                      .site = callAt({ 378257, 2228974, 0xD88F90 }, { 0x522, 0x50E, 0x666 }) },
                     [](const Call& c) -> std::string {
-                        return isPointer(c, 0);
+                        return is(c, 0, drawFunction(DrawFunction::Interface3D), "the game's own");
                     } },
                 { { .binding = "DrawWorld::SetCompanionLocalMapRenderFunc",
-                      .function = address(REL::VariantID(1182240, 2318360, 0x284F090)),
-                      .site = callAt({ 378257, 2228974, 0xD88F90 }, { 0x53A, 0x526, 0x68A }) },
+                      .function = address(REL::VariantID(1182240, 2318360, 0x284F080)),
+                      .site = callAt({ 378257, 2228974, 0xD88F90 }, { 0x53A, 0x526, 0x67E }) },
                     [](const Call& c) -> std::string {
-                        return isPointer(c, 0);
+                        return is(c, 0, drawFunction(DrawFunction::CompanionLocalMap), "the game's own");
                     } },
                 { { .binding = "DrawWorld::Begin",
                       .function = address(REL::VariantID(502840, 2318286, 0x2841530)),

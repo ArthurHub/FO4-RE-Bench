@@ -70,6 +70,7 @@ R31/watch-functions
 R33a/watch-calls
 R33b/watch-calls
 R33c/watch-calls
+R35a/watch-states
 
 # the likeliest to crash, so behind all else
 [gore]
@@ -80,3 +81,4 @@ R31/watch-functions
 R33a/watch-calls
 R33b/watch-calls
 R33c/watch-calls
+R35a/watch-states

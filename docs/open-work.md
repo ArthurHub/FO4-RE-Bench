@@ -123,12 +123,11 @@ These depend on what ran before them, and pass when they are run again alone:
 
 ## Pending rows
 
-175 rows are `pending`: 163 types, 11 layouts and a hook site. Each has a note that says what is missing.
+164 rows are `pending`: 163 types and a hook site. Each has a note that says what is missing.
 
 | What is missing | Rows | How one could go on |
 | --- | --- | --- |
 | **The Bethesda.net library's** classes, only in 1.10.163 and VR | 152 types, in S17 and r16b | About 100 have a proven size on one version, but their bases are templates over request types that nothing names. Nothing a mod makes: last |
-| **Members of classes the library has** | 12 layouts: the container's quick view, `MoviePlayer` and `Movie`, two Havok queries, three maps and shapes | Read the offset on each version. The best ones to take next: mods use them |
 | **Events nothing sends** (`BSSysMonFrameCaptured`, `ChargenCharacterUpdateEvent`, `VRDeviceConnectionChanged`, `VRModelSkinSettingsChanged`, `VROverlayChanged`) | 5 types | Their size can't be known from the exes: no code makes one, and a sink reads a bool at most |
 | **Types built on the Bethesda.net library** | 4 types | With that library |
 | **Something that uses it** | `BGSDialogueBranch::Flag`, `BSJobs::BSJobFunction` | No code that tests the flag's bits, and none that makes a job function, was found |
@@ -178,21 +177,6 @@ These answers aren't verified; each is a place to begin.
 ## Held for the owner
 
 A change that would break a mod's code or change what it means waits for the [owner](glossary.md)'s yes. None does now.
-
-VR functions left out because VR's version takes other arguments and nobody has settled them. Not a decision, but work a mod may ask for:
-
-| Function | On VR |
-| --- | --- |
-| `UpdatePickRef` | 0x9D13C0 |
-| `DoQuery` | 0x277D010 |
-| `TestDynamicObject`, `TestFadeNodeGeometry` | 0x277FAC0, 0x2780080 |
-| `LoadAndAttach3D` | 0x3C8B0 |
-| `SetupDecalGeometry`, `SetupPointLightGeometry` | 0x291A4F0, 0x29214E0 |
-| `BSDistantObjectInstanceRenderer::Render` | 0x28273E0 |
-| `RenderLensFlare` | 0x27FA4D0 |
-| `BSShaderAccumulator::RenderBatches`, `RenderAlphaGeometry` | 0x281E400, 0x281E640 |
-| `CreateCommandBuffer` | 0x28F4500 |
-| `GetAllButtonsForUserEvent` | 0x13457E0 |
 
 ## Other things owed
 

@@ -477,18 +477,6 @@ namespace re_bench::probe::r31_watch
                     },
                     { "", "", "", "48895C2408" },
                     "" },
-                { "BSShaderAccumulator::MakeSortedGroupBatch",
-                    [] {
-                        return address(REL::VariantID(0, 0, 0x281DF50));
-                    },
-                    { "", "", "", "48895C2408" },
-                    "0=BSShaderAccumulator" },
-                { "GroupBatchQueue::QueueGroup",
-                    [] {
-                        return address(REL::VariantID(0, 0, 0x28BC680));
-                    },
-                    { "", "", "", "48895C2408" },
-                    "0! 3b" },
                 { "BSCullingGroup::ctor",
                     [] {
                         return address(REL::VariantID(0, 0, 0x6373E0));

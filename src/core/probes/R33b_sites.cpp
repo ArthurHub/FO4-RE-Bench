@@ -111,8 +111,23 @@ namespace re_bench::probe::r33b_sites
             return d_common::moduleOf(reinterpret_cast<const void*>(target));
         }
 
+        /**
+         * Whether the test before LoadingMenuPickGate's jump is the one of the game's flag, by its bytes: cmp byte [rip + n], a register
+         * that is 0. The tests around it jump with the same instruction, but compare a member.
+         */
+        bool pickGateTestsFlag()
+        {
+            const auto at = RE::HookSites::LoadingMenuPickGate.address();
+            const auto test = REL::guarded_read<std::array<std::uint8_t, 3>>(at - 7);
+            // the REX prefix gives the register: 40 or 44, then 38 and a mod/rm of [rip + n]
+            return test && ((*test)[0] & 0xF0) == 0x40 && (*test)[1] == 0x38 && ((*test)[2] & 0xC7) == 0x05;
+        }
+
         Step readSites(Context& ctx)
         {
+            if (!pickGateTestsFlag()) {
+                return Step::fail("LoadingMenuPickGate isn't behind the test of the game's flag");
+            }
             const auto now = sites();
             int own = 0;
             int hooked = 0;
