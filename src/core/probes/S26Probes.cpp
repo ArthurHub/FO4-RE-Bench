@@ -719,10 +719,10 @@ namespace re_bench::probe
                 if (!root || behRtti(root) == "no RTTI" || (behavior->templateGraph && behRtti(behavior->templateGraph.get()) != "hkbBehaviorGraph")) {
                     return std::format("{}: root generator {}, template {}", what, behRtti(root), behRtti(behavior->templateGraph.get()));
                 }
-                // the queue is a ring buffer: its counters stay inside it
+                // the queue is a ring buffer: its counters stay inside it, or at its end until the next use wraps them
                 if (auto* queue = character.eventQueue) {
                     if (queue->elementsInUse < 0 || queue->elementsInUse > queue->capacity ||
-                        (queue->capacity > 0 && (queue->head >= queue->capacity || queue->tail >= queue->capacity))) {
+                        (queue->capacity > 0 && (queue->head > queue->capacity || queue->tail > queue->capacity))) {
                         return std::format("{}: event queue {} of {}, head {}, tail {}", what, queue->elementsInUse, queue->capacity, queue->head, queue->tail);
                     }
                 } else {

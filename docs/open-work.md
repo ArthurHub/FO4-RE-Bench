@@ -64,7 +64,7 @@ one that hooks it gets nothing, and has to go to the caller that has the code in
 
 ## Bindings that are still `checked`
 
-2,293 lines of FO4-CommonLib's headers carry `// VR: checked`: proven in the exe, and nobody has seen on VR what they do. 1,695 of them
+2,283 lines of FO4-CommonLib's headers carry `// VR: checked`: proven in the exe, and nobody has seen on VR what they do. 1,695 of them
 were `tested` until 2026-12-28, when [the rule for `tested`](method.md#kinds-of-proof) became stricter. Most of those run in the game already, and
 need a probe that looks at what they do. The ones a mod is likely to call come first.
 
@@ -72,7 +72,7 @@ need a probe that looks at what they do. The ones a mod is likely to call come f
 | --- | --- | --- |
 | `watched`: a hook saw the game call it as declared | 928 | A probe that looks at what the function changes or answers |
 | `ran`: a probe called it and looked at nothing | 210 | A check, often in the probe that calls it already |
-| `result`: its answer is plausible | 117 | A comparison with something the function didn't make; `gap` says what is missing |
+| `result`: its answer is plausible | 115 | A comparison with something the function didn't make; `gap` says what is missing |
 | `site` without a `place` | 77 | NeighbourCheck on the function, reading the code, a mod's live write, or a hook there that does its work |
 | Nothing: 299 lines whose test nobody wrote down | None for 221 of the lines | A row, and the probe to name in it. Many are called by passing probes: `hknpWorld`, `bhkNPCollisionObject`, the hook IDs of `BGSSaveLoad.h`. FO4-CommonLib's commit `ed07617a` is the list |
 
@@ -82,6 +82,9 @@ didn't call in a session of probes. This lists the rows of one kind:
 ```sh
 grep '"marker":"checked"' tools/LibxseSync/ledger.jsonl | grep '"kind":"watched"'
 ```
+
+Among them are `DrawWorld::SetUpdateWaterFunc`, which `audit/draw-callbacks` judges only where the draw updates water, and the VR draw functions of
+`R35a/watch-states`, each called as declared.
 
 A row's note says what was tried. Look first whether a newer probe already shows what the function does: then only the marker is late
 ([closing a round](method.md#closing-a-round)).
@@ -179,12 +182,19 @@ These answers aren't verified; each is a place to begin.
 
 ## Held for the owner
 
-A change that would break a mod's code or change what it means waits for the [owner](glossary.md)'s yes. None does now.
+A change that would break a mod's code or change what it means waits for the [owner](glossary.md)'s yes:
+
+| Change on VR | Why | What breaks |
+| --- | --- | --- |
+| `ImageSpaceEffect::Render` gets a third argument, the `BSShaderUtil::SceneRenderState*` | The game passes one: `R35a/watch-effect-render` saw it with 23 effects | Every override and direct call |
+| `BSShaderAccumulator::RenderGroup`'s `void* a_state` becomes a `SceneRenderState*` | That is what the code takes | Callers with a `void*` |
+| The state of `BSShader`'s VR virtuals 02 and 03 becomes a `GroupBatchState*` | The same | Overrides |
 
 ## Other things owed
 
 - **A second batch for the VR Address Library's database:** the VR addresses proven since release 1.15.0
-  ([giving back](sources.md#giving-back)). They are the rows of the ledger with a VR address and no row in the release's CSV.
+  ([giving back](sources.md#giving-back)). They are the rows of the ledger with a VR address and no row in the release's CSV. ID 374413 is wrong
+  in the release: it has to be `0x20CEF40`.
 - **FO4-CommonLib's version.** Its work is on `Libxse-commonlib-sync`, still 2.0.0, with more than 100 breaking changes in it. A
   merge into the main branch needs a new major version and a changelog that a mod's author can follow.
 - **Scripts worth having in [tools/](../tools/):** launch a game and wait until the bench's tool answers; follow a run and list what

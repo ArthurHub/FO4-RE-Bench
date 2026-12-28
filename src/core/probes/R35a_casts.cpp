@@ -152,6 +152,9 @@ namespace re_bench::probe::r35a_casts
                 }
                 const auto& ground = met.result;
                 const auto& stop = stopped.result;
+                if (*stop.fraction <= 0.0F) {
+                    continue; // it starts inside something, which a ray from inside doesn't meet
+                }
                 if (ground.normal.z < 0.95F || stop.normal.z < 0.95F) {
                     continue; // a slope or an edge: the sphere touches elsewhere
                 }

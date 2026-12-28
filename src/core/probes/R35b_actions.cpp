@@ -17,6 +17,7 @@
 #include "core/game/Inventory.h"
 #include "core/game/Placing.h"
 #include "core/probes/R34_common.h"
+#include "core/re/RayTarget.h"
 
 namespace re_bench::probe::r35b_actions
 {
@@ -181,45 +182,6 @@ namespace re_bench::probe::r35b_actions
 
         // ----------------------------------------------------------------------------------------------------- a thing grabbed
 
-        struct Ray
-        {
-            RE::NiPoint3 from;
-            RE::NiPoint3 along;
-            float length = 0.0F;
-        };
-
-        /**
-         * The ray that picks what to grab: the camera's on flat, the primary wand's on VR. R34/start-activate uses the same.
-         */
-        std::optional<Ray> pickRay()
-        {
-#ifdef ENABLE_FALLOUT_VR
-            const auto* nodes = player().GetVRNodes();
-            if (!nodes || !nodes->primaryWandNode) {
-                return std::nullopt;
-            }
-            const auto* aim = nodes->primaryWeaponOffsetNode ? nodes->primaryWeaponOffsetNode : nodes->primaryWandNode;
-            const auto& row = aim->world.rotate.entry[1];
-            return Ray{ .from = nodes->primaryWandNode->world.translate, .along = { row[0], row[1], row[2] }, .length = 60.0F };
-#else
-            const auto* camera = RE::Main::WorldRootCamera();
-            if (!camera) {
-                return std::nullopt;
-            }
-            const auto& row = camera->world.rotate.entry[0];
-            return Ray{ .from = camera->world.translate, .along = { row[0], row[1], row[2] }, .length = 110.0F };
-#endif
-        }
-
-        RE::ObjectRefHandle picked()
-        {
-#ifdef ENABLE_FALLOUT_VR
-            return RE::ViewCasterPrimaryWand::GetSingleton()->QActivatePickRef();
-#else
-            return RE::ViewCaster::GetSingleton()->QActivatePickRef();
-#endif
-        }
-
         /**
          * What the player holds: with the primary hand on VR.
          */
@@ -309,7 +271,7 @@ namespace re_bench::probe::r35b_actions
                 return outcome;
             };
             if (ctx.step() == 0) {
-                const auto ray = pickRay();
+                const auto ray = re::pickRay();
                 auto* base = lightThing();
                 if (!ray || !base || grabbed()) {
                     return Step::skip(!ray ? "nothing picks what to grab" : !base ? "no light thing in the game's data" : "the player holds something already");
@@ -336,7 +298,7 @@ namespace re_bench::probe::r35b_actions
             const auto waited = ctx.frame() - run.since;
             switch (run.phase) {
             case GrabPhase::Pointing:
-                if (!thing->Get3D() || picked() != run.thing) {
+                if (!thing->Get3D() || re::picked() != run.thing) {
                     if (ctx.frame() >= POINTING_FRAMES) {
                         return end(Step::skip("the game never picked the thing: stand freer, and on VR point the primary wand level ahead"));
                     }

@@ -11,6 +11,7 @@
 
 #include "core/probe/Probe.h"
 #include "core/probes/DCommon.h"
+#include "core/re/RayTarget.h"
 
 namespace re_bench::probe::r35a_hud
 {
@@ -59,7 +60,8 @@ namespace re_bench::probe::r35a_hud
 
         private:
             /**
-             * Whether a name holds a word on its own: ViewCasterUpdateEvent isn't in PrimaryWandViewCasterUpdateEvent.
+             * Whether a name holds a word on its own: ViewCasterUpdateEvent isn't in PrimaryWandViewCasterUpdateEvent. A template's name is
+             * the compiler's own spelling, where a class follows "@V" and a struct "@U".
              */
             static bool has(const std::string_view a_name, const std::string_view a_word)
             {
@@ -68,7 +70,9 @@ namespace re_bench::probe::r35a_hud
                 };
                 for (auto at = a_name.find(a_word); at != std::string_view::npos; at = a_name.find(a_word, at + 1)) {
                     const auto end = at + a_word.size();
-                    if ((at == 0 || !isWord(a_name[at - 1])) && (end == a_name.size() || !isWord(a_name[end]))) {
+                    const auto before = a_name.substr(0, at);
+                    const bool starts = before.empty() || !isWord(before.back()) || before.ends_with("@V") || before.ends_with("@U");
+                    if (starts && (end == a_name.size() || !isWord(a_name[end]))) {
                         return true;
                     }
                 }
@@ -103,18 +107,18 @@ namespace re_bench::probe::r35a_hud
             if (const auto& state = a_model.GetState(); state.has_value() && state->containerRef != a_model.container) {
                 wrong += "the state's container isn't the member";
             }
-            const auto& hiding = a_model.hidingMenus;
+            // the UI knows them, but for CraftingMenu, a name the game lists and registers no menu for
             std::string menus;
-            for (const auto& menu : hiding) {
+            std::string unknown;
+            for (const auto& menu : a_model.hidingMenus) {
                 menus += std::format("{}{}", menus.empty() ? "" : ", ", menu.c_str());
-                // each is a menu the UI knows
-                if (!RE::UI::GetSingleton()->menuMap.contains(menu)) {
-                    wrong += std::format("{}'{}' of the menus that hide it is no menu", wrong.empty() ? "" : "; ", menu.c_str());
+                if (!RE::UI::GetSingleton()->menuMap.contains(menu) && std::string_view(menu.c_str()) != "CraftingMenu") {
+                    unknown += std::format(" '{}'", menu.c_str());
                 }
             }
             ctx.note("menus that hide it", menus.empty() ? "none" : menus);
-            if (hiding.empty()) {
-                wrong += wrong.empty() ? "it has no menus that hide it" : "";
+            if (menus.empty() || !unknown.empty()) {
+                wrong += std::format("{}{}", wrong.empty() ? "" : "; ", menus.empty() ? "it has no menus that hide it" : "no menus, but in its list:" + unknown);
             }
             return wrong;
         }
@@ -166,7 +170,11 @@ namespace re_bench::probe::r35a_hud
             third.source(seated.rolloverIsCrime, "HUDRolloverIsCrime");
             third.source(seated.activatePickRef, "PlayerActivatePickRefEvent");
             third.source(seated.commandMode, "HUDCommmandModeEvent");
-            return first.finish() + second.finish() + third.finish();
+            std::string wrong;
+            for (const auto& found : { first.finish(), second.finish(), third.finish() }) {
+                wrong += std::format("{}{}", wrong.empty() || found.empty() ? "" : "; ", found);
+            }
+            return wrong;
 #else
             Parts parts(ctx, "HUDRolloverModel");
             auto& model = *a_data.GetRolloverModel();
@@ -187,11 +195,12 @@ namespace re_bench::probe::r35a_hud
             if (!data) {
                 return Step::fail("the HUD has no models");
             }
-            auto wrong = quickContainer(ctx, *data->GetQuickContainerModel());
-            wrong += rollovers(ctx, *data);
             Parts condition(ctx, "HUDDataModel's condition boy");
             condition.source(*data->GetConditionBoySource(), "ConditionBoyEvent");
-            wrong += condition.finish();
+            std::string wrong;
+            for (const auto& found : { quickContainer(ctx, *data->GetQuickContainerModel()), rollovers(ctx, *data), condition.finish() }) {
+                wrong += std::format("{}{}", wrong.empty() || found.empty() ? "" : "; ", found);
+            }
             return wrong.empty() ? Step::pass("every part's class is the one its member says") : Step::fail(wrong);
         }
 
@@ -206,6 +215,7 @@ namespace re_bench::probe::r35a_hud
 
         /**
          * What the look or a wand points at goes the same way everywhere: the caster, the model's sink, and on VR the model's own handle.
+         * The probe puts a container of its own on the ray, and takes it away again.
          */
         Step pickedReferences(Context& ctx)
         {
@@ -221,9 +231,33 @@ namespace re_bench::probe::r35a_hud
                 int frames = 0;
                 int same = 0;
                 int pointing = 0;
+                RE::ObjectRefHandle container;
+                std::uint32_t formId = 0;
             };
 
             auto& state = ctx.state<State>();
+            if (ctx.step() == 0) {
+                const auto ray = re::pickRay();
+                state.container = ray ? re::placeContainerAt(ray->from + ray->along * ray->length) : RE::ObjectRefHandle{};
+                const auto reference = state.container.get();
+                if (!reference) {
+                    return Step::skip(ray ? "the cell has no container to copy" : "nothing picks what to activate");
+                }
+                state.formId = reference->GetFormID();
+                ctx.ownRef(state.formId);
+                return Step::next();
+            }
+            const auto end = [&](Step outcome) {
+                if (const auto reference = state.container.get()) {
+                    ctx.destroyRef(state.formId, [&] {
+                        f4cf::game::deleteReference(*reference);
+                    });
+                }
+                return outcome;
+            };
+            if (state.frames == 0 && re::picked() != state.container) {
+                return ctx.step() < 240 ? Step::next() : end(Step::skip("the game never picked the container: stand freer, and on VR point the primary wand level ahead"));
+            }
             bool isSame = true;
             const auto compare = [&](auto& a_sink, RE::ViewCasterBase& a_caster) {
                 const auto heard = valueOf(a_sink);
@@ -250,19 +284,15 @@ namespace re_bench::probe::r35a_hud
                 return Step::next();
             }
             ctx.note("frames", std::format("{} of {} the same, {} picks", state.same, state.frames, state.pointing));
-            if (state.pointing == 0) {
-                return Step::skip("nothing is pointed at: point a wand or the look at a container");
-            }
             // an update between the two reads makes them differ for a frame
-            return state.same >= 50 ? Step::pass("the model has what the casters point at") : Step::fail("the model's references aren't the casters'");
+            return end(state.same >= 50 && state.pointing >= 50 ? Step::pass("the model has what the casters point at") : Step::fail("the model's references aren't the casters'"));
         }
 
-        REBENCH_PROBE("R35a", "hud-picks", Safety::Safe,
+        REBENCH_PROBE("R35a", "hud-picks", Safety::Mutating,
             { .kind = Kind::Layout,
-                .needs = { "world" },
-                .frameBudget = 90,
-                .description =
-                    "the quick container's view caster sinks hold what the casters point at, and on VR the model's two references are the wands': with a container pointed at" },
+                .needs = { "world", "wands" },
+                .frameBudget = 330,
+                .description = "the quick container's view caster sinks hold what the casters point at, and on VR the model's two references are the wands'" },
             pickedReferences);
     }
 }

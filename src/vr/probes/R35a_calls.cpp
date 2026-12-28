@@ -174,9 +174,9 @@ namespace re_bench::probe::r35a_calls
         };
 
         /**
-         * What the caster points at after a ray straight down on the container from a_height above its middle.
+         * What the caster keeps of a ray straight down on the container from a_height above its middle.
          */
-        RE::ObjectRefHandle castDown(const Pick& a_pick, const float a_height, const bool a_extended)
+        RE::ViewCasterData castDown(const Pick& a_pick, const float a_height, const bool a_extended)
         {
             // the player's own group when he has no controller (UpdatePickRef's caller, VR 0xF212C0)
             constexpr std::uint32_t PLAYER_GROUP = 6;
@@ -185,12 +185,26 @@ namespace re_bench::probe::r35a_calls
             caster->UpdatePickRefVR(world, a_pick.middle + RE::NiPoint3{ 0.0F, 0.0F, a_height }, { 0.0F, 0.0F, -1.0F }, PLAYER_GROUP, a_extended);
             RE::ViewCasterData data{};
             caster->GetViewCasterData(data);
-            return data.activatePickRef;
+            return data;
+        }
+
+        /**
+         * Whether a ray met the container, whatever the caster made of it: one of the objects it kept is the container's, or the reference
+         * for the magnetism is.
+         */
+        bool meets(const Pick& a_pick, const RE::ViewCasterData& a_data)
+        {
+            const auto reference = a_pick.placed.get();
+            const auto isIts = [&](RE::NiAVObject* a_object) {
+                return a_object && RE::TESObjectREFR::FindReferenceFor3D(a_object) == reference.get();
+            };
+            return a_data.magnetismRef == a_pick.placed || isIts(a_data.pickObject) || isIts(a_data.shapeCastObject);
         }
 
         /**
          * A container in the air, looked at from above: near, then from three times as far as the ray reaches, without and with
-         * a_extended. The game's next update puts the caster's own pick back.
+         * a_extended. The long ray meets it, but nothing further away than fActivatePickLength is picked for activation (VR 0x9D29B8)
+         * unless the player commands an actor. The game's next update puts the caster's own pick back.
          */
         Step longRay(Context& ctx)
         {
@@ -230,30 +244,32 @@ namespace re_bench::probe::r35a_calls
             }
             state.middle = root->worldBound.center;
             const float radius = root->worldBound.fRadius;
-            if (castDown(state, radius + state.length * 0.3F, false) != state.placed) {
+            if (castDown(state, radius + state.length * 0.3F, false).activatePickRef != state.placed) {
                 return ctx.frame() < 300 ? Step::next() : finish(Step::fail("the caster doesn't pick the container right below it"));
             }
             const float height = radius + state.length * 3.0F;
             const auto near = castDown(state, height, false);
             const auto far = castDown(state, height, true);
             ctx.note("ViewCaster::UpdatePickRefVR",
-                std::format("3 calls: a ray of {:.0f} from {:.0f} above, {:08X} without a_extended, {:08X} with it, the container {:08X}",
+                std::format("3 calls: a ray of {:.0f} from {:.0f} above {} the container without a_extended and {} it with it; picked {:08X} and {:08X} of {:08X}",
                     state.length,
                     height,
-                    near.native_handle(),
-                    far.native_handle(),
+                    meets(state, near) ? "meets" : "misses",
+                    meets(state, far) ? "meets" : "misses",
+                    near.activatePickRef.native_handle(),
+                    far.activatePickRef.native_handle(),
                     state.placed.native_handle()));
-            if (near == state.placed) {
-                return finish(Step::fail("the plain ray reaches three times its length"));
+            if (meets(state, near) || near.activatePickRef || far.activatePickRef) {
+                return finish(Step::fail("the plain ray reaches three times its length, or something that far is picked"));
             }
-            return finish(far == state.placed ? Step::pass("only the extended ray reaches the container") : Step::fail("the extended ray doesn't reach the container"));
+            return finish(meets(state, far) ? Step::pass("only the extended ray meets the container") : Step::fail("the extended ray doesn't meet the container"));
         }
 
         REBENCH_PROBE("R35a", "long-ray", Safety::Mutating,
             { .kind = Kind::Call,
                 .needs = { "world", "exterior" },
                 .frameBudget = 400,
-                .description = "the view caster picks a container of the probe's own below it: near with either ray, from three times its reach with a_extended alone" },
+                .description = "the view caster picks a container of the probe's own right below it; from three times its reach a_extended alone meets it" },
             longRay);
 
         /**

@@ -105,7 +105,9 @@ namespace re_bench::probe::r21_engine
             float height = 0.0f;
             const bool found = a_tes.GetLandHeight(player().GetPosition(), height);
             ctx.note("GetLandHeight in the interior", std::format("{} {}", found, height));
-            return !found && isClose(height, -2048.0f) ? std::nullopt : std::optional<std::string>("GetLandHeight found land in an interior");
+            // without land it leaves the height alone, or gives the lowest one there is
+            const bool none = isClose(height, 0.0f) || isClose(height, -2048.0f);
+            return !found && none ? std::nullopt : std::optional<std::string>("GetLandHeight found land in an interior");
         }
 
         std::optional<std::string> exteriorCells(Context& ctx, RE::TES& a_tes, RE::TESObjectCELL& a_cell)

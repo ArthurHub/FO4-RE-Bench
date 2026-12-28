@@ -14,45 +14,6 @@ namespace re_bench::probe::r34
     {
         using actions::Action;
 
-        struct Ray
-        {
-            RE::NiPoint3 from;
-            RE::NiPoint3 along;
-            float length = 0.0F;
-        };
-
-        /**
-         * The ray that picks what to activate: the camera's on flat, on VR the primary wand's, as S19/wand-pick has it.
-         */
-        std::optional<Ray> pickRay()
-        {
-#ifdef ENABLE_FALLOUT_VR
-            const auto* nodes = RE::PlayerCharacter::GetSingleton()->GetVRNodes();
-            if (!nodes || !nodes->primaryWandNode) {
-                return std::nullopt;
-            }
-            const auto* aim = nodes->primaryWeaponOffsetNode ? nodes->primaryWeaponOffsetNode : nodes->primaryWandNode;
-            const auto& row = aim->world.rotate.entry[1];
-            return Ray{ .from = nodes->primaryWandNode->world.translate, .along = { row[0], row[1], row[2] }, .length = 60.0F };
-#else
-            const auto* camera = RE::Main::WorldRootCamera();
-            if (!camera) {
-                return std::nullopt;
-            }
-            const auto& row = camera->world.rotate.entry[0];
-            return Ray{ .from = camera->world.translate, .along = { row[0], row[1], row[2] }, .length = 110.0F };
-#endif
-        }
-
-        RE::ObjectRefHandle picked()
-        {
-#ifdef ENABLE_FALLOUT_VR
-            return RE::ViewCasterPrimaryWand::GetSingleton()->QActivatePickRef();
-#else
-            return RE::ViewCaster::GetSingleton()->QActivatePickRef();
-#endif
-        }
-
         struct ActivateRun
         {
             // the game's own word for an activation: a container needn't open its menu for one
@@ -71,7 +32,7 @@ namespace re_bench::probe::r34
             auto& run = ctx.state<ActivateRun>();
             const bool isOpen = RE::UI::GetSingleton()->GetMenuOpen<RE::ContainerMenu>();
             if (ctx.step() == 0) {
-                const auto ray = pickRay();
+                const auto ray = re::pickRay();
                 if (isOpen || !ray) {
                     return Step::skip(isOpen ? "a container is open already" : "nothing picks what to activate");
                 }
@@ -105,7 +66,7 @@ namespace re_bench::probe::r34
                 return Step::next();
             };
             if (run.since == 0) {
-                if (picked() == run.container) {
+                if (re::picked() == run.container) {
                     run.since = ctx.frame();
                     run.activated = std::make_shared<r26_common::Listener<RE::TESActivateEvent>>(RE::TESActivateEvent::GetEventSource(),
                         [container = run.container.get(), player = RE::PlayerCharacter::GetSingleton()](const RE::TESActivateEvent& event) {
