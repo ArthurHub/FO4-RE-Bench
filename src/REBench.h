@@ -2,6 +2,7 @@
 
 #include "Config.h"
 #include "core/ModBase.h"
+#include "core/actions/ActionsTool.h"
 #include "core/physics/PhysicsTool.h"
 #include "core/probe/ProbeTool.h"
 
@@ -33,6 +34,8 @@ namespace re_bench
         probe::ProbeTool _probeTool;
         // the physics prototype's switches, measurements and comparison
         physics::PhysicsTool _physicsTool;
+        // the game actions prototype: blocks and starts what a button does, below the input
+        actions::ActionsTool _actionsTool;
     };
 
     // The mod's one instance: constructing it makes it ModBase::get(), which the F4SE exports call

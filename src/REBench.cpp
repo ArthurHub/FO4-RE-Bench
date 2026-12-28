@@ -20,6 +20,7 @@ namespace re_bench
         _probeTool.addActions();
         _probeTool.installAtLoad();
         _physicsTool.addAction();
+        _actionsTool.addAction();
     }
 
     /**
@@ -38,5 +39,6 @@ namespace re_bench
     {
         _probeTool.onFrameUpdate();
         _physicsTool.onFrameUpdate();
+        _actionsTool.onFrameUpdate();
     }
 }
