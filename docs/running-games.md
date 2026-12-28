@@ -57,8 +57,8 @@ load and no hang.
 - A fresh session, in `qasmoke`, with the gun in the hand.
 - **VR: both wands switched on, or posed** through devbench `input action=pose` with a `holdMs` longer than the run (7
   minutes). They switch off when nobody holds them, and then the pause menu gets no events.
-- **Back up the saves.** The game's own timed autosave comes after about 10 minutes and drops the oldest autosave. Compare the
-  saves after the session.
+- **Back up the saves.** The game's own timed autosave comes after about 10 minutes and drops the character's oldest autosave. The pause menu
+  makes one too when it is due, so `R34/block-pause` can. Compare the saves after the session.
 - **God mode off.** With `tgm` on, `R15a/ngvr-vats-ap`, `S12/sprint` and `S18b/cast-spell` fail: nothing costs or hurts.
 - One console command that returns its output, sent before the run: without it the probes of the console's print fail.
 - A quiet machine: no build, no gate.

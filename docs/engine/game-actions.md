@@ -4,8 +4,8 @@ How a button reaches an action in the game, where a mod can stop it without touc
 input at all. "Game action" is anything a button starts: a jump, but also the pause menu.
 
 [Notation](README.md#notation). Every fact here is *read* in the exes (VR 1.2.72, 1.10.163, 1.10.984, 1.11.240) unless it says
-**proven** (a probe or a mod showed it in the running game) or **assumed** (it fits, but nobody checked). The probes of slice `R34`
-[haven't run yet](../open-work.md#round-34-hasnt-run): what they pass becomes proven. [The design](../game-actions-design.md) says how a mod could use this,
+**proven** (a probe or a mod showed it in the running game) or **assumed** (it fits, but nobody checked). [What the probes showed](#what-the-probes-showed)
+on VR and 1.11.240 is below. [The design](../game-actions-design.md) says how a mod could use this,
 and how to try it with the bench's prototype.
 
 ## The short version
@@ -97,7 +97,7 @@ kind of controller: L Lighthouse, O Oculus, W Windows Mixed Reality. "Primary" i
 | --- | --- | --- | --- | --- | --- |
 | Jump | L secondary trigger; O, W primary stick up | `JumpHandler` | `Actor::Jump(-FLT_MAX)` (`OG 1394576`, `NG 2229650`, `VR 0xDC4050`) | the handler's check for ground, mount and swimming | by itself |
 | Sneak | L secondary grip; O, W primary stick down | `SneakHandler`. VR: also swimming down and taking a holotape | `DoAction(kActionSneak, kTry)` toggles | VR's check for busy menus | again, or `Actor::StopSneaking` |
-| Sprint | secondary wand: L pad pressed, O stick pressed, W grip | `SprintHandler` | `StopSneaking`, then `PlayerCharacter::ToggleControllerSprint` (`OG 1266044`, `NG 2233198`) if `GetWantSprinting` or not `GetMobilityCrippled`. Shows only while walking | nothing else | toggle again, or stop walking |
+| Sprint | secondary wand: L pad pressed, O stick pressed, W grip. Only once he walks: the handler looks at the frame before | `SprintHandler` | `StopSneaking`, then `PlayerCharacter::ToggleControllerSprint` (`OG 1266044`, `NG 2233198`) if `GetWantSprinting` or not `GetMobilityCrippled`. While he stands the game drops the wish at once | nothing else | toggle again, or stop walking |
 | Always run | none; the key works | `ToggleRunHandler` | flip `PlayerControlsData::running` | | flip |
 | Auto-move | none, and its handler refuses the key | `AutoMoveHandler`, flat only | flip `PlayerControlsData::autoMove` | | flip |
 | Move | secondary pad or stick | `MovementHandler` | write `data.moveInputVec` each frame, after the game's handlers | | stop writing: the pass begins with zero |
@@ -128,9 +128,9 @@ Power attack and critical hit are no buttons of their own: the first is a held a
 | Pip-Boy | secondary wand: L a zone of the pad, O, W the trigger let go of; and touching the wrist | `PipboyHandler`. Flat: also the light. Leave events through while it is open, or it can't be closed | flat `PlayPipboyOpenAnim(name)`; VR `PipboyManager::OpenPipboyVR(name)` (`VR 0xC32840`) | flat: no animation, no manager. VR: a menu that the manager knows nothing of (**proven**) |
 | Pip-Boy on a page | | | set `PipboyMenu::GetCurrentPage()` first: 0 STAT, 1 INV, 2 DATA, 3 MAP, 4 RADIO | |
 | Favorites | primary wand: L, W pad pressed, O stick pressed | `FavoritesManager`'s handler, its second base | a message with a number: `SendUIUIntMessage("FavoritesMenu", kShow, 12)`; 12 is "none picked" | `AddMessage` has no number, and VR then has no entries (**proven**). VR's handler also refuses while swimming |
-| VATS | menu button of the primary wand | the call of `VATSMenu::HandleMenuButton` (`HookSites::VATSDecision`): also V.A.N.S. | the same function with an event that is let go of | skips whether VATS can be entered, the choice of a target, the slow motion |
+| VATS | menu button of the primary wand | the call of `VATSMenu::HandleMenuButton` (`HookSites::VATSDecision`): also V.A.N.S. | the same function with an event that is let go of | skips whether VATS can be entered, the choice of a target, the slow motion. On flat the function itself opens nothing when there is nobody to aim at; VR's does |
 | Wait | sit, then accept | with activating the seat | `SleepWaitMenu::ToggleSleepWaitMenu({}, false)` opens it **without a seat** (**proven** on VR); `true` is sleep | skips `CanPassTime`: enemies near, falling, trespass |
-| Workshop | hold the pause button; flat: hold the point of view | the call (`HookSites::WorkshopButtonStart`) | `Workshop::StartNearbyWorkshop(status)` (**proven**), which says why not | does nothing useful: the mode is more than the menu (**assumed**) |
+| Workshop | hold the pause button; flat: hold the point of view | the call (`HookSites::WorkshopButtonStart`) | `Workshop::StartNearbyWorkshop(status)` (**proven**). `status` says why not: it gives the workshop back even when it can't be entered | does nothing useful: the mode is more than the menu (**assumed**) |
 | Console | none; the key works | the call (`HookSites::ConsoleKeyToggle`) | `Console::ToggleOpenConsole()` (`OG 1484235`, `NG 2248542`, `VR 0x12DCD00`) | the same; the checks for survival and `bEnableConsole` are the key's |
 | Quicksave, quickload | none; the keys work | `QuickSaveLoadHandler`, by the event's name | `IsSavingAllowed` and not survival, then `QueueSaveLoadTask(kQuickSave)` and `kRefreshScreenshot`; `IsLoadingAllowed`, then `kQuickLoad` | |
 | Screenshot | none | `ScreenshotHandler` | `MenuControls::QueueScreenshot` | |
@@ -151,6 +151,9 @@ event ends in `IMenu::HandleEvent` (`OG 1414130`, `VR 0x21995E0`), which calls t
 gets.** So `Accept`, `Cancel`, `LShoulder`, `RShoulder`, `XButton`, `YButton`, `Up`, `Down`, `Left`, `Right` can be given to whatever is open, with no controller: make a
 `ButtonEvent` with that name and no device, and pass it to `UI::PerformInputProcessing` on the menus' thread, once with value 1 and once with 0.
 The [prototype](../game-actions-design.md#the-prototype) does it from a hook of that virtual (slot 0 of `UI`'s first base).
+
+**On VR the event needs a wand's device**, or some menus refuse it: `PauseMenu`'s `ShouldHandleEvent` (`VR 0xB8A970`) asks which hand the event's `deviceID` is, and takes
+only one that points at the menu. With no device `Cancel` did nothing, with the primary wand's it closed the menu in the next frame (**proven**).
 
 To block such an action in one menu: slot 1 of the `BSInputEventUser` in that menu, by the menu's class. To block it everywhere: the same hook of
 `UI`'s pass, leaving the event out. Neither is in the prototype.
@@ -209,6 +212,21 @@ the function at the end has to be hooked, and then quests lose it as well.
 | Teleport, swim, light of its own | no | no | yes |
 
 A trap: `HandleInputEvent` looks like the one gate, and is on 1.10.163 and VR. It is called through once per event and handler, for menus too, and on 1.10.984 and later a hook there sees only the camera.
+
+## What the probes showed
+
+`R34` on VR 1.2.72 and 1.11.240, with the button's own event on the game's queue: it works, does nothing while it is blocked, works again after. And the start without any input, while the button is blocked.
+
+| | Blocked | Started |
+| --- | --- | --- |
+| Both games | Jump, sneak, sprint, run toggle, move, draw, attack, reload, pause, Pip-Boy, console, VATS, favorites | The same but the run toggle, and auto-move, turn, activate, the light, wait, workshop |
+| VR alone | The wand's own jump and its reload | |
+| 1.11.240 alone | Auto-move, whose key VR's handler refuses | |
+
+- The Pip-Boy opens on the page asked for, and `Cancel` closes the pause menu, with no controller.
+- Not tried by a probe: turning blocked, throwing, grabbing, leaving power armor, teleport, swimming, the workshop's block, the saves and the screenshot, and on flat aim, bash and the point of view.
+- The weapon's state says drawn up to two seconds before the arms are ready. An attack or a reload before that is refused, by the button and by a call.
+- On flat an open console switches its own action off in the input layers. Whoever closes it by the same call must not ask the layers first.
 
 ## Other mods at these places
 

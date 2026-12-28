@@ -22,12 +22,12 @@ Counts of 2026-12-27. The command beside each one gives today's.
 
 | What | Count | Command |
 | --- | --- | --- |
-| Ledger rows | 18,408: 13,842 ported, 3,333 already there or needing no binding, 176 pending, 714 not to port, 340 where FO4-CommonLib was right and libxse wrong, 3 placeholders in libxse | `python tools/LibxseSync/libxse_sync.py check` |
-| Where the rows came from | 3,462 from libxse, 3,683 from mods, 10,282 found in the exes, 981 led to by a decompilation and read in the exes | the `source` field of [ledger.jsonl](../tools/LibxseSync/ledger.jsonl) |
-| Probes | 1,434 in 219 files | `grep -r "REBENCH_PROBE(" src --include=*.cpp \| wc -l` |
-| Probes with an outcome on VR | 1,428: 1,414 passed, 12 skipped, 2 failed | the command below |
-| Probes with an outcome on flat 1.11.240 | 1,395: 1,376 passed, 16 skipped, 3 failed | the same |
-| FO4-CommonLib commits of this work | 447, of them 152 with a breaking change | `git log --oneline e7f6d8e..` in the submodule |
+| Ledger rows | 19,021: 14,436 ported, 3,342 already there or needing no binding, 175 pending, 724 not to port, 341 where FO4-CommonLib was right and libxse wrong, 3 placeholders in libxse | `python tools/LibxseSync/libxse_sync.py check` |
+| Where the rows came from | 3,464 from libxse, 3,927 from mods, 10,445 found in the exes, 1,185 led to by a decompilation and read in the exes | the `source` field of [ledger.jsonl](../tools/LibxseSync/ledger.jsonl) |
+| Probes | 1,510 in 237 files, with the plans' set-up steps | `grep -r "REBENCH_PROBE(" src --include=*.cpp \| wc -l` |
+| Probes with an outcome on VR | 1,498: 1,475 passed, 20 skipped, 3 failed | the command below |
+| Probes with an outcome on flat 1.11.240 | 1,463: 1,434 passed, 25 skipped, 4 failed | the same |
+| FO4-CommonLib commits of this work | 491, of them 166 with a breaking change | `git log --oneline e7f6d8e..` in the submodule |
 | Mods in the index of hard-coded addresses | 33 | `python tools/ModREIndex/mod_re_index.py report` |
 
 ```sh
@@ -115,7 +115,7 @@ quests, navigation).
 | r19 | Five bindings a mod's author needed: kill, ghost, ownership, essential, protected | |
 | r20 | The signature check became a gate | Four wrong declarations, and 28 functions that dropped the engine's result |
 
-### r21 to r32: other people's mods, rendering, gameplay, Havok
+### r21 to r34: other people's mods, rendering, gameplay, Havok
 
 | Round | What it added | What it found wrong |
 | --- | --- | --- |
@@ -132,6 +132,8 @@ quests, navigation).
 | r31 | 1,300 of the 1,481 rows that were still open, 106 of which the library had already. Bound, with 30 found on the way: 683 functions, 370 types with a [proven size](../tools/ClassSizes/README.md), 121 globals and 46 hook sites; among them the payloads of 30 events and the ray cast at what is drawn | `AimModel::Component` and `MobIterOperator` were 8 bytes instead of 16; 1.10.163's ID of the nearest depth of the first person was the far one's. Hooks on the games' own calls then showed nine of its and earlier rounds' bindings with a wrong argument, `this` or answer |
 | The proof audit | How well each of 4,709 tested bindings is proven, in the ledger's `proof` ([kinds of proof](method.md#kinds-of-proof)) | 252 had only run or had nobody looking at them; six names said the wrong thing |
 | r32 | Names, types and comments for 3,300 members in 800 classes that were `unk`, and for 175 virtuals: menus, packages, combat, movement, particles, geometry, sounds. [What no session met](open-work.md#what-the-runs-of-rounds-31-and-32-left) | Four base classes and `BSMemStorage` were 8 to 16 bytes too small; `BSWaterShaderProperty`'s list of passes was one of lights |
+| r33 | What public flat mods hard-code beyond the survey: the renderer's shadow state, the script machine's stacks and strings, sub-graphs, wires, packfiles, and 73 hook sites | Four comments said the wrong thing about what a function gives, which only the running game showed |
+| r34 | [Game actions](engine/game-actions.md): how the engine starts and refuses what a button does, and [a prototype](game-actions-design.md) that blocks and starts it | On VR some menus take only an event that names a wand |
 
 ## What the work taught about its own method
 
