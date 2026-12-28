@@ -720,9 +720,9 @@ namespace re_bench::probe::r31_watch
                     "0!" },
                 { "BSCullingGroup::StartAdding",
                     [] {
-                        return address(REL::RelocationID(1549363, 0));
+                        return address(REL::RelocationID(1549363, 2317633));
                     },
-                    { "48895C2408", "", "", "48895C2408" },
+                    { "48895C2408", "48895C2408", "48895C2408", "48895C2408" },
                     "0! 1?NiCamera" },
                 { "zlib::inflate",
                     [] {
@@ -2786,9 +2786,9 @@ namespace re_bench::probe::r31_watch
                     "1! 2! 5f 6?BSPathingLockData rb" },
                 { "Pathing::MakePathingLocationInCell",
                     [] {
-                        return address(REL::RelocationID(595941, 0));
+                        return address(REL::RelocationID(595941, 2212579));
                     },
-                    { "48895C2408", "", "", "48895C2408" },
+                    { "48895C2408", "48895C2408", "48895C2408", "48895C2408" },
                     "0=Pathing 1! 2! 3?TESObjectCELL" },
                 { "PathingTaskData::Process",
                     [] {
@@ -3322,7 +3322,7 @@ namespace re_bench::probe::r31_watch
                         return address(REL::RelocationID(798394, 2195123));
                     },
                     { "488BC45556", "488BC448895010", "488BC448895010", "488BC45556" },
-                    "0! 1! 2b" },
+                    "0! 1*?TESObjectREFR 2b" },
                 { "Workshop::InitItemRecipeMaps",
                     [] {
                         return address(REL::RelocationID(1115139, 2195188));
@@ -3840,6 +3840,242 @@ namespace re_bench::probe::r31_watch
                     },
                     { "48894C2408", "48894C2408", "48894C2408", "48894C2408" },
                     "0=TESObjectCELL 1?TESObjectREFR 2?NiNode 3b" },
+                { "BSShaderAccumulator::ClearActivePasses",
+                    [] {
+                        return address(REL::VariantID(596187, 2317896, 0));
+                    },
+                    { "48895C2408", "48895C2408", "48895C2408", "" },
+                    "0=BSShaderAccumulator 1b" },
+                { "BSShaderAccumulator::SortAlphaPasses",
+                    [] {
+                        return address(REL::VariantID(582406, 2317898, 0));
+                    },
+                    { "488BD14881C1C8000000", "488BD14881C1C8000000", "488BD14881C1C8000000", "" },
+                    "0=BSShaderAccumulator" },
+                { "BSShaderAccumulator::RenderOrClearGeometryGroup",
+                    [] {
+                        return address(REL::VariantID(226148, 2317884, 0));
+                    },
+                    { "4863C2488B8CC120040000", "4863C2488B8CC120040000", "4863C2488B8CC120040000", "" },
+                    "0=BSShaderAccumulator 2b" },
+                { "BSBatchRenderer::GetCommandBufferPasses",
+                    [] {
+                        return address(REL::VariantID(481249, 2318733, 0));
+                    },
+                    // 1.10.984 and later have it inlined in RenderBatches and never call it
+                    { "48895C2408", "", "", "" },
+                    "0=BSBatchRenderer" },
+                { "BSBatchRenderer::UpdateCommandBufferPasses",
+                    [] {
+                        return address(REL::VariantID(336069, 2318732, 0));
+                    },
+                    { "4C894C2420", "4C894C2420", "4C894C2420", "" },
+                    "0=BSBatchRenderer" },
+                { "BSCullingGroup::AccumulatePasses",
+                    [] {
+                        return address(REL::VariantID(626862, 2275919, 0x1D4CF30));
+                    },
+                    { "48895C2408", "4883EC2848895C2430", "4883EC2848895C2430", "48895C2408" },
+                    "0! 1=BSShaderAccumulator" },
+                { "BSCullingGroup::AddP1",
+                    [] {
+                        return address(REL::RelocationID(357475, 2275927));
+                    },
+                    { "48895C2408", "4C89442418", "4C89442418", "48895C2408" },
+                    "0! 1=BSGeometry 2! 3b 4b 5b" },
+                { "BSCullingGroup::Cleanup",
+                    [] {
+                        return address(REL::RelocationID(519696, 2275920));
+                    },
+                    { "48895C2408", "48895C2410", "48895C2410", "48895C2408" },
+                    "0! 1b 2b" },
+                { "BSGraphics::State::BuildCameraStateData",
+                    [] {
+                        return address(REL::VariantID(2424, 2277097, 0x1DAA370));
+                    },
+                    { "48895C2408", "488BC448895808", "488BC448895808", "488BC444884820" },
+                    "0! 1! 2=NiCamera 3b" },
+                { "BSGraphics::Renderer::GetOcclusionQueryResults",
+                    [] {
+                        return address(REL::RelocationID(1030798, 2276965));
+                    },
+                    { "48895C2408", "48895C2408", "48895C2408", "48895C2408" },
+                    "0! 1! 2b 3b" },
+                { "BSGraphics::Utility::CalcBoneMatrices",
+                    [] {
+                        return address(REL::VariantID(795227, 2277105, 0));
+                    },
+                    { "405553574154", "4055535657", "4055535657", "" },
+                    "0=BSTriShape" },
+                { "BSMultiStreamInstanceTriShape::CullGroups",
+                    [] {
+                        return address(REL::VariantID(324948, 2275776, 0x1D44700));
+                    },
+                    { "488BC448895808", "488BC448895808", "488BC448895808", "488BC448895808" },
+                    "0=BSMultiStreamInstanceTriShape 1! 2?NiCamera rb" },
+                { "BSMeshLODTriShape::GetStartIndex",
+                    [] {
+                        return address(REL::VariantID(759964, 2319094, 0x28F9920));
+                    },
+                    { "40534533C0", "40574533C0", "40574533C0", "40534533C0" },
+                    "0=BSMeshLODTriShape" },
+                { "BSTriShape::CopyMembers",
+                    [] {
+                        return address(REL::RelocationID(1025408, 2270509));
+                    },
+                    { "48895C2408", "48895C2408", "48895C2408", "48895C2408" },
+                    "0=BSTriShape 1=BSTriShape 2!" },
+                { "BSCubeMapCamera::SetupTransformation",
+                    [] {
+                        return address(REL::VariantID(1166706, 2318828, 0x2898BF0));
+                    },
+                    { "488BC4534881ECB0000000", "488BC4534881ECB0000000", "488BC4534881ECB0000000", "488BC4534881ECB0000000" },
+                    "0=BSCubeMapCamera" },
+                { "ShadowSceneNode::UpdateQueuedObjectLightingStart",
+                    [] {
+                        return address(REL::RelocationID(1311210, 2317475));
+                    },
+                    { "44884C2420", "44884C2420", "44884C2420", "44884C2420" },
+                    "0=BSFadeNode 1?ShadowSceneNode 2b 3b 4b 5b rb" },
+                { "BSDeferredDecal::DecalShaderData::Set",
+                    [] {
+                        return address(REL::VariantID(1422094, 2318403, 0x28643B0));
+                    },
+                    { "40534883EC30", "40534883EC30", "40534883EC30", "40534883EC30" },
+                    "0! 1! 2b" },
+                { "BSUtilities::ReflectCamera",
+                    [] {
+                        return address(REL::RelocationID(1452194, 2274848));
+                    },
+                    { "488BC448895808", "488BC448895808", "488BC448895808", "488BC448895808" },
+                    "0=NiCamera 1! 2=NiCamera" },
+                { "TESWaterReflections::Update",
+                    [] {
+                        return address(REL::RelocationID(907876, 2213919));
+                    },
+                    { "40574881ECB0000000", "40574881ECB0000000", "40574881ECB0000000", "488BC45355" },
+                    "0=TESWaterReflections rb" },
+                { "ProcessObjects::UpdateRec",
+                    [] {
+                        return address(REL::RelocationID(145470, 2229528));
+                    },
+                    { "48895C2420", "48895C2418", "48895C2418", "48895C2420" },
+                    "0! 1?NiAVObject" },
+                { "BGSDestructibleObjectForm::DamageObject (2)",
+                    [] {
+                        return address(REL::VariantID(210663, 2192675, 0x141210));
+                    },
+                    { "4C8BDC45884B20", "4C8BDC45884B20", "4C8BDC45884B20", "4C8BDC45884B20" },
+                    "0=TESObjectREFR x0 3b",
+                    re::WatchShape::ThisIntFloat },
+                { "PlayerCharacter::UpdateHighSpeedLoadingFlag",
+                    [] {
+                        return address(REL::VariantID(999772, 2233199, 0xF273D0));
+                    },
+                    { "48895C2418", "48895C2418", "48895C2418", "48895C2418" },
+                    "0=PlayerCharacter" },
+                { "TESObjectCELL::QueueGrassData",
+                    [] {
+                        return address(REL::RelocationID(714474, 2200438));
+                    },
+                    { "4883EC284883795800", "4883EC284883795800", "4883EC284883795800", "4883EC284883795800" },
+                    "0=TESObjectCELL" },
+                { "ViewCaster::IsActivatable",
+                    [] {
+                        return address(REL::VariantID(1263461, 2219555, 0x9D2E30));
+                    },
+                    { "488BC448895808", "48895C2408", "48895C2408", "488BC448895808" },
+                    "0! 1?TESObjectREFR rb" },
+                { "BShkbAnimationGraph::SetVariableImpl (NiPoint3)",
+                    [] {
+                        return address(REL::RelocationID(297320, 2256878));
+                    },
+                    { "4883EC38F3410F1000", "4883EC38F3410F1000", "4883EC38F3410F1000", "4883EC38F3410F1000" },
+                    "0=BShkbAnimationGraph 1n 2! rb" },
+                { "BShkbAnimationGraph::SetVariableImpl (NiQuaternion)",
+                    [] {
+                        return address(REL::VariantID(909048, 2256879, 0x16AE440));
+                    },
+                    { "4883EC38F3410F104004", "4883EC38F3410F104004", "4883EC38F3410F104004", "4883EC38F3410F104004" },
+                    "0=BShkbAnimationGraph 1n 2! rb" },
+                { "BShkbAnimationGraph::GetVariableImpl (bool)",
+                    [] {
+                        return address(REL::VariantID(815875, 2256880, 0x16AE4B0));
+                    },
+                    { "", "48895C2410", "48895C2410", "" },
+                    "0=BShkbAnimationGraph 1n 2! rb" },
+                { "BShkbAnimationGraph::GetVariableImpl (float)",
+                    [] {
+                        return address(REL::VariantID(1254547, 2256881, 0x16AE4C0));
+                    },
+                    { "", "48895C2410", "48895C2410", "" },
+                    "0=BShkbAnimationGraph 1n 2! rb" },
+                { "BShkbAnimationGraph::GetVariableImpl (int)",
+                    [] {
+                        return address(REL::VariantID(110974, 2256882, 0x16AE4D0));
+                    },
+                    { "", "48895C2410", "48895C2410", "" },
+                    "0=BShkbAnimationGraph 1n 2! rb" },
+                { "BSResource::RegisterStreamAt",
+                    [] {
+                        return address(REL::RelocationID(210839, 2269497));
+                    },
+                    { "48895C2408", "48895C2408", "48895C2408", "48895C2408" },
+                    "0! 1=BSResource::Location" },
+                { "bhkStream::LoadBinary",
+                    [] {
+                        return address(REL::VariantID(928590, 2278474, 0x1E42F10));
+                    },
+                    { "4C8BDC49895310", "4C8BDC49895310", "4C8BDC49895310", "4C8BDC49895310" },
+                    "0=NiStream" },
+                { "BSClothExtraData::CreateInstance",
+                    [] {
+                        return address(REL::RelocationID(1470471, 2278305));
+                    },
+                    { "4C8BDC4D894B20", "4C8BDC4D894B20", "4C8BDC4D894B20", "4C8BDC4D894B20" },
+                    "0=BSClothExtraData 1=NiAVObject 2! 3?NiAVObject rb" },
+                { "hclWorld::addClothInstance",
+                    [] {
+                        return address(REL::RelocationID(301316, 2278747));
+                    },
+                    { "4053554155", "4053554155", "4053554155", "4053554155" },
+                    "0=hclWorld 1=hclClothInstance" },
+                { "BSPrecomputedVisibility::TestDynamicObjects",
+                    [] {
+                        return address(REL::VariantID(162587, 2317383, 0));
+                    },
+                    { "48895C2408", "4055564154", "4055564154", "" },
+                    "0! 1=NiCamera 3b" },
+                { "TESObjectREFR::GetSplineGenerationParams",
+                    [] {
+                        return address(REL::RelocationID(1187357, 2201120));
+                    },
+                    { "488BC448895810", "488BC448895810", "488BC448895810", "488BC448895810" },
+                    "0=TESObjectREFR 1!" },
+                { "hknpPhysicsSystemData::ScaleSystem",
+                    [] {
+                        return address(REL::RelocationID(1350542, 2278059));
+                    },
+                    { "4C89442418", "4C89442418", "4C89442418", "4C89442418" },
+                    "0=hknpPhysicsSystemData 1=hknpPhysicsSystemData 2!" },
+                { "ExtraCombinedRefs::ctor",
+                    [] {
+                        return address(REL::RelocationID(520544, 0));
+                    },
+                    { "48895C2408", "", "", "48895C2408" },
+                    "0=ExtraCombinedRefs r=ExtraCombinedRefs" },
+                { "hclWorld::ctor",
+                    [] {
+                        return address(REL::RelocationID(90502, 2278744));
+                    },
+                    { "48895C2408", "48895C2408", "48895C2408", "48895C2408" },
+                    "0=hclWorld 1! r=hclWorld" },
+                { "hclWorld::calcStepBufferSize",
+                    [] {
+                        return address(REL::RelocationID(948136, 2278755));
+                    },
+                    { "4883EC284C8D4C2448", "4883EC284C8D4C2448", "4883EC284C8D4C2448", "4883EC284C8D4C2448" },
+                    "0=hclWorld" },
             };
             return all;
         }

@@ -743,8 +743,8 @@ namespace re_bench::probe::r30_watch
                         return first({ c.args[1] ? endsIn(c, 1, "Camera") : "", c.args[2] ? endsIn(c, 2, "Accumulator") : "" });
                     } },
                 { { .binding = "DrawWorld::End",
-                      .function = address(REL::VariantID(200894, 2318320, 0x284E950)),
-                      .sites = callsOf(address(REL::VariantID(200894, 2318320, 0x284E950))) },
+                      .function = address(REL::VariantID(200894, 2318323, 0x284E950)),
+                      .sites = callsOf(address(REL::VariantID(200894, 2318323, 0x284E950))) },
                     [](const Call&) -> std::string {
                         return {};
                     } },

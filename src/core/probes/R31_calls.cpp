@@ -282,7 +282,6 @@ namespace re_bench::probe::r31_calls
 
         /**
          * A variable of the player's own graph of each type set to another value, read back through the player, and put back.
-         * 1.10.163 and VR have the setters.
          */
         Why graphVariables(Context& ctx)
         {
@@ -354,8 +353,8 @@ namespace re_bench::probe::r31_calls
             if (re::runtimeIndex() == 0 || re::runtimeIndex() == 3) {
                 checks.push_back(weightTriangle(ctx));
                 checks.push_back(baseStateAction(ctx));
-                checks.push_back(graphVariables(ctx));
             }
+            checks.push_back(graphVariables(ctx));
             const auto wrong = firstOf(checks);
             return wrong ? Step::fail(*wrong) : Step::pass(std::format("{} groups of calls gave what they have to", checks.size()));
         }
