@@ -28,6 +28,30 @@ What exists (from the projects' READMEs, December 2026; none was run or read in 
 - Two shader mods probably conflict: adding features to CSAH VR may be better than a mod of our own.
 - Look and frame time in VR need someone in the headset.
 
+## The nearest lights on glass, water and decals in VR
+
+**Idea:** a VR fix for a bug of the engine: a surface that more lights reach than it can take keeps the farthest ones and loses
+the nearest.
+
+What is known, read in the exes and not yet seen in a game:
+
+- The engine sorts the lights that reach an object by their distance from it, as a share of the light's radius, the farthest first.
+  `BSShaderPropertyLightData::CreateActiveLightList` (VR 0x28F2150) then takes them from the front until its list is full.
+- All four versions do it. How many lights fit beside the sun depends on the surface: glass and other effect surfaces 4, water 6,
+  decals 7. A surface lit forward keeps 15, but only the first 6 are drawn.
+- Solid objects lit in the deferred pass were not seen to use this list. That isn't proven.
+- [FO4LightingFixes](https://github.com/doodlum/FO4LightingFixes) (doodlum) fixes it on flat and has no VR addresses. It also fixes a
+  second bug, which wasn't checked here: with previs on, an object's light list is thrown away right after it is built.
+
+**First steps:**
+
+1. See it in VR: a glass surface with more than four lights in reach, and which of them its list holds.
+2. Choose the lights with the greatest effect where the list is filled, and leave the engine's own list as it is.
+3. Check in VR whether previs loses the light lists too.
+
+**Watch out for:** FO4LightingFixes is GPL-3.0, so the code has to be our own. Which lights win can change from frame to frame as the
+player moves: look for flicker in the headset.
+
 ## Better physics on Fallout 4 and Fallout 4 VR
 
 **Idea:** study how the game steps its physics, then tune the engine that is there. The aim is steadier contacts and
