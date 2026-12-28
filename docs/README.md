@@ -35,7 +35,7 @@ The tools have their own pages: [LibxseSync](../tools/LibxseSync/README.md) (the
 [DecompIndex](../tools/DecompIndex/README.md) (names, layouts and callers from a decompilation of 1.10.163),
 [ClassSizes](../tools/ClassSizes/README.md) (how large a class is on each exe, and what proves it),
 [HavokReflection](../tools/HavokReflection/README.md) (Havok's own description of its classes),
-[Gates](../tools/Gates/README.md) (all checks in one command), [RoundClose](../tools/RoundClose/README.md) (markers and ledger rows at a
+[Gates](../tools/Gates/README.md) (all checks in one command), [ProbePlan](../tools/ProbePlan/README.md) (the probes a change needs), [RoundClose](../tools/RoundClose/README.md) (markers and ledger rows at a
 round's end) and [CopyCheck](../tools/CopyCheck/README.md) (text shared with a source that must not be copied). [CLAUDE.md](../CLAUDE.md) has the rules in
 short form; an AI agent reads it first.
 

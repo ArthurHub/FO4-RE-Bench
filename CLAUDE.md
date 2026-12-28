@@ -74,6 +74,7 @@ change to FO4-CommonLib needs the owner's yes first ([breaking changes](docs/wri
 | [tools/Gates/](tools/Gates/README.md) | Runs the checks a change has to pass, each judged by its own exit code: `static --since <commit>`, `builds`, `tests`, `compile`, `syntax <file>`, `commits --since <commit>`. Exit 0 only when every gate ran and passed. None of them copies a file to a game |
 | [tools/HavokReflection/](tools/HavokReflection/README.md) | Havok's own description of its classes, read from the exes: `dump <exe> <class>` gives size, members, enums and defaults, `compare` two exes, and `check` compares FO4-CommonLib's classes with it. Look here before reading a Havok class from code |
 | [tools/RoundClose/](tools/RoundClose/README.md) | The steps that end a round: `outcomes` (what didn't pass), `credit` (which probe judges which function), `mark` (`checked` to `tested` in the headers), `close` (the drafted rows into the ledger). Writes only with `--write`, and never with a problem open |
+| [tools/ProbePlan/](tools/ProbePlan/README.md) | Which probes a change needs, as the `probes=` of one run for each game: `probe_plan.py --since <FO4-CommonLib commit> [--bench-since <commit>]`. Names the changed bindings no probe reaches |
 | [tools/CopyCheck/](tools/CopyCheck/README.md) | Finds text and code a change shares with a source it must not copy (middleware, a mod): `copy_check.py <folder> --since <commit>`, before a commit written with such a source at hand |
 
 ## Probes

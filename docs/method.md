@@ -194,8 +194,8 @@ cmake --preset build-debug-msvc-vcpkg-vr && cmake --build --preset debug-msvc-vc
 
 | After | Run |
 | --- | --- |
-| A new or changed probe | That probe, on one game, then on the other: `run probes="<slice/name>, ..."`, with a set-up step before what needs a place or a gun |
-| A changed binding | The probes that its ledger row names in its evidence, and those that call it: `grep` its name in `src/` |
+| A new or changed probe | That probe, on one game, then on the other: `run probes="<slice/name>, ..."`, with a set-up step before what needs a place or a gun. [ProbePlan](../tools/ProbePlan/README.md) `--bench-since <commit>` prints the call |
+| A changed binding | The probes that its ledger row names in its evidence, and those that call it: ProbePlan `--since <commit>` prints the call for each game, and which bindings no probe reaches |
 | A changed layout, base class or helper of many probes (`Watch`, `DCommon.h`) | The slices that use it |
 | The end of a round, before a push | The [plan](probes.md#plans) `full` on both games, once, with the build that is pushed |
 | A change of the cell loader's bindings or of a watch on them | The plan `travel` |
