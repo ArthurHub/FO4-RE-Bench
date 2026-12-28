@@ -75,7 +75,8 @@ namespace re_bench::re
 
     /**
      * A hook slot: its records, the last calls (at most KEPT), and an optional check the hook runs after the original
-     * returns, on the calling thread, while the call's arguments still point at live data.
+     * returns, on the calling thread, while the call's arguments still point at live data. Where the original gives an argument away
+     * (to a queue another thread empties) the check has to run before it: setBefore, for WatchShape::Ints only.
      */
     class Watch
     {
@@ -100,9 +101,11 @@ namespace re_bench::re
         // the last calls kept, oldest first
         [[nodiscard]] std::vector<WatchCall> recent() const;
         void setAfter(std::function<void(const WatchCall&)> after);
+        void setBefore(std::function<void(const WatchCall&)> before);
         void clear();
 
         // the hooks' side, public for the generated hook functions
+        void announce(const WatchCall& call);
         void record(const WatchCall& call);
         std::uintptr_t original = 0;
 
@@ -120,6 +123,8 @@ namespace re_bench::re
         std::array<WatchCall, KEPT> _ring{};
         std::size_t _next = 0;
         std::function<void(const WatchCall&)> _after;
+        std::function<void(const WatchCall&)> _before;
+        std::atomic<bool> _hasBefore{ false };
     };
 
     /**

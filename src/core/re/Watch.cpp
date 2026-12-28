@@ -54,6 +54,7 @@ namespace re_bench::re
             const std::uint64_t g, const std::uint64_t h, const std::uint64_t i, const std::uint64_t j, const std::uint64_t k, const std::uint64_t l)
         {
             auto& watch = slots()[I];
+            watch.announce({ .args = { a, b, c, d, e, f, g, h } });
             const auto result = reinterpret_cast<IntsFn>(watch.original)(a, b, c, d, e, f, g, h, i, j, k, l);
             WatchCall call{ .args = { a, b, c, d, e, f, g, h }, .result = result, .thread = GetCurrentThreadId(), .frame = frameCount() };
             watch.record(call);
@@ -284,11 +285,35 @@ namespace re_bench::re
         _after = std::move(after);
     }
 
+    void Watch::setBefore(std::function<void(const WatchCall&)> before)
+    {
+        const std::scoped_lock lock(_lock);
+        _before = std::move(before);
+        _hasBefore.store(true, std::memory_order_release);
+    }
+
     void Watch::clear()
     {
         const std::scoped_lock lock(_lock);
         _next = 0;
         _calls.store(0, std::memory_order_release);
+    }
+
+    /**
+     * Runs the probe's before-check, where it has one, with a call that is about to be made: only its arguments are filled in.
+     */
+    void Watch::announce(const WatchCall& call)
+    {
+        auto& own = _group ? *_group : *this;
+        if (!own._hasBefore.load(std::memory_order_acquire)) {
+            return;
+        }
+        std::function<void(const WatchCall&)> before;
+        {
+            const std::scoped_lock lock(own._lock);
+            before = own._before;
+        }
+        before(call);
     }
 
     /**
