@@ -10,7 +10,8 @@ from tools.LibxseSync import compare, ledger
 from tools.LibxseSync.compare import Marked, Side
 from tools.RoundClose.rows import CLOSED, Draft, Results, judges, label, passed, runtime
 
-CHECKED = re.compile(r"(// VR: )checked\b")
+# a hook site names its function before the marker
+CHECKED = re.compile(r"(//.*?\bVR: )checked\b")
 # how the ledger's notes of FO4-CommonLib's own errors start
 OWN = "FO4-CommonLib's own error"
 LAYOUT_PROOF = "no error on the four exes, or one accepted with its reason"

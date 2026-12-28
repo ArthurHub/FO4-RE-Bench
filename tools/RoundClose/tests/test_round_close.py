@@ -156,6 +156,22 @@ class Mark(unittest.TestCase):
             self.assertEqual((text, plan.problems, len(plan.notes)), ("", [], 1))
         self.assertIn("no word for its proof", self.mark(DRAFT, vr="passed")[1].problems[0])
 
+    def test_a_hook_site_is_marked_behind_its_functions_name(self):
+        text = """namespace HookSites
+{
+	inline constexpr CallSite Horn{
+		REL::VariantID(55, 2267101, 0x1230),  // A::Play, VR: checked
+		REL::VariantOffset(0x1, 0x2, 0x3)
+	};
+}
+"""
+        draft = {**DRAFT, "name": "HookSites::Horn", "kind": "hook-site", "cl_name": "RE::HookSites::Horn", "ids": {"og": 55, "ng": 2267101, "vr": "0x1230"}}
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / "CommonLibF4").mkdir()
+            (Path(folder) / "CommonLibF4/A.h").write_text(text, encoding="utf-8", newline="")
+            files, plan = close.mark([draft], side(CommonLibF4__A=text), Path(folder), outcomes(vr="passed"))
+        self.assertEqual((plan.problems, b"".join(files.values()).decode()), ([], text.replace("VR: checked", "VR: tested")))
+
     def test_another_marker_stays(self):
         self.assertEqual(self.mark({**DRAFT, "cl_name": "RE::A::Stop", "ids": {"og": 56}}, vr="passed")[0], "")
 
