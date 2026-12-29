@@ -20781,11 +20781,11 @@
       "steps": 1
     },
     "R46/own-workshop": {
-      "at": "2026-12-29T14:45:40Z",
+      "at": "2026-12-29T15:32:35Z",
       "benchVersion": "0.1.0",
       "commonlib": "11f99c0a688d",
-      "frames": 65,
-      "message": "9 bindings judged; not judged: Workshop::RecalculateResources (the thing keeps no value of its own, or a settlement doesn't count it)",
+      "frames": 64,
+      "message": "10 bindings judged",
       "notes": {
         "BSTScrapSet": "103 ok",
         "PowerUtils::GatherPotentialConnectionsAroundRadiator": "3 ok (1 yes, 1 no)",
@@ -20796,14 +20796,14 @@
         "Workshop::FinishDestroyItem": "2 ok",
         "Workshop::HandleReferenceEvent": "3 ok",
         "Workshop::MakeReferenceStatic": "2 ok",
-        "Workshop::RecalculateResources": "0 ok, not judged: the thing keeps no value of its own, or a settlement doesn't count it",
+        "Workshop::RecalculateResources": "2 ok",
         "grids left": "0",
         "plain things": "00238D8A 000FB1B6 00247F61 "
       },
       "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 65
+      "steps": 64
     },
     "R5/extra-types": {
       "at": "2026-12-28T19:42:25Z",

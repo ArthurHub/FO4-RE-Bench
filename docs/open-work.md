@@ -88,7 +88,7 @@ grep '"marker":"checked"' tools/LibxseSync/ledger.jsonl | grep '"kind":"watched"
 Among them are the VR draw functions of `R35a/watch-states`, each called as declared. `VATS::SetMode` too: `R21/ui-vats` gives it the mode it has already. A probe that enters the
 playback (`kPlayback` on flat, `kPlaybackVR` on VR) and leaves it again would show what it does.
 
-The probes of `R38` and `R39` took up 287 of the rows that lost `tested`, `R41`'s 145 rows more, `R42`'s 121, `R43`'s 90, `R44`'s 48, and `R46`'s 60. What [the first](#what-the-probes-of-r38-and-r39-left), [the second](#what-the-probes-of-r41-left), [the third](#what-the-probes-of-r42-left), [the fourth](#what-the-probes-of-r43-left),
+The probes of `R38` and `R39` took up 287 of the rows that lost `tested`, `R41`'s 145 rows more, `R42`'s 121, `R43`'s 90, `R44`'s 48, and `R46`'s 61. What [the first](#what-the-probes-of-r38-and-r39-left), [the second](#what-the-probes-of-r41-left), [the third](#what-the-probes-of-r42-left), [the fourth](#what-the-probes-of-r43-left),
 [the fifth](#what-the-probes-of-r44-and-r45-left) and [the last](#what-the-probes-of-r46-left) left has lists of its own.
 The rest is ranked: first what the owner's mods use, then what other mods hard-code, then what changes something in the game.
 
@@ -228,13 +228,11 @@ that objects of 44 kinds go back to the heap they came from and that a script st
 
 ## What the probes of R46 left
 
-They call the workshop, the HUD, the menus' checks, navmeshes, scenes and a settler's limbs on things of the bench's own, on both games on 2026-12-29, and show 60
-bindings and the engine's scrap set. On VR all seven pass. On 1.11.240 `own-workshop` has [failed](#failures).
+They call the workshop, the HUD, the menus' checks, navmeshes, scenes and a settler's limbs on things of the bench's own, on both games on 2026-12-29, and show 61
+bindings and the engine's scrap set. All seven pass on both.
 
 | What | What it needs |
 | --- | --- |
-| `Workshop::RecalculateResources` | An activator with the value `WorkshopResourceObject`: a settlement counts no static thing, which is what the probe gave it. It takes the radiator now, and hasn't run since |
-| `Workshop::ExtraData::GetPowerGrid`, `UpdateWirelessConnection`, `HandleReferenceEvent`, `CanScrapPlacementRef`, `MakeReferenceStatic`, `GatherPowered`, `GatherPotentialConnectionsAroundRadiator` on 1.11.240 | `own-workshop` passing there: they are `tested` by VR alone |
 | `PauseMenu::CheckIfSaveLoadPossible` in survival, on 1.11.240 | A session without the mod that takes [that check](running-games.md#mods-that-change-what-a-probe-sees) out. VR showed it |
 | `BSTScrapSet`'s constructor and destructor | The probe makes and destroys sets, and notes neither |
 
@@ -268,7 +266,6 @@ The outcomes in `results/`. Anything else that fails is new.
 | `D/physics-world` | Both | Old outcome. The probe waits for the engine to call a function that it doesn't call in a normal session |
 | `D/ext-cell`, `D/target-reset` | 1.11.240 | The same |
 | `R40/script-machine` | VR | [A mod](running-games.md#mods-that-change-what-a-probe-sees) replaces the clean-ups it judges. Passes with that part of the mod off, as on 2026-12-28 |
-| `R46/own-workshop` | 1.11.240 | The probe's own mistakes, corrected since, and it hasn't run there again. It passes on VR: run `setup/sanctuary, R46/own-workshop` |
 
 The first fails in every full run on VR. The three `D/` probes [run by name](probes.md#probes-that-run-by-name), so a full run leaves them out, and
 their outcomes are of 2026-12-23. They need another scene or another way to look; the bindings aren't known to be wrong.
