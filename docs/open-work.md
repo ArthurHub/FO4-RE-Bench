@@ -66,14 +66,14 @@ one that hooks it gets nothing, and has to go to the caller that has the code in
 
 ## Bindings that are still `checked`
 
-1,848 lines of FO4-CommonLib's headers carry `// VR: checked`: read in the exe, and nobody has seen on VR what they do. About 1,440 of them
+1,717 lines of FO4-CommonLib's headers carry `// VR: checked`: read in the exe, and nobody has seen on VR what they do. Most of them
 were `tested` until 2026-12-28, when [the rule for `tested`](method.md#kinds-of-proof) became stricter. Most of those run in the game already, and
 need a probe that looks at what they do. The ones a mod is likely to call come first.
 
 | What the ledger's `proof` says | Rows | What earns `tested` |
 | --- | --- | --- |
-| `watched`: a hook saw the game call it as declared | 692 | A probe that looks at what the function changes or answers |
-| `ran`: a probe called it and looked at nothing | 116 | A check, often in the probe that calls it already |
+| `watched`: a hook saw the game call it as declared | 570 | A probe that looks at what the function changes or answers |
+| `ran`: a probe called it and looked at nothing | 110 | A check, often in the probe that calls it already |
 | `result`: its answer is plausible | 56 | A comparison with something the function didn't make; `gap` says what is missing |
 | `site` without a `place` | 76 | NeighbourCheck on the function, reading the code, a mod's live write, or a hook there that does its work |
 | Nothing: about 295 lines whose test nobody wrote down | None for 221 of the lines | A row, and the probe to name in it. Many are called by passing probes: `hknpWorld`, `bhkNPCollisionObject`, the hook IDs of `BGSSaveLoad.h`. FO4-CommonLib's commit `ed07617a` is the list |
@@ -89,7 +89,7 @@ Among them are `DrawWorld::SetUpdateWaterFunc`, which `audit/draw-callbacks` jud
 `R35a/watch-states`, each called as declared. `VATS::SetMode` too: `R21/ui-vats` gives it the mode it has already. A probe that enters the
 playback (`kPlayback` on flat, `kPlaybackVR` on VR) and leaves it again would show what it does.
 
-The probes of `R38` and `R39` took up 287 of the rows that lost `tested`. [What they left](#what-the-probes-of-r38-and-r39-left) is its own list.
+The probes of `R38` and `R39` took up 287 of the rows that lost `tested`, and `R41`'s 145 rows more. What [the first](#what-the-probes-of-r38-and-r39-left) and [the second](#what-the-probes-of-r41-left) left has lists of its own.
 The rest is ranked: first what the owner's mods use, then what other mods hard-code, then what changes something in the game.
 
 A row's note says what was tried. Look first whether a newer probe already shows what the function does: then only the marker is late
@@ -129,6 +129,44 @@ They ran on both games on 2026-12-28 and pass. What no session showed:
 
 Two questions for the [owner](glossary.md): what to call `Renderer::unk05`, whose readers and writers are known and whose meaning isn't, and whether
 `BaseExtraList::RemoveAll` should be public. It is private, so the probe calls it by its ID.
+
+## What the probes of R41 left
+
+They ran on both games on 2026-12-28 and pass. The seven `...-effects` probes judge what the engine called since the game started, so one of these needs only its
+scene and then the probe that has it. In `results/` each has the session that judged the most; the ledger counts all of that day's. God mode has to be off:
+with it no value falls, and `ModifyActorValue` has nothing to judge. None of these is known to be wrong:
+
+| What | The scene it needs |
+| --- | --- |
+| `Actor::CreateDismemberedLimbs` | An actor with limbs gone who gets his 3D anew: `setup/scene-gore`, away from the cell and back |
+| `PlayerCamera::Revert` on VR | A load while the camera's switches aren't those of the start |
+| `ProcessLists::NullOutActorInCrimeList` | A thief or a witness of a crime who is deleted while the crime is in the list. `S12/attack-alarm` and `setup/scene-crime` keep theirs |
+| `Projectile::MoveForTime` | A shot that moves by itself, such as a missile. A thrown grenade never called it |
+| `Explosion::CreateLight` on 1.11.240 | An explosion with a light: VR's fight had one, `R35b/start-throw`'s grenade has none |
+| `BGSDestructibleObjectForm::DamageObject`, `TESObjectREFR::DamageObject` on 1.11.240 | Something that breaks beside a grenade. VR showed both after `R35b/start-throw` |
+| `BGSGrassManager::AddCellGrass`, `TESWorldSpace::AttachMultiBoundNodes` | Called often and nothing changed: a cell whose grass isn't there yet, a worldspace whose multibounds hang on nothing |
+| `TES::DetachGridCells`, `GridCellArray::PerformQueuedCellAttachDetach` | A walk or a fast travel far enough that the grid's cells are swapped. `coc`, `cow` and a load do it another way |
+| `TESObjectCELL::LoadAndAttachVisibilityData` and `UpdateAllRefsLoaded` on 1.11.240 | A cell with precombined visibility that the walk loads. VR showed both |
+| `hknpEaseConstraintsAction::LoosenConstraints` | A ragdoll loosened while its limits are still on their way back |
+| `TESObjectREFR::InitAnimation` | A reference without an animation graph that gets one inside the call. 7,000 calls had it before or not at all |
+| `MagicCaster::ReleaseCast` | A spell held and let go. A Stimpak casts at once |
+| `VATS::SetMode` on 1.11.240 | The playback of a queued shot |
+| `CombatGroup::CheckSplitGroupForTarget`, and the answer no of `FindTargetNearLocation`, on 1.11.240 | A group that loses one of two targets out of sight. VR's fight showed both |
+| `ActorValueInfo::ctor` on 1.11.240 | It runs before the bench's hooks are in |
+| `Interface3D::Renderer::UpdateLights` on VR, `SetSettleOnTransitionToSim` | The first wasn't called; the second only repeated what was set |
+
+`R41/combat-effects` failed once, on 1.11.240: of 25 calls of `CombatController::ctor` 8 left a controller with another actor or group than it was given, after a
+session with several fights and a load. The code stores both arguments as they are (NG 2216378), and six sessions since, on both games, had no such call. The probe now says which of the two it was.
+
+The game locks 34 places where FO4-CommonLib had bytes without a name. 16 are declared now. The other 18 were seen on one game only, and nobody has read them (hex
+offsets): `BSCompanionConnection` (18, 28),
+`BSPathingLOSGridMap` (78), `BSStaticTriShapeDB::CsgStream` (10 on VR, 18 on flat) and `Manager` (30), `DynamicIdleDataSingletonHelper` (48),
+`GameScript::MenuEventHandler` (60, 80), `PathingCallbackMgr` (C), `QuestCallbackMgr` (1C, 90), `IOManager` (1258), `NiParticleSystem` (1B0), `PowerArmor::EventHandler` (18),
+`ZeroOverheadHeap` (2C), `hclBSWorld` (A0), `hkReferencedObjectLock` (28).
+
+The resource databases without a binding have sizes of their own too. By the code: materials 8,192 requests and 32 release queues, face textures 512 and 32.
+By the decompilation only: `BShkbHkxDB` 1,024, `StaticTriShape` 16,384, combined cells 4,096 and 2, TRI 512, lip files 64, `.bto` 512, `.btt` 1,024, `.btr` 512,
+terrain visibility 64, Scaleform 2, `BSVis` 64.
 
 ## Bindings that nobody read blind
 
