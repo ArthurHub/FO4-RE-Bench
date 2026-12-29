@@ -1,12 +1,14 @@
-// What a workshop does with its items and its power, on a workshop of the bench's own: a chest with a workshop's data, and a generator, two
+// What a workshop does with its items and its power, on a workshop of the bench's own: a toolbox with a workshop's data, and a generator, two
 // lamps and a radiator that belong to it.
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <format>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include "RE/Bethesda/ActorValueInfo.h"
 #include "RE/Bethesda/BSExtraData.h"
@@ -29,6 +31,7 @@ namespace re_bench::probe::r46
         constexpr RE::TESFormID GENERATOR = 0x2404BB;
         constexpr RE::TESFormID RADIATOR = 0x240A70;
         constexpr RE::TESFormID LAMP = 0x1ADC6C;
+        constexpr RE::TESFormID TOOLBOX = 0x1930B;
 
         constexpr float MADE = 10.0F;
         constexpr float NEEDED = 3.0F;
@@ -44,7 +47,9 @@ namespace re_bench::probe::r46
             RE::ObjectRefHandle near_;
             RE::ObjectRefHandle far_;
             RE::ObjectRefHandle plain;
+            std::vector<RE::ObjectRefHandle> plains;
             std::uint32_t tries = 0;
+            std::uint64_t settledAt = 0;
         };
 
         /**
@@ -61,6 +66,17 @@ namespace re_bench::probe::r46
             RE::TESObjectREFR& plain;
             ExtraData& data;
         };
+
+        /**
+         * Gives a thing a base value: what its base's property sheet gives is added to a reference's own, so it is taken off first. True when
+         * the thing keeps it.
+         */
+        bool give(RE::TESObjectREFR& a_item, const RE::ActorValueInfo& a_value, const float a_amount)
+        {
+            a_item.SetBaseActorValue(a_value, 0.0F);
+            a_item.SetBaseActorValue(a_value, a_amount - a_item.GetBaseActorValue(a_value));
+            return isNear(a_item.GetBaseActorValue(a_value), a_amount);
+        }
 
         /**
          * The grid that lists a reference, looked up by hand; null for none.
@@ -110,7 +126,7 @@ namespace re_bench::probe::r46
             constexpr std::uint64_t STEP = 37;
             constexpr std::uint64_t ALIGNED = 16;
             using Set = RE::BSTScrapSet<std::uint64_t>;
-            static const REL::Relocation<bool(Set*, std::uint64_t)> insert{ REL::RelocationID(536949, 2195522) };
+            static const REL::Relocation<bool(Set*, const std::uint64_t&)> insert{ REL::RelocationID(536949, 2195522) };
             Set set;
             a_tally.check(BINDING, set.empty() && set.size() == 0 && !set.contains(ALIGNED), "a new one isn't empty");
             for (std::uint32_t i = 0; i < KEYS; ++i) {
@@ -199,7 +215,7 @@ namespace re_bench::probe::r46
                 if (!grid) {
                     return a_tally.leave({ BINDING }, "the generator is in no grid");
                 }
-                a_own.generator.SetBaseActorValue(made, power);
+                give(a_own.generator, made, power);
                 grid->capacity = 777.0F;
                 grid->load = 555.0F;
                 RE::Workshop::HandleReferenceEvent(a_own.workshop, a_own.generator, false);
@@ -290,14 +306,22 @@ namespace re_bench::probe::r46
             constexpr float PLAIN = 7.0F;
             constexpr float UNLIT = 4.0F;
             const auto& safety = *RE::ActorValue::GetSingleton()->resourceSafety;
+            // the value that has a settlement count a thing
+            const auto* counted = findForm<RE::ActorValueInfo>([](const RE::ActorValueInfo& a_value) {
+                const char* id = a_value.GetFormEditorID();
+                return std::string_view(id ? id : "") == "WorkshopResourceObject";
+            });
+            if (!counted) {
+                return a_tally.leave({ BINDING }, "the value of what a settlement counts isn't there");
+            }
+            const float countedBefore = a_own.plain.GetBaseActorValue(*counted);
+            give(a_own.plain, *counted, 1.0F);
             const float before = a_own.plain.GetBaseActorValue(safety);
             const float beforeFar = a_own.far_.GetBaseActorValue(safety);
-            a_own.far_.SetBaseActorValue(safety, UNLIT);
+            give(a_own.far_, safety, UNLIT);
             for (const float given : { PLAIN, 2.0F * PLAIN }) {
-                a_own.plain.SetBaseActorValue(safety, given);
-                a_own.workshop.SetBaseActorValue(safety, 99.0F);
-                if (!isNear(a_own.plain.GetBaseActorValue(safety), given) || !isNear(a_own.workshop.GetBaseActorValue(safety), 99.0F) ||
-                    !RE::Workshop::IsResourceObject(a_own.plain) || !RE::Workshop::CanProduce(a_own.plain)) {
+                if (!give(a_own.plain, safety, given) || !give(a_own.workshop, safety, 99.0F) || !RE::Workshop::IsResourceObject(a_own.plain) ||
+                    !RE::Workshop::CanProduce(a_own.plain)) {
                     a_tally.leave({ BINDING }, "the thing keeps no value of its own, or a settlement doesn't count it");
                     break;
                 }
@@ -316,8 +340,9 @@ namespace re_bench::probe::r46
                     return std::format("the safety is {} of {}, not {} of {}", now, most, working, all);
                 });
             }
-            a_own.plain.SetBaseActorValue(safety, before);
-            a_own.far_.SetBaseActorValue(safety, beforeFar);
+            give(a_own.plain, safety, before);
+            give(a_own.plain, *counted, countedBefore);
+            give(a_own.far_, safety, beforeFar);
         }
 
         /**
@@ -376,52 +401,29 @@ namespace re_bench::probe::r46
         }
 
         /**
-         * Whether a settlement counts an activator as it stands: it has the value for that, and needs neither power nor a settler.
+         * Some static things of the game's own the workshop builds from a recipe without conditions.
          */
-        bool isSelfWorking(const RE::TESForm& a_form)
+        std::vector<RE::TESBoundObject*> findPlains()
         {
-            const auto named = [](const RE::TESForm* a_named) {
-                const char* id = a_named ? a_named->GetFormEditorID() : nullptr;
-                return std::string_view(id ? id : "");
-            };
-            const auto* sheet = a_form.As<RE::BGSPropertySheet>();
-            const auto* keywords = a_form.As<RE::BGSKeywordForm>();
-            if (!sheet || !sheet->properties) {
-                return false;
+            constexpr std::size_t MOST = 3;
+            // forms of Fallout4.esm: what a mod adds may take itself away again
+            constexpr RE::TESFormID OWN = 0x1000000;
+            std::vector<RE::TESBoundObject*> found;
+            for (const auto* recipe : RE::TESDataHandler::GetSingleton()->GetFormArray<RE::BGSConstructibleObject>()) {
+                const RE::TESForm* made = recipe ? recipe->createdItem : nullptr;
+                const auto* model = made && made->GetFormType() == RE::ENUM_FORM_ID::kSTAT ? made->As<RE::TESModel>() : nullptr;
+                if (found.size() < MOST && model && model->GetModel() && *model->GetModel() && made->GetFormID() < OWN && !recipe->conditions.head &&
+                    RE::Workshop::GetRecipe(made->GetFormID()) == recipe) {
+                    found.push_back(recipe->createdItem->As<RE::TESBoundObject>());
+                }
             }
-            const bool isCounted = std::ranges::any_of(*sheet->properties, [&](const auto& a_property) {
-                return named(a_property.first) == "WorkshopResourceObject" && a_property.second.f > 0.0F;
-            });
-            const bool isPower = std::ranges::any_of(*sheet->properties, [&](const auto& a_property) {
-                return named(a_property.first).contains("Power");
-            });
-            bool isWork = false;
-            for (std::uint32_t i = 0; keywords && i < keywords->GetNumKeywords(); ++i) {
-                const auto name = named(keywords->GetKeywordAt(i).value_or(nullptr));
-                isWork = isWork || name.contains("Power") || name == "WorkshopWorkObject";
-            }
-            return isCounted && !isPower && !isWork;
+            return found;
         }
 
-        /**
-         * A thing the workshop builds from a recipe without conditions, and that asks for no power: one that a settlement counts, or any
-         * static one when there is none.
-         */
-        RE::TESBoundObject* findPlain()
+        bool isLoaded(const RE::ObjectRefHandle& a_handle)
         {
-            const auto find = [](const auto& a_fits) {
-                const auto* recipe = findForm<RE::BGSConstructibleObject>([&](const RE::BGSConstructibleObject& a_recipe) {
-                    const auto* made = a_recipe.createdItem;
-                    return made && !a_recipe.conditions.head && a_fits(*made) && RE::Workshop::GetRecipe(made->GetFormID()) == &a_recipe;
-                });
-                return recipe ? recipe->createdItem->As<RE::TESBoundObject>() : nullptr;
-            };
-            auto* counted = find([](const RE::TESForm& a_form) {
-                return a_form.GetFormType() == RE::ENUM_FORM_ID::kACTI && isSelfWorking(a_form);
-            });
-            return counted ? counted : find([](const RE::TESForm& a_form) {
-                return a_form.GetFormType() == RE::ENUM_FORM_ID::kSTAT;
-            });
+            const auto reference = a_handle ? a_handle.get() : Reference();
+            return reference && !reference->IsDeleted() && reference->Get3D();
         }
 
         /**
@@ -432,18 +434,21 @@ namespace re_bench::probe::r46
             const auto base = [](const RE::TESFormID a_id) {
                 return RE::TESForm::GetFormByID<RE::TESBoundObject>(a_id);
             };
-            auto* chest = findForm<RE::TESObjectCONT>([](const RE::TESObjectCONT& a_container) {
-                return a_container.GetModel() && *a_container.GetModel();
-            });
             auto& things = a_state.things;
-            a_state.workshop = things.place(a_ctx, chest, ahead(500.0F, -300.0F));
+            a_state.workshop = things.place(a_ctx, base(TOOLBOX), ahead(500.0F, -300.0F));
             a_state.radiator = things.place(a_ctx, base(RADIATOR), ahead(400.0F));
             a_state.near_ = things.place(a_ctx, base(LAMP), ahead(480.0F));
             a_state.far_ = things.place(a_ctx, base(LAMP), ahead(400.0F, 1800.0F));
             a_state.generator = things.place(a_ctx, base(GENERATOR), ahead(400.0F, -1800.0F));
             a_state.wired = things.place(a_ctx, base(LAMP), ahead(400.0F, -2000.0F));
-            a_state.plain = things.place(a_ctx, findPlain(), ahead(600.0F, 300.0F));
-            for (const auto& handle : { a_state.workshop, a_state.radiator, a_state.near_, a_state.far_, a_state.generator, a_state.wired, a_state.plain }) {
+            std::string bases;
+            for (auto* plain : findPlains()) {
+                const float aside = 300.0F + 250.0F * static_cast<float>(a_state.plains.size());
+                a_state.plains.push_back(things.place(a_ctx, plain, ahead(600.0F, aside)));
+                bases += std::format("{:08X} ", plain->GetFormID());
+            }
+            a_ctx.note("plain things", bases);
+            for (const auto& handle : { a_state.workshop, a_state.radiator, a_state.near_, a_state.far_, a_state.generator, a_state.wired }) {
                 if (!handle) {
                     things.removeAll(a_ctx);
                     return Step::fail("set up: a thing of the workshop wasn't placed");
@@ -453,22 +458,39 @@ namespace re_bench::probe::r46
         }
 
         /**
-         * Gives the chest a workshop's data, ties the things to it, and judges what the engine does with them. All of it happens in one
-         * frame, so that nothing else sees the chest as the current workshop.
+         * Gives the toolbox a workshop's data, ties the things to it, and judges what the engine does with them. All of it happens in one
+         * frame, so that nothing else sees the toolbox as the current workshop.
          */
         Step judgeWorkshop(Context& a_ctx, State& a_state)
         {
-            constexpr std::uint32_t LOADING = 400;
+            constexpr std::uint32_t LOADING = 900;
             constexpr std::uint32_t SETTLING = 60;
             constexpr std::uint32_t TRIES = 5;
-            if (!a_state.things.isLoaded()) {
-                if (a_state.phase.waited(a_ctx) < LOADING) {
+            constexpr std::uint32_t CHOOSING = 300;
+            const auto waited = a_state.phase.waited(a_ctx);
+            if (!a_state.plain) {
+                // the first one that stays: a thing can take itself away when it isn't what a player built
+                const auto stays = std::ranges::find_if(a_state.plains, isLoaded);
+                if (stays != a_state.plains.end() && (waited >= CHOOSING || std::ranges::all_of(a_state.plains, isLoaded))) {
+                    a_state.plain = *stays;
+                }
+            }
+            const std::array needed{ a_state.workshop, a_state.radiator, a_state.near_, a_state.far_, a_state.generator, a_state.wired, a_state.plain };
+            if (!std::ranges::all_of(needed, isLoaded)) {
+                if (waited < LOADING) {
                     return Step::next();
                 }
+                std::string missing;
+                for (std::size_t i = 0; i < needed.size(); ++i) {
+                    missing += isLoaded(needed[i]) ? "" : std::format(" {}{}", i, needed[i] && needed[i].get() ? "" : " (gone)");
+                }
                 a_state.things.removeAll(a_ctx);
-                return Step::fail("set up: the 3D of a thing never came");
+                return Step::fail("set up: the 3D never came of the things" + missing);
             }
-            if (a_state.phase.waited(a_ctx) < SETTLING * (a_state.tries + 1)) {
+            if (a_state.settledAt == 0) {
+                a_state.settledAt = a_ctx.frame();
+            }
+            if (a_ctx.frame() - a_state.settledAt < SETTLING * (a_state.tries + 1)) {
                 return Step::next();
             }
             const auto workshop = a_state.workshop.get();
@@ -488,14 +510,18 @@ namespace re_bench::probe::r46
             }
             auto* data = r38::makeExtra<ExtraData>();
             workshop->extraList->AddExtra(data);
+            // a thing belongs to a workshop only when the base it is linked to has this keyword
+            static const REL::Relocation<RE::BGSKeyword**> workbench{ REL::RelocationID(1152996, 2690000, 1152996, 4797288) };
+            RE::BGSKeyword* keyword[]{ *workbench };
+            auto& toolbox = *workshop->GetObjectReference()->As<RE::TESObjectCONT>();
+            const Swapped<RE::BGSKeyword**> keywords(toolbox.keywords, keyword);
+            const Swapped<std::uint32_t> keywordCount(toolbox.numKeywords, 1);
             const Own own{ *workshop, *generator, *wired, *radiator, *near_, *far_, *plain, *data };
             for (const auto* item : { &generator, &wired, &radiator, &near_, &far_, &plain }) {
                 RE::Workshop::SetIsWorkshopItem(**item, true, workshop.get());
             }
             const auto* values = RE::ActorValue::GetSingleton();
-            generator->SetBaseActorValue(*values->powerGenerated, MADE);
-            wired->SetBaseActorValue(*values->powerRequired, NEEDED);
-            const bool hasPower = isNear(generator->GetBaseActorValue(*values->powerGenerated), MADE) && isNear(wired->GetBaseActorValue(*values->powerRequired), NEEDED);
+            const bool hasPower = give(*generator, *values->powerGenerated, MADE) && give(*wired, *values->powerRequired, NEEDED);
             Checks tally;
             judgeSet(tally);
             {
@@ -534,9 +560,10 @@ namespace re_bench::probe::r46
             {
                 .kind = Kind::Call,
                 .needs = { "world", "exterior" },
-                .frameBudget = 1200,
-                .description = "a chest of the probe's own with a workshop's data, and a generator, lamps and a radiator tied to it: the grids and what they power, the radiator's "
-                               "reach, the engine's set that both fill, the workshop's safety, what can be scrapped, an item taken out, and one put into the next cell",
+                .frameBudget = 2000,
+                .description =
+                    "a toolbox of the probe's own with a workshop's data, and a generator, lamps and a radiator tied to it: the grids and what they power, the radiator's "
+                    "reach, the engine's set that both fill, the workshop's safety, what can be scrapped, an item taken out, and one put into the next cell",
             },
             [](Context& ctx) -> Step {
                 auto& state = ctx.state<State>();

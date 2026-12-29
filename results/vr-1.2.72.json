@@ -20160,17 +20160,17 @@
       "steps": 13
     },
     "R43/own-interface": {
-      "at": "2026-12-29T12:21:23Z",
+      "at": "2026-12-29T14:41:38Z",
       "benchVersion": "0.1.0",
-      "commonlib": "72bd839f0eef",
-      "frames": 2,
+      "commonlib": "11f99c0a688d",
+      "frames": 11,
       "message": "9 bindings judged",
       "notes": {
         "BSUIScaleformData::SendUIScaleformEvent": "1 ok",
         "Console::RunQueuedCommands": "1 ok",
         "ControlMap::MapToUserEvent": "255 ok",
         "FavoritesManager::SetQuickkeyItem": "1 ok",
-        "HUDQuickContainerDataModel::ShouldOpenForRef": "336 ok (19 yes, 317 no)",
+        "HUDQuickContainerDataModel::ShouldOpenForRef": "346 ok (20 yes, 326 no)",
         "HelpMessageManager::AddHelpMessage": "2 ok",
         "SendUIMessage::SendInventoryUpdateMessage": "1 ok",
         "UIUtils::SetScreenPickGeometry": "1 ok",
@@ -20179,7 +20179,7 @@
       "runId": 5,
       "safety": "mutating",
       "status": "passed",
-      "steps": 2
+      "steps": 11
     },
     "R43/own-lists": {
       "at": "2026-12-29T12:21:22Z",
@@ -20647,6 +20647,163 @@
       "safety": "mutating",
       "status": "passed",
       "steps": 1
+    },
+    "R46/build-mode": {
+      "at": "2026-12-29T14:41:31Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "11f99c0a688d",
+      "frames": 221,
+      "message": "11 bindings judged",
+      "notes": {
+        "Workshop::CancelActiveEdit": "3 ok",
+        "Workshop::CurrentPlacementStatus": "3 ok (1 yes, 1 no)",
+        "Workshop::CurrentPowerConnection": "5 ok (2 yes, 2 no)",
+        "Workshop::FinishDestroyItem": "1 ok",
+        "Workshop::FirstPowerConnection": "5 ok (1 yes, 1 no)",
+        "Workshop::GetAvailableCount": "44 ok (20 yes, 2 no)",
+        "Workshop::GetEditItemReach": "3 ok (1 yes, 1 no)",
+        "Workshop::GetPowerGeneratorReach": "3 ok (1 yes, 1 no)",
+        "Workshop::PlacementSupport": "2 ok (1 yes, 1 no)",
+        "Workshop::UpdateForegroundEditItem": "3 ok (2 yes, 1 no)",
+        "WorkshopMenu::UpdateRequirements": "3 ok"
+      },
+      "runId": 4,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 221
+    },
+    "R46/own-hud": {
+      "at": "2026-12-29T14:40:54Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "11f99c0a688d",
+      "frames": 1,
+      "message": "10 bindings judged",
+      "notes": {
+        "HUDExplosivesDataModel::UpdateHUDModel": "3 ok (2 yes, 1 no)",
+        "HUDMenu::OnHUDModeChanged": "2 ok",
+        "HUDMenu::UpdateHUD": "1 ok",
+        "HUDMessagesModel::UpdateHUDModel": "3 ok (1 yes, 1 no)",
+        "HUDNotificationsModel::UpdateExperienceMeter": "6 ok (1 yes, 1 no)",
+        "HUDNotificationsModel::UpdateLocationVignette": "4 ok (1 yes, 1 no)",
+        "HUDNotificationsModel::UpdateQuestVignette_QuestCompleted": "5 ok (1 yes, 1 no)",
+        "SubtitleManager::DisplayNextSubtitle": "7 ok (3 yes, 1 no)",
+        "SubtitleManager::GetRWLock": "2 ok (1 yes, 1 no)",
+        "VATS::GetPlayerUpdateMult": "3 ok"
+      },
+      "runId": 2,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 1
+    },
+    "R46/own-limbs": {
+      "at": "2026-12-29T14:41:00Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "11f99c0a688d",
+      "frames": 461,
+      "message": "3 bindings judged",
+      "notes": {
+        "ActorUtils::GetEquippedArmorDamageResistance": "11 ok (1 yes, 3 no)",
+        "BGSOpenCloseForm::HasOnlyOpenCloseAnims": "1 ok",
+        "CombatFormulas::GetNumCrippledAttackConditions": "10 ok (2 yes, 3 no)"
+      },
+      "runId": 2,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 461
+    },
+    "R46/own-menus": {
+      "at": "2026-12-29T14:40:55Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "11f99c0a688d",
+      "frames": 33,
+      "message": "6 bindings judged",
+      "notes": {
+        "ContainerMenu::ShouldPlantExplosiveWeapon": "5 ok (1 yes, 4 no)",
+        "LockpickingMenu::SendLockInfoToMenu": "13 ok",
+        "PauseMenu::CheckIfSaveLoadPossible": "1 ok",
+        "PipboyInventoryUtils::GetEquipState": "12 ok",
+        "UIUtils::HasRequiredInventoryForCraftingMenu": "4 ok (2 yes, 2 no)",
+        "VATSMenuPrivate::CollectPotentialTargets": "7 ok (3 yes, 1 no)",
+        "saving in survival": "asked for"
+      },
+      "runId": 2,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 33
+    },
+    "R46/own-scene": {
+      "at": "2026-12-29T14:40:54Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "11f99c0a688d",
+      "frames": 1,
+      "message": "4 bindings judged",
+      "notes": {
+        "BGSScene::CanActorsRunScene": "15 ok (6 yes, 3 no)",
+        "BGSScene::CheckforScenePackage": "3 ok (1 yes, 2 no)",
+        "BGSScene::EndAllSceneDialogue": "3 ok (1 yes, 2 no)",
+        "BGSScene::SetSceneRandomDialoguePack": "6 ok"
+      },
+      "runId": 2,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 1
+    },
+    "R46/own-values": {
+      "at": "2026-12-29T14:40:54Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "11f99c0a688d",
+      "frames": 1,
+      "message": "19 bindings judged",
+      "notes": {
+        "AIProcess::GetBoneScaleMap": "2 ok (1 yes, 1 no)",
+        "BGSCombinedCellGeometryDB::CDXTree::CursorGoto": "18 ok (5 yes, 4 no)",
+        "BGSTerrainNode::GetRangeSq": "5 ok",
+        "BSNavmesh::GetCoverIndexForEdge": "6 ok",
+        "BSNavmesh::IsCoverEdgeDynamic": "4 ok (2 yes, 2 no)",
+        "BSPackedCombinedGeomDataExtra::ShouldUseMergeInstancedTriShape": "6 ok (2 yes, 4 no)",
+        "BSPathingLocation::IsTraversable": "10 ok (6 yes, 4 no)",
+        "BSPathingLocation::IsValidLocation": "6 ok (2 yes, 4 no)",
+        "BSShaderMaterial::IsCopy": "11 ok (5 yes, 6 no)",
+        "BShkbUtils::RetrieveBindingFromContainer": "4 ok",
+        "ExtraDataList::GetInteraction": "3 ok (1 yes, 1 no)",
+        "ExtraDataList::GetModelSwap": "2 ok (1 yes, 1 no)",
+        "MenuControls::RegisterHandlers": "8 ok",
+        "NavMeshObstacleCoverManager::GetObstacleCoverData": "6 ok (3 yes, 2 no)",
+        "Sky::GetCurrentWeatherDuration": "6 ok",
+        "TES::GetExteriorBufferSize": "2 ok",
+        "TES::GetInteriorBufferSize": "2 ok",
+        "TESObjectREFR::GetInteraction": "3 ok (1 yes, 1 no)",
+        "hkbnpRagdollInterface::GetOriginalMassOfBody": "4 ok"
+      },
+      "runId": 2,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 1
+    },
+    "R46/own-workshop": {
+      "at": "2026-12-29T14:45:40Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "11f99c0a688d",
+      "frames": 65,
+      "message": "9 bindings judged; not judged: Workshop::RecalculateResources (the thing keeps no value of its own, or a settlement doesn't count it)",
+      "notes": {
+        "BSTScrapSet": "103 ok",
+        "PowerUtils::GatherPotentialConnectionsAroundRadiator": "3 ok (1 yes, 1 no)",
+        "PowerUtils::PowerGrid::GatherPowered": "15 ok (5 yes, 5 no)",
+        "Workshop::CanScrapPlacementRef": "6 ok (1 yes, 5 no)",
+        "Workshop::ExtraData::GetPowerGrid": "7 ok (5 yes, 1 no)",
+        "Workshop::ExtraData::UpdateWirelessConnection": "4 ok (1 yes, 1 no)",
+        "Workshop::FinishDestroyItem": "2 ok",
+        "Workshop::HandleReferenceEvent": "3 ok",
+        "Workshop::MakeReferenceStatic": "2 ok",
+        "Workshop::RecalculateResources": "0 ok, not judged: the thing keeps no value of its own, or a settlement doesn't count it",
+        "grids left": "0",
+        "plain things": "00238D8A 000FB1B6 00247F61 "
+      },
+      "runId": 1,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 65
     },
     "R5/extra-types": {
       "at": "2026-12-28T19:42:25Z",
@@ -22824,21 +22981,21 @@
       "steps": 2
     },
     "S12/inventory": {
-      "at": "2026-12-29T00:02:18Z",
+      "at": "2026-12-29T14:40:50Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
-      "frames": 6,
+      "commonlib": "11f99c0a688d",
+      "frames": 15,
       "message": "",
       "notes": {
         "HasObjects with 0": "false, one more false",
         "HasObjects with 2": "true, one more false",
         "armor": "00248FDB [NonHuman] Super Mutant Heavy Armor",
-        "rating, visited, item, resistance": "0.0, 0.0, 10.0, 0.0"
+        "rating, visited, item, over the left arm": "0.0, 0.0, 10.0, 0.0"
       },
-      "runId": 3,
+      "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 6
+      "steps": 15
     },
     "S12/moving": {
       "at": "2026-12-29T00:02:20Z",

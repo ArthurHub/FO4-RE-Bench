@@ -3,6 +3,8 @@
 // What the R46 probes share: the R43 probes' helpers, and things of the bench's own in the world.
 
 #include <cmath>
+#include <format>
+#include <string>
 #include <vector>
 
 #include "RE/Bethesda/PlayerCharacter.h"
@@ -69,6 +71,22 @@ namespace re_bench::probe::r46
                 const auto reference = a_handle ? a_handle.get() : Reference();
                 return reference && reference->Get3D();
             });
+        }
+
+        /**
+         * The bases of those that have no 3D, for a message.
+         */
+        [[nodiscard]] std::string unloaded() const
+        {
+            std::string bases;
+            for (const auto& handle : _handles) {
+                const auto reference = handle ? handle.get() : Reference();
+                if (!reference || !reference->Get3D()) {
+                    const auto* base = reference ? reference->GetObjectReference() : nullptr;
+                    bases += std::format("{}{:08X}", bases.empty() ? "" : ", ", base ? base->GetFormID() : 0);
+                }
+            }
+            return bases;
         }
 
         void removeAll(Context& a_ctx)

@@ -26,7 +26,7 @@ R46/own-scene
 R46/own-hud                     # waits until the HUD has no message of its own
 R46/own-menus
 R46/own-limbs
-R46/own-workshop                # for one frame a chest is the current workshop
+R46/own-workshop                # for one frame a toolbox is the current workshop
 setup/sanctuary                 # nothing between the player and the ground ahead
 R46/build-mode                  # last: after a crash look for the build mode still open and god mode still on
 

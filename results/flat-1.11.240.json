@@ -19925,6 +19925,162 @@
       "status": "passed",
       "steps": 1
     },
+    "R46/build-mode": {
+      "at": "2026-12-29T14:24:48Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "11f99c0a688d",
+      "frames": 219,
+      "message": "11 bindings judged",
+      "notes": {
+        "Workshop::CancelActiveEdit": "3 ok",
+        "Workshop::CurrentPlacementStatus": "3 ok (1 yes, 1 no)",
+        "Workshop::CurrentPowerConnection": "5 ok (2 yes, 2 no)",
+        "Workshop::FinishDestroyItem": "1 ok",
+        "Workshop::FirstPowerConnection": "5 ok (1 yes, 1 no)",
+        "Workshop::GetAvailableCount": "44 ok (20 yes, 2 no)",
+        "Workshop::GetEditItemReach": "3 ok (1 yes, 1 no)",
+        "Workshop::GetPowerGeneratorReach": "3 ok (1 yes, 1 no)",
+        "Workshop::PlacementSupport": "2 ok (1 yes, 1 no)",
+        "Workshop::UpdateForegroundEditItem": "3 ok (2 yes, 1 no)",
+        "WorkshopMenu::UpdateRequirements": "3 ok"
+      },
+      "runId": 3,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 219
+    },
+    "R46/own-hud": {
+      "at": "2026-12-29T14:03:44Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "11f99c0a688d",
+      "frames": 1,
+      "message": "10 bindings judged",
+      "notes": {
+        "HUDExplosivesDataModel::UpdateHUDModel": "3 ok (2 yes, 1 no)",
+        "HUDMenu::OnHUDModeChanged": "2 ok",
+        "HUDMenu::UpdateHUD": "1 ok",
+        "HUDMessagesModel::UpdateHUDModel": "3 ok (1 yes, 1 no)",
+        "HUDNotificationsModel::UpdateExperienceMeter": "6 ok (1 yes, 1 no)",
+        "HUDNotificationsModel::UpdateLocationVignette": "4 ok (1 yes, 1 no)",
+        "HUDNotificationsModel::UpdateQuestVignette_QuestCompleted": "5 ok (1 yes, 1 no)",
+        "SubtitleManager::DisplayNextSubtitle": "7 ok (3 yes, 1 no)",
+        "SubtitleManager::GetRWLock": "2 ok (1 yes, 1 no)",
+        "VATS::GetPlayerUpdateMult": "3 ok"
+      },
+      "runId": 1,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 1
+    },
+    "R46/own-limbs": {
+      "at": "2026-12-29T14:15:08Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "11f99c0a688d",
+      "frames": 461,
+      "message": "3 bindings judged",
+      "notes": {
+        "ActorUtils::GetEquippedArmorDamageResistance": "11 ok (3 yes, 1 no)",
+        "BGSOpenCloseForm::HasOnlyOpenCloseAnims": "1 ok",
+        "CombatFormulas::GetNumCrippledAttackConditions": "10 ok (2 yes, 3 no)"
+      },
+      "runId": 1,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 461
+    },
+    "R46/own-menus": {
+      "at": "2026-12-29T14:23:47Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "11f99c0a688d",
+      "frames": 37,
+      "message": "6 bindings judged",
+      "notes": {
+        "ContainerMenu::ShouldPlantExplosiveWeapon": "5 ok (1 yes, 4 no)",
+        "LockpickingMenu::SendLockInfoToMenu": "13 ok",
+        "PauseMenu::CheckIfSaveLoadPossible": "1 ok",
+        "PipboyInventoryUtils::GetEquipState": "12 ok",
+        "UIUtils::HasRequiredInventoryForCraftingMenu": "4 ok (2 yes, 2 no)",
+        "VATSMenuPrivate::CollectPotentialTargets": "7 ok (3 yes, 1 no)",
+        "saving in survival": "left out: a mod has taken it out of the function"
+      },
+      "runId": 1,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 37
+    },
+    "R46/own-scene": {
+      "at": "2026-12-29T14:03:44Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "11f99c0a688d",
+      "frames": 1,
+      "message": "4 bindings judged",
+      "notes": {
+        "BGSScene::CanActorsRunScene": "15 ok (6 yes, 3 no)",
+        "BGSScene::CheckforScenePackage": "3 ok (1 yes, 2 no)",
+        "BGSScene::EndAllSceneDialogue": "3 ok (1 yes, 2 no)",
+        "BGSScene::SetSceneRandomDialoguePack": "6 ok"
+      },
+      "runId": 1,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 1
+    },
+    "R46/own-values": {
+      "at": "2026-12-29T14:03:44Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "11f99c0a688d",
+      "frames": 1,
+      "message": "18 bindings judged",
+      "notes": {
+        "AIProcess::GetBoneScaleMap": "2 ok (1 yes, 1 no)",
+        "BGSTerrainNode::GetRangeSq": "5 ok",
+        "BSNavmesh::GetCoverIndexForEdge": "6 ok",
+        "BSNavmesh::IsCoverEdgeDynamic": "4 ok (2 yes, 2 no)",
+        "BSPackedCombinedGeomDataExtra::ShouldUseMergeInstancedTriShape": "6 ok (2 yes, 4 no)",
+        "BSPathingLocation::IsTraversable": "10 ok (6 yes, 4 no)",
+        "BSPathingLocation::IsValidLocation": "6 ok (2 yes, 4 no)",
+        "BSShaderMaterial::IsCopy": "11 ok (5 yes, 6 no)",
+        "BShkbUtils::RetrieveBindingFromContainer": "4 ok",
+        "ExtraDataList::GetInteraction": "3 ok (1 yes, 1 no)",
+        "ExtraDataList::GetModelSwap": "2 ok (1 yes, 1 no)",
+        "MenuControls::RegisterHandlers": "8 ok",
+        "NavMeshObstacleCoverManager::GetObstacleCoverData": "6 ok (3 yes, 2 no)",
+        "Sky::GetCurrentWeatherDuration": "6 ok",
+        "TES::GetExteriorBufferSize": "2 ok",
+        "TES::GetInteriorBufferSize": "2 ok",
+        "TESObjectREFR::GetInteraction": "3 ok (1 yes, 1 no)",
+        "hkbnpRagdollInterface::GetOriginalMassOfBody": "4 ok"
+      },
+      "runId": 1,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 1
+    },
+    "R46/own-workshop": {
+      "at": "2026-12-29T14:30:54Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "11f99c0a688d",
+      "frames": 63,
+      "message": "Workshop::FinishDestroyItem: the lamp is still in a grid; not judged: Workshop::RecalculateResources (the thing keeps no value of its own, or a settlement doesn't count it); not judged: PowerUtils::PowerGrid::GatherPowered (the things keep no power of their own); not judged: Workshop::HandleReferenceEvent (the things keep no power of their own)",
+      "notes": {
+        "BSTScrapSet": "103 ok",
+        "PowerUtils::GatherPotentialConnectionsAroundRadiator": "3 ok (1 yes, 1 no)",
+        "PowerUtils::PowerGrid::GatherPowered": "0 ok, not judged: the things keep no power of their own",
+        "Workshop::CanScrapPlacementRef": "6 ok (1 yes, 5 no)",
+        "Workshop::ExtraData::GetPowerGrid": "7 ok (5 yes, 1 no)",
+        "Workshop::ExtraData::UpdateWirelessConnection": "4 ok (1 yes, 1 no)",
+        "Workshop::FinishDestroyItem": "WRONG 1 of 2, first: the lamp is still in a grid",
+        "Workshop::HandleReferenceEvent": "0 ok, not judged: the things keep no power of their own",
+        "Workshop::MakeReferenceStatic": "2 ok",
+        "Workshop::RecalculateResources": "0 ok, not judged: the thing keeps no value of its own, or a settlement doesn't count it",
+        "grids left": "0",
+        "plain things": "00238D8A 000FB1B6 00247F61 001F61FF "
+      },
+      "runId": 1,
+      "safety": "mutating",
+      "status": "failed",
+      "steps": 63
+    },
     "R5/extra-types": {
       "at": "2026-12-28T23:19:49Z",
       "benchVersion": "0.1.0",
@@ -22046,21 +22202,21 @@
       "steps": 2
     },
     "S12/inventory": {
-      "at": "2026-12-28T23:51:25Z",
+      "at": "2026-12-29T14:27:39Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
-      "frames": 18,
+      "commonlib": "11f99c0a688d",
+      "frames": 14,
       "message": "",
       "notes": {
         "HasObjects with 0": "false, one more false",
         "HasObjects with 2": "true, one more false",
         "armor": "0024A401 X-01e Torso",
-        "rating, visited, item, resistance": "1.0, 1.0, 400.0, 0.0"
+        "rating, visited, item, over the left arm": "24.0, 24.0, 360.0, 24.0"
       },
       "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 18
+      "steps": 14
     },
     "S12/moving": {
       "at": "2026-12-28T23:51:27Z",

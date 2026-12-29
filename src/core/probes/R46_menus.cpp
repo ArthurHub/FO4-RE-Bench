@@ -113,7 +113,7 @@ namespace re_bench::probe::r46
             constexpr auto BINDING = "LockpickingMenu::SendLockInfoToMenu";
             constexpr RE::TESFormID BOBBY_PIN = 0xA;
             constexpr std::array LEVELS{ "sLockLevelNameEasy", "sLockLevelNameAverage", "sLockLevelNameHard", "sLockLevelNameVeryHard" };
-            // the level of the lock that was picked last
+            // the level of the lock that is picked, 9 for none
             static const REL::Relocation<std::int32_t*> level{ REL::RelocationID(1495416, 2665059) };
             auto* player = RE::PlayerCharacter::GetSingleton();
             auto* pin = RE::TESForm::GetFormByID<RE::TESBoundObject>(BOBBY_PIN);
@@ -144,7 +144,11 @@ namespace re_bench::probe::r46
                 });
             }
             player->AddObjectToContainer(pin, nullptr, 2, nullptr, RE::ITEM_REMOVE_REASON::kNone);
-            menu->SendLockInfoToMenu();
+            {
+                // without a lock the level is 9, which has no name: the function reads its address and crashes
+                const Swapped<std::int32_t> easy(*level, 0);
+                menu->SendLockInfoToMenu();
+            }
             a_tally.check(BINDING,
                 kept->arguments.size() == 2 && isNear(static_cast<float>(kept->arguments[1].number), static_cast<float>(had) + 2.0F, 0.1F),
                 "two pins more don't show");
@@ -153,9 +157,22 @@ namespace re_bench::probe::r46
         }
 
         /**
+         * Whether the pause menu's function still leaves out saving in survival: a mod that allows it there takes out the jump behind the
+         * comparison with the difficulty.
+         */
+        bool isSurvivalAsked()
+        {
+            constexpr std::size_t LENGTH = 0x80;
+            constexpr std::array<std::uint8_t, 4> COMPARED{ 0x83, 0xF8, 0x06, 0x74 };
+            static const REL::Relocation<const std::uint8_t*> code{ REL::VariantID(425422, 2223965, 0xB8ACC0) };
+            const auto* begin = code.get();
+            return std::search(begin, begin + LENGTH, COMPARED.begin(), COMPARED.end()) != begin + LENGTH;
+        }
+
+        /**
          * What the pause menu greys out, while saves, loads and the difficulty are switched one after the other.
          */
-        void judgePause(Checks& a_tally)
+        void judgePause(Context& a_ctx, Checks& a_tally)
         {
             constexpr auto BINDING = "PauseMenu::CheckIfSaveLoadPossible";
             constexpr std::uint32_t SURVIVAL = 6;
@@ -167,6 +184,7 @@ namespace re_bench::probe::r46
             if (!kept) {
                 return a_tally.leave({ BINDING }, "no movie calls the bench's function");
             }
+            a_ctx.note("saving in survival", isSurvivalAsked() ? "asked for" : "left out: a mod has taken it out of the function");
             Blank<RE::PauseMenu> menu;
             menu->menuObj = object;
             std::array<bool, 2> isGrey{};
@@ -199,7 +217,7 @@ namespace re_bench::probe::r46
                 const Swapped<std::uint32_t> busy(saves->saveOperationDelayCounter, 1);
                 ask("with a save under way");
             }
-            {
+            if (isSurvivalAsked()) {
                 const Swapped<std::uint32_t> hard(*difficulty, SURVIVAL);
                 ask("in survival");
             }
@@ -385,6 +403,19 @@ namespace re_bench::probe::r46
         static_assert(sizeof(Target) == 0x20);
 
         /**
+         * Whether an actor is among those whose AI is worked out in full, the ones V.A.T.S. goes over.
+         */
+        bool isNearby(RE::Actor& a_actor)
+        {
+            return std::ranges::contains(RE::ProcessLists::GetSingleton()->highActorHandles, a_actor.GetActorHandle());
+        }
+
+        bool isTarget(RE::Actor& a_actor)
+        {
+            return RE::VATSMenuPrivate::IsValidVATSTarget(a_actor.GetActorHandle(), false);
+        }
+
+        /**
          * The settler is in the list once with his distance from the camera, and gone from it when he is past its reach.
          */
         void judgeTargets(Checks& a_tally, RE::Actor& a_settler)
@@ -394,12 +425,14 @@ namespace re_bench::probe::r46
             constexpr std::uint64_t ACCUMULATED = 1ULL << 42;
             static const REL::Relocation<RE::BSTArray<Target>*> targets{ REL::VariantID(1168598, 2697132, 0x5ACAD78, 4804507) };
             RE::NiPoint3 camera;
-            // the function goes over the actors whose AI is worked out in full
-            const auto isNearby = std::ranges::any_of(RE::ProcessLists::GetSingleton()->highActorHandles, [&](const RE::ActorHandle& a_handle) {
-                return a_handle == a_settler.GetActorHandle();
-            });
-            if (!isNearby || !RE::PlayerCamera::GetSingleton()->GetCameraPosition(camera, true) || !RE::VATSMenuPrivate::IsValidVATSTarget(a_settler.GetActorHandle(), false)) {
+            if (!isNearby(a_settler)) {
+                return a_tally.leave({ BINDING }, "the settler's AI isn't worked out in full");
+            }
+            if (!isTarget(a_settler)) {
                 return a_tally.leave({ BINDING }, "V.A.T.S. doesn't take the settler for a target");
+            }
+            if (!RE::PlayerCamera::GetSingleton()->GetCameraPosition(camera, true)) {
+                return a_tally.leave({ BINDING }, "the camera has no place");
             }
             const auto collect = [&](const bool a_onlyDrawn) {
                 std::vector<float> distances;
@@ -530,7 +563,8 @@ namespace re_bench::probe::r46
             }
             const auto settler = r38::loadedActor(state.settler);
             const auto waited = state.phase.waited(ctx);
-            if ((!settler || !mayPlant()) && waited < PATIENCE) {
+            // a new actor is no target for some frames after his 3D has come
+            if ((!settler || !mayPlant() || !isNearby(*settler) || !isTarget(*settler)) && waited < PATIENCE) {
                 return Step::next();
             }
             if (waited < SETTLE) {
@@ -539,7 +573,7 @@ namespace re_bench::probe::r46
             Checks tally;
             Things things;
             judgeLock(tally);
-            judgePause(tally);
+            judgePause(ctx, tally);
             judgeEquipState(tally);
             judgeBenches(ctx, tally, things);
             if (settler) {

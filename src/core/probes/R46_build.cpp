@@ -204,7 +204,7 @@ namespace re_bench::probe::r46
         {
             constexpr auto CURRENT = "Workshop::CurrentPowerConnection";
             constexpr auto FIRST = "Workshop::FirstPowerConnection";
-            auto* form = RE::Workshop::WireNode->form;
+            auto* form = RE::Workshop::WorkshopSplineObject->form;
             auto* base = form ? form->As<RE::TESBoundObject>() : nullptr;
             const auto one = get(a_state.one);
             const auto other = get(a_state.other);
@@ -463,6 +463,11 @@ namespace re_bench::probe::r46
             if (!keyword || !RE::PlayerCharacter::GetSingleton()->IsGodMode() || !RE::Workshop::IsReferenceWithinBuildableArea(*workshop, *lamp)) {
                 return a_state.tally.leave({ SUPPORT }, "the lamp isn't where the workshop builds, or building isn't free");
             }
+            // a thing with points to snap to isn't linked, whatever it rests on: the lamp's go by another name for now
+            auto* root = lamp->Get3D();
+            auto* points = root ? root->GetExtraData("CPA") : nullptr;
+            RE::BSFixedString none;
+            const Swapped hidden(points ? points->name : none, RE::BSFixedString("REBench"));
             ContextData context(RE::PlayerCharacter::GetSingleton());
             const Swapped one(*isRefused, false);
             const Swapped two(*isRefusedToo, false);
@@ -484,10 +489,8 @@ namespace re_bench::probe::r46
             if (isForced || isPlaced) {
                 RE::Workshop::Budget::RemoveObject(*lamp);
             }
-            // a thing with points to snap to isn't linked, whatever it rests on
-            const auto* root = lamp->Get3D();
             if (!isPlaced || !root || root->GetExtraData("CPA")) {
-                a_state.tally.leave({ SUPPORT }, "the lamp wasn't placed, or has points to snap to");
+                a_state.tally.leave({ SUPPORT }, "the lamp wasn't placed, or still has points to snap to");
             } else {
                 a_state.tally.pointer(SUPPORT, lamp->GetLinkedRef(keyword), support.get());
             }
@@ -585,7 +588,7 @@ namespace re_bench::probe::r46
                 kFinish
             };
 
-            constexpr std::uint32_t LOADING = 400;
+            constexpr std::uint32_t LOADING = 900;
             constexpr std::uint32_t OPENING = 900;
             constexpr std::uint32_t BODIES = 200;
             constexpr std::uint32_t HOLDING = 180;
@@ -612,7 +615,7 @@ namespace re_bench::probe::r46
             switch (state.phase.at) {
             case kLoad:
                 if (!state.things.isLoaded()) {
-                    return waited < LOADING ? Step::next() : giveUp("set up: the 3D of a thing never came");
+                    return waited < LOADING ? Step::next() : giveUp(("set up: the 3D never came of " + state.things.unloaded()).c_str());
                 }
                 RE::Workshop::StartWorkshop(get(state.workshop).get());
                 return state.phase.to(a_ctx, kOpen);
