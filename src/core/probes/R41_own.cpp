@@ -193,6 +193,9 @@ namespace re_bench::probe::r41
                     node.local.translate.z += LIFT;
                     node.world.translate.z += LIFT;
                     tally.answer(MOVED, RE::bhkWorld::UpdatePosition(&node, true, true), true);
+                    // it marks the bodies, and the next update of their nodes moves them
+                    RE::NiUpdateData update;
+                    node.Update(update);
                     return phase.to(ctx, 1);
                 }
                 const float lifted = *height - before;
@@ -335,6 +338,8 @@ namespace re_bench::probe::r41
                 judgeTransition(tally);
                 judgeWetness(tally);
                 judgeVanity(tally);
+                // half a second to run down, for the watch of PlayerCharacter::UpdateCamera
+                RE::PlayerCharacter::GetSingleton()->pivotToFaceCamera = 0.5F;
                 return tally.result(ctx);
             });
 

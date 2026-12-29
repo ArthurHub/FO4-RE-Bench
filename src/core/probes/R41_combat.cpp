@@ -59,7 +59,14 @@ namespace re_bench::probe::r41
                     const auto* made = arg<RE::CombatController>(a_done, 0);
                     auto* actor = arg<RE::Actor>(a_done, 1);
                     a_tally.check(a_done.result == a_done.args[0], "it doesn't answer the controller");
-                    a_tally.check(actor && made->actor.get().get() == actor && made->combatGroup == arg<RE::CombatGroup>(a_done, 2), "it is another actor's, or in another group");
+                    a_tally.check(actor && made->actor.get().get() == actor, [&] {
+                        return std::format("its actor is {:X}, not {:X} of {} references, handle {:X}",
+                            made->actor ? made->actor.get()->GetFormID() : 0,
+                            actor ? actor->GetFormID() : 0,
+                            actor ? actor->QRefCount() : 0,
+                            made->actor.native_handle());
+                    });
+                    a_tally.check(made->combatGroup == arg<RE::CombatGroup>(a_done, 2), "it is in another group");
                     a_tally.check(made->state && made->inventory && made->blackboard && made->behaviorController, "a part of it is missing");
                     a_tally.check(made->defaultSelector && isIn(made->targetSelectors, made->defaultSelector.get()), "it has no selector of its own");
                 })),

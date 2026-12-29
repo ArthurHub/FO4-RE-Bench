@@ -94,10 +94,14 @@ namespace re_bench::probe::r41
                     const auto center = *arg<RE::NiPoint3>(a_done, 0);
                     const RE::NiPoint3 wanted{ center.x, center.y, arg<RE::TESObjectCELL>(a_done, 1) ? center.z : 0.0F };
                     RE::NiPoint3 origin;
-                    if (world) {
+                    // Havok moves the middle by whole steps of the broad phase
+                    float step = 1.0F;
+                    if (world && world->worldNP) {
                         world->GetOrigin(origin);
+                        const auto& scale = world->worldNP->intSpaceUtil.bitScaleInv;
+                        step += (std::max)({ scale.x, scale.y, scale.z }) * RE::HK_TO_BS_SCALE;
                     }
-                    a_tally.check(world && world->worldNP && isNear(origin, wanted, 1.0F), [&] {
+                    a_tally.check(world && world->worldNP && isNear(origin, wanted, step), [&] {
                         return std::format("a world with its middle at {}, asked for at {}", text(origin), text(wanted));
                     });
                 })),

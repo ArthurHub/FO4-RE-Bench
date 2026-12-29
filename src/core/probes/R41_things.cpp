@@ -63,6 +63,17 @@ namespace re_bench::probe::r41
             return count;
         }
 
+        /**
+         * True when giving a_objects to a reference may bring more than them: its container's own items when it has no inventory yet,
+         * and the ammunition that a weapon picks for an NPC.
+         */
+        bool bringsMore(const RE::TESObjectREFR& a_reference, const RE::BSScrapArray<RE::CALCED_OBJECT>& a_objects)
+        {
+            return !a_reference.inventoryList || std::ranges::any_of(a_objects, [](const RE::CALCED_OBJECT& a_object) {
+                return a_object.object && a_object.object->IsWeapon();
+            });
+        }
+
         bool hasGraph(const RE::TESObjectREFR& a_reference)
         {
             RE::BSTSmartPointer<RE::BSAnimationGraphManager> manager;
@@ -102,9 +113,10 @@ namespace re_bench::probe::r41
                         for (const auto& object : objects) {
                             given += object.object ? (isOutfit ? 1 : object.count) : 0;
                         }
-                        return [reference, isOutfit, given, before = carried(*reference)](const Call&, EffectTally& a_tally) {
+                        return [reference, isOutfit, given, more = bringsMore(*reference, objects), before = carried(*reference)](const Call&, EffectTally& a_tally) {
                             const auto now = carried(*reference);
-                            a_tally.check(isOutfit ? now >= before && now <= before + given : now == before + given, [&] {
+                            const auto least = isOutfit ? before : before + given;
+                            a_tally.check(now >= least && (more || now <= before + given), [&] {
                                 return std::format("{} things were given, it had {} and has {}", given, before, now);
                             });
                             if (now > before) {
@@ -336,12 +348,14 @@ namespace re_bench::probe::r41
                         [](const Call& a_call) {
                             return number<std::uint32_t>(a_call, 1);
                         })),
+                // state 1, the sights coming up, goes on to 2 at once when there is nothing to wait for
                 row("VATSMenuPrivate::VatsMenuObj::SetMenuState",
                     Needs::Change,
                     [](const Call& a_call) -> Judge {
                         const auto* menu = arg<VatsMenuObj>(a_call, 0);
                         return [menu, before = static_cast<std::uint32_t>(menu->state), wanted = number<std::uint32_t>(a_call, 1)](const Call&, EffectTally& a_tally) {
-                            a_tally.became("the menu's state", before, static_cast<std::uint32_t>(menu->state), wanted);
+                            const auto now = static_cast<std::uint32_t>(menu->state);
+                            a_tally.became("the menu's state", before, now, wanted == 1 && now == 2 ? 2 : wanted);
                         };
                     }),
                 row("VATSMenuPrivate::VatsMenuObj::SelectPart",
