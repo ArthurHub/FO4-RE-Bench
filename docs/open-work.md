@@ -66,15 +66,15 @@ one that hooks it gets nothing, and has to go to the caller that has the code in
 
 ## Bindings that are still `checked`
 
-2,012 lines of FO4-CommonLib's headers carry `// VR: checked`: read in the exe, and nobody has seen on VR what they do. About 1,440 of them
+1,848 lines of FO4-CommonLib's headers carry `// VR: checked`: read in the exe, and nobody has seen on VR what they do. About 1,440 of them
 were `tested` until 2026-12-28, when [the rule for `tested`](method.md#kinds-of-proof) became stricter. Most of those run in the game already, and
 need a probe that looks at what they do. The ones a mod is likely to call come first.
 
 | What the ledger's `proof` says | Rows | What earns `tested` |
 | --- | --- | --- |
-| `watched`: a hook saw the game call it as declared | 812 | A probe that looks at what the function changes or answers |
-| `ran`: a probe called it and looked at nothing | 133 | A check, often in the probe that calls it already |
-| `result`: its answer is plausible | 75 | A comparison with something the function didn't make; `gap` says what is missing |
+| `watched`: a hook saw the game call it as declared | 692 | A probe that looks at what the function changes or answers |
+| `ran`: a probe called it and looked at nothing | 116 | A check, often in the probe that calls it already |
+| `result`: its answer is plausible | 56 | A comparison with something the function didn't make; `gap` says what is missing |
 | `site` without a `place` | 76 | NeighbourCheck on the function, reading the code, a mod's live write, or a hook there that does its work |
 | Nothing: about 295 lines whose test nobody wrote down | None for 221 of the lines | A row, and the probe to name in it. Many are called by passing probes: `hknpWorld`, `bhkNPCollisionObject`, the hook IDs of `BGSSaveLoad.h`. FO4-CommonLib's commit `ed07617a` is the list |
 
@@ -97,25 +97,43 @@ A row's note says what was tried. Look first whether a newer probe already shows
 
 ## What the probes of R38 and R39 left
 
-They ran twice on each game on 2026-12-28. These wait for the next batch; none of the bindings is known to be wrong:
+All of them pass on both games since 2026-12-28. These bindings are left; none is known to be wrong:
 
 | What | Why it is open |
 | --- | --- |
-| `R39/render-effects` on VR | Every row of it was right but one, so none counts on VR: in 6 of 400 calls Direct3D's viewport wasn't the one `SetDirtyStates` was to set. Most likely the game drew with a deferred context there and the probe asked the main one. It asks the state's own context now. One run gives `tested` to `WaitBufferUntilReady`, `SetCameraState`, `FindCameraStateData`, `SetupDynamicTriShape`, `SetupDataLightingShader`, the constructors of `SceneRenderState` and `BSShaderAccumulator`, and five more |
-| `R38/texture-files`, both games | It wrote two files by one name, and the second never appeared. Each has its own name now |
-| `R38/settler-answers`, `R38/answers-reference` on 1.11.240 | The probes were wrong about four answers there. Corrected, they passed on VR, and haven't run on 1.11.240 since |
 | `Actor::PollItemEquip`, `BipedAnim::LoadAndAttachAddOn` | The engine calls both for the probe's settler, and no call did anything: another weapon, or an actor without 3D yet |
-| `TESWorldSpace::FindClosestPerch` | `R38/refs-cells` ran in an interior: run it outdoors |
+| `TESWorldSpace::FindClosestPerch` | No perch was near in Sanctuary or in Diamond City: run `R38/refs-cells` at a place with birds |
 | `TESObjectREFR::RemoveQuestAlias` | The probe's static never was in the alias's list |
 | `Workshop::RecipeBuildCount::Count` | The player needs at least four caps |
-| `TESPackage::QualifyAsCurrentPackage`, `MagicUtilities::UsesResourceWhileCharging`, `TESObjectCELL::GetDetachTime`, `GetLowestProcessMiddleLow`, `CombatInventory::AddCompositeItem` | Only one of the two answers came: a settler with two packages, a spell that uses magicka while it charges, a cell that was left, an actor in it, a weapon refused |
-| `DrawWorld::AddVisibleDecal`, `RenderDeferredDecals`, `BSLight::CreateConeGeometry`, `BSShaderManager::SetLoadedRange`, `BSGeometry::AttachProperty` and `QShaderProperty`, `BSLightingShaderProperty::ApplyMaterial`, `BSLightingShaderMaterialBase::LoadTextureSet`, `BSShaderAccumulator::ClearRenderPasses` and `MakeSortedGroupBatch`, `VirtualMachine::AttemptStackThaw`; on VR `Renderer::GetOcclusionQueryResults` too | The engine didn't call them, or no call had anything to do: a fight with decals, a spotlight, a walk through a worldspace |
+| `TESPackage::QualifyAsCurrentPackage`, `MagicUtilities::UsesResourceWhileCharging`, `CombatInventory::AddCompositeItem` | Only one of the two answers came: a settler with two packages, a spell that uses magicka while it charges, a weapon refused |
+| `BSLight::CreateConeGeometry`, `BSGeometry::QShaderProperty`, `BSLightingShaderProperty::ApplyMaterial`, `BSLightingShaderMaterialBase::LoadTextureSet`, `VirtualMachine::AttemptStackThaw`; on VR `Renderer::GetOcclusionQueryResults` too | The engine didn't call them, or no call had anything to do: a spotlight, a change of an object's material |
 | `TESRace::GetMovementTypeDataForMovementType` | No race of the test install has speeds of its own, so only the answer without them was judged |
+
+## What the probes of R37 and R40 left
+
+They ran on both games on 2026-12-28 and pass. What no session showed:
+
+| What | The scene it needs |
+| --- | --- |
+| `DrawWorld::GetWorldLightDirForDecal` | A light with a shadow beside a decal with parallax: `R37/light-list-calls` |
+| `BSShader::GetMember` of the distant trees', the particles', the blood's and the face's shader | Blood on the screen, the face editor, particles and far trees in the picture on 1.11.240: `R37/shader-techniques`. Rain, a fight and Sanctuary didn't bring them |
+| `HookSites::MotionVectorsJobStart`, `AmbientOcclusionJobStart`, `AmbientLightsJobStart` | VR with these stages on: `R37/stage-jobs`. `bSAOEnable` set in the running game changed nothing |
+| `SubmitEye` for eye 1 | Nothing: the game has it inlined |
+| `SetLensFlareRenderFunc` and `GetLensFlareRenderFunc` on VR | Nothing: VR never calls the callback, so they stay `checked` |
+| `Actor::Request360LOS` | A pair of actors whose check is new: `R40/people-pair` has only the answer no |
+| `AIProcess::IsDefaultSubGraphLoaded` | An actor with a default set of animations: the settler has none |
+| `Inventory3DManager::LoadInventoryItem` | An item chosen in the Pip-Boy by hand, then `R40/engine-effects`. `Display` was seen on VR only |
+| `FavoritesManager::ClearCurrentAmmoCount` | A favorited gun in the hands: `R40/world-calls` |
+| `MagicItem::LoadEffectItemList`, `MuzzleFlash::AttachLight` and `UpdateLight` on 1.11.240 | Nothing: no code calls them there |
+| `GetArchivesLock` | It is taken and given back; that it keeps another thread out isn't shown |
+
+Two questions for the [owner](glossary.md): what to call `Renderer::unk05`, whose readers and writers are known and whose meaning isn't, and whether
+`BaseExtraList::RemoveAll` should be public. It is private, so the probe calls it by its ID.
 
 ## Bindings that nobody read blind
 
 246 lines carry `// VR: verified`, after two sets of [blind readings](method.md#blind-readings) on 2026-12-28: about 300 functions, of which
-14 had a wrong description and 53 an incomplete one. The other 4,556 `tested` lines work, but one in twenty may have a wrong word in its
+14 had a wrong description and 53 an incomplete one. The other 4,789 `tested` lines work, but one in twenty may have a wrong word in its
 comment. These come first:
 
 - The 14 that were wrong, since their new words are only their author's: the ledger's rows whose `reading` is `wrong`.
@@ -126,11 +144,8 @@ comment. These come first:
 
 ## The renderer
 
-- A study of how a frame is drawn on VR, 1.10.163 and 1.11.240 is drafted: a page of its own, and about 80 bindings to add as `checked`.
-- What share of VR's draw calls its [second thread](engine/rendering.md) makes isn't measured. It finished 65 jobs a frame outdoors and used 22 % of a core,
-  against 57 % for the main thread. A count of the draw calls by thread would say.
-- `BSDFCompositeShader` and seven more classes derived from `BSShader` lack `GetMember`. Their own members lie 0x78 further on from 1.10.984 on, so
-  a mod reads the wrong place there.
+- Not known of the [frame](engine/frame.md): how VR's vertex shaders put an instance into its half of the target, and what throws the light lists away
+  when precombines have previs.
 
 ## Probes that fail or skip
 
@@ -144,7 +159,7 @@ The outcomes in `results/`. Anything else that fails is new.
 | `R31/cell-by-name` | VR | It fails late in a session as it should: [a mod](running-games.md#mods-that-change-what-a-probe-sees) leaves freed cells in the map |
 | `D/physics-world` | Both | Old outcome. The probe waits for the engine to call a function that it doesn't call in a normal session |
 | `D/ext-cell`, `D/target-reset` | 1.11.240 | The same |
-| `R39/render-effects`; `R38/settler-answers`, `R38/answers-reference`; `R38/texture-files` | VR; 1.11.240; both | The probe was wrong and is corrected, but hasn't run since ([what is left](#what-the-probes-of-r38-and-r39-left)) |
+| `R40/script-machine` | VR | [A mod](running-games.md#mods-that-change-what-a-probe-sees) replaces the clean-ups it judges. Passes with that part of the mod off, as on 2026-12-28 |
 
 The first fails in every full run on VR. The three `D/` probes [run by name](probes.md#probes-that-run-by-name), so a full run leaves them out, and
 their outcomes are of 2026-12-23. They need another scene or another way to look; the bindings aren't known to be wrong.

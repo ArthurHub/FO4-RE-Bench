@@ -62,6 +62,7 @@
 | `GetReferencesSceneID` also answers for quests that don't run | `S30` probes |
 | `TESQuest::StartUp` marks the quest as running at once and queues a task for it. It doesn't send the quest's start event: the story teller does | `R38/quests-empty` |
 | `BGSScene::StopAllActions` ends every running action, those of an actor too, and then tells each | `R38/scenes-own` |
+| A script that waits for a quest's stage (`QuestCallbackMgr::WaitForQuestStage`) is noted whether or not the stage is done: whoever calls it looks before | *read*, `VR 0x13CE500`; `R40/engine-effects` |
 | `ForEachResult`: 1 means go on, in the script engine (`ForEachBoundObject`) and in the armor rating visitor | `S26` probes, *read* |
 
 ## Navigation

@@ -8,6 +8,7 @@ ones that reach across several functions, or that cost a wrong turn.
 | --- | --- |
 | [Actors and items](actors-and-items.md) | AI, combat, crime, movement, animation, inventory, equipping, magic, character editor |
 | [World and references](world-and-references.md) | Handles, references, cells, worldspaces, workshop, power, quests, navigation, plugin data |
+| [How a frame is drawn](frame.md) | The passes in their order, the callbacks, the two eyes, the thread that draws on VR |
 | [Rendering](rendering.md) | Lights, shadows, targets, textures, meshes, materials, precombines |
 | [Menus and input](ui-and-input.md) | Menus, HUD, Pip-Boy, Scaleform, input, sound |
 | [Game actions](game-actions.md) | What each button starts, where a mod can stop it, and what to call to start it |

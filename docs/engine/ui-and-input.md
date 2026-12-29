@@ -65,3 +65,4 @@
 | `BSAudioManager::FadeTo` changes a sound's `systemAttenuation`, not its `faderAttenuation` | `R38/sound-messages` |
 | `BSSoundHandle::GetDuration` is 0 until the sound plays | `R38/sound-length` |
 | Three counters say how many open menus pause sounds: one for the game's sounds, one for the radio, one for the player's voice. They lie next to each other, and a loading menu takes another way | *read*; `R38/answers-members` for the radio's |
+| The console and the pause menu count for all three. The menus of bartering, books, containers, examining, leveling up, locks, sleeping, SPECIAL and terminals count for the game's sounds alone. The fader, the main menu and the Pip-Boy's opening count for none | *read*, `VR 0xCD6B00`, `VR 0xCD68C0`; `R40/sound-menu-counts` |

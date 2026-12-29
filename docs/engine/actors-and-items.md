@@ -17,6 +17,8 @@
 | `Actor::CalculateGuard` (`OG 308444`), looks for the guard faction and needs a crime faction | `R26/calls-combat-maths` |
 | `Projectile::Move` kills a missile aimed outside the loaded area | `R4` probes |
 | A critical charge is 100 points | noted in `R26/calls-criticals` |
+| Several who fight the player hold back: each one's will to attack is multiplied by his combat style's `groupOffensiveMult` once for every other of them. One the player aims at is spared that | *read*, `VR 0x12BD690`; `R40/data-calls` |
+| A `DetectionListener` is told of each update of what an actor knows of a target. It answers a `DETECTION_PRIORITY`, and 0 takes it off the list | *read*, `VR 0xFDFE60`; `R40/people-pair` |
 | `ApplyDamageToBatteryItem` (`OG 1043966`) sets a health, and writes it to the first stack of the first item with the battery keyword, whichever is in use | *read* |
 
 ## Crime

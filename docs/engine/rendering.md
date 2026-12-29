@@ -1,12 +1,12 @@
 # Rendering
 
-[Notation](README.md#notation). VR's own rendering is in [VR](vr.md).
+[Notation](README.md#notation). The order of the passes and who draws them is in [How a frame is drawn](frame.md). VR's own rendering is in [VR](vr.md).
 
 ## The frame
 
 | Fact | Known from |
 | --- | --- |
-| On VR a second thread, the `RenderSubmissionThread` (`VR 0x28BBA10`), draws what the later stages of `DrawWorld::RenderPreUI` queue. The set-up stages before its unlock at `VR 0x284EC2B`, the UI, the menus and `Renderer::End` draw on the game thread. A hook around a later stage runs when its work is queued, not when it is drawn. On flat the stages draw where they are called | *read*; on VR the thread was seen at work, 65 jobs a frame outdoors |
+| On VR a second thread draws most of the world: a hook around a later stage of `DrawWorld::RenderPreUI` runs when its work is queued, not when it is drawn. On flat the stages draw where they are called ([who draws](frame.md#who-draws-on-vr)) | *read*; on VR the thread was seen at work, 65 jobs a frame outdoors |
 | `SetCurrentViewportDefault` sets only the viewport. The targets reach Direct3D at the next draw | `D/draw-targets` |
 | `UI::BeginRender`, `Renderer::Begin`, `End` and `ResetZPrePass` each run about once a frame, on their singleton | `D/watch-frame`, `D/watch-ui`; the last `R13/render-interface3d-passes` |
 | `Interface3D`'s renderers each have a scene of their own, and the engine processes that scene's queued lights and depth pass too | `R13/render-interface3d-passes` |
@@ -25,7 +25,9 @@
 | `RenderPassArray::Add` appends at the end. On VR it takes a pass group byte after the technique (`VR 0x278E4F0`) | `R12/r9-render-objects`; *read* |
 | `BSShaderAccumulator::RenderBatchesInOrder` takes the accumulator, a pass list and the alpha flag, nothing more. Flat only: VR has no such function | *read* |
 | A render pass in a list can have no shader | FO4-CommonLib commit ab53bcbe |
-| For an object with a bound under 150 units, the lights that reach it are sorted by their distance as a share of the light's radius, the farthest first. `CreateActiveLightList` puts the sun first and then takes them from the front: where a small surface has room for fewer, the nearest are lost ([an idea](../IDEAS.md#the-nearest-lights-on-glass-water-and-decals-in-vr)) | *read*, r33: `OG 1311210`, `OG 426179`, `VR 0x27EEAF0`, `VR 0x27A8280`, `VR 0x28F2150` |
+| The lights of a surface that is drawn forward, and what each kind has room for, are in [How a frame is drawn](frame.md#the-lights-of-glass-water-and-decals): the farthest come first, so where there is room for fewer the nearest are lost ([an idea](../IDEAS.md#the-nearest-lights-on-glass-water-and-decals-in-vr)) | *read*, r33: `OG 1311210`, `OG 426179`, `VR 0x27EEAF0`, `VR 0x27A8280`, `VR 0x28F2150` |
+| `DrawWorld::GetWorldLightDirForDecal` looks at lights with a shadow only. Every other light leaves the parallax shadows of a decal alone | *read*, r37: `VR 0x28459A0` `+1E9`, `AE 2318398` `+1E9`; `BSLight::IsShadowLight` is slot 3 |
+| `UpdateQueuedObjectLighting` leaves out lights with a shadow: such a light goes out of the object's list. A directional light always goes in, without the test of its distance | *read*, r37: `VR 0x27F14B0` `+2A6`, `+2C5`; `AE 2317509` `+2E6`, `+303` |
 | `CreateActiveLightList` puts one light first that isn't of the object's: the scene's `sunLight`, or `directionalShadowLight` when its last argument is true | *read*, r33; `R4/scene-world` |
 | Flat's `BSDFTiledLighting::AddLight` isn't VR's: VR has its own, with other arguments (`VR 0x2889940`) | *read*, r22 |
 
@@ -38,6 +40,10 @@ nothing when it has the value already (*read*, r33; `R33c/shadow-state` shows it
 
 `SetDirtyStates` for the output only hands on what is marked and leaves the marks (`R39/render-effects`). On 1.11.240 `RendererData::shadowState` isn't a pointer to use:
 the exe fills it before there is a context, so it holds 0x1B70. `GetCurrentContext()` has the state on every version.
+
+FO4VR hands on nothing when the state is the same as the one it handed on last, a copy it keeps at +0x2610 of the context (*read*, `VR 0x1D9B5D0` `+B7`,
+`VR 0x1DA68E0`): a Direct3D call of a mod's own stays in force until something in the state changes. Now and then the game asks for a viewport with
+depths of 0.1 to 50,000, a camera's near and far distance, and Direct3D keeps 0 to 0 (`R39/render-effects`).
 
 ## Textures and targets
 
