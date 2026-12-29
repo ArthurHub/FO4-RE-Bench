@@ -1,8 +1,23 @@
 # The engine's functions called on objects of the bench's own: `run plan=own safety=mutating`, from the main menu, in a session of its own
 # that is thrown away after. The older probes watch many of these functions once they have run, and their judges would take the bench's
 # half-empty objects for the game's: so no other plan has them, and none of those is run after these (R22/render-watch fails).
-# Outdoors, on foot, no fight near. No wands and no gun needed.
+# Outdoors, on foot, no fight near. No wands and no gun needed. R44 is first: it hooks nothing and leaves nothing that R43 looks at, while
+# R43/own-hits can bring a fight.
 # The probes that touch the least of the game come first: after a crash go on with `after=<the last probe>`.
+
+[stand-ins]
+setup/sanctuary
+R44/own-stack
+R44/own-jobs
+R44/own-vertices
+R44/own-shapes
+R44/own-material
+R44/own-parts
+R44/own-graphics                # draws nothing, but works on the renderer's own context
+R44/own-view
+R44/own-references
+R44/own-settler
+R44/own-body                    # last: it waits until a stimpak it drops lies still
 
 [own]
 setup/sanctuary

@@ -682,7 +682,7 @@ namespace re_bench::probe::r15a_vrmods
 
         const re::WatchSpec& forceWeaponSpec()
         {
-            static const re::WatchSpec spec{ .binding = "AIProcess::ForceWeaponDrawnSheathed",
+            static const re::WatchSpec spec{ .binding = "AIProcess::ResetWeaponRoundAndLight",
                 .function = REL::Relocation<std::uintptr_t>{ REL::RelocationID(701511, 2232341) }.address(),
                 .prologues = { "48895C2418", "405641564157", "405641564157", "48895C2418" } };
             return spec;
@@ -775,7 +775,7 @@ namespace re_bench::probe::r15a_vrmods
         }
 
         /**
-         * Watches ForceWeaponDrawnSheathed (the engine calls it from BipedAnim::AttachBipedWeapon), places a settler of
+         * Watches ResetWeaponRoundAndLight (the engine calls it from BipedAnim::AttachBipedWeapon), places a settler of
          * its own, runs the setter checks on it once it has a high process and 3D, then judges the watched calls:
          * `this` is the actor's own process, the biped pointer is set, the actor is an actor.
          */
@@ -825,7 +825,7 @@ namespace re_bench::probe::r15a_vrmods
             if (watched) {
                 return Step::fail(*watched);
             }
-            return Step::pass(std::format("setters read back; ForceWeaponDrawnSheathed seen {} times", watch.calls()));
+            return Step::pass(std::format("setters read back; ResetWeaponRoundAndLight seen {} times", watch.calls()));
         }
     }
 
@@ -833,6 +833,6 @@ namespace re_bench::probe::r15a_vrmods
         { .kind = Kind::Call,
             .needs = { "world" },
             .frameBudget = 1000,
-            .description = "AIProcess command / timer / ignore-combat setters on a settler of the probe's own; ForceWeaponDrawnSheathed watched" },
+            .description = "AIProcess command / timer / ignore-combat setters on a settler of the probe's own; ResetWeaponRoundAndLight watched" },
         aiProcessStep);
 }

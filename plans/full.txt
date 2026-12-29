@@ -17,6 +17,7 @@ setup/gun
 *
 !R30/calls-fragments            # in [last]: it leaves something that no save should hold
 !R43/*                          # in the plan own: the watches of older probes would judge its objects
+!R44/*                          # the same
 
 [vats]
 setup/qasmoke
@@ -65,6 +66,7 @@ R21/ui-workshop-power
 R34/start-workshop
 @exterior
 !R43/*                          # in the plan own
+!R44/*                          # in the plan own
 R32/*                           # these see more outside
 R37/*                           # the sun, water, trees and refraction
 R40/world-calls                 # far land and precombines
