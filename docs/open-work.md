@@ -66,17 +66,17 @@ one that hooks it gets nothing, and has to go to the caller that has the code in
 
 ## Bindings that are still `checked`
 
-1,231 lines of FO4-CommonLib's headers carry `// VR: checked` (`grep -rho "// VR: checked" CommonLibF4/include | wc -l`): read in the exe, and nobody has seen on VR what they do. Most of them
+1,173 lines of FO4-CommonLib's headers carry `// VR: checked` (`grep -rho "// VR: checked" CommonLibF4/include | wc -l`): read in the exe, and nobody has seen on VR what they do. Most of them
 were `tested` until 2026-12-28, when [the rule for `tested`](method.md#kinds-of-proof) became stricter. Most of those run in the game already, and
 need a probe that looks at what they do. The ones a mod is likely to call come first.
 
 | What the ledger's `proof` says | Rows | What earns `tested` |
 | --- | --- | --- |
-| `watched`: a hook saw the game call it as declared | 356 | A probe that looks at what the function changes or answers |
-| `ran`: a probe called it and looked at nothing | 84 | A check, often in the probe that calls it already |
-| `result`: its answer is plausible | 44 | A comparison with something the function didn't make; `gap` says what is missing |
+| `watched`: a hook saw the game call it as declared | 327 | A probe that looks at what the function changes or answers |
+| `ran`: a probe called it and looked at nothing | 71 | A check, often in the probe that calls it already |
+| `result`: its answer is plausible | 29 | A comparison with something the function didn't make; `gap` says what is missing |
 | `site` without a `place` | 76 | NeighbourCheck on the function, reading the code, a mod's live write, or a hook there that does its work |
-| Nothing: about 295 lines whose test nobody wrote down | None for 221 of the lines | A row, and the probe to name in it. Many are called by passing probes: `hknpWorld`, `bhkNPCollisionObject`, the hook IDs of `BGSSaveLoad.h`. FO4-CommonLib's commit `ed07617a` is the list |
+| Nothing: about 290 lines whose test nobody wrote down | None for 221 of the lines | A row, and the probe to name in it. Many are called by passing probes: `hknpWorld`, `bhkNPCollisionObject`, the hook IDs of `BGSSaveLoad.h`. FO4-CommonLib's commit `ed07617a` is the list |
 
 The other rows with that marker are 1,301 layouts (112 of them only read in the exes), 544 types and 103 vtables, which have no line to mark in a header, and functions the engine
 didn't call in a session of probes. This lists the rows of one kind:
@@ -88,9 +88,24 @@ grep '"marker":"checked"' tools/LibxseSync/ledger.jsonl | grep '"kind":"watched"
 Among them are the VR draw functions of `R35a/watch-states`, each called as declared. `VATS::SetMode` too: `R21/ui-vats` gives it the mode it has already. A probe that enters the
 playback (`kPlayback` on flat, `kPlaybackVR` on VR) and leaves it again would show what it does.
 
-The probes of `R38` and `R39` took up 287 of the rows that lost `tested`, `R41`'s 145 rows more, `R42`'s 121, `R43`'s 90, and `R44`'s 48. What [the first](#what-the-probes-of-r38-and-r39-left), [the second](#what-the-probes-of-r41-left), [the third](#what-the-probes-of-r42-left), [the fourth](#what-the-probes-of-r43-left) and
-[the last](#what-the-probes-of-r44-and-r45-left) left has lists of its own.
+The probes of `R38` and `R39` took up 287 of the rows that lost `tested`, `R41`'s 145 rows more, `R42`'s 121, `R43`'s 90, `R44`'s 48, and `R46`'s 60. What [the first](#what-the-probes-of-r38-and-r39-left), [the second](#what-the-probes-of-r41-left), [the third](#what-the-probes-of-r42-left), [the fourth](#what-the-probes-of-r43-left),
+[the fifth](#what-the-probes-of-r44-and-r45-left) and [the last](#what-the-probes-of-r46-left) left has lists of its own.
 The rest is ranked: first what the owner's mods use, then what other mods hard-code, then what changes something in the game.
+
+351 functions have the reason in their row's note, after `Stays checked:`. What each kind needs:
+
+| Why it stays `checked` | Functions | What it needs |
+| --- | --- | --- |
+| Not looked at | 180 | Somebody to look |
+| Needs a scene | 91 | A fight with known sides, a real menu read through its movie, a ragdoll, a hand that aims or grabs: a set-up step, then a probe |
+| Nothing independent to compare with | 21 | A second place to read the answer, or a watch: for sounds on the audio manager's calls |
+| Another thread is in the way | 18 | A watch that looks before and after the call on that thread, or the script machine held still |
+| Could be done and isn't | 13 | The probe |
+| Runs only at the start | 12 | A watch put in at plugin load |
+| Runs each frame on whole objects | 9 | One effect picked from its code |
+| Changes what isn't the bench's | 4 | A session that is thrown away, and the way back |
+| Read in part | 2 | Reading to the end |
+| Does nothing on VR | 1 | 1.11.240, where the effect is; the marker is VR's |
 
 A row's note says what was tried. Look first whether a newer probe already shows what the function does: then only the marker is late
 ([closing a round](method.md#closing-a-round)).
@@ -188,7 +203,7 @@ They ran on both games on 2026-12-28 and 29 and pass. The eight `...-effects` pr
 ## What the probes of R43 left
 
 They call the engine's functions on objects of the bench's own, on both games on 2026-12-29, and pass. `own-interface` puts
-the favorites' kinds back, seen on 1.11.240 only: without that it fails the second time in a session. Two
+the favorites' kinds back: without that it fails the second time in a session. Two
 bindings are left, and neither is known to be wrong:
 
 | What | What it needs |
@@ -198,15 +213,6 @@ bindings are left, and neither is known to be wrong:
 
 Judged on VR alone, because 1.11.240 has no address for them: `ControlMap::MapToUserEvent`, `HUDQuickContainerDataModel::ShouldOpenForRef` and VR's
 form of `BSDFTiledLighting::AddLight`.
-
-These were looked at for the same kind of probe and have none yet:
-
-| Functions | How |
-| --- | --- |
-| `Workshop`'s placement and power functions, as `GetEditItemReach`, `GetPowerGeneratorReach`, `GatherPowered` | One scene in build mode with an item in hand and a power grid would show most of them |
-| `CheckShouldHelp`, `CalcGroupOffensiveMult`, `CombatGroup::Update`, `UpdateFollowersPackages`, `QueueActorReactToAttack` | A fight with several people |
-| `PlayMenuSoundDescriptor`, `PlayReleaseSound`, `PlayAddonLoopingSound`, `TESAudio::CategorizeVoice` | A watch on the audio manager's calls |
-| `LoadTESInfo`, `SortAndLoadPluginsFromPluginsFile`, `HandleManager::InitSDM`, `PipboyMenu::ctor` | They run once at the start: watches put in at load |
 
 ## What the probes of R44 and R45 left
 
@@ -220,22 +226,22 @@ that objects of 44 kinds go back to the heap they came from and that a script st
 | `BGSAIWorldLocationRefRadius`: its heap | One made by its constructor, for a reference of the bench's own |
 | The alignment flag of `NiAlphaProperty`, `BSCullingProcess`, `BSLight` and `BSDFDecal` | Nothing in the game's heaps shows it. It matters for a block that is in none of them, or with a replaced memory manager |
 
-These were looked at for the same kind of probe and have none yet:
+## What the probes of R46 left
 
-| Functions | Why |
+They call the workshop, the HUD, the menus' checks, navmeshes, scenes and a settler's limbs on things of the bench's own, on both games on 2026-12-29, and show 60
+bindings and the engine's scrap set. On VR all seven pass. On 1.11.240 `own-workshop` has [failed](#failures).
+
+| What | What it needs |
 | --- | --- |
-| `BSScript::Array::DumpToLogIfObjIs`, `Variable::DumpToLogIfObjIs` | The log of `R44/own-stack` would do, with function objects in the engine's layout made by hand |
-| `RemoveSubGraph` | Its count going from 2 to 1 can be shown on an own table. The last use goes through the file threads |
-| `BufferScreenShot` | In the frame's pass, in part |
-| `ProcessAllQueuedLights`, `ShadowSceneNode::UpdateLightList` | They go over the game's six scene nodes, which VR's other drawing thread may read meanwhile |
-| `UpdateHighSpeedLoadingFlag` | It changes the sky's weather and queues real cells |
-| `ProcessFlee`, `LaunchQuery`, `StoreObjectDamageHelper` | A fight, or a step of the physics |
-| `ProcessDeferredCommands` | It crashes when it is set off on the main thread |
+| `Workshop::RecalculateResources` | An activator with the value `WorkshopResourceObject`: a settlement counts no static thing, which is what the probe gave it. It takes the radiator now, and hasn't run since |
+| `Workshop::ExtraData::GetPowerGrid`, `UpdateWirelessConnection`, `HandleReferenceEvent`, `CanScrapPlacementRef`, `MakeReferenceStatic`, `GatherPowered`, `GatherPotentialConnectionsAroundRadiator` on 1.11.240 | `own-workshop` passing there: they are `tested` by VR alone |
+| `PauseMenu::CheckIfSaveLoadPossible` in survival, on 1.11.240 | A session without the mod that takes [that check](running-games.md#mods-that-change-what-a-probe-sees) out. VR showed it |
+| `BSTScrapSet`'s constructor and destructor | The probe makes and destroys sets, and notes neither |
 
 ## Bindings that nobody read blind
 
 246 lines carry `// VR: verified`, after two sets of [blind readings](method.md#blind-readings) on 2026-12-28: about 300 functions, of which
-14 had a wrong description and 53 an incomplete one. The other 4,670 `tested` lines work, but one in twenty may have a wrong word in its
+14 had a wrong description and 53 an incomplete one. The other 4,730 `tested` lines work, but one in twenty may have a wrong word in its
 comment. These come first:
 
 - The 14 that were wrong, since their new words are only their author's: the ledger's rows whose `reading` is `wrong`.
@@ -262,6 +268,7 @@ The outcomes in `results/`. Anything else that fails is new.
 | `D/physics-world` | Both | Old outcome. The probe waits for the engine to call a function that it doesn't call in a normal session |
 | `D/ext-cell`, `D/target-reset` | 1.11.240 | The same |
 | `R40/script-machine` | VR | [A mod](running-games.md#mods-that-change-what-a-probe-sees) replaces the clean-ups it judges. Passes with that part of the mod off, as on 2026-12-28 |
+| `R46/own-workshop` | 1.11.240 | The probe's own mistakes, corrected since, and it hasn't run there again. It passes on VR: run `setup/sanctuary, R46/own-workshop` |
 
 The first fails in every full run on VR. The three `D/` probes [run by name](probes.md#probes-that-run-by-name), so a full run leaves them out, and
 their outcomes are of 2026-12-23. They need another scene or another way to look; the bindings aren't known to be wrong.

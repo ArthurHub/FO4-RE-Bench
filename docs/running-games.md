@@ -120,6 +120,7 @@ stays locked on "launching".
 | VR | FalloutVRESL | Keeps the first bytes of `AddFileLoop` and jumps away behind them. Has its own code in `TESDataHandler::AddCompiledFile`: `R43/own-material` leaves that one unjudged |
 | 1.11.240 | Addictol | Replaces the memory manager like Buffout 4; keeps data-file IDs outside `Archive2::Index`; hooks a slot of `MagicItemFindKeywordFunctor` |
 | VR, 1.11.240 | Upscaling | Copies the start of `RenderLensFlare` after the bench has hooked it, and crashes in the first frame. `R31/watch-functions` hooks that one at its first run, or notes that it can't |
+| 1.11.240 | Unlimited Survival Mode | Takes the question for survival out of `PauseMenu::CheckIfSaveLoadPossible`, so saving is never grey there: `R46/own-menus` leaves that case out and notes it |
 | 1.11.240 | Bullet Counted Reload | After any load of a save it reads a pointer that isn't one: a gun in hand then crashes the game. Load with empty hands, and take no gun in that session. A grenade thrown after a load crashes it too |
 | 1.11.240 | Addictol, again | Replaces `BSPreCulledObjects::AddToCullingGroup` as a whole: `R31/hook-sites` notes the site as not judged |
 | 1.11.240 | Addictol's archive limits and precombines | `bBSPreCulledObjects` replaces `UpdateIDto3DMap` and `Get3DForID` and keeps a map of its own, so the engine's stays empty: `R42/previs-maps` can't judge them. `bArchiveLimits` keeps the archives' streams in arrays of its own: `R42/looks-effects` leaves `AddDataFile` unjudged |

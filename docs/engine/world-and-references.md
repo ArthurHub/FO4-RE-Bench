@@ -50,6 +50,11 @@
 | `AreDirectlyConnected` (`OG 492898`) sees wires and snapped pieces, not what a radiator powers | `R21/ui-workshop-power` |
 | `DeleteWorkshopItem` (`OG 853152`) queues the deletion | `R21/more-workshop-item` |
 | `GetBedsRating` (`OG 1400493`) doesn't count robots. Beds are form `0x334` | `R26/scene-workshop` |
+| A thing belongs to a workshop when it is linked to it with the item keyword *and* the workshop's base has the workbench's keyword. Without the second, `FinishDestroyItem` leaves it in its power grid | *read*, `AE 2194912`, `AE 2195123`; `R46/own-workshop` |
+| A settlement counts no static thing, whatever values it has | *read*, `AE 2194917` |
+| A wire is a `BGSBendableSpline`, the form of `WorkshopSplineObject`. `WireNode`'s form is only a marker, and with it in hand `PlaceCurrentReference` takes no wire's path. The first click takes the start, the second ties the two | *read*, `AE 2195155`; `R46/build-mode` |
+| A thing with points to snap to (`CPA` in its 3D's extra data) isn't linked to what it rests on when it is placed | *read*, `AE 2195155`; `R46/build-mode` |
+| What a reference's `SetBaseActorValue` sets is added to what the property sheet of its base gives: `GetBaseActorValue` gives the sum | *read*, `AE 2201005`, `AE 2201006`; `R46/own-workshop` |
 | `Workshop::FreeBuild` isn't on VR: VR dropped the check, and the answer is always false | *read*, all four exes |
 | A wire's menu node holds the recipe that makes the wire's end marker | `R18b/pending-statics` |
 | A connect point is `{ count, parent +8, name +10, rotation +18, position +28, scale +34 }` | `R25b` probes |

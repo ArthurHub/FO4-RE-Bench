@@ -41,6 +41,7 @@ A probe waits for the effect with a frame limit. Checking at once is wrong in ei
 | Fact | Known from |
 | --- | --- |
 | The game's own allocator is `MemoryManager`, with small-block pools and heaps, and `ScrapHeap` per thread. Buffout 4 on VR and Addictol on 1.11.240 replace them, and Havok's too | `D/scrap-heap`, `S29/random-memory-locks` |
+| `BSTScrapSet` is a tree on the thread's scrap heap: 0x20 bytes, with nodes of six keys and seven nodes below. Its keys are compared as unsigned numbers of 8 bytes, and the insert takes the key by reference | *read*, `VR 0x68110`, `AE 2195522`; `R46/own-workshop` |
 | The game's global `new` and `delete` are the memory manager's plain heap, that of `RE::malloc` and `RE::free`. What it makes with an alignment it frees with the same flag; the flag matters only for a block in none of its heaps | *read*, `VR 0x26C5F3C` and the classes below; `R45/last-references` |
 | Script structs, stacks and their pages, event relays, timers, distance events, the fragments of quests, scenes and packages, `VATSCommand`, `BipedAnim`, `FaceGenData` and `BSConnectPoint::Parent` are counted and have no virtual destructor: whoever lets the last reference go frees them, a mod too. They are on that heap | *read*, `VR 1466234`, `VR 1143919`, `VR 77619`, `VR 1494601`; `R45/last-references` |
 | A script stack that ends pops the frames it has left, a `BipedAnim` takes its parts off the 3D, a `FaceGenData` lets the entry of its hair texture go | *read*, `VR 1325300`, `VR 1494601`, `VR 481807`; the stack: `R45/last-references` |

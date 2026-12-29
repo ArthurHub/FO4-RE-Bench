@@ -306,6 +306,8 @@ namespace re_bench::probe::r46
             constexpr float PLAIN = 7.0F;
             constexpr float UNLIT = 4.0F;
             const auto& safety = *RE::ActorValue::GetSingleton()->resourceSafety;
+            // an activator: a settlement counts no static thing, whatever values it has
+            auto& item = a_own.radiator;
             // the value that has a settlement count a thing
             const auto* counted = findForm<RE::ActorValueInfo>([](const RE::ActorValueInfo& a_value) {
                 const char* id = a_value.GetFormEditorID();
@@ -314,24 +316,23 @@ namespace re_bench::probe::r46
             if (!counted) {
                 return a_tally.leave({ BINDING }, "the value of what a settlement counts isn't there");
             }
-            const float countedBefore = a_own.plain.GetBaseActorValue(*counted);
-            give(a_own.plain, *counted, 1.0F);
-            const float before = a_own.plain.GetBaseActorValue(safety);
+            const float countedBefore = item.GetBaseActorValue(*counted);
+            give(item, *counted, 1.0F);
+            const float before = item.GetBaseActorValue(safety);
             const float beforeFar = a_own.far_.GetBaseActorValue(safety);
             give(a_own.far_, safety, UNLIT);
             for (const float given : { PLAIN, 2.0F * PLAIN }) {
-                if (!give(a_own.plain, safety, given) || !give(a_own.workshop, safety, 99.0F) || !RE::Workshop::IsResourceObject(a_own.plain) ||
-                    !RE::Workshop::CanProduce(a_own.plain)) {
+                if (!give(item, safety, given) || !give(a_own.workshop, safety, 99.0F) || !RE::Workshop::IsResourceObject(item) || !RE::Workshop::CanProduce(item)) {
                     a_tally.leave({ BINDING }, "the thing keeps no value of its own, or a settlement doesn't count it");
                     break;
                 }
                 // what an item without power gives is taken off again as damage
                 float all = 0.0F;
                 float working = 0.0F;
-                for (auto* item : { &a_own.generator, &a_own.wired, &a_own.radiator, &a_own.near_, &a_own.far_, &a_own.plain }) {
-                    const float gives = RE::Workshop::IsResourceObject(*item) ? item->GetBaseActorValue(safety) : 0.0F;
+                for (auto* one : { &a_own.generator, &a_own.wired, &a_own.radiator, &a_own.near_, &a_own.far_, &a_own.plain }) {
+                    const float gives = RE::Workshop::IsResourceObject(*one) ? one->GetBaseActorValue(safety) : 0.0F;
                     all += gives;
-                    working += RE::Workshop::CanProduce(*item) ? gives : 0.0F;
+                    working += RE::Workshop::CanProduce(*one) ? gives : 0.0F;
                 }
                 RE::Workshop::RecalculateResources(a_own.workshop);
                 const float most = a_own.workshop.GetBaseActorValue(safety);
@@ -340,8 +341,8 @@ namespace re_bench::probe::r46
                     return std::format("the safety is {} of {}, not {} of {}", now, most, working, all);
                 });
             }
-            give(a_own.plain, safety, before);
-            give(a_own.plain, *counted, countedBefore);
+            give(item, safety, before);
+            give(item, *counted, countedBefore);
             give(a_own.far_, safety, beforeFar);
         }
 

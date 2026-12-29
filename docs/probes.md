@@ -207,7 +207,7 @@ change needs no build:
 | [full](../plans/full.txt) | The full run, the menus, outside, the by-name probes, the saves | From the main menu; thrown away after |
 | [travel](../plans/travel.txt) | The probes that go from cell to cell | One of its own |
 | [types](../plans/types.txt) | The sizes the engine allocates, and the game's own memory manager | One with [other settings](running-games.md#a-whole-test) |
-| [own](../plans/own.txt) | `R44` and `R43`: the engine's functions called on objects of the bench's own, which the watches of older probes would judge as the game's | One of its own, thrown away after |
+| [own](../plans/own.txt) | `R44`, `R46` and `R43`: the engine's functions called on objects of the bench's own, which the watches of older probes would judge as the game's | One of its own, thrown away after |
 | [scenes](../plans/scenes.txt) | Scenes that have the engine do what nothing else has it do: a fight, a town, crimes, Papyrus calls, lost limbs, four more menus. Then the watches | One of its own, thrown away after. No wands |
 
 `run plan=full safety=mutating` starts one. `run probes="setup/sanctuary, R32/*, @exterior" safety=mutating` takes a plan in the call.
@@ -290,7 +290,7 @@ And some that a full run includes but that do better in some order:
   `fw 1CA7E4`.
 - A watching probe's outcome holds one session: the next run replaces it, and a function the engine called then may show `0 calls` now.
   The history of `results/` has the earlier ones. `0 calls` also doesn't count the probes' own calls.
-- The `R43` and `R44` probes call functions that older probes watch, on half-empty objects of their own. In one session with those, before or after, their judges may call that wrong, as `R22/render-watch` does: use the plan `own`.
+- The `R43`, `R44` and `R46` probes call functions that older probes watch, on half-empty objects of their own. In one session with those, before or after, their judges may call that wrong, as `R22/render-watch` does: use the plan `own`.
 - `R31/older-movie` plays the game's smallest video to its end: the game stands still for 11 seconds.
 - `R25/names-events` registers its sinks in the first run and judges in the second.
 - `R15a/ngvr-contains-character` passes in a fresh session only.
