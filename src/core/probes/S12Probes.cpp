@@ -455,15 +455,16 @@ namespace re_bench::probe
                     }
                 }
             }
-            const float resistance = RE::ActorUtils::GetEquippedArmorDamageResistance(actor, RE::ActorValue::GetSingleton()->damageResistance);
-            ctx.note("rating, visited, item, resistance", std::format("{:.1f}, {:.1f}, {:.1f}, {:.1f}", rating, worn.rating, item, resistance));
+            // the rating over one limb, asked for with that limb's condition: any other value gives 0
+            const float overArm = RE::ActorUtils::GetEquippedArmorDamageResistance(actor, RE::ActorValue::GetSingleton()->leftAttackCondition);
+            ctx.note("rating, visited, item, over the left arm", std::format("{:.1f}, {:.1f}, {:.1f}, {:.1f}", rating, worn.rating, item, overArm));
             if (worn.actor != &actor || !worn.checkEquipped || worn.armorPerks <= 0.0f) {
                 return "the visitor's members don't read right";
             }
             if (!isClose(rating, actor.armorRating, 0.01f) || !isClose(rating, worn.rating, 0.01f)) {
                 return "CalcArmorRating isn't what the visitor adds up";
             }
-            return item >= 1.0f && resistance >= 0.0f ? "" : "the armor has no rating";
+            return item >= 1.0f && overArm >= 0.0f ? "" : "the armor has no rating";
         }
 
         /**
