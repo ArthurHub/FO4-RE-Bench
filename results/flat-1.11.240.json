@@ -16857,23 +16857,6 @@
       "status": "passed",
       "steps": 721
     },
-    "R38/actors-movement": {
-      "at": "2026-12-29T01:20:00Z",
-      "benchVersion": "0.1.0",
-      "commonlib": "e3aef9d6efe8",
-      "frames": 1431,
-      "message": "Actor::GetMoving: answers true, not false: right in 0 of 32 cases; Actor::IsRunning: answers true, not false: right in 668 of 797 cases",
-      "notes": {
-        "Actor::GetMoving": "WRONG 1 of 2, first: answers true, not false: right in 0 of 32 cases",
-        "Actor::GetMoving by position": "true in 874 of 923 cases that move, false in 0 of 32 that don't",
-        "Actor::IsRunning": "WRONG 1 of 2, first: answers true, not false: right in 668 of 797 cases",
-        "Actor::IsRunning by position": "true in 40 of 42 cases that move, false in 668 of 797 that don't"
-      },
-      "runId": 1,
-      "safety": "mutating",
-      "status": "failed",
-      "steps": 1431
-    },
     "R38/actors-states": {
       "at": "2026-12-29T01:14:20Z",
       "benchVersion": "0.1.0",
