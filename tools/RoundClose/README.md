@@ -73,6 +73,8 @@ The marker comes from the header and each probe's outcome from `results/`, not f
   class counts when its code names it. When neither does, it is `NONE`: give the probe in `by`, for the games where you know it.
 - **A probe has what its own body leads to**: the functions, classes and tables of its file and of what it includes that it names, and what those
   name in turn. What a neighbor in the same file calls isn't its. A local variable with a helper's name hides the helper.
+- **What a run's message lists as "not judged" isn't judged**, whatever its notes count: a probe can make some checks of a function and then find
+  that the scene lacks the rest. `credit` takes the message's word.
 - A probe that counts its checks by function (`TES::CanAttach3D: 379 ok`) didn't judge a function it calls but doesn't count, nor one with
   `0 ok`. A count judges what a draft claims even where the code calls it by another name, as a functor's `operator()`.
 - **`credit` reads code, not intent.** A method called on an object (`world->Step()`) can be another class's method of

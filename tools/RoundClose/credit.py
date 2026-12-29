@@ -11,7 +11,7 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 
 from tools.LibxseSync import cpp, ledger
-from tools.RoundClose.rows import Draft, Results, judges
+from tools.RoundClose.rows import Draft, Outcome, Results, judges
 
 # the kinds of row that are about a class and not about a function or a global
 CLASSES = ("type", "layout")
@@ -31,6 +31,8 @@ INCLUDE = re.compile(r'^#include "([^"]+)"', re.M)
 CALLED = re.compile(r"\b([1-9]\d*) calls?\b")
 COUNTED = re.compile(r"\d+ ok\b")
 UNJUDGED = re.compile(r"^(?:0 (?:calls?|ok)\b|none\b|no hook\b|not (?:judged|called|reached|on this))", re.I)
+# the list of what a run left unjudged, at the end of its message: names with commas between them, or one name with its reason
+LEFT = re.compile(r"(?:^|; )not judged: ")
 # the same for a probe of classes: a count of nothing at the start, or a word that says the class wasn't met or is wrong
 UNMET = re.compile(r"^(?:0(?![\w.])|none\b|no\b)|\bnot (?:judged|known|met|reached|here|on this)\b|\babsent\b|\bWRONG\b", re.I)
 
@@ -188,6 +190,14 @@ def probe_code(files: dict[str, str]) -> dict[str, str]:
     return {name: "\n".join([own, *(helper.body for helper in some)]) for name, (own, some) in reach(files).items()}
 
 
+def left_out(outcome: Outcome) -> list[str]:
+    """
+    The bindings a run says at the end of its message that it didn't judge. A probe can check one of them before it finds that the
+    rest can't be judged, and its note for that binding then has only the checks that held.
+    """
+    return [name for part in LEFT.split(outcome.message)[1:] for name in part.split(" (")[0].split(", ")]
+
+
 def names(row: Draft) -> tuple[str, str]:
     """
     A row's binding in FO4-CommonLib: its class without the scopes around it, and the function's own name.
@@ -227,6 +237,9 @@ def credit(row: Draft, code: dict[str, str], results: Results) -> Credit:
     for exe, probes in results.items():
         for probe, outcome in probes.items():
             if outcome.status != "passed" or probe not in code and probe not in claimed:
+                continue
+            if any(left == full or left.endswith(f"::{full}") for left in left_out(outcome)):
+                found.denies[exe].append(probe)
                 continue
             named = False
             for title, value in outcome.notes.items():
@@ -298,7 +311,9 @@ def credit_class(row: Draft, code: dict[str, str], results: Results) -> dict[str
         for probe in dict.fromkeys(spelled.get(claimed.lower(), claimed) for claimed in (*(row.get("probes") or []), *given)):
             if probe not in probes or probes[probe].status != "passed":
                 continue
-            if said := notes(probe, exe):
+            if any(left in names or left.endswith(f"::{names[0]}") for left in left_out(probes[probe])):
+                met = False
+            elif said := notes(probe, exe):
                 met = any(not UNMET.search(value) for value in said)
             else:
                 met = not any(notes(probe, other) for other in results) and (probe in given or bool(own.search(code.get(probe, ""))))

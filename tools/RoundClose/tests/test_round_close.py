@@ -259,6 +259,23 @@ class Credit(unittest.TestCase):
             row = {"name": name, "probes": ["R1/places"]}
             self.assertEqual(credit.by_exe(row, credit.credit(row, code, results), results)["vr"], probes)
 
+    def test_what_the_message_leaves_out_wasnt_judged_whatever_the_notes_count(self):
+        row = {"name": "A::IsOn", "probes": ["R1/sound"]}
+        messages = [
+            ("2 bindings judged", ["R1/sound"]),
+            ("2 bindings judged; not judged: B::IsOn (no scene; none found)", ["R1/sound"]),
+            ("1 bindings judged; not judged: B::Play (no A::IsOn)", ["R1/sound"]),
+            ("1 bindings judged; not judged: B::Play (no scene); not judged: A::IsOn (only one answer)", []),
+            ("3 functions did what they say; not judged: B::Play, A::IsOn", []),
+        ]
+        for message, probes in messages:
+            for note in ("1 ok", "4 calls, 4 ok"):
+                results = outcomes(vr="passed", ae="passed")
+                results["vr"]["R1/sound"].notes["A::IsOn"] = note
+                results["vr"]["R1/sound"].message = message
+                found = self.by_exe(row, results)
+                self.assertEqual((found["vr"], found["ae"]), (probes, ["R1/sound"]), message)
+
     def test_a_method_of_that_name_counts_only_when_the_draft_claims_the_probe(self):
         found = credit.credit({"name": "A::Play"}, self.code, outcomes())
         self.assertEqual((found.calls, found.maybe), ([], ["R1/sound"]))
