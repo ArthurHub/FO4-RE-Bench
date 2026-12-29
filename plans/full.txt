@@ -108,6 +108,8 @@ R33a/watch-calls
 R33b/watch-calls
 R33c/watch-calls
 R35a/watch-states                # VR's draws, visibility queries and attached models
+R39/world-effects               # what the engine's calls changed, so after all that makes it call
+R39/render-effects
 R32/hooks-loading
 R31/cell-by-name
 R26/world-steal-alarm

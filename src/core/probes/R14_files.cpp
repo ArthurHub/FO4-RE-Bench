@@ -1924,10 +1924,15 @@ namespace re_bench::probe::r14_files_res
             for (const auto& spec : specs) {
                 auto& watch = re::installWatch(spec, true);
                 seen += watch.calls();
-                whys.push_back(judgeSeen(ctx, spec, watch, [&watch](const re::WatchCall& a_call) -> std::optional<std::string> {
+                const bool isDemand = spec.binding == demandEntrySpec().binding;
+                whys.push_back(judgeSeen(ctx, spec, watch, [&watch, isDemand](const re::WatchCall& a_call) -> std::optional<std::string> {
                     // the demangler leaves a template's name decorated: EntryDB<...> may come as .?AV?$EntryDB@...
                     if (const auto text = keptText(watch, a_call); !text.starts_with("BSResource::EntryDB<") && !text.starts_with(".?AV?$EntryDB@")) {
                         return "this - 0x100 isn't an EntryDB: " + text;
+                    }
+                    const auto error = static_cast<ErrorCode>(static_cast<std::uint32_t>(a_call.result));
+                    if (isDemand && error != ErrorCode::kNone && error != ErrorCode::kNotExist) {
+                        return std::format("the demand step gave error {}, neither kNone nor kNotExist", std::to_underlying(error));
                     }
                     return std::nullopt;
                 }));
@@ -2015,7 +2020,7 @@ namespace re_bench::probe::r14_files_res
         { .kind = Kind::Load,
             .frameBudget = 5,
             .description = "EntryDBBaseUtil's member steps RequestEntryAction, DemandEntryAction and LoadEntryFromQueueAction as the loaders run them (start "
-                           "watches at load): each call's this is an EntryDB's base at +0x100 by RTTI",
+                           "watches at load): each call's this is an EntryDB's base at +0x100 by RTTI, and the demand step gives kNone or kNotExist",
             .atLoad =
                 [] {
                     keepDatabaseClass(re::installWatch(requestEntrySpec(), true));

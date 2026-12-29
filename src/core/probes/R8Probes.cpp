@@ -710,9 +710,11 @@ namespace re_bench::probe::r8_refs
             }
 
             // SelectCell (tested) with no worldspace takes TES's, which stays the last exterior's in an interior: there
-            // the reference moves to that worldspace's cell at its coordinates
+            // the reference moves to that worldspace's cell at its coordinates. It moves the point it is given when it makes
+            // the cell, so it gets a copy
             auto* cell = a_box.GetParentCell();
-            auto* selected = RE::TESDataHandler::GetSingleton()->SelectCell(a_box.data.location, nullptr, nullptr);
+            RE::NiPoint3 place = a_box.data.location;
+            auto* selected = RE::TESDataHandler::GetSingleton()->SelectCell(place, nullptr, nullptr);
             auto* expectedCell = selected && selected != cell ? selected : cell;
             a_box.UpdateParentCell();
             ctx.note("UpdateParentCell",

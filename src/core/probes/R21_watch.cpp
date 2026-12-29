@@ -363,9 +363,16 @@ namespace re_bench::probe::r21_watch
                       .function = at(402301, 2276904),
                       .prologues = { "48895C2408", "48895C2408", "48895C2408", "48895C2408" } },
                     [](const Call& c) -> std::string {
+                        const auto* buffer = arg<RE::BSGraphics::StructuredBuffer>(c, 1);
+                        if (!buffer || !c.args[2]) {
+                            return "it has no buffer or no data";
+                        }
+                        // the call waits for the buffer's requests, so its D3D buffer is there
+                        const auto count = static_cast<std::uint32_t>(c.args[4]);
                         return first({ is(c, 0, RE::BSGraphics::Renderer::GetSingleton(), "the renderer"),
-                            c.args[1] && c.args[2] ? "" : "it has no buffer or no data",
-                            isUnder(c, 3, 0x1000) });
+                            isUnder(c, 3, 0x1000),
+                            buffer->buffer && buffer->refCount > 0 ? "" : "the buffer has no D3D buffer or no reference",
+                            count <= buffer->elementCount ? "" : std::format("{} elements for a buffer of {}", count, buffer->elementCount) });
                     } },
                 { { .binding = "BSGraphics::Renderer::CreateVertexShaderFromBuffer",
                       .function = at(1385342, 2276944),

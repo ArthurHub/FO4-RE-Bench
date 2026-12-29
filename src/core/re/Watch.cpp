@@ -21,6 +21,9 @@ namespace re_bench::re
 
         std::atomic<std::uint64_t> g_frames{ 0 };
 
+        // how many WatchPause live on this thread
+        thread_local std::uint32_t pauses = 0;
+
         std::array<Watch, SLOTS>& slots()
         {
             static std::array<Watch, SLOTS> watches;
@@ -70,6 +73,7 @@ namespace re_bench::re
             const std::uint64_t h, const std::uint64_t i, const std::uint64_t j, const std::uint64_t k, const std::uint64_t l)
         {
             auto& watch = slots()[I];
+            watch.announce({ .args = { a, 0, 0, 0, e, f, g, h }, .floats = { b, c, d } });
             const auto result = reinterpret_cast<FloatsFn>(watch.original)(a, b, c, d, e, f, g, h, i, j, k, l);
             WatchCall call{ .args = { a, 0, 0, 0, e, f, g, h }, .floats = { b, c, d }, .result = result, .thread = GetCurrentThreadId(), .frame = frameCount() };
             watch.record(call);
@@ -84,6 +88,7 @@ namespace re_bench::re
             const std::uint64_t g, const std::uint64_t h, const std::uint64_t i, const std::uint64_t j, const std::uint64_t k, const std::uint64_t l)
         {
             auto& watch = slots()[I];
+            watch.announce({ .args = { a, 0, c, d, e, f, g, h }, .floats = { b, 0.0F, 0.0F } });
             const auto result = reinterpret_cast<FloatIntsFn>(watch.original)(a, b, c, d, e, f, g, h, i, j, k, l);
             WatchCall call{ .args = { a, 0, c, d, e, f, g, h }, .floats = { b, 0.0F, 0.0F }, .result = result, .thread = GetCurrentThreadId(), .frame = frameCount() };
             watch.record(call);
@@ -98,6 +103,7 @@ namespace re_bench::re
             const std::uint64_t g, const std::uint64_t h, const std::uint64_t i, const std::uint64_t j, const std::uint64_t k, const std::uint64_t l)
         {
             auto& watch = slots()[I];
+            watch.announce({ .args = { a, b, 0, d, e, f, g, h }, .floats = { c, 0.0F, 0.0F } });
             const auto result = reinterpret_cast<IntFloatFn>(watch.original)(a, b, c, d, e, f, g, h, i, j, k, l);
             WatchCall call{ .args = { a, b, 0, d, e, f, g, h }, .floats = { c, 0.0F, 0.0F }, .result = result, .thread = GetCurrentThreadId(), .frame = frameCount() };
             watch.record(call);
@@ -112,6 +118,7 @@ namespace re_bench::re
             const std::uint64_t g, const std::uint64_t h, const std::uint64_t i, const std::uint64_t j, const std::uint64_t k, const std::uint64_t l)
         {
             auto& watch = slots()[I];
+            watch.announce({ .args = { a, b, 0, 0, e, f, g, h }, .floats = { c, d, 0.0F } });
             const auto result = reinterpret_cast<IntTwoFloatsFn>(watch.original)(a, b, c, d, e, f, g, h, i, j, k, l);
             WatchCall call{ .args = { a, b, 0, 0, e, f, g, h }, .floats = { c, d, 0.0F }, .result = result, .thread = GetCurrentThreadId(), .frame = frameCount() };
             watch.record(call);
@@ -126,6 +133,7 @@ namespace re_bench::re
             const std::uint64_t g, const std::uint64_t h, const std::uint64_t i, const std::uint64_t j, const std::uint64_t k, const std::uint64_t l)
         {
             auto& watch = slots()[I];
+            watch.announce({ .args = { a, b, c, 0, e, f, g, h }, .floats = { d, 0.0F, 0.0F } });
             const auto result = reinterpret_cast<ThreeIntsFloatFn>(watch.original)(a, b, c, d, e, f, g, h, i, j, k, l);
             WatchCall call{ .args = { a, b, c, 0, e, f, g, h }, .floats = { d, 0.0F, 0.0F }, .result = result, .thread = GetCurrentThreadId(), .frame = frameCount() };
             watch.record(call);
@@ -140,6 +148,7 @@ namespace re_bench::re
             const std::uint64_t g, const std::uint64_t h, const std::uint64_t i, const std::uint64_t j, const std::uint64_t k, const std::uint64_t l)
         {
             auto& watch = slots()[I];
+            watch.announce({ .args = { 0, b, c, d, e, f, g, h }, .floats = { a, 0.0F, 0.0F } });
             const auto result = reinterpret_cast<FloatFirstFn>(watch.original)(a, b, c, d, e, f, g, h, i, j, k, l);
             WatchCall call{ .args = { 0, b, c, d, e, f, g, h }, .floats = { a, 0.0F, 0.0F }, .result = result, .thread = GetCurrentThreadId(), .frame = frameCount() };
             watch.record(call);
@@ -155,6 +164,7 @@ namespace re_bench::re
             const std::uint64_t g, const std::uint64_t h, const std::uint64_t i, const std::uint64_t j, const std::uint64_t k, const std::uint64_t l)
         {
             auto& watch = slots()[I];
+            watch.announce({ .args = { a, b, c, d, e, f, g, h } });
             const auto result = reinterpret_cast<FloatResultFn>(watch.original)(a, b, c, d, e, f, g, h, i, j, k, l);
             WatchCall call{ .args = { a, b, c, d, e, f, g, h },
                 .floats = { result, 0.0F, 0.0F },
@@ -300,13 +310,23 @@ namespace re_bench::re
         _calls.store(0, std::memory_order_release);
     }
 
+    WatchPause::WatchPause()
+    {
+        ++pauses;
+    }
+
+    WatchPause::~WatchPause()
+    {
+        --pauses;
+    }
+
     /**
      * Runs the probe's before-check, where it has one, with a call that is about to be made: only its arguments are filled in.
      */
     void Watch::announce(const WatchCall& call)
     {
         auto& own = _group ? *_group : *this;
-        if (!own._hasBefore.load(std::memory_order_acquire)) {
+        if (pauses > 0 || !own._hasBefore.load(std::memory_order_acquire)) {
             return;
         }
         std::function<void(const WatchCall&)> before;
@@ -322,6 +342,9 @@ namespace re_bench::re
      */
     void Watch::record(const WatchCall& call)
     {
+        if (pauses > 0) {
+            return;
+        }
         if (_group) {
             _group->record(call);
             return;

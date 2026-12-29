@@ -1058,7 +1058,9 @@ namespace re_bench::probe::r7_world
             }
 
             bool created = true;
-            auto* selected = RE::TESDataHandler::GetSingleton()->SelectCell(player->GetPosition(), &created, world);
+            // SelectCell moves the point it is given when it makes the cell
+            RE::NiPoint3 place = player->GetPosition();
+            auto* selected = RE::TESDataHandler::GetSingleton()->SelectCell(place, &created, world);
             ctx.note("select cell",
                 std::format("{:08X}, created {}, player's {:08X}",
                     selected ? selected->GetFormID() : 0,

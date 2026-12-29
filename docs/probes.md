@@ -67,6 +67,7 @@ only calls a function, or only sees the game call it, leaves it at `checked`:
 | --- | --- |
 | `rttiName(object)` | The class of an object, read with guards. A bad pointer gives nothing instead of a crash |
 | `Watch` | Recording the engine's own calls of a function ([below](#watches)) |
+| `EffectWatches` | Judging what the engine's own calls change, from before each call to its return ([below](#watches)) |
 | `runMenuScene` | Opening a menu, checking it, closing it again. It keeps its own data in `ctx.state`, so a probe that uses it keeps its own in a static |
 | `placeContainerAt` | A target on the engine's pick ray |
 | `runInDrawPass` | A job inside the frame's draw ([below](#drawing)) |
@@ -143,6 +144,9 @@ That alone leaves the binding `checked`. To earn `tested`, the watch compares wh
 - A single call site may never run. Watch every call of the function (`WatchSpec::sites`).
 - A site a mod has already patched gets a note with the mod's name, not a failure.
 - A probe that calls a watched function on a made-up object marks its own call, or the watch judges it as the engine's.
+- `EffectWatches` ([EffectWatch.h](../src/core/re/EffectWatch.h)) does that for a list of functions: a row's `start` reads, before the call, what the function is about to
+  change, and gives a judge that compares it after the return. `Needs::Change` and `Needs::BothAnswers` leave a function unjudged until a call changed
+  something, or both answers were seen. `R39` has examples.
 - A watch that saw no call proves nothing: the probe skips with "not reached", or an earlier action has to cause the call.
 
 ## Load-time probes

@@ -128,6 +128,19 @@ namespace re_bench::re
     };
 
     /**
+     * While one lives, no watch records or judges a call made on its thread: for calls on objects of a probe's own, which another probe's
+     * checks would take for the game's.
+     */
+    class WatchPause
+    {
+    public:
+        WatchPause();
+        WatchPause(const WatchPause&) = delete;
+        WatchPause& operator=(const WatchPause&) = delete;
+        ~WatchPause();
+    };
+
+    /**
      * The watch of spec.binding (and spec.site, where given): written on the first call, returned as it is after. Game
      * thread, or plugin load with atLoad. A spec that can't be written keeps its failure().
      */

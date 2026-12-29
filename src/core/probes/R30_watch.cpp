@@ -198,10 +198,18 @@ namespace re_bench::probe::r30_watch
             return form && form->GetFormType() == RE::ENUM_FORM_ID::kQUST ? "" : std::format("argument {} is no quest's form ID", a_index);
         }
 
+        /**
+         * The range SetLoadedRange gets: a rectangle on flat, on VR its middle and half its width and height.
+         */
         std::string isRange(const Call& a_call)
         {
+#ifdef ENABLE_FALLOUT_VR
+            const auto* middleAndHalf = arg<RE::NiColorA>(a_call, 0);
+            return middleAndHalf && middleAndHalf->b >= 0.0F && middleAndHalf->a >= 0.0F ? "" : "half its width or height is below 0";
+#else
             const auto* range = arg<REX::W32::RECT>(a_call, 0);
             return range && range->x1 <= range->x2 && range->y1 >= range->y2 ? "" : "its range isn't west to east and north to south";
+#endif
         }
 
         template <class Id>

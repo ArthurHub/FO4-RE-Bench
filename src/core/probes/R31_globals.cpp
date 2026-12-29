@@ -607,10 +607,10 @@ namespace re_bench::probe::r31_globals
                         const auto& v = RE::TESAudio::GetMenuPauseCount();
                         return read(v, v < 32, "it is no count");
                     } },
-                { "TESAudio::GetLoadingMenuPauseCount",
-                    { true, false, false, true },
+                { "TESAudio::GetPlayerVoicePauseCount",
+                    { true, true, true, true },
                     [] {
-                        const auto& v = RE::TESAudio::GetLoadingMenuPauseCount();
+                        const auto& v = RE::TESAudio::GetPlayerVoicePauseCount();
                         return read(v, v < 32, "it is no count");
                     } },
                 { "TESAudio::GetRadioPauseCount",

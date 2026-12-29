@@ -19,6 +19,7 @@ add_executable(${PROJECT_NAME}_tests
   physics/MeasuresTests.cpp
   physics/StepPlanTests.cpp
   probe/AtomicFileTests.cpp
+  probe/EffectTallyTests.cpp
   probe/PlanTests.cpp
   probe/RunnerTests.cpp
   probe/UserTextTests.cpp
