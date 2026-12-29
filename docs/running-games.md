@@ -59,7 +59,8 @@ load and no hang.
   minutes). They switch off when nobody holds them, and then the pause menu gets no events.
 - **Back up the saves.** The game's own timed autosave comes after about 10 minutes and drops the character's oldest autosave. The pause menu
   makes one too when it is due, so `R34/block-pause` can. Compare the saves after the session.
-- **God mode off.** With `tgm` on, `R15a/ngvr-vats-ap`, `S12/sprint` and `S18b/cast-spell` fail: nothing costs or hurts.
+- **God mode off.** With `tgm` on, `R15a/ngvr-vats-ap`, `S12/sprint`, `S18b/cast-spell` and `R35b/start-throw` fail: nothing costs or hurts.
+  The VR test install turned it on by itself in two sessions of 2026-12-28, some time after the outdoor scenes began: check it again after them.
 - One console command that returns its output, sent before the run: without it the probes of the console's print fail.
 - A quiet machine: no build, no gate.
 - After it, on VR, run no by-name probe that needs a clean player without looking at [its rules](probes.md#probes-that-run-by-name).
@@ -118,7 +119,7 @@ stays locked on "launching".
 | VR | FalloutVRESL | Keeps the first bytes of `AddFileLoop` and jumps away behind them |
 | 1.11.240 | Addictol | Replaces the memory manager like Buffout 4; keeps data-file IDs outside `Archive2::Index`; hooks a slot of `MagicItemFindKeywordFunctor` |
 | VR, 1.11.240 | Upscaling | Copies the start of `RenderLensFlare` after the bench has hooked it, and crashes in the first frame. `R31/watch-functions` hooks that one at its first run, or notes that it can't |
-| 1.11.240 | Bullet Counted Reload | After any load of a save it reads a pointer that isn't one: a gun in hand then crashes the game. Load with empty hands, and take no gun in that session |
+| 1.11.240 | Bullet Counted Reload | After any load of a save it reads a pointer that isn't one: a gun in hand then crashes the game. Load with empty hands, and take no gun in that session. A grenade thrown after a load crashes it too |
 | 1.11.240 | Addictol, again | Replaces `BSPreCulledObjects::AddToCullingGroup` as a whole: `R31/hook-sites` notes the site as not judged |
 | 1.11.240 | A mod that takes the choice of a blend curve out | `evaluateBlendCurve` gives a straight line for all four: `R31/calls` notes it |
 | 1.11.240 | High FPS Physics Fix | Makes the physics' step the frame's time |
