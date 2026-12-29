@@ -66,15 +66,15 @@ one that hooks it gets nothing, and has to go to the caller that has the code in
 
 ## Bindings that are still `checked`
 
-1,717 lines of FO4-CommonLib's headers carry `// VR: checked`: read in the exe, and nobody has seen on VR what they do. Most of them
+1,365 lines of FO4-CommonLib's headers carry `// VR: checked` (`grep -rho "// VR: checked" CommonLibF4/include | wc -l`): read in the exe, and nobody has seen on VR what they do. Most of them
 were `tested` until 2026-12-28, when [the rule for `tested`](method.md#kinds-of-proof) became stricter. Most of those run in the game already, and
 need a probe that looks at what they do. The ones a mod is likely to call come first.
 
 | What the ledger's `proof` says | Rows | What earns `tested` |
 | --- | --- | --- |
-| `watched`: a hook saw the game call it as declared | 570 | A probe that looks at what the function changes or answers |
-| `ran`: a probe called it and looked at nothing | 110 | A check, often in the probe that calls it already |
-| `result`: its answer is plausible | 56 | A comparison with something the function didn't make; `gap` says what is missing |
+| `watched`: a hook saw the game call it as declared | 466 | A probe that looks at what the function changes or answers |
+| `ran`: a probe called it and looked at nothing | 105 | A check, often in the probe that calls it already |
+| `result`: its answer is plausible | 52 | A comparison with something the function didn't make; `gap` says what is missing |
 | `site` without a `place` | 76 | NeighbourCheck on the function, reading the code, a mod's live write, or a hook there that does its work |
 | Nothing: about 295 lines whose test nobody wrote down | None for 221 of the lines | A row, and the probe to name in it. Many are called by passing probes: `hknpWorld`, `bhkNPCollisionObject`, the hook IDs of `BGSSaveLoad.h`. FO4-CommonLib's commit `ed07617a` is the list |
 
@@ -89,7 +89,7 @@ Among them are `DrawWorld::SetUpdateWaterFunc`, which `audit/draw-callbacks` jud
 `R35a/watch-states`, each called as declared. `VATS::SetMode` too: `R21/ui-vats` gives it the mode it has already. A probe that enters the
 playback (`kPlayback` on flat, `kPlaybackVR` on VR) and leaves it again would show what it does.
 
-The probes of `R38` and `R39` took up 287 of the rows that lost `tested`, and `R41`'s 145 rows more. What [the first](#what-the-probes-of-r38-and-r39-left) and [the second](#what-the-probes-of-r41-left) left has lists of its own.
+The probes of `R38` and `R39` took up 287 of the rows that lost `tested`, `R41`'s 145 rows more, and `R42`'s 121. What [the first](#what-the-probes-of-r38-and-r39-left), [the second](#what-the-probes-of-r41-left) and [the third](#what-the-probes-of-r42-left) left has lists of its own.
 The rest is ranked: first what the owner's mods use, then what other mods hard-code, then what changes something in the game.
 
 A row's note says what was tried. Look first whether a newer probe already shows what the function does: then only the marker is late
@@ -167,6 +167,27 @@ offsets): `BSCompanionConnection` (18, 28),
 The resource databases without a binding have sizes of their own too. By the code: materials 8,192 requests and 32 release queues, face textures 512 and 32.
 By the decompilation only: `BShkbHkxDB` 1,024, `StaticTriShape` 16,384, combined cells 4,096 and 2, TRI 512, lip files 64, `.bto` 512, `.btt` 1,024, `.btr` 512,
 terrain visibility 64, Scaleform 2, `BSVis` 64.
+
+## What the probes of R42 left
+
+They ran on both games on 2026-12-28 and 29 and pass. The eight `...-effects` probes judge what the engine called since the game started, as `R41`'s do, and in
+`results/` each has the session that judged the most. None of these is known to be wrong:
+
+| What | The scene it needs |
+| --- | --- |
+| `Renderer::DrawHiddenAreaMesh` | VR with a headset whose driver gives a hidden area mesh, and `bUseHiddenAreaMesh` on: the test install's virtual headset gives none, so no call drew |
+| `Actor::UpdateLowMovement` | People without 3D who walk: a fast travel, or a wait. 100,000 calls on VR had nothing to judge |
+| `TESObjectREFR::SetSequencePosition` | A sequence that is set to another time. All calls repeated the time it had |
+| `BSFaceGenNiNode::UpdateAllChildrenMorphData` | A face whose morphs are marked as changed when it is called. The looks menu on 1.11.240 didn't mark one |
+| `BSShaderData::SetupEffectShaderProperty` | A property that isn't set up like its material file yet |
+| `Actor::GetAttackArray`, `EyeTrackingService::TrackTargetFor` on VR | A melee fight and a talk. 1.11.240 showed both |
+| `BGSCharacterTint::Entries::SetEntryData` on VR | 1.11.240 showed it in the looks menu, which [crashes VR](running-games.md#when-something-goes-wrong) when the console opens it. A probe could call it on entries of its own |
+| `Precipitation::CreatePrecip`, `BGSRefAliasInstanceData::LoadGame` on 1.11.240 | It rained and a save was loaded, and neither was called. VR showed both |
+| `BSD3DResourceCreator::CreateSRVRequested` on 1.11.240 | Nothing: no code calls it there |
+
+`BSScript::PropertyGroupInfo` lacked the game's heap, so a mod that let go of the last reference freed the game's memory with its own runtime. More classes with a
+reference count have neither `F4_HEAP_REDEFINE_NEW` nor a virtual destructor, and nobody has read yet how the game makes them: `BSScript::Struct`, `BSScript::Stack`,
+`GameScript`'s `DistanceEventData` and `ScriptTimer`, `EventRelay` and its target list, `VATSCommand`, `BipedAnim`, `BGSChargenUtils`' `FaceGenData`.
 
 ## Bindings that nobody read blind
 

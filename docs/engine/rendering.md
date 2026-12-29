@@ -30,6 +30,7 @@
 | `UpdateQueuedObjectLighting` leaves out lights with a shadow: such a light goes out of the object's list. A directional light always goes in, without the test of its distance | *read*, r37: `VR 0x27F14B0` `+2A6`, `+2C5`; `AE 2317509` `+2E6`, `+303` |
 | `CreateActiveLightList` puts one light first that isn't of the object's: the scene's `sunLight`, or `directionalShadowLight` when its last argument is true | *read*, r33; `R4/scene-world` |
 | Flat's `BSDFTiledLighting::AddLight` isn't VR's: VR has its own, with other arguments (`VR 0x2889940`) | *read*, r22 |
+| The sun can give a few objects a shadow map of their own. `DrawWorld::SetSunShadowFocusTarget` hands one out, up to `iMaxFocusShadows:Display`, or `iMaxFocusShadowsDialogue:Display` when its flag is true, at most 4 each. Nothing takes a single one back: `ClearSunShadowFocusTargets` ends them all. VR refuses while `bVrAllowFocusShadows:VRDisplay` is off | *read*, `VR 0x284F130`, `VR 0x284F210`, AE 2318368, 2318369; `R42/sun-focus` |
 
 ## The shadow state
 
@@ -55,6 +56,7 @@ depths of 0.1 to 50,000, a camera's near and far distance, and Direct3D keeps 0 
 | Archives of textures don't open as resource streams. A probe writes a `.dds` of its own | `D/texture-stream` |
 | Both games keep every render target of a fixed size acquired: a mod finds no free one | `S21/render-targets` |
 | `CopyRenderTargetToClipboard` frees its own copy: read the clipboard's newer format | `R13/render-clipboard` |
+| The free `CreateStreamingDDSTexture` makes a texture without its pixels and says which chunks of the file to read. Where degrading is allowed, a flat texture from 512 pixels on starts at a later chunk: the largest mips stay out | *read*, AE 2277293; `R42/looks-effects` |
 
 ## Meshes, materials, nodes
 

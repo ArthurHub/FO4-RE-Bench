@@ -121,6 +121,7 @@ stays locked on "launching".
 | VR, 1.11.240 | Upscaling | Copies the start of `RenderLensFlare` after the bench has hooked it, and crashes in the first frame. `R31/watch-functions` hooks that one at its first run, or notes that it can't |
 | 1.11.240 | Bullet Counted Reload | After any load of a save it reads a pointer that isn't one: a gun in hand then crashes the game. Load with empty hands, and take no gun in that session. A grenade thrown after a load crashes it too |
 | 1.11.240 | Addictol, again | Replaces `BSPreCulledObjects::AddToCullingGroup` as a whole: `R31/hook-sites` notes the site as not judged |
+| 1.11.240 | Addictol's archive limits and precombines | `bBSPreCulledObjects` replaces `UpdateIDto3DMap` and `Get3DForID` and keeps a map of its own, so the engine's stays empty: `R42/previs-maps` can't judge them. `bArchiveLimits` keeps the archives' streams in arrays of its own: `R42/looks-effects` leaves `AddDataFile` unjudged |
 | 1.11.240 | A mod that takes the choice of a blend curve out | `evaluateBlendCurve` gives a straight line for all four: `R31/calls` notes it |
 | 1.11.240 | High FPS Physics Fix | Makes the physics' step the frame's time |
 | 1.11.240 | Fusion framework | Hooks `BSFile::SetPageCache` and ends the process for a file it doesn't know |
@@ -134,6 +135,7 @@ after. What worked:
 
 - Buffout 4: `MemoryManager = false` in its `.toml`. Addictol: `bMemoryManager = false`. Then the memory probes judge the
   game's own code.
+- Addictol: `bBSPreCulledObjects = false` and `bArchiveLimits = false` give `R42/previs-maps` and `AddDataFile` the game's own code.
 - High FPS Physics Fix: `UntieSpeedFromFPS` and `FixStuttering` both `false` in its `.ini` give the game's own physics steps.
   `InGameFPS` holds the frame rate, for a run at 60.
 - Papyrus Common Library VR: `bEnableEditorIDCachePatch = false` in its `.ini` ends the crashes after a `coc`. The mod reads the file
@@ -157,6 +159,7 @@ after. What worked:
 | VR hangs minutes after a mutating probe | A freed block is in the allocator's list twice, and it runs in a circle | Suspect the last new probe that hands memory back. |
 | VR crashes in `TESObjectCELL::LoadAllTempData` after a `coc` | The cell of that name was freed ([Papyrus Common Library VR](#mods-that-change-what-a-probe-sees)) | `R31/cell-by-name` tells before; go by `cow <world> <x> <y>` |
 | `coc` leaves the loading screen on forever | Wait 4 minutes on VR first. Then: a menu that was open during the `coc` | |
+| VR crashes in `TESObjectREFR::GetOrientation` right after the console's `showlooksmenu player 1` | The looks menu on VR, with the movement jobs reading a reference that is null | Don't open it there. 1.11.240 opens it, and its keys work through devbench |
 
 ### Reading a crash's addresses
 

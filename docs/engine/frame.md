@@ -55,6 +55,7 @@ In the order of `RenderPreUI`. Numbers of targets are logical ones of `RenderTar
 | The last part of `Forward` draws the pass groups 0x19 (water, when it has any), 0xF, 0x10 and 9, then the blended passes, then group 0x17 | *read*, `VR 0x28BCAD0` |
 | A shadow map is no pass of its own: `DeferredLightsImpl` makes each just before the light that needs it | *read* |
 | `RenderUI` runs the first image space effects, the local map's callback, the 3D interface's first one, the other effects, then the interface's second one | *read twice*, `VR 0x284E370` `+D0` to `+16A`; OG 587723; AE 2318322 |
+| The first person has the depth range 0 to 0.01 and the world 0.01 to 1, so the first person is always in front. With `b1stPersonInWorld` on, both have 0 to 1. The game takes that flag each frame from the variable `bRenderFirstPersonInWorld` of the player's animation graph (standing in power armor leaves it off): a mod that only sets the global loses it at the next frame | *read*, AE 2228974 `0xC38E8A`, `VR 0xD88F90`; `R42/first-person-depth` |
 
 ## The callbacks
 

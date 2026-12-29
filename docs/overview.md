@@ -18,16 +18,16 @@ The first two are done. The third is open-ended, and is what the later rounds ar
 
 ## What exists now
 
-Counts of 2026-12-28. The command beside each one gives today's.
+Counts of 2026-12-29. The command beside each one gives today's.
 
 | What | Count | Command |
 | --- | --- | --- |
-| Ledger rows | 19,352: 14,560 ported, 3,558 already there or needing no binding, 8 pending, 880 not to port, 343 where FO4-CommonLib was right and libxse wrong, 3 placeholders in libxse | `python tools/LibxseSync/libxse_sync.py check` |
-| Where the rows came from | 3,468 from libxse, 3,927 from mods, 10,772 found in the exes, 1,185 led to by a decompilation and read in the exes | the `source` field of [ledger.jsonl](../tools/LibxseSync/ledger.jsonl) |
-| Probes | 1,643 in 298 files, with the plans' set-up steps | `grep -r "REBENCH_PROBE(" src --include=*.cpp \| wc -l` |
-| Probes with an outcome on VR | 1,608: 1,584 passed, 21 skipped, 3 failed | the command below |
-| Probes with an outcome on flat 1.11.240 | 1,568: 1,535 passed, 30 skipped, 3 failed | the same |
-| FO4-CommonLib commits of this work | 559, of them 179 with a breaking change | `git log --oneline e7f6d8e..` in the submodule |
+| Ledger rows | 19,353: 14,561 ported, 3,558 already there or needing no binding, 8 pending, 880 not to port, 343 where FO4-CommonLib was right and libxse wrong, 3 placeholders in libxse | `python tools/LibxseSync/libxse_sync.py check` |
+| Where the rows came from | 3,468 from libxse, 3,927 from mods, 10,773 found in the exes, 1,185 led to by a decompilation and read in the exes | the `source` field of [ledger.jsonl](../tools/LibxseSync/ledger.jsonl) |
+| Probes | 1,657 in 307 files, with the plans' set-up steps | `grep -r "REBENCH_PROBE(" src --include=*.cpp \| wc -l` |
+| Probes with an outcome on VR | 1,622: 1,598 passed, 21 skipped, 3 failed | the command below |
+| Probes with an outcome on flat 1.11.240 | 1,582: 1,549 passed, 30 skipped, 3 failed | the same |
+| FO4-CommonLib commits of this work | 563, of them 180 with a breaking change | `git log --oneline e7f6d8e..` in the submodule |
 | Mods in the index of hard-coded addresses | 33 | `python tools/ModREIndex/mod_re_index.py report` |
 
 ```sh
@@ -150,6 +150,7 @@ quests, navigation).
 | r37 | [How a frame is drawn](engine/frame.md) on VR, 1.10.163 and 1.11.240, and 76 bindings of it: the thread that draws on VR with its queue, the stages, the callbacks, the light lists | The thread was bound as a queue of its own; two lock comments and the light lists' said the wrong thing |
 | r40 | Probes for 149 bindings that other mods use, by what the function changes | `DetectionListener`'s functions took no arguments; twelve comments said the wrong thing |
 | r41 | Probes for 145 bindings, by what the engine's own calls change in actors, cells, cloth and menus, and a reading of every lock. [What they left](open-work.md#what-the-probes-of-r41-left) | The texture database's streamer was four times too large, so its lock and queues were read far past the object; `TESWaterSystem`'s lock had the wrong kind; `UpdatePosition` moves no body by itself; 13 classes had a lock in unnamed bytes |
+| r42 | Probes for 121 bindings, by what the engine's own calls change in scripts and saves, lights and culling, faces, shapes, streamed textures and the frame. [What they left](open-work.md#what-the-probes-of-r42-left) | `PropertyGroupInfo` wasn't on the game's heap, so a mod's last reference freed the game's memory with its own runtime; `ClearDrawnMarks` ends the sun's shadow maps for single objects, and has a name that says so; ten comments said the wrong thing |
 | [Blind readings](method.md#blind-readings) | About 300 functions read again by somebody who hadn't seen the declaration | 14 wrong descriptions, 53 incomplete ones |
 | f4_decomp's signatures against ours | A [second opinion](sources.md#f4_decomp) on 2,660 functions | Six functions with a result the game doesn't give, `BindCObject`'s ID on 1.10.984 and later, and five declarations with another type than the game's |
 | [ReturnCheck](../tools/ReturnCheck/README.md) | Compares every declared result and argument with what the code does | `LoadTextureSet`'s argument, a result dropped by `ProcessUnneededObjectCleanup`, a comparison that passes only one byte, and VR's `SetLoadedRange`, which takes other arguments than flat's |
