@@ -30,7 +30,7 @@ INCLUDE = re.compile(r'^#include "([^"]+)"', re.M)
 # what a watching probe notes for a binding the engine called, and what one notes that judged nothing
 CALLED = re.compile(r"\b([1-9]\d*) calls?\b")
 COUNTED = re.compile(r"\d+ ok\b")
-UNJUDGED = re.compile(r"^(?:0 calls?\b|none\b|no hook\b|not (?:judged|called|reached|on this))", re.I)
+UNJUDGED = re.compile(r"^(?:0 (?:calls?|ok)\b|none\b|no hook\b|not (?:judged|called|reached|on this))", re.I)
 # the same for a probe of classes: a count of nothing at the start, or a word that says the class wasn't met or is wrong
 UNMET = re.compile(r"^(?:0(?![\w.])|none\b|no\b)|\bnot (?:judged|known|met|reached|here|on this)\b|\babsent\b|\bWRONG\b", re.I)
 
@@ -192,7 +192,8 @@ def names(row: Draft) -> tuple[str, str]:
     """
     A row's binding in FO4-CommonLib: its class without the scopes around it, and the function's own name.
     """
-    here, there = (re.sub(r" ?\(.*$", "", str(text or "")).removeprefix("RE::") for text in (row.get("cl_name"), row["name"]))
+    # the brackets of a call operator are part of its name
+    here, there = (re.sub(r"(?<!operator) ?\(.*$", "", str(text or "")).removeprefix("RE::") for text in (row.get("cl_name"), row["name"]))
     # a function that is declared only as a class's virtual can have the class for its name here
     full = there if not here or there.startswith(f"{here}::") else here
     scope, _, name = full.rpartition("::")
@@ -237,6 +238,9 @@ def credit(row: Draft, code: dict[str, str], results: Results) -> Credit:
                     found.denies[exe].append(probe)
                 elif CALLED.search(value):
                     found.sees[exe].append(probe)
+                elif probe in claimed and COUNTED.match(value) and probe not in found.calls:
+                    # it judged the binding under this name, though its code has no call of it that can be read
+                    found.calls.append(probe)
             # a probe that counts its checks by function left out what it had nothing to check on
             if not named and any(COUNTED.match(value) and "::" in title for title, value in outcome.notes.items()):
                 found.denies[exe].append(probe)

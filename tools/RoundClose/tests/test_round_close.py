@@ -271,6 +271,16 @@ class Credit(unittest.TestCase):
         found = self.by_exe({"name": "A::Seen"}, results)
         self.assertEqual((found["vr"], found["ae"]), (["R1/sound"], []))
 
+    def test_a_count_judges_a_call_operator_the_code_doesnt_name(self):
+        results = outcomes(vr="passed", ae="passed")
+        results["vr"]["R1/sound"].notes["A::Reset::operator()"] = "2 ok"
+        results["ae"]["R1/sound"].notes["A::Reset::operator()"] = "0 ok, not judged: only one answer in 1 cases (0 yes, 1 no)"
+        row = {"name": "A::Reset::operator() (kReset)", "probes": ["R1/sound"]}
+        found = self.by_exe(row, results)
+        self.assertEqual((found["vr"], found["ae"]), (["R1/sound"], []))
+        # a probe the draft doesn't claim is no judge by its notes alone
+        self.assertEqual(self.by_exe({"name": row["name"]}, results)["vr"], [])
+
     def test_a_failed_probe_isnt_credited(self):
         results = outcomes(vr="failed")
         self.assertEqual(self.by_exe({"name": "A::IsOn"}, results)["vr"], [])
