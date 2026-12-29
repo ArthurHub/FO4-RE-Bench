@@ -1113,7 +1113,7 @@ namespace re_bench::probe::r21_ui
                 state.settler = placeSettler(ctx);
                 return state.settler ? Step::next() : Step::fail("no settler placed");
             }
-            // on every way out: a settler left behind joins the later fights and kills the player
+            // on every way out: a settler left behind can join the fights of later probes
             const auto end = [&](Step outcome) {
                 removeSettler(ctx, state.settler);
                 return outcome;
