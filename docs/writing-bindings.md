@@ -73,6 +73,20 @@ The marker stands at the end of the relocation's line.
 - A handle by value, a class result, overloaded virtuals and padding each have a trap: see
   [static analysis](static-analysis.md#classes-by-value).
 
+## Which heap a new class is on
+
+A class without an `operator new` is on the mod's own heap. For a class of the game's that is wrong as soon as a mod frees what the game made, or the game
+frees what a mod made. Before a class goes in, ask who makes it and who frees it:
+
+| The class | Put into it |
+| --- | --- |
+| Has a reference count and no virtual destructor (`BSIntrusiveRefCounted`), or goes to or comes from the game by pointer | `F4_HEAP_REDEFINE_NEW(Class)`, or `F4_HEAP_REDEFINE_ALIGNED_NEW(Class)` when the game asks for an alignment. Read that at its allocation |
+| Has a constructor here that sets the game's vtable | The operators of the heap that the game's destructor frees to. For Havok's classes `HK_HEAP_REDEFINE_NEW()`: in that class, not in a base a mod derives from |
+| Lives on the stack, inside another class, or is made and freed by the game alone | Nothing |
+
+A destructor of the game's that does more than let the members go has to be called: bind it as a private `dtor()`, zero the object after it, and delete the copy
+constructor, or two copies let the same thing go twice (`BSScript::Stack`). `R45/last-references` is the probe to add the class to.
+
 ## Hook sites and patch sites
 
 They live in `RE/Bethesda/HookSites.h`, one declaration per site for every game version:

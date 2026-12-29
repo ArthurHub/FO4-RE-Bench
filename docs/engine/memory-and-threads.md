@@ -41,6 +41,11 @@ A probe waits for the effect with a frame limit. Checking at once is wrong in ei
 | Fact | Known from |
 | --- | --- |
 | The game's own allocator is `MemoryManager`, with small-block pools and heaps, and `ScrapHeap` per thread. Buffout 4 on VR and Addictol on 1.11.240 replace them, and Havok's too | `D/scrap-heap`, `S29/random-memory-locks` |
+| The game's global `new` and `delete` are the memory manager's plain heap, that of `RE::malloc` and `RE::free`. What it makes with an alignment it frees with the same flag; the flag matters only for a block in none of its heaps | *read*, `VR 0x26C5F3C` and the classes below; `R45/last-references` |
+| Script structs, stacks and their pages, event relays, timers, distance events, the fragments of quests, scenes and packages, `VATSCommand`, `BipedAnim`, `FaceGenData` and `BSConnectPoint::Parent` are counted and have no virtual destructor: whoever lets the last reference go frees them, a mod too. They are on that heap | *read*, `VR 1466234`, `VR 1143919`, `VR 77619`, `VR 1494601`; `R45/last-references` |
+| A script stack that ends pops the frames it has left, a `BipedAnim` takes its parts off the 3D, a `FaceGenData` lets the entry of its hair texture go | *read*, `VR 1325300`, `VR 1494601`, `VR 481807`; the stack: `R45/last-references` |
+| A `VATSCommand` can hold a reference to itself, in its hit's data. The game's release sees that: when the self reference and the caller's are the last two, it takes both. FO4-CommonLib's doesn't ([open](../open-work.md#other-things-owed)) | *read*, `VR 77619`, `AE 2236874` |
+| Havok's classes with a virtual destructor are freed to Havok's heap, through the thread's `hkMemoryRouter` | *read*; `R45/last-references` |
 | Never ask `MemoryManager::Size` about a block of theirs: it corrupts the heap | seen in r21 |
 | `MemoryHeap::DecommitPages` on 1.10.163 and VR masks the address in 32 bits, so above 4 GB it gives nothing back. Fixed by Bethesda in 1.10.984 | *read*, r15 |
 | An engine array's storage has its element count in the 8 bytes before it (`NiTObjectArray`) | `S22/node-children` |

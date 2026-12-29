@@ -5057,19 +5057,19 @@
       "steps": 1
     },
     "R15a/vrmods-aiprocess": {
-      "at": "2026-12-28T23:22:04Z",
+      "at": "2026-12-29T12:14:06Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
-      "frames": 11,
-      "message": "setters read back; ForceWeaponDrawnSheathed seen 1 times",
+      "commonlib": "72bd839f0eef",
+      "frames": 15,
+      "message": "setters read back; ResetWeaponRoundAndLight seen 1 times",
       "notes": {
-        "AIProcess::ForceWeaponDrawnSheathed": "1 calls",
+        "AIProcess::ResetWeaponRoundAndLight": "1 calls",
         "ignoringCombat": "engine false, recomputed false"
       },
-      "runId": 1,
+      "runId": 2,
       "safety": "mutating",
       "status": "passed",
-      "steps": 11
+      "steps": 15
     },
     "R15a/vrmods-autoscrap": {
       "at": "2026-12-28T23:19:07Z",
@@ -5941,9 +5941,9 @@
       "steps": 1
     },
     "R16a/papyrus-struct": {
-      "at": "2026-12-28T23:22:18Z",
+      "at": "2026-12-29T12:14:04Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "72bd839f0eef",
       "frames": 1,
       "message": "CreateStruct's Construct, Construct again and CastToString on a quest#queststage",
       "notes": {
@@ -5951,7 +5951,7 @@
         "as string": "[StageToSet = 1000, QuestToSet = None]",
         "type": "quest#queststage"
       },
-      "runId": 1,
+      "runId": 2,
       "safety": "mutating",
       "status": "passed",
       "steps": 1
@@ -7113,15 +7113,15 @@
       "steps": 1
     },
     "R18a/mods-struct-dtor": {
-      "at": "2026-12-28T23:23:18Z",
+      "at": "2026-12-29T12:14:04Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "72bd839f0eef",
       "frames": 1,
       "message": "the engine's destructor released what each variable held, cleared constructed and released the type once",
       "notes": {
-        "try 1": "2 variables, each holding one struct: its references 2 (before) 4 -> 2; constructed false; type references 9 -> 8"
+        "try 1": "2 variables, each holding one struct: its references 2 (before) 4 -> 2; constructed false; type references 10 -> 9"
       },
-      "runId": 1,
+      "runId": 2,
       "safety": "mutating",
       "status": "passed",
       "steps": 1
@@ -10413,15 +10413,15 @@
       "steps": 65
     },
     "R24/engine-stack-dump": {
-      "at": "2026-12-28T23:23:41Z",
+      "at": "2026-12-29T12:14:04Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "72bd839f0eef",
       "frames": 1,
       "message": "",
       "notes": {
-        "dump": "stack 4348, 3 frames, 34 lines"
+        "dump": "stack 2148, 3 frames, 64 lines"
       },
-      "runId": 1,
+      "runId": 2,
       "safety": "mutating",
       "status": "passed",
       "steps": 1
@@ -11910,15 +11910,15 @@
       "steps": 1
     },
     "R27/havok-constraint-motors": {
-      "at": "2026-12-28T23:24:08Z",
+      "at": "2026-12-29T12:14:06Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "72bd839f0eef",
       "frames": 1,
       "message": "",
       "notes": {
         "target": "0 1, -1 0"
       },
-      "runId": 1,
+      "runId": 2,
       "safety": "mutating",
       "status": "passed",
       "steps": 1
@@ -12119,16 +12119,16 @@
       "steps": 511
     },
     "R28/constraint-helpers": {
-      "at": "2026-12-28T23:24:20Z",
+      "at": "2026-12-29T12:14:06Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "72bd839f0eef",
       "frames": 1,
       "message": "",
       "notes": {
         "cone": "loosened to 0.510; 0.400 for -0.2 to 0.6; stabilized true",
         "limits loosened": "-0.510 to 0.200"
       },
-      "runId": 1,
+      "runId": 2,
       "safety": "mutating",
       "status": "passed",
       "steps": 1
@@ -12430,16 +12430,16 @@
       "steps": 1
     },
     "R28/joint-ragdoll": {
-      "at": "2026-12-28T23:24:20Z",
+      "at": "2026-12-29T12:14:06Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "72bd839f0eef",
       "frames": 1,
       "message": "",
       "notes": {
         "cone of 0.4": "gap at most 0.0079, 0.0008 at the end; 0.066 aside; 0.428 down; angle 0.397, at most 0.442; y axis at least 0.9916; distance 2.237 to 2.591",
         "motors of 200": "gap at most 0.0014, 0.0009 at the end; 0.000 aside; 0.004 down; angle 0.002, at most 0.004; y axis at least 1.0000; distance 2.237 to 2.239"
       },
-      "runId": 1,
+      "runId": 2,
       "safety": "mutating",
       "status": "passed",
       "steps": 1
@@ -13501,15 +13501,15 @@
       "steps": 2
     },
     "R31/older-culling": {
-      "at": "2026-12-28T23:24:41Z",
+      "at": "2026-12-29T12:14:06Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "72bd839f0eef",
       "frames": 1,
       "message": "",
       "notes": {
         "seen": "in front 1, behind 0, too far 0; all pass, behind 1; all fail, in front 0"
       },
-      "runId": 1,
+      "runId": 2,
       "safety": "mutating",
       "status": "passed",
       "steps": 1
@@ -15799,13 +15799,13 @@
       "steps": 2
     },
     "R33b/script-stack": {
-      "at": "2026-12-28T23:25:17Z",
+      "at": "2026-12-29T12:14:04Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "72bd839f0eef",
       "frames": 1,
       "message": "a stack of the probe's own was made, got a frame, lost it, ended and is gone",
       "notes": {},
-      "runId": 1,
+      "runId": 2,
       "safety": "mutating",
       "status": "passed",
       "steps": 1
@@ -16664,20 +16664,20 @@
       "steps": 1293
     },
     "R35b/lockless-queue": {
-      "at": "2026-12-28T23:28:36Z",
+      "at": "2026-12-29T12:14:04Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
-      "frames": 21,
+      "commonlib": "72bd839f0eef",
+      "frames": 5,
       "message": "",
       "notes": {
-        "free": "start 9084 fetched 9084 end 9212 allocated 9212, pushed start 9085 fetched 9085 end 9212 allocated 9212, popped start 9085 fetched 9085 end 9213 allocated 9213",
-        "in use": "205 waiting stacks seen in 21 looks, 205 of them running",
-        "queued": "start 9084 fetched 9084 end 9084 allocated 9084, pushed start 9084 fetched 9084 end 9085 allocated 9085, popped start 9085 fetched 9085 end 9085 allocated 9085"
+        "free": "start 4408 fetched 4408 end 4536 allocated 4536, pushed start 4409 fetched 4409 end 4536 allocated 4536, popped start 4409 fetched 4409 end 4537 allocated 4537",
+        "in use": "5 waiting stacks seen in 5 looks, 5 of them running",
+        "queued": "start 4408 fetched 4408 end 4408 allocated 4408, pushed start 4408 fetched 4408 end 4409 allocated 4409, popped start 4409 fetched 4409 end 4409 allocated 4409"
       },
-      "runId": 1,
+      "runId": 2,
       "safety": "mutating",
       "status": "passed",
-      "steps": 21
+      "steps": 5
     },
     "R35b/per-frame-constants": {
       "at": "2026-12-28T23:28:36Z",
@@ -17142,9 +17142,9 @@
       "steps": 9
     },
     "R38/members": {
-      "at": "2026-12-29T02:04:23Z",
+      "at": "2026-12-29T12:14:05Z",
       "benchVersion": "0.1.0",
-      "commonlib": "e3aef9d6efe8+dirty",
+      "commonlib": "72bd839f0eef",
       "frames": 31,
       "message": "14 bindings judged",
       "notes": {
@@ -17163,7 +17163,7 @@
         "ProcessLists::IsCrimeinGlobalCrimeList": "6 ok (2 yes, 4 no)",
         "TESObjectREFR::CalcLevel": "2 ok"
       },
-      "runId": 1,
+      "runId": 2,
       "safety": "mutating",
       "status": "passed",
       "steps": 31
@@ -17205,9 +17205,9 @@
       "steps": 1
     },
     "R38/objects-made": {
-      "at": "2026-12-29T01:14:17Z",
+      "at": "2026-12-29T12:14:05Z",
       "benchVersion": "0.1.0",
-      "commonlib": "e3aef9d6efe8",
+      "commonlib": "72bd839f0eef",
       "frames": 1,
       "message": "6 bindings judged",
       "notes": {
@@ -17218,7 +17218,7 @@
         "hkbAnimationBindingWithTriggers::ctor": "1 ok",
         "hkbContext::ctor": "2 ok"
       },
-      "runId": 1,
+      "runId": 2,
       "safety": "safe",
       "status": "passed",
       "steps": 1
@@ -18471,9 +18471,9 @@
       "steps": 1
     },
     "R40/data-calls": {
-      "at": "2026-12-29T04:02:00Z",
+      "at": "2026-12-29T12:14:05Z",
       "benchVersion": "0.1.0",
-      "commonlib": "3be3dbab592c+dirty",
+      "commonlib": "72bd839f0eef",
       "frames": 1,
       "message": "12 bindings judged",
       "notes": {
@@ -18753,9 +18753,9 @@
       "steps": 1
     },
     "R40/script-machine": {
-      "at": "2026-12-29T04:19:15Z",
+      "at": "2026-12-29T12:14:05Z",
       "benchVersion": "0.1.0",
-      "commonlib": "3be3dbab592c+dirty",
+      "commonlib": "72bd839f0eef",
       "frames": 1,
       "message": "3 bindings judged",
       "notes": {
@@ -18763,7 +18763,7 @@
         "BSScript::Internal::VirtualMachine::ProcessStructCleanup": "1 ok",
         "GameVM::UpdateTime": "2 ok"
       },
-      "runId": 1,
+      "runId": 2,
       "safety": "mutating",
       "status": "passed",
       "steps": 1
@@ -19409,24 +19409,24 @@
       "steps": 1
     },
     "R43/file-task": {
-      "at": "2026-12-29T09:59:50Z",
+      "at": "2026-12-29T12:03:11Z",
       "benchVersion": "0.1.0",
-      "commonlib": "7538b6fd23ba",
+      "commonlib": "57bd9192f11d",
       "frames": 1,
       "message": "2 bindings judged",
       "notes": {
         "IOManager::AddPostProcessTask": "1 ok",
         "IOManager::UpdateQueue": "1 ok"
       },
-      "runId": 10,
+      "runId": 6,
       "safety": "mutating",
       "status": "passed",
       "steps": 1
     },
     "R43/own-hits": {
-      "at": "2026-12-29T10:06:39Z",
+      "at": "2026-12-29T12:03:11Z",
       "benchVersion": "0.1.0",
-      "commonlib": "7538b6fd23ba",
+      "commonlib": "57bd9192f11d",
       "frames": 6,
       "message": "a hit's damage follows its attacker's skill, and a queued and an unpacked hit both hurt the settler",
       "notes": {
@@ -19434,16 +19434,16 @@
         "TaskQueueInterface::QueueActorHitMe": "1 ok: the health went from 100 to 90",
         "TaskQueueInterface::TaskUnpackFunc": "1 ok: the health went from 90 to 80"
       },
-      "runId": 1,
+      "runId": 6,
       "safety": "mutating",
       "status": "passed",
       "steps": 6
     },
     "R43/own-interface": {
-      "at": "2026-12-29T11:21:51Z",
+      "at": "2026-12-29T12:03:11Z",
       "benchVersion": "0.1.0",
-      "commonlib": "eebe2ea9974a",
-      "frames": 5,
+      "commonlib": "57bd9192f11d",
+      "frames": 3,
       "message": "7 bindings judged",
       "notes": {
         "BSUIScaleformData::SendUIScaleformEvent": "1 ok",
@@ -19454,15 +19454,15 @@
         "UIUtils::SetScreenPickGeometry": "1 ok",
         "VATS::GetUpdateMult": "5 ok"
       },
-      "runId": 3,
+      "runId": 6,
       "safety": "mutating",
       "status": "passed",
-      "steps": 5
+      "steps": 3
     },
     "R43/own-lists": {
-      "at": "2026-12-29T10:17:45Z",
+      "at": "2026-12-29T12:03:10Z",
       "benchVersion": "0.1.0",
-      "commonlib": "7538b6fd23ba+dirty",
+      "commonlib": "57bd9192f11d",
       "frames": 1,
       "message": "8 bindings judged",
       "notes": {
@@ -19475,15 +19475,15 @@
         "Workshop::GetBudgetFraction": "5 ok",
         "WorldCameraMode::UndoImmediateTransition": "1 ok"
       },
-      "runId": 1,
+      "runId": 6,
       "safety": "mutating",
       "status": "passed",
       "steps": 1
     },
     "R43/own-material": {
-      "at": "2026-12-29T09:59:49Z",
+      "at": "2026-12-29T12:03:11Z",
       "benchVersion": "0.1.0",
-      "commonlib": "7538b6fd23ba",
+      "commonlib": "57bd9192f11d",
       "frames": 1,
       "message": "4 bindings judged",
       "notes": {
@@ -19492,15 +19492,15 @@
         "BSTempEffectWeaponBlood::ClearEffectForWeapon": "1 ok",
         "TESDataHandler::AddCompiledFile": "1 ok"
       },
-      "runId": 9,
+      "runId": 6,
       "safety": "mutating",
       "status": "passed",
       "steps": 1
     },
     "R43/own-nodes": {
-      "at": "2026-12-29T10:17:45Z",
+      "at": "2026-12-29T12:03:10Z",
       "benchVersion": "0.1.0",
-      "commonlib": "7538b6fd23ba+dirty",
+      "commonlib": "57bd9192f11d",
       "frames": 1,
       "message": "8 bindings judged",
       "notes": {
@@ -19513,15 +19513,15 @@
         "TESQuest::ClearConditionalAliasStateData": "1 ok",
         "nsPipboy_LocalMap::GetLocalMapCameraExtents": "4 ok"
       },
-      "runId": 1,
+      "runId": 6,
       "safety": "mutating",
       "status": "passed",
       "steps": 1
     },
     "R43/own-parts": {
-      "at": "2026-12-29T09:59:42Z",
+      "at": "2026-12-29T12:03:10Z",
       "benchVersion": "0.1.0",
-      "commonlib": "7538b6fd23ba",
+      "commonlib": "57bd9192f11d",
       "frames": 1,
       "message": "7 bindings judged",
       "notes": {
@@ -19533,15 +19533,15 @@
         "ShadowSceneNode::AddQueuedLight": "4 ok",
         "TESObjectREFR::GetSplineGenerationParams": "3 ok"
       },
-      "runId": 7,
+      "runId": 6,
       "safety": "mutating",
       "status": "passed",
       "steps": 1
     },
     "R43/own-records": {
-      "at": "2026-12-29T09:59:42Z",
+      "at": "2026-12-29T12:03:10Z",
       "benchVersion": "0.1.0",
-      "commonlib": "7538b6fd23ba",
+      "commonlib": "57bd9192f11d",
       "frames": 1,
       "message": "13 bindings judged",
       "notes": {
@@ -19565,10 +19565,10 @@
       "steps": 1
     },
     "R43/own-references": {
-      "at": "2026-12-29T10:17:52Z",
+      "at": "2026-12-29T12:03:11Z",
       "benchVersion": "0.1.0",
-      "commonlib": "7538b6fd23ba+dirty",
-      "frames": 5,
+      "commonlib": "57bd9192f11d",
+      "frames": 6,
       "message": "11 bindings judged",
       "notes": {
         "AIProcessUtils::UnLockDoorsatLocation": "3 ok",
@@ -19583,15 +19583,15 @@
         "RadioManager::RegisterRadioReceiver": "3 ok",
         "TESObjectREFR::CleanUpNewSpecialRef": "1 ok"
       },
-      "runId": 3,
+      "runId": 6,
       "safety": "mutating",
       "status": "passed",
-      "steps": 5
+      "steps": 6
     },
     "R43/own-things": {
-      "at": "2026-12-29T09:59:42Z",
+      "at": "2026-12-29T12:03:10Z",
       "benchVersion": "0.1.0",
-      "commonlib": "7538b6fd23ba",
+      "commonlib": "57bd9192f11d",
       "frames": 1,
       "message": "11 bindings judged",
       "notes": {
@@ -19607,15 +19607,15 @@
         "PipboyMenu::GetCurrentPage": "5 ok",
         "PipboyMenu::RefreshCursor": "6 ok"
       },
-      "runId": 5,
+      "runId": 6,
       "safety": "mutating",
       "status": "passed",
       "steps": 1
     },
     "R43/own-values": {
-      "at": "2026-12-29T10:17:45Z",
+      "at": "2026-12-29T12:03:10Z",
       "benchVersion": "0.1.0",
-      "commonlib": "7538b6fd23ba+dirty",
+      "commonlib": "57bd9192f11d",
       "frames": 1,
       "message": "4 bindings judged",
       "notes": {
@@ -19624,30 +19624,30 @@
         "BSPositionData::CreateFromVertexIndexData": "3 ok",
         "UIUtils::GetEffectHPGain": "3528 ok"
       },
-      "runId": 1,
+      "runId": 6,
       "safety": "mutating",
       "status": "passed",
       "steps": 1
     },
     "R43/resource-release": {
-      "at": "2026-12-29T10:17:45Z",
+      "at": "2026-12-29T12:03:11Z",
       "benchVersion": "0.1.0",
-      "commonlib": "7538b6fd23ba+dirty",
+      "commonlib": "57bd9192f11d",
       "frames": 3,
       "message": "2 bindings judged",
       "notes": {
         "BSD3DResourceCreator::AddBufferToRelease": "1 ok",
         "BSD3DResourceCreator::AddTextureToRelease": "1 ok"
       },
-      "runId": 1,
+      "runId": 6,
       "safety": "mutating",
       "status": "passed",
       "steps": 3
     },
     "R43/sky-effects": {
-      "at": "2026-12-29T10:17:51Z",
+      "at": "2026-12-29T12:03:11Z",
       "benchVersion": "0.1.0",
-      "commonlib": "7538b6fd23ba+dirty",
+      "commonlib": "57bd9192f11d",
       "frames": 1,
       "message": "6 bindings judged",
       "notes": {
@@ -19658,22 +19658,270 @@
         "Precipitation::UpdateRainOcclusionData": "4 ok",
         "Sky::UpdateFog": "4 ok"
       },
-      "runId": 2,
+      "runId": 6,
       "safety": "mutating",
       "status": "passed",
       "steps": 1
     },
     "R43/water-material": {
-      "at": "2026-12-29T09:59:36Z",
+      "at": "2026-12-29T12:03:10Z",
       "benchVersion": "0.1.0",
-      "commonlib": "7538b6fd23ba",
+      "commonlib": "57bd9192f11d",
       "frames": 1,
       "message": "1 bindings judged",
       "notes": {
         "TESWaterForm::UpdateWaterMaterial": "280 ok"
       },
-      "runId": 2,
+      "runId": 6,
       "safety": "safe",
+      "status": "passed",
+      "steps": 1
+    },
+    "R44/own-body": {
+      "at": "2026-12-29T12:02:59Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "57bd9192f11d",
+      "frames": 82,
+      "message": "6 bindings judged",
+      "notes": {
+        "Projectile::HavokDetached": "4 ok (1 yes, 3 no)",
+        "TESHavokUtilities::AddExplosionImpulse": "2 ok",
+        "bhkUtilFunctions::ComputeAttachedBodySystemMass": "1 ok",
+        "hkbPhysicsUtils::ApplyHardKeyFrame": "3 ok",
+        "hknpWorld::ActivateFilteredBodiesInAabb16": "2 ok (1 yes, 1 no)",
+        "hknpWorld::InvalidateInactiveCachesForBodies": "4 ok (1 yes, 1 no)"
+      },
+      "runId": 5,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 82
+    },
+    "R44/own-graphics": {
+      "at": "2026-12-29T12:02:53Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "57bd9192f11d",
+      "frames": 2,
+      "message": "9 bindings judged",
+      "notes": {
+        "BSD3DResourceCreator::Flush": "2 ok",
+        "BSD3DResourceCreator::FrameUpdate": "1 ok",
+        "BSGraphics::CreateDepthStencilStateObjects": "8 ok",
+        "BSGraphics::RenderTargetManager::SetCurrentViewportForceToRenderTargetDimensions": "2 ok",
+        "BSGraphics::Renderer::CopyTexture": "1 ok",
+        "BSGraphics::Renderer::CreateComputeShaderFromStream": "3 ok",
+        "BSGraphics::Renderer::CreateVertexShaderFromStream": "2 ok",
+        "BSGraphics::Renderer::UnmapTexture": "1 ok",
+        "BSGraphics::Renderer::UpdateStructuredBuffer": "2 ok"
+      },
+      "runId": 4,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 2
+    },
+    "R44/own-jobs": {
+      "at": "2026-12-29T12:02:35Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "57bd9192f11d",
+      "frames": 1,
+      "message": "3 bindings judged",
+      "notes": {
+        "BSJobs::JobListLocal::RunJobsInternal": "8 ok",
+        "BSJobs::JobListLocal::Submit": "6 ok",
+        "BSTaskJobber::Flush": "5 ok (1 yes, 1 no)"
+      },
+      "runId": 1,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 1
+    },
+    "R44/own-material": {
+      "at": "2026-12-29T12:02:44Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "57bd9192f11d",
+      "frames": 1,
+      "message": "2 bindings judged",
+      "notes": {
+        "BSShaderData::ApplyMaterialData": "18 ok",
+        "BSShaderData::LoadAndApplyMaterialData": "4 ok"
+      },
+      "runId": 2,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 1
+    },
+    "R44/own-parts": {
+      "at": "2026-12-29T12:02:44Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "57bd9192f11d",
+      "frames": 2,
+      "message": "6 bindings judged",
+      "notes": {
+        "AnimationSpeedContour::GetGraphSpeedForRequestedSpeedAndDirection": "10 ok",
+        "BGSMod::DetachParentsAddedByNode": "1 ok",
+        "BSCullingGroup::AddP1FadeNode": "8 ok",
+        "BSLightingShaderMaterialBase::LoadTextureSet": "15 ok",
+        "BSLightingShaderProperty::LoadTextureSet": "4 ok (1 yes, 1 no)",
+        "BipedAnim::HideShowSkinParts": "26 ok"
+      },
+      "runId": 3,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 2
+    },
+    "R44/own-references": {
+      "at": "2026-12-29T12:02:56Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "57bd9192f11d",
+      "frames": 2,
+      "message": "6 bindings judged",
+      "notes": {
+        "BSFaceGenManager::OverrideHeadPartTextures": "4 ok",
+        "BSFaceGenUtils::UpdateBodyTintHelper": "2 ok",
+        "RadioManager::RegisterRadioTransmitterImpl": "6 ok",
+        "TESNPC::FreeTintingData": "5 ok",
+        "TESObjectREFR::StoreRefAttachNodeInitialPosition": "4 ok (1 yes, 1 no)",
+        "Workshop::CanProduce": "3 ok (1 yes, 2 no)"
+      },
+      "runId": 5,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 2
+    },
+    "R44/own-settler": {
+      "at": "2026-12-29T12:02:57Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "57bd9192f11d",
+      "frames": 31,
+      "message": "4 bindings judged",
+      "notes": {
+        "AIProcess::ResetWeaponRoundAndLight": "6 ok",
+        "BipedAnim::GetBipedObjectEquipIndex": "44 ok (1 yes, 43 no)",
+        "BipedAnim::HideHeadExtraGeometry": "48 ok",
+        "PlayerCharacter::FindActorsToDisplayOnTheHUD": "2 ok (1 yes, 1 no)"
+      },
+      "runId": 5,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 31
+    },
+    "R44/own-shapes": {
+      "at": "2026-12-29T12:02:35Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "57bd9192f11d",
+      "frames": 1,
+      "message": "8 bindings judged",
+      "notes": {
+        "BSDeferredDecal::BSDFDecal::ctor": "6 ok",
+        "BSFadeNode::ComputeFadeAmount": "4 ok",
+        "BSFadeNode::UpdateFadeAmount": "8 ok (2 yes, 2 no)",
+        "BSLight::ComputeProjection": "6 ok",
+        "BSShaderUtil::ClearRenderPasses": "1 ok",
+        "BSShaderUtil::SetMaterialAlpha": "3 ok",
+        "BSShadowDirectionalLight::ComputeCullingPlanesFromHull": "2 ok",
+        "ShadowSceneNode::RemoveObject": "12 ok"
+      },
+      "runId": 1,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 1
+    },
+    "R44/own-stack": {
+      "at": "2026-12-29T12:02:35Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "57bd9192f11d",
+      "frames": 1,
+      "message": "1 bindings judged",
+      "notes": {
+        "BSScript::Stack::DumpBaseDebugInfo": "6 ok"
+      },
+      "runId": 1,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 1
+    },
+    "R44/own-vertices": {
+      "at": "2026-12-29T12:02:35Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "57bd9192f11d",
+      "frames": 1,
+      "message": "1 bindings judged",
+      "notes": {
+        "BSFaceGenManager::RefreshMeshFromBaseMorphExtraData": "5 ok"
+      },
+      "runId": 1,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 1
+    },
+    "R44/own-view": {
+      "at": "2026-12-29T12:02:56Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "57bd9192f11d",
+      "frames": 2,
+      "message": "1 bindings judged",
+      "notes": {
+        "BSD3DResourceCreator::AddSRVToCreate": "1 ok"
+      },
+      "runId": 5,
+      "safety": "mutating",
+      "status": "passed",
+      "steps": 2
+    },
+    "R45/last-references": {
+      "at": "2026-12-29T12:13:55Z",
+      "benchVersion": "0.1.0",
+      "commonlib": "72bd839f0eef",
+      "frames": 1,
+      "message": "45 bindings judged",
+      "notes": {
+        "BGSDecalGroup": "1 ok",
+        "BGSQuestInstanceText": "1 ok",
+        "BSConnectPoint::Parent": "1 ok",
+        "BSEffectShaderData": "1 ok",
+        "BSFaceGenUtils::FaceGenData": "1 ok",
+        "BSInputEnableLayer": "1 ok",
+        "BSScript::Internal::EventRelay": "1 ok",
+        "BSScript::Internal::EventRelay::TargetList": "1 ok",
+        "BSScript::Internal::VirtualMachine::PendingLatentReturn": "1 ok",
+        "BSScript::MemoryPage": "1 ok",
+        "BSScript::Stack": "1 ok",
+        "BSScript::Stack::dtor": "1 ok",
+        "BSScript::Struct": "1 ok",
+        "BipedAnim": "1 ok",
+        "CombatController": "1 ok",
+        "EffectItem": "1 ok",
+        "GROUP_REACTION": "1 ok",
+        "GameScript::FragmentSystem::BeginEndFragments": "1 ok",
+        "GameScript::FragmentSystem::Fragment": "1 ok",
+        "GameScript::FragmentSystem::PackageFragments": "1 ok",
+        "GameScript::FragmentSystem::PerkFragments": "1 ok",
+        "GameScript::FragmentSystem::QuestFragments": "1 ok",
+        "GameScript::FragmentSystem::QuestStageFragments": "1 ok",
+        "GameScript::FragmentSystem::SceneFragments": "1 ok",
+        "GameScript::FragmentSystem::TerminalFragments": "1 ok",
+        "GameScript::Internal::DistanceEventData": "1 ok",
+        "GameScript::Internal::ScriptTimer": "1 ok",
+        "MESSAGEBOX_BUTTON": "1 ok",
+        "OcclusionPlaneLinkedRefData": "1 ok",
+        "QueuedItem": "1 ok",
+        "RANK_DATA": "1 ok",
+        "TESWeather::WeatherSound": "1 ok",
+        "VATSCommand": "1 ok",
+        "WeatherEntry": "1 ok",
+        "WorkbenchMenuBase::InitParams": "1 ok",
+        "hkGeometry": "1 ok",
+        "hknpAllHitsCollector": "1 ok",
+        "hknpClosestHitCollector": "1 ok",
+        "hkpBallAndSocketConstraintData": "1 ok",
+        "hkpFixedConstraintData": "1 ok",
+        "hkpHingeConstraintData": "1 ok",
+        "hkpLimitedHingeConstraintData": "1 ok",
+        "hkpPrismaticConstraintData": "1 ok",
+        "hkpRagdollConstraintData": "1 ok",
+        "hkpStiffSpringConstraintData": "1 ok"
+      },
+      "runId": 1,
+      "safety": "mutating",
       "status": "passed",
       "steps": 1
     },
@@ -20349,15 +20597,15 @@
       "steps": 1
     },
     "R8/quest-instance-data": {
-      "at": "2026-12-28T23:19:50Z",
+      "at": "2026-12-29T12:14:04Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "72bd839f0eef",
       "frames": 1,
       "message": "instance data of 3315 quests reads right",
       "notes": {
         "instances": "3315 quests, 103 instances found by id; 675 created with 26 names and 3155 values"
       },
-      "runId": 1,
+      "runId": 2,
       "safety": "safe",
       "status": "passed",
       "steps": 1
@@ -22095,9 +22343,9 @@
       "steps": 1
     },
     "S14/frustum-and-screen": {
-      "at": "2026-12-28T23:19:51Z",
+      "at": "2026-12-29T12:14:04Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "72bd839f0eef",
       "frames": 1,
       "message": "the planes, the screen and the ray agree on what is in front and behind",
       "notes": {
@@ -22107,7 +22355,7 @@
         "off the middle, ahead / behind": "true 0.600 0.500 / true 0.600 0.500",
         "ray": "from -1792 -1344 121 along -0.71 -0.71 -0.00"
       },
-      "runId": 1,
+      "runId": 2,
       "safety": "safe",
       "status": "passed",
       "steps": 1
@@ -22637,16 +22885,16 @@
       "steps": 310
     },
     "S17a/queue-files": {
-      "at": "2026-12-28T23:51:59Z",
+      "at": "2026-12-29T12:14:04Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "72bd839f0eef",
       "frames": 1,
       "message": "",
       "notes": {
         "equip": "true, file QueuedFile",
         "unequip": "false, file 0x0"
       },
-      "runId": 1,
+      "runId": 2,
       "safety": "mutating",
       "status": "passed",
       "steps": 1
@@ -23553,9 +23801,9 @@
       "steps": 1
     },
     "S22/made-objects": {
-      "at": "2026-12-28T23:52:15Z",
+      "at": "2026-12-29T12:14:04Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "72bd839f0eef",
       "frames": 1,
       "message": "",
       "notes": {
@@ -23566,7 +23814,7 @@
         "new shape": "type 8, 142 triangles, segment data BSGeometrySegmentData",
         "shape": "ScreenGlowEffect01:0"
       },
-      "runId": 1,
+      "runId": 2,
       "safety": "mutating",
       "status": "passed",
       "steps": 1
@@ -24145,15 +24393,15 @@
       "steps": 15
     },
     "S26/ragdoll-constraint-data": {
-      "at": "2026-12-28T23:52:24Z",
+      "at": "2026-12-29T12:14:04Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "72bd839f0eef",
       "frames": 1,
       "message": "constructor, frames and motor reference as Havok's reflection places them",
       "notes": {
         "constraint data": "Create, SetInBodySpace and SetMotor as expected"
       },
-      "runId": 1,
+      "runId": 2,
       "safety": "mutating",
       "status": "passed",
       "steps": 1
@@ -24785,16 +25033,16 @@
       "steps": 2
     },
     "S30/effect-item": {
-      "at": "2026-12-28T23:20:11Z",
+      "at": "2026-12-29T12:14:04Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "72bd839f0eef",
       "frames": 1,
       "message": "",
       "notes": {
         "item": "setting 0021C008, magnitude 5, duration 10, area 3, raw cost 5.873095",
         "settings": "1115: 565 with an actor value, 2 with a base cost"
       },
-      "runId": 1,
+      "runId": 2,
       "safety": "safe",
       "status": "passed",
       "steps": 1
@@ -28153,9 +28401,9 @@
       "steps": 1
     },
     "ogonly/more": {
-      "at": "2026-12-28T23:20:41Z",
+      "at": "2026-12-29T12:14:04Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "72bd839f0eef",
       "frames": 1,
       "message": "",
       "notes": {
@@ -28167,7 +28415,7 @@
         "message buttons": "0 then 1",
         "scale": "extra data 1, GetScale condition 1"
       },
-      "runId": 1,
+      "runId": 2,
       "safety": "mutating",
       "status": "passed",
       "steps": 1
