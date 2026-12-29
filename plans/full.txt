@@ -66,6 +66,9 @@ R34/start-workshop
 R32/*                           # these see more outside
 R37/*                           # the sun, water, trees and refraction
 R40/world-calls                 # far land and precombines
+R41/own-item                    # the grid's cells, some with previs
+R41/own-calls                   # ground with a material
+R41/rain-flush
 R33a/calls
 R33c/read-layouts
 R22/own-water
@@ -115,6 +118,13 @@ R39/world-effects               # what the engine's calls changed, so after all 
 R39/render-effects
 R40/loading-effects
 R40/engine-effects
+R41/actor-effects
+R41/combat-effects
+R41/cell-effects
+R41/area-effects
+R41/physics-effects
+R41/thing-effects
+R41/call-site-effects
 R32/hooks-loading
 R31/cell-by-name
 R26/world-steal-alarm

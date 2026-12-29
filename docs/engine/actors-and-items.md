@@ -18,6 +18,7 @@
 | `Projectile::Move` kills a missile aimed outside the loaded area | `R4` probes |
 | A critical charge is 100 points | noted in `R26/calls-criticals` |
 | Several who fight the player hold back: each one's will to attack is multiplied by his combat style's `groupOffensiveMult` once for every other of them. One the player aims at is spared that | *read*, `VR 0x12BD690`; `R40/data-calls` |
+| A combat group that gets a target asks each member whether he can attack it. Those who can't go into a group of their own (`CheckSplitGroupForTarget`, `ID 693266`) | *read*, `VR 0x10A7EB0`; `R41/combat-effects` |
 | A `DetectionListener` is told of each update of what an actor knows of a target. It answers a `DETECTION_PRIORITY`, and 0 takes it off the list | *read*, `VR 0xFDFE60`; `R40/people-pair` |
 | `ApplyDamageToBatteryItem` (`OG 1043966`) sets a health, and writes it to the first stack of the first item with the battery keyword, whichever is in use | *read* |
 
@@ -26,6 +27,7 @@
 | Fact | Known from |
 | --- | --- |
 | `Actor::AttackAlarm` (`OG 756976`) asks how well the victim detects the attacker before it charges: let him see the attack | *read*; `S12/attack-alarm` |
+| A crime is tracked by the faction it has, else by the victim's, else by the owner's. Only the player's crimes get a bounty | *read*, `ID 893081`; `R41/call-site-effects` |
 | `GetCrimeTrackingFaction` gives only a faction the actor is a member of | `S12/attack-alarm` |
 | After an assault the faction keeps the player as an enemy while the bounty is open. Whether it does without one wasn't seen | `R23/calls-yield` |
 | `PlayerCharacter::AttemptYield` (`OG 1311362`) does nothing while the player escapes, has a sentence open or yielded in the last 600 seconds, and nothing when no crime was charged in the last 10 seconds | *read*; `R23/calls-yield` |

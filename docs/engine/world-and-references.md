@@ -36,6 +36,8 @@
 | The console's `pcb` reaches `PurgeBufferedCells` once and takes a visited city's cells from 25 to 2 | `Sweep/worldload-purge` |
 | `bhkPickData::SetFilterInfo` picks as a layer would; `layerMask` also leaves out the layers whose bits aren't in it | `R30/pick-data` |
 | `PickObject` has a limit of picks between two updates, but nothing in any version counts them: it never acts | *read*, all four exes; `R30/pick-data` |
+| The origin of the exterior physics world moves only when the point given is past the border, 63,488 units from the origin on an axis, and then to a middle Havok's side works out (`TESObjectCELL::MoveExteriorWorld`, `ID 1123706`) | *read*, `VR 0x3ABCA0`; `R41/cell-effects` |
+| `GridCellArray::AttachToWorld` takes a place in the array, `x * dimension + y`, not a cell's coordinates. While the attach queue is on the cell only waits in it | *read*, `ID 1154471`; `R41/area-effects` |
 | A pick ends at the first body, trigger volumes too. The collector of the characters' feet, `hknpBSFootIKCollector`, goes through those | `R30/pick-data`, on one object |
 
 ## Workshop and power

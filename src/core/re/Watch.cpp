@@ -238,7 +238,7 @@ namespace re_bench::re
 
         constexpr auto FLOAT_FIRST = floatFirstTable(std::make_index_sequence<SLOTS>{});
 
-        // each call site a watch was written on, and what its hook calls on to
+        // each call site a watch was written on, and what the first of its hooks calls on to: a later one chains onto that
         std::map<std::uintptr_t, std::uintptr_t>& chained()
         {
             static std::map<std::uintptr_t, std::uintptr_t> all;
@@ -441,7 +441,7 @@ namespace re_bench::re
             watch.original = common::writeCallHook(spec.site, spec.function, hook, spec.binding);
             watch._written = watch.original != 0;
             if (watch._written) {
-                chained()[spec.site] = watch.original;
+                chained().try_emplace(spec.site, watch.original);
             }
             if (!watch._written) {
                 watch._failure = "the call site doesn't call the function (another hook, or another runtime's code)";

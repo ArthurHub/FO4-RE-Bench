@@ -136,8 +136,8 @@ namespace re_bench::probe::d_common
     };
 
     /**
-     * Every E8 call of a_target in the exe's code. For a function whose first instructions can't take a hook (a test
-     * and a short jump), the watch goes on all its calls instead.
+     * Every E8 call of a_target in the exe's code, those another watch of the bench is on already with them: a hook there chains. For a
+     * function whose first instructions can't take a hook (a test and a short jump), the watch goes on all its calls instead.
      */
     inline std::vector<std::uintptr_t> callsOf(const std::uintptr_t a_target)
     {
@@ -150,8 +150,11 @@ namespace re_bench::probe::d_common
             }
             std::int32_t rel;
             std::memcpy(&rel, bytes + i + 1, 4);
-            if (text.address() + i + 5 + static_cast<std::intptr_t>(rel) == a_target) {
-                found.push_back(text.address() + i);
+            const auto site = text.address() + i;
+            const auto target = site + 5 + static_cast<std::intptr_t>(rel);
+            const bool isInCode = target >= text.address() && target < text.address() + text.size();
+            if (target == a_target || (!isInCode && re::chainedTarget(site) == a_target)) {
+                found.push_back(site);
             }
         }
         return found;

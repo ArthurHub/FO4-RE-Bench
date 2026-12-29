@@ -75,6 +75,13 @@ R39/world-effects
 R39/render-effects
 R37/light-list-calls
 R40/engine-effects
+R41/actor-effects
+R41/combat-effects
+R41/cell-effects
+R41/area-effects
+R41/physics-effects
+R41/thing-effects
+R41/call-site-effects
 
 # the likeliest to crash, so behind all else
 [gore]
@@ -90,3 +97,10 @@ R39/world-effects
 R39/render-effects
 R37/light-list-calls
 R40/engine-effects
+R41/actor-effects
+R41/combat-effects
+R41/cell-effects
+R41/area-effects
+R41/physics-effects
+R41/thing-effects
+R41/call-site-effects

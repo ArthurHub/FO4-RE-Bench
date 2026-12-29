@@ -27,6 +27,8 @@ that matter:
 | `BSShaderUtil::SetCameraFOV` doesn't use its angle for the projection on VR: each view has the headset's own, uneven one. The angle only sets the LOD factor | `S14/screen-and-sky` |
 | In a VR build `BSGraphics::CameraStateData` holds two eyes | *read*; `R22/render-camera` |
 | `ImageSpaceManager`'s effect numbers and members are VR's own | *read*; `R22/render-effects` |
+| `PlayerCamera::PopState` gives null while the headset runs, and `TESCamera::SetState` does nothing for null: `StopAutoVanityMode` leaves the camera as it is | *read*, `VR 0x12D0180`, `0x81EFF0` |
+| A load reads the save's two fields of view and puts `fDefaultWorldFOV:Display` and `fDefault1stPersonFOV:Display` over them | *read*, `VR 0x12CF4E0`; `R41/actor-effects` |
 | `Set1stPerson` and the camera state's push do nothing while the headset runs | `R12`, `R13/actors-camera-pov` |
 | `ToggleFreeCameraMode` (`VR 0x12CCBB0`) crashes: never send `tfc` | seen |
 | The game's `IVRSystem` and one a mod asks `openvr_api` for can be two objects: compare answers, not pointers | `S19/openvr` |

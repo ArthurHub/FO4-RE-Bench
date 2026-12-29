@@ -321,9 +321,9 @@ namespace re_bench::probe::r25_layouts
                 idle = system->displacementIdleTime;
                 return Step::next();
             }
-            const bool isFree = system->lock.try_lock_write();
+            const bool isFree = system->lock.try_lock();
             if (isFree) {
-                system->lock.unlock_write();
+                system->lock.unlock();
             }
             ctx.note("water",
                 std::format("lock free {}, idle {} -> {}, clear pending {}, displacement object {}, skip {}",
