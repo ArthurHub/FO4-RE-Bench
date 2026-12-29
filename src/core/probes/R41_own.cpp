@@ -121,6 +121,13 @@ namespace re_bench::probe::r41
                 a_tally.answer("TESObjectCELL::HasPrecomputedVisibilityData", a_cell.HasPrecomputedVisibilityData(), isLoaded);
             };
             judge(a_own);
+            // cells that aren't loaded, for the answer no
+            for (const auto* cell : RE::TESDataHandler::GetSingleton()->interiorCells) {
+                if (cell && !cell->visibilityData) {
+                    judge(*cell);
+                    break;
+                }
+            }
             const auto* tes = RE::TES::GetSingleton();
             const auto* grid = tes && !tes->interiorCell ? tes->gridCells : nullptr;
             for (std::uint32_t i = 0; grid && i < grid->dimension * grid->dimension; ++i) {
@@ -237,17 +244,26 @@ namespace re_bench::probe::r41
 
         /**
          * A button held for less than the first delay starts no power attack, one held for longer starts one, and the next comes only after
-         * the second delay. The settings' own numbers are the limits.
+         * the second delay. The settings' own numbers are the limits. The game gives the handler its two settings with a press, so they are
+         * lent to it here.
          */
         void judgePowerAttacks(Tally& a_tally)
         {
             const auto* controls = RE::PlayerControls::GetSingleton();
             auto* handler = controls ? controls->attackHandler : nullptr;
-            if (!handler || !handler->initialDelay || !handler->subsequentDelay) {
+            using Delay = RE::SettingT<RE::INISettingCollection>;
+            auto* initial = static_cast<Delay*>(RE::GetINISetting("fInitialPowerAttackDelay:Controls"));
+            auto* subsequent = static_cast<Delay*>(RE::GetINISetting("fSubsequentPowerAttackDelay:Controls"));
+            if (!handler || !initial || !subsequent) {
+                a_tally.check("AttackBlockHandler::HandlePowerAttacks", false, [] {
+                    return std::string("the player's controls have no handler of attacks, or the game no such settings");
+                });
                 return;
             }
-            const float first = handler->initialDelay->GetFloat();
-            const float next = handler->subsequentDelay->GetFloat();
+            const Swapped<Delay*> keptInitial(handler->initialDelay, initial);
+            const Swapped<Delay*> keptSubsequent(handler->subsequentDelay, subsequent);
+            const float first = initial->GetFloat();
+            const float next = subsequent->GetFloat();
             const Swapped<std::uint32_t> kept(handler->numPowerAttacks, 0);
             const auto held = [&](const float a_seconds, const std::uint32_t a_wanted) {
                 handler->HandlePowerAttacks(a_seconds);

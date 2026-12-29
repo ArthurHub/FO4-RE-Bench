@@ -385,7 +385,8 @@ namespace re_bench::probe::r41
                         return;
                     }
                     a_tally.check(className(made) == "ActorValueInfo", "it gives no actor value");
-                    const auto* kept = made->GetFormEditorID();
+                    // the member and not GetFormEditorID, whose place in the vtable a mod that keeps editor names takes
+                    const auto* kept = made->formEditorID.c_str();
                     a_tally.check(!name || (kept && _stricmp(kept, name) == 0), [&] {
                         return std::format("'{}' was asked for, its editor name is '{}'", name ? name : "", kept ? kept : "(none)");
                     });
