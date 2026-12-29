@@ -11,7 +11,7 @@ Looks functions, names and class layouts up in [f4_decomp](https://github.com/mo
 | `name "^PlayerCamera::" [--kind pdb]` | Which functions and data have such a name? Exit 1 when none has |
 | `callers 1340948`, `callees 1340948` | Who refers to it, and what does it refer to? |
 | `class BSSoundHandle [--copies]` | What sizes, offsets and members does the source give the class, and where do its copies disagree? |
-| `compare [names\|layouts] [--kind pdb]` | What differs from FO4-CommonLib? |
+| `compare [names\|layouts\|types\|signatures] [--kind pdb]` | What differs from FO4-CommonLib: names, offsets, the members' types, the functions' results and arguments? |
 | `pending` | Which open rows of the ledger does it have a name, a source or a layout for? |
 
 ```text
@@ -33,8 +33,9 @@ $ py -3.13 tools/DecompIndex/decomp_index.py name "^PlayerCamera::Set" --max 3
 It needs the clone as `[f4_decomp]` in `inputs/sources.toml` ([the entry](../../inputs/sources.example.toml)), at the commit
 `source.py` names; a shallow clone will do. It reads git's objects, never the working tree, and runs nothing of the clone. The first
 command builds the index in `cache/`: about four minutes, 135 MB. After that a command takes a second or two. A target of another
-version than 1.10.163 takes longer, since IDMatch may have to find the function. `compare layouts` and `pending` read
-FO4-CommonLib's layouts through VRLayoutCheck, so the bench must be configured. Exit 2 is a target or an input that doesn't exist.
+version than 1.10.163 takes longer, since IDMatch may have to find the function. `compare` and `pending` read
+FO4-CommonLib's layouts through VRLayoutCheck, so the bench must be configured. `compare signatures` takes about a minute: it also
+reads the exe through [ReturnCheck](../ReturnCheck/README.md) and prints what the code says to each difference. Exit 2 is a target or an input that doesn't exist.
 
 ## How far to trust it
 
@@ -48,6 +49,23 @@ Measured at commit 8f4beea9, against the exe and against FO4-CommonLib:
 | A Havok member's offset | 2,647 of 2,683 (98.7%) are where the exe's own class descriptions say |
 | Any member's offset, class known by its full name | 11,966 of 12,165 (98.4%) are FO4-CommonLib's; of the rest that were judged, two were its mistakes and most were the source tree's |
 | Anything found by a class's bare name only | A coin's toss: often another class |
+
+## Comparing signatures and member types
+
+`compare signatures` holds each declaration of a bound function against the signature in the source's decorated symbol. `result`, `count`,
+`kind`, `owned` and `class` change what a caller passes or gets; the rest is marked as a look. These say the same and aren't
+listed: `this` spelled out, a constructor, a result through a hidden buffer, a handle by value there and by `const` reference here,
+and a `va_list` as a `char*`.
+
+- **A difference is a question, not an error.** The 75 for kind `pdb` that change what a caller passes or gets were read in the exes:
+  two were FO4-CommonLib's errors, and four more came from the looks. In about 30 others the exe gives a result that `void` drops.
+- **An argument nobody reads** is a look: it can be passed or left out. Read the callers on every version, since some arguments exist
+  on one version only.
+- **A made-up signature** (a function without a name there) is weak on results: a small function that only jumps on is written
+  `void` though it passes a result. Those are listed apart, and only where ReturnCheck reads the same in the exe.
+
+`compare types` compares members with the same name at the same offset, and says how many copies of the class give the other type and
+how many of those are marked as from debug symbols. A class in place of a `void*` is a name to check, not an error.
 
 ## Kinds of names
 
@@ -88,7 +106,9 @@ Measured at commit 8f4beea9, against the exe and against FO4-CommonLib:
 | `index.py` | Builds and reads the index |
 | `resolve.py` | From a target of any version to the 1.10.163 address |
 | `lookup.py` | `show`, `name`, `callers`, `callees` and `class` |
-| `against.py` | `compare` and `pending` |
+| `against.py` | `compare names`, `compare layouts` and `pending` |
+| `signatures.py` | `compare signatures` |
+| `members.py` | `compare types` |
 
 For a newer commit of the source: change `COMMIT` in `source.py`, delete the old file in `cache/`, run the tests, and measure again
 before the numbers above are carried over. `tests/test_baseline.py` checks known facts of the real index in about 5 seconds; it is

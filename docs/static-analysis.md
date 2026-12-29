@@ -56,6 +56,7 @@ py -3.13 tools/DecompIndex/decomp_index.py name "^BSSoundHandle::"    # function
 py -3.13 tools/DecompIndex/decomp_index.py callers 384073             # who refers to it
 py -3.13 tools/DecompIndex/decomp_index.py class BSSoundHandle        # sizes, offsets and members, and where its copies disagree
 py -3.13 tools/DecompIndex/decomp_index.py pending                    # the ledger's open rows it knows something about
+py -3.13 tools/DecompIndex/decomp_index.py compare signatures         # where its results and arguments differ from FO4-CommonLib's
 ```
 
 It saves the guessing, not the check. Read the function in the exe before a fact from there goes into FO4-CommonLib, and on 1.10.984,

@@ -17,7 +17,7 @@ CACHE = HERE / "cache"
 LIBRARIES = ("vr", "flat", "all")
 # each bench build: its configure preset, its folder and its project
 BENCHES = {"vr": ("custom", "build", "REBenchFO4VR"), "flat": ("custom-flat", "build-flat", "REBenchFO4")}
-STATIC = ("layout", "ids", "overloads", "addresses", "sites", "neighbours", *(f"signature-{name}" for name in EXES), "ledger")
+STATIC = ("layout", "ids", "overloads", "addresses", "sites", "neighbours", "returns", *(f"signature-{name}" for name in EXES), "ledger")
 SUITES = ("tools", "bench-vr", "bench-flat")
 
 
@@ -61,6 +61,7 @@ def static(since: str, folder: Path) -> list[list[Gate]]:
         Gate("addresses", [python(*address)]),
         Gate("sites", [python("tools/SiteCheck/site_check.py", expect="PASSED")]),
         Gate("neighbours", [python("tools/NeighbourCheck/neighbour_check.py", "check", "--out", folder / "neighbours.jsonl", expect="PASSED")]),
+        Gate("returns", [python("tools/ReturnCheck/return_check.py", "check", expect="PASSED")]),
         *(Gate(f"signature-{name}", [python(layout, "signature", "--runtime", name, "--out", folder / f"signature-{name}.md", expect="PASSED")]) for name in EXES),
         Gate("ledger", [python("tools/LibxseSync/libxse_sync.py", "check", expect="PASSED")]),
     ]

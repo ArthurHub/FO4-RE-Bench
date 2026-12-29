@@ -1,0 +1,150 @@
+# What reading the code settled where the check finds something that is no error, or a result a declaration drops without harm.
+# An entry holds for one name, rule and type: change the declaration and it no longer applies. `check` names the entries
+# that nothing is found for any more.
+
+[[accepted]]
+name = "ActiveTriggers::ContactEvent"
+rule = "reach"
+about = "const hknpEvent& a_event 0x6"
+reason = "the event is of a class derived from the declared one"
+evidence = "it reads the two bodies' IDs at +0x8, which only the contact events behind hknpEvent's type have"
+
+[[accepted]]
+name = "BSGraphics::RenderTargetManager::CreateDepthStencilTarget"
+rule = "reach"
+about = "const DepthStencilTargetProperties& a_properties 0x18"
+reason = "the body hands on a larger struct of its own"
+evidence = "1.10.984 and 1.11.240 read a flag at +0x18; the body copies the properties into a struct of 0x1C bytes with that flag"
+
+[[accepted]]
+name = "GameScript::PlayIdleAction"
+rule = "wide"
+about = "std::uint32_t"
+reason = "another branch of the body calls this address"
+evidence = "1.10.163 and VR are called with the declaration's own order, actor and action first; the type the check read is the one of the native that 1.10.984 and 1.11.240 have"
+
+[[accepted]]
+name = "bhkCharacterController::Move"
+rule = "callers"
+about = "void"
+reason = "the dropped result changes nothing for a caller"
+evidence = "4 bytes that Actor::Move keeps: vr 0x1e22dea mov ebx, 1"
+
+[[accepted]]
+name = "AIProcess::GetAnimationGraphManager"
+rule = "flag"
+about = "void"
+reason = "the dropped result changes nothing for a caller"
+evidence = "gives a bool: vr 0xec547a setne al"
+
+[[accepted]]
+name = "AIProcess::StopCurrentIdle"
+rule = "flag"
+about = "void"
+reason = "the dropped result changes nothing for a caller"
+evidence = "gives a bool: vr 0xe8a003 sete al"
+
+[[accepted]]
+name = "Actor::ChangeProcessLevel"
+rule = "flag"
+about = "void"
+reason = "the dropped result changes nothing for a caller"
+evidence = "gives a bool: vr 0xdeb691 mov al, 1"
+
+[[accepted]]
+name = "AnimationEventLookupSingleton::ForEachImportantEventData"
+rule = "flag"
+about = "void"
+reason = "the dropped result changes nothing for a caller"
+evidence = "gives a bool: ng 0x1e8cc2 mov al, 1"
+
+[[accepted]]
+name = "BGSEntryPoint::HandleEntryPoint"
+rule = "flag"
+about = "void"
+reason = "the dropped result changes nothing for a caller"
+evidence = "gives a bool: vr 0x54b9cd xor al, al"
+
+[[accepted]]
+name = "BGSScene::SetLastSpeakerID"
+rule = "flag"
+about = "void"
+reason = "the dropped result changes nothing for a caller"
+evidence = "gives a bool: vr 0x57911b and eax, 1"
+
+[[accepted]]
+name = "BGSScenePhase::LoadGame"
+rule = "flag"
+about = "void"
+reason = "the dropped result changes nothing for a caller"
+evidence = "gives a bool: ng 0x5ef441 setne al"
+
+[[accepted]]
+name = "BSAnimationGraphManager::SetActiveGraph"
+rule = "flag"
+about = "void"
+reason = "the dropped result changes nothing for a caller"
+evidence = "gives a bool: vr 0x16902de mov r15b, 1"
+
+[[accepted]]
+name = "BSScaleformExternalTexture::SetTexture"
+rule = "flag"
+about = "void"
+reason = "the dropped result changes nothing for a caller"
+evidence = "gives a bool: vr 0x236feb1 mov al, 1"
+
+[[accepted]]
+name = "NiMatrix3::EigenSolveSymmetric"
+rule = "flag"
+about = "void"
+reason = "the dropped result changes nothing for a caller"
+evidence = "gives a bool: ng 0x159ddda xor al, al"
+
+[[accepted]]
+name = "PlayerCharacter::AddQuestStageItem"
+rule = "flag"
+about = "void"
+reason = "the dropped result changes nothing for a caller"
+evidence = "gives a bool: vr 0xf0e110 xor al, al"
+
+[[accepted]]
+name = "PlayerCharacter::FinishCommandHealTarget"
+rule = "flag"
+about = "void"
+reason = "the dropped result changes nothing for a caller"
+evidence = "gives a bool: vr 0xf28ab8 mov bpl, 1"
+
+[[accepted]]
+name = "PlayerCharacter::PauseHolotape"
+rule = "flag"
+about = "void"
+reason = "the dropped result changes nothing for a caller"
+evidence = "gives a bool: vr 0xf280dc xor al, al"
+
+[[accepted]]
+name = "Precipitation::ToggleRainOcclusion"
+rule = "flag"
+about = "void"
+reason = "the dropped result changes nothing for a caller"
+evidence = "gives a bool: vr 0x6344c3 sete al"
+
+[[accepted]]
+name = "Script::CompileAndRun"
+rule = "flag"
+about = "void"
+reason = "the dropped result changes nothing for a caller"
+evidence = "gives a bool: vr 0x4cbb65 xor al, al"
+
+[[accepted]]
+name = "TESObjectREFR::SetMarkerUsed"
+rule = "flag"
+about = "void"
+reason = "the dropped result changes nothing for a caller"
+evidence = "gives a bool: vr 0x4651e5 xor bpl, bpl"
+
+[[accepted]]
+name = "Workshop::ExtraData::CleanUpEmptyPowerGrids"
+rule = "flag"
+about = "void"
+reason = "the dropped result changes nothing for a caller"
+evidence = "gives a bool: vr 0x207eb1 setne al"

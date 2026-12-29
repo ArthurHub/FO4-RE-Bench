@@ -26,6 +26,7 @@ ok     addresses: exit 0, 3 s
 ok     ids: exit 0, 11 s
 ok     sites: exit 0, 5 s
 ok     neighbours: exit 0, 64 s
+ok     returns: exit 0, 78 s
 ok     signature-og: exit 0, 40 s
 ok     signature-ng: exit 0, 42 s
 ok     signature-ae: exit 0, 29 s
@@ -39,7 +40,7 @@ ledger: exit 1: .../python.exe tools/LibxseSync/libxse_sync.py check
     FAILED: 1 problems
     log: .../tools/Gates/cache/static/ledger.txt
 
-FAILED: 10 of 11 gates passed
+FAILED: 11 of 12 gates passed
 ```
 
 The logs and the checks' reports are in `cache/<command>/` (gitignored) until the command runs again. `--dry-run` prints
@@ -57,6 +58,7 @@ the commands and runs nothing. **No command here copies a file to a game**: for 
 | `addresses` | FO4-CommonLib's own `VRAddressCheck`, the whole library |
 | `sites` | SiteCheck: every hook and patch site has its call or its bytes on each version, the whole library |
 | `neighbours` | NeighbourCheck: no VR address and no hook site is one place beside the right one, the whole library |
+| `returns` | ReturnCheck: the code gives each result and uses each argument as declared, the whole library |
 | `signature-og`, `-ng`, `-ae`, `-vr` | VRLayoutCheck's `signature` on each version, the whole library |
 | `ledger` | LibxseSync's `check`. Before a round's rows are in the ledger it fails: `--skip ledger` until then |
 

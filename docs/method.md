@@ -182,6 +182,7 @@ FO4-CommonLib's commit before the round.
 | VR addresses | VRAddressCheck, below | seconds |
 | Hook and patch sites | `py -3.13 tools/SiteCheck/site_check.py` | 5 s |
 | Neighbours of the right VR address | `py -3.13 tools/NeighbourCheck/neighbour_check.py check` | 1 minute |
+| Results and arguments | `py -3.13 tools/ReturnCheck/return_check.py check` | 1 minute |
 | Ledger | `python tools/LibxseSync/libxse_sync.py check` | 10 s |
 | Tool tests | `py -3.13 -m unittest` | 3 minutes |
 | Library builds with their tests | below | 3 minutes each |
@@ -191,7 +192,7 @@ FO4-CommonLib's commit before the round.
 [Gates](../tools/Gates/README.md) runs them for you, each judged by its own exit code. Exit 0 means that every one ran and passed:
 
 ```sh
-py -3.13 tools/Gates/gates.py static --since <commit>   # layouts, flat IDs, overloads, VR addresses, sites, neighbours, signatures, ledger
+py -3.13 tools/Gates/gates.py static --since <commit>   # layouts, flat IDs, overloads, VR addresses, sites, neighbours, results, signatures, ledger
 py -3.13 tools/Gates/gates.py builds                    # FO4-CommonLib for vr, flat and all, with its tests
 py -3.13 tools/Gates/gates.py tests                     # the tools' tests and the bench's
 ```
@@ -226,6 +227,7 @@ cmake --preset build-debug-msvc-vcpkg-vr && cmake --build --preset debug-msvc-vc
 | `overloads` | Overloads declared in slot order | Declare them in reverse ([overload order](static-analysis.md#overloaded-virtuals-sit-in-reverse-order)) |
 | `signature`: the code says otherwise | A missing argument, a dropped result, a value the game reads as an address | Read the function and two callers |
 | `signature`: for a look | Weak evidence | Read it, then fix it or add an entry to `accepted.toml` with the reason |
+| `returns` | A result nothing sets, a flag for a pointer, a reference to another class | Read each exe's function to its `ret`. Correct the declaration, or `accepted.toml` with the evidence |
 | `ids`: different | The two IDs are different functions | Disassemble both. If the tool is wrong, `accepted.toml` with the evidence |
 | `ids`: nothing proves the pair | Too small or too changed to match | Read both; add `{"by": "manual", "result": "<how>"}` to the evidence of the row with these IDs |
 | VR addresses: ID missing in VR CSV | The VR library has no such ID | `REL::VariantID(og, ng, 0x...)` with the VR offset |

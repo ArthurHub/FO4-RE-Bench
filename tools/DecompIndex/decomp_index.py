@@ -20,7 +20,7 @@ from pathlib import Path
 # run as a script, only this folder is on the path; the package is found from the repo's root
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
-from tools.DecompIndex import against, lookup, names  # noqa: E402
+from tools.DecompIndex import against, lookup, members, names, signatures  # noqa: E402
 from tools.DecompIndex.resolve import resolve  # noqa: E402
 from tools.IDMatch.exes import EXES  # noqa: E402
 from tools.LibxseSync.trees import SourceError  # noqa: E402
@@ -70,6 +70,10 @@ def run_compare(args: argparse.Namespace) -> int:
         print(against.names_text(args.kind, args.max))
     if args.what in ("layouts", "all"):
         print(against.layouts_text(args.max))
+    if args.what in ("types", "all"):
+        print(members.types_text(args.max))
+    if args.what in ("signatures", "all"):
+        print(signatures.signatures_text(args.kind, args.max))
     return 0
 
 
@@ -110,8 +114,8 @@ def main() -> int:
     command = add("class", run_class, "print the sizes, offsets and members the source gives a class, and where its copies disagree")
     command.add_argument("type", nargs="+", help="a class, with or without its namespace")
     command.add_argument("--copies", action="store_true", help="also every copy, with its function and note")
-    command = add("compare", run_compare, "print what differs from FO4-CommonLib's bindings and layouts", 400, kinds=True)
-    command.add_argument("what", nargs="?", choices=("names", "layouts", "all"), default="all")
+    command = add("compare", run_compare, "print what differs from FO4-CommonLib's bindings, layouts, member types and signatures", 400, kinds=True)
+    command.add_argument("what", nargs="?", choices=("names", "layouts", "types", "signatures", "all"), default="all")
     add("pending", run_pending, "print the ledger's open rows the source has a name, a source or a layout for")
     args = parser.parse_args()
     try:
