@@ -16,6 +16,7 @@ R33c/shadow-state               # it changes the renderer's state inside a draw:
 setup/gun
 *
 !R30/calls-fragments            # in [last]: it leaves something that no save should hold
+!R43/*                          # in the plan own: the watches of older probes would judge its objects
 
 [vats]
 setup/qasmoke
@@ -63,6 +64,7 @@ R13/ui-ws-mode                  # it makes the workshop's data, for the next one
 R21/ui-workshop-power
 R34/start-workshop
 @exterior
+!R43/*                          # in the plan own
 R32/*                           # these see more outside
 R37/*                           # the sun, water, trees and refraction
 R40/world-calls                 # far land and precombines

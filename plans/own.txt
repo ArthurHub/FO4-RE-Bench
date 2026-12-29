@@ -1,0 +1,21 @@
+# The engine's functions called on objects of the bench's own: `run plan=own safety=mutating`, from the main menu, in a session of its own
+# that is thrown away after. The older probes watch many of these functions once they have run, and their judges would take the bench's
+# half-empty objects for the game's: so no other plan has them. Outdoors, on foot, no fight near. No wands and no gun needed.
+# The probes that touch the least of the game come first: after a crash go on with `after=<the last probe>`.
+
+[own]
+setup/sanctuary
+R43/water-material
+R43/own-values
+R43/own-lists
+R43/own-things
+R43/own-records
+R43/own-parts
+R43/own-nodes
+R43/own-material
+R43/file-task
+R43/resource-release
+R43/sky-effects
+R43/own-hits                    # the settler it places takes two hits, which others may see
+R43/own-references
+R43/own-interface               # last: the console, the favorites and the player's inventory

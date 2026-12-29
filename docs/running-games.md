@@ -67,13 +67,14 @@ load and no hang.
 
 ### A whole test
 
-Three launches for each game, one [plan](probes.md#plans) in each. Launch, wait for the main menu, start the plan, then wait for
+Four launches for each game, one [plan](probes.md#plans) in each. Launch, wait for the main menu, start the plan, then wait for
 `probe run <id> done` in the bench's log with one command in the background, and read `results` with `brief=true`.
 
 | Session | Before the launch | While it runs |
 | --- | --- | --- |
 | `full` | Back up the saves | VR: when `now` says `setup/wands` (about 2 minutes in), devbench `input action=pose` with a `holdMs` of 20 minutes. It waits about 5 minutes for that |
 | `travel` | | |
+| `own` | | |
 | `types` | The memory patch of Buffout 4 or Addictol off, and in the bench's config `aLoadTimeProbes = ["*", "R31/types-sizes", "R16a/papyrus-gc-save"]`. Put both back after | |
 
 What the plans can't do:
