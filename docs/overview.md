@@ -18,16 +18,16 @@ The first two are done. The third is open-ended, and is what the later rounds ar
 
 ## What exists now
 
-Counts of 2026-12-27. The command beside each one gives today's.
+Counts of 2026-12-28. The command beside each one gives today's.
 
 | What | Count | Command |
 | --- | --- | --- |
-| Ledger rows | 19,021: 14,436 ported, 3,342 already there or needing no binding, 175 pending, 724 not to port, 341 where FO4-CommonLib was right and libxse wrong, 3 placeholders in libxse | `python tools/LibxseSync/libxse_sync.py check` |
-| Where the rows came from | 3,464 from libxse, 3,927 from mods, 10,445 found in the exes, 1,185 led to by a decompilation and read in the exes | the `source` field of [ledger.jsonl](../tools/LibxseSync/ledger.jsonl) |
-| Probes | 1,510 in 237 files, with the plans' set-up steps | `grep -r "REBENCH_PROBE(" src --include=*.cpp \| wc -l` |
-| Probes with an outcome on VR | 1,498: 1,475 passed, 20 skipped, 3 failed | the command below |
-| Probes with an outcome on flat 1.11.240 | 1,463: 1,436 passed, 23 skipped, 4 failed | the same |
-| FO4-CommonLib commits of this work | 491, of them 166 with a breaking change | `git log --oneline e7f6d8e..` in the submodule |
+| Ledger rows | 19,251: 14,459 ported, 3,558 already there or needing no binding, 8 pending, 880 not to port, 343 where FO4-CommonLib was right and libxse wrong, 3 placeholders in libxse | `python tools/LibxseSync/libxse_sync.py check` |
+| Where the rows came from | 3,467 from libxse, 3,927 from mods, 10,672 found in the exes, 1,185 led to by a decompilation and read in the exes | the `source` field of [ledger.jsonl](../tools/LibxseSync/ledger.jsonl) |
+| Probes | 1,555 in 249 files, with the plans' set-up steps | `grep -r "REBENCH_PROBE(" src --include=*.cpp \| wc -l` |
+| Probes with an outcome on VR | 1,522: 1,498 passed, 21 skipped, 3 failed | the command below |
+| Probes with an outcome on flat 1.11.240 | 1,489: 1,456 passed, 30 skipped, 3 failed | the same |
+| FO4-CommonLib commits of this work | 533, of them 171 with a breaking change | `git log --oneline e7f6d8e..` in the submodule |
 | Mods in the index of hard-coded addresses | 33 | `python tools/ModREIndex/mod_re_index.py report` |
 
 ```sh
