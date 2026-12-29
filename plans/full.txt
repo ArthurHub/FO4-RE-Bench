@@ -69,6 +69,9 @@ R40/world-calls                 # far land and precombines
 R41/own-item                    # the grid's cells, some with previs
 R41/own-calls                   # ground with a material
 R41/rain-flush
+R42/draw-effects                # it rains now
+R42/property-groups             # a settlement's scripts
+R42/previs-maps
 R33a/calls
 R33c/read-layouts
 R22/own-water
@@ -125,6 +128,13 @@ R41/area-effects
 R41/physics-effects
 R41/thing-effects
 R41/call-site-effects
+R42/script-effects
+R42/data-effects
+R42/scene-effects
+R42/looks-effects
+R42/shape-effects
+R42/frame-effects
+R42/tree-effects
 R32/hooks-loading
 R31/cell-by-name
 R26/world-steal-alarm

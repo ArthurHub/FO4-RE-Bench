@@ -82,6 +82,13 @@ R41/area-effects
 R41/physics-effects
 R41/thing-effects
 R41/call-site-effects
+R42/script-effects
+R42/data-effects
+R42/scene-effects
+R42/looks-effects
+R42/shape-effects
+R42/frame-effects
+R42/tree-effects
 
 # the likeliest to crash, so behind all else
 [gore]
@@ -104,3 +111,10 @@ R41/area-effects
 R41/physics-effects
 R41/thing-effects
 R41/call-site-effects
+R42/script-effects
+R42/data-effects
+R42/scene-effects
+R42/looks-effects
+R42/shape-effects
+R42/frame-effects
+R42/tree-effects

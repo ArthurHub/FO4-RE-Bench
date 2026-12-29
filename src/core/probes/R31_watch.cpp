@@ -852,7 +852,7 @@ namespace re_bench::probe::r31_watch
                     },
                     { "4053555657", "4053555657", "4053555657", "4053555657" },
                     "0=ShadowSceneNode 1?BSCullingProcess 2?BSPortal" },
-                { "DrawWorld::ClearDrawnMarks",
+                { "DrawWorld::ClearSunShadowFocusTargets",
                     [] {
                         return address(REL::VariantID(1248183, 2318369, 0x284F210));
                     },
