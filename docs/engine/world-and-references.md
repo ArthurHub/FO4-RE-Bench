@@ -20,6 +20,7 @@
 | Any reference with a node can be made a conveyor belt (`BGSConveyorBelt::Add`), driven, turned round and stopped. `Add` answers 0 for success; on a belt already there it fails | `R30/calls-conveyor-belt` |
 | `ActiveTriggers` knows which references are in which trigger volume | *read*; `R30/calls-answers` saw only the answer for a player in none |
 | `TESObjectDOOR::CanActorUnlock` answers for the way through a lock with nothing else said: the owner, the key or a bobby pin. The owner's way is for others than the player. Its last argument is set only for the pin | `R30/calls-doors` |
+| `AIProcessUtils::UnLockDoorsatLocation` opens a door to the one whose base owns it, and takes the base an actor was placed from (`GetOriginalObjectReference`): the copy that a leveled one gets owns nothing | *read*; `R43/own-references` |
 
 ## Cells and worldspaces
 

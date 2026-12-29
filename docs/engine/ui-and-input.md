@@ -32,6 +32,7 @@
 | `PlayHolotape` (`OG 634650`) is for scene holotapes and doesn't check the kind itself. It turns the pause of the current one over | `R22/fix-pipboy-holotape` |
 | `ShowSubtitle` outside dialogue needs `bGeneralSubtitles:Interface` on | `S30` probes |
 | `PlayerActivatePickRefEvent` has no value while the quick container takes the rollover's place. On VR only the seated rollover sends it | FO4-CommonLib commit ab53bcbe |
+| A favorite slot remembers the kind of its item, also once the item is off it: the next one of that kind that comes into the inventory gets the slot, if it's free. That ends when the slot gets another item or the kind another slot (`FavoritesManager::storedFavTypes`) | *read*, `VR 0x12F1BE0`, AE 2248742, 2248761; seen with `R43/own-interface` on VR |
 
 ## Scaleform
 
@@ -53,6 +54,7 @@
 | `BSInputEnableManager::EnableUserEvent` and `EnableOtherEvent` give no result. Ask `UserEventEnabled` or `OtherEventEnabled` afterwards | *read* |
 | An event of a mod's own pushed on `BSInputEventQueue` stays linked behind the queue's event after the queue is cleared: unlink it | `R21/ui-input-queue` |
 | 1.11's queue has its cursor-move events at 0x10B8, other versions at 0xB18 | `audit` probes |
+| `ControlMap::MapToUserEvent` maps only an event whose user event is the string pool's `""`, and compares the pointers. A `BSFixedString` made without a text has none, so such an event is left as it is: give it `""` | *read*, `VR 0x1BB4370`; `R43/own-interface` |
 | What each button starts, and how to block or start it without one: [game actions](game-actions.md) | *read* |
 | `BSInputDeviceManager`: on VR `IsGamepadConnected` is false while its byte at 0x46 is set, that is while the gamepad is switched off | *read*, r24 |
 

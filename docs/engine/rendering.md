@@ -57,6 +57,7 @@ depths of 0.1 to 50,000, a camera's near and far distance, and Direct3D keeps 0 
 | Both games keep every render target of a fixed size acquired: a mod finds no free one | `S21/render-targets` |
 | `CopyRenderTargetToClipboard` frees its own copy: read the clipboard's newer format | `R13/render-clipboard` |
 | The free `CreateStreamingDDSTexture` makes a texture without its pixels and says which chunks of the file to read. Where degrading is allowed, a flat texture from 512 pixels on starts at a later chunk: the largest mips stay out | *read*, AE 2277293; `R42/looks-effects` |
+| Most vertex buffers are a part of one large buffer that many share (`heapAllocated`). Releasing one gives its part back, and the Direct3D object stays | *read*; `R43/resource-release` |
 
 ## Meshes, materials, nodes
 
@@ -72,6 +73,7 @@ depths of 0.1 to 50,000, a camera's near and far distance, and Direct3D keeps 0 
 | `ToggleMotionBlurRecurse` does nothing in the shipped game | `R9` probes |
 | `ModelLoader::LoadAddons` only fills the cache | *read*, r21 |
 | `NiNode(n)` with n above 0 needs its children's storage from the game's heap, with the element count in the 8 bytes before it | `S22/node-children` |
+| `BSCuller` tests four objects at once and keeps their bounds that way: the x of all four, their y, their z, then the radii. It tests a group again unless the pass before decided each of the four | *read*, `VR 0x1D4BBD8`, AE `0x17DF2B6`; `R43/own-values` |
 
 ## Sky, trees and cameras
 

@@ -1,6 +1,6 @@
 # Open work
 
-What isn't done, and where to begin with each. Counts are of 2026-12-28; the ledger and [results/](../results/README.md) have
+What isn't done, and where to begin with each. Counts are of 2026-12-29; the ledger and [results/](../results/README.md) have
 today's.
 
 | Work | Needs |
@@ -66,30 +66,29 @@ one that hooks it gets nothing, and has to go to the caller that has the code in
 
 ## Bindings that are still `checked`
 
-1,365 lines of FO4-CommonLib's headers carry `// VR: checked` (`grep -rho "// VR: checked" CommonLibF4/include | wc -l`): read in the exe, and nobody has seen on VR what they do. Most of them
+1,277 lines of FO4-CommonLib's headers carry `// VR: checked` (`grep -rho "// VR: checked" CommonLibF4/include | wc -l`): read in the exe, and nobody has seen on VR what they do. Most of them
 were `tested` until 2026-12-28, when [the rule for `tested`](method.md#kinds-of-proof) became stricter. Most of those run in the game already, and
 need a probe that looks at what they do. The ones a mod is likely to call come first.
 
 | What the ledger's `proof` says | Rows | What earns `tested` |
 | --- | --- | --- |
-| `watched`: a hook saw the game call it as declared | 466 | A probe that looks at what the function changes or answers |
-| `ran`: a probe called it and looked at nothing | 105 | A check, often in the probe that calls it already |
-| `result`: its answer is plausible | 52 | A comparison with something the function didn't make; `gap` says what is missing |
+| `watched`: a hook saw the game call it as declared | 397 | A probe that looks at what the function changes or answers |
+| `ran`: a probe called it and looked at nothing | 92 | A check, often in the probe that calls it already |
+| `result`: its answer is plausible | 45 | A comparison with something the function didn't make; `gap` says what is missing |
 | `site` without a `place` | 76 | NeighbourCheck on the function, reading the code, a mod's live write, or a hook there that does its work |
 | Nothing: about 295 lines whose test nobody wrote down | None for 221 of the lines | A row, and the probe to name in it. Many are called by passing probes: `hknpWorld`, `bhkNPCollisionObject`, the hook IDs of `BGSSaveLoad.h`. FO4-CommonLib's commit `ed07617a` is the list |
 
-The other rows with that marker are 1,306 layouts (112 of them only read in the exes), 544 types and 103 vtables, which have no line to mark in a header, and functions the engine
+The other rows with that marker are 1,305 layouts (112 of them only read in the exes), 544 types and 103 vtables, which have no line to mark in a header, and functions the engine
 didn't call in a session of probes. This lists the rows of one kind:
 
 ```sh
 grep '"marker":"checked"' tools/LibxseSync/ledger.jsonl | grep '"kind":"watched"'
 ```
 
-Among them are `DrawWorld::SetUpdateWaterFunc`, which `audit/draw-callbacks` judges only where the draw updates water, and the VR draw functions of
-`R35a/watch-states`, each called as declared. `VATS::SetMode` too: `R21/ui-vats` gives it the mode it has already. A probe that enters the
+Among them are the VR draw functions of `R35a/watch-states`, each called as declared. `VATS::SetMode` too: `R21/ui-vats` gives it the mode it has already. A probe that enters the
 playback (`kPlayback` on flat, `kPlaybackVR` on VR) and leaves it again would show what it does.
 
-The probes of `R38` and `R39` took up 287 of the rows that lost `tested`, `R41`'s 145 rows more, and `R42`'s 121. What [the first](#what-the-probes-of-r38-and-r39-left), [the second](#what-the-probes-of-r41-left) and [the third](#what-the-probes-of-r42-left) left has lists of its own.
+The probes of `R38` and `R39` took up 287 of the rows that lost `tested`, `R41`'s 145 rows more, `R42`'s 121, and `R43`'s 90. What [the first](#what-the-probes-of-r38-and-r39-left), [the second](#what-the-probes-of-r41-left), [the third](#what-the-probes-of-r42-left) and [the fourth](#what-the-probes-of-r43-left) left has lists of its own.
 The rest is ranked: first what the owner's mods use, then what other mods hard-code, then what changes something in the game.
 
 A row's note says what was tried. Look first whether a newer probe already shows what the function does: then only the marker is late
@@ -189,6 +188,30 @@ They ran on both games on 2026-12-28 and 29 and pass. The eight `...-effects` pr
 reference count have neither `F4_HEAP_REDEFINE_NEW` nor a virtual destructor, and nobody has read yet how the game makes them: `BSScript::Struct`, `BSScript::Stack`,
 `GameScript`'s `DistanceEventData` and `ScriptTimer`, `EventRelay` and its target list, `VATSCommand`, `BipedAnim`, `BGSChargenUtils`' `FaceGenData`.
 
+## What the probes of R43 left
+
+They call the engine's functions on objects of the bench's own, on both games on 2026-12-29, and pass. After the last
+run `own-interface` got the lines that put the favorites' kinds back, without which it fails the second time in a session: they haven't run yet. Two
+bindings are left, and neither is known to be wrong:
+
+| What | What it needs |
+| --- | --- |
+| `TESDataHandler::AddCompiledFile` on VR | A session without FalloutVRESL, which has its own code in the function. 1.11.240 showed it |
+| `PipboyMenu::GetCurrentPage` on VR | Another function that reads the page: VR's `RefreshCursor` hides the cursor without looking at it. 1.11.240 showed it |
+
+Judged on VR alone, because 1.11.240 has no address for them: `ControlMap::MapToUserEvent`, `HUDQuickContainerDataModel::ShouldOpenForRef` and VR's
+form of `BSDFTiledLighting::AddLight`.
+
+These were looked at for the same kind of probe and have none yet:
+
+| Functions | How |
+| --- | --- |
+| `Workshop::CanProduce`, `StoreRefAttachNodeInitialPosition`, `BSShaderUtil::SetMaterialAlpha`, `ClearRenderPasses`, `TESNPC::FreeTintingData`, `AddExplosionImpulse` | On an own reference, shape or body |
+| `Workshop`'s placement and power functions, as `GetEditItemReach`, `GetPowerGeneratorReach`, `GatherPowered` | One scene in build mode with an item in hand and a power grid would show most of them |
+| `CheckShouldHelp`, `CalcGroupOffensiveMult`, `CombatGroup::Update`, `UpdateFollowersPackages`, `QueueActorReactToAttack` | A fight with several people |
+| `PlayMenuSoundDescriptor`, `PlayReleaseSound`, `PlayAddonLoopingSound`, `TESAudio::CategorizeVoice` | A watch on the audio manager's calls |
+| `LoadTESInfo`, `SortAndLoadPluginsFromPluginsFile`, `HandleManager::InitSDM`, `PipboyMenu::ctor` | They run once at the start: watches put in at load |
+
 ## Bindings that nobody read blind
 
 246 lines carry `// VR: verified`, after two sets of [blind readings](method.md#blind-readings) on 2026-12-28: about 300 functions, of which
@@ -230,6 +253,7 @@ These depend on what ran before them, and pass when they are run again alone:
 | `R13/ui-pa-pipboy`, `R35b/start-exit-power-armor` | Each other, on 1.11.240: whichever comes second in a session can't take the player out of the armor ("the game took no input for the player"), in both orders. `R34/start-vats` after either finds the controls switched off. The plan `full` runs both, so the second always fails there. On VR both pass in one session. Not known: what leaves the controls off |
 | `R26/world-level-up` | A hurt player: some of the lost health is back when it compares |
 | `R34/start-vats`, `R34/start-wait`, `R34/start-auto-move`, `S5/controller-contacts` | Not known. Each failed in one or two of the full runs of 2026-12-28 |
+| `R22/render-watch` | `R43` in the same session, before or after: its hooks go in at load, and it takes the bench's half-made objects for the game's. Failed so on 1.11.240 on 2026-12-29; `results/` keeps its last outcome without them |
 | `R26/items-gun`, `S4/restore-and-toggle` | Another probe that used the weapon |
 | `S3/equip-sound-sites` | `R16a` first |
 | `S25/substeps`, `R24/watch-calls` | Failed once each: the length of a frame, one sound without a place |

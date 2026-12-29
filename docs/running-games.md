@@ -117,7 +117,7 @@ stays locked on "launching".
 | VR | Papyrus Common Library VR | Its editor ID patch (`bEnableEditorIDCachePatch`) adds exterior cells to the game's map of editor IDs and leaves them there when the engine frees them: `coc` then loads a freed cell and crashes. Proven both ways: `coc SanctuaryExt`, `cow Commonwealth 0 0`, `coc SanctuaryExt` crashes with the patch, and without it the map stays clean |
 | VR | Long Save Bug Fix (`GCBugFix.dll`) | Replaces the script machine's clean-up of objects and structs: `R40/script-machine` fails. With `ApplyFix=0` in its `.ini` the game's own runs |
 | VR | M8r's item tags | Change nearly every object's record in the main plugin, the name most of all: a probe that compares a form with its record takes the parts they leave alone |
-| VR | FalloutVRESL | Keeps the first bytes of `AddFileLoop` and jumps away behind them |
+| VR | FalloutVRESL | Keeps the first bytes of `AddFileLoop` and jumps away behind them. Has its own code in `TESDataHandler::AddCompiledFile`: `R43/own-material` leaves that one unjudged |
 | 1.11.240 | Addictol | Replaces the memory manager like Buffout 4; keeps data-file IDs outside `Archive2::Index`; hooks a slot of `MagicItemFindKeywordFunctor` |
 | VR, 1.11.240 | Upscaling | Copies the start of `RenderLensFlare` after the bench has hooked it, and crashes in the first frame. `R31/watch-functions` hooks that one at its first run, or notes that it can't |
 | 1.11.240 | Bullet Counted Reload | After any load of a save it reads a pointer that isn't one: a gun in hand then crashes the game. Load with empty hands, and take no gun in that session. A grenade thrown after a load crashes it too |
