@@ -5,8 +5,8 @@ fails or skips. A devbench tool of the bench starts it, and its outcome goes to 
 
 ## Writing one
 
-Put it in a `.cpp` under [src/core/probes/](../src/core/probes/), or `src/vr/probes/` for VR only. `src/flat/` is where code for
-flat only would go; there is none yet. No registration elsewhere is needed.
+Put it in a `.cpp` under [src/core/probes/](../src/core/probes/), or `src/vr/probes/` for VR only. `src/flat/probes/` for
+flat only. No registration elsewhere is needed.
 
 ```cpp
 REBENCH_PROBE("r31", "actors-sneak", Safety::Mutating,
@@ -71,6 +71,8 @@ only calls a function, or only sees the game call it, leaves it at `checked`:
 | `runMenuScene` | Opening a menu, checking it, closing it again. It keeps its own data in `ctx.state`, so a probe that uses it keeps its own in a static |
 | `placeContainerAt` | A target on the engine's pick ray |
 | `runInDrawPass` | A job inside the frame's draw ([below](#drawing)) |
+| `startDrawCount` | The draws and dispatches of each thread ([below](#drawing)) |
+| `SlotSwap` | Putting a function in one slot of a table, and taking it back |
 
 ## Traps
 
@@ -169,6 +171,8 @@ does it inside a pass of the game thread with `re::runInDrawPass(ctx, job)`.
 - The job runs a frame later: it must not hold a reference to a local of the step.
 - `SetCurrentViewportDefault` sets only the viewport. The targets reach Direct3D at the next draw: draw something before reading them.
 - Leave the engine's own state as it was. The framework saves only Direct3D's.
+- Direct3D's context has its table of methods inside itself, and Direct3D writes other methods into it while it draws. To count or watch its calls, give
+  the context a table of the bench's own that jumps to the slot of the old one: `re::startDrawCount` does.
 - `LostDevice` in the middle of a frame, and `NiTexture::Create` by path, crash the running game.
 
 ## Running them

@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <format>
 #include <optional>
 #include <string>
 #include <vector>
@@ -162,24 +163,54 @@ namespace re_bench::probe::r39
                         if (!onGameThread() || !data || !current) {
                             return {};
                         }
-                        // the state goes to the context it belongs to, which is a deferred one while commands are recorded
+                        // the state goes to the context it belongs to, which is a deferred one while commands are recorded; FO4VR has one global
+                        // for the Direct3D context all of its drawing goes to
                         auto* state = &current->shadowState;
                         auto* context = current->deferredContext ? current->deferredContext : data->context;
+#ifdef ENABLE_FALLOUT_VR
+                        static REL::Relocation<REX::W32::ID3D11DeviceContext**> drawn{ REL::VariantOffset(0, 0, 0x6235AB0) };
+                        context = *drawn;
+#endif
                         if (!context) {
                             return {};
                         }
                         constexpr std::uint32_t VIEWPORT = 2;
                         // a call for the output only sets what is dirty and leaves the marks to the next whole one
                         const bool isOutputOnly = (a_call.args[0] & 0xFF) != 0;
-                        return [context, state, isOutputOnly, wasDirty = state->dirty & VIEWPORT](const Call&, EffectTally& a_tally) {
+                        // FO4VR skips a state that is the last one it handed on, though somebody else may have set Direct3D's viewport since
+                        constexpr std::size_t LAST_STATE_AT = 0x2610;
+                        constexpr std::size_t VIEWPORT_AT = 0x90;
+                        const bool isSkipped =
+                            REL::Module::IsVR() &&
+                            std::memcmp(reinterpret_cast<const std::byte*>(current) + LAST_STATE_AT + VIEWPORT_AT, &state->viewport, sizeof(state->viewport)) == 0;
+                        return [context, state, isOutputOnly, isSkipped, wasDirty = state->dirty & VIEWPORT](const Call&, EffectTally& a_tally) {
                             if (!isOutputOnly) {
                                 a_tally.became("the viewport's dirty bit", wasDirty, state->dirty & VIEWPORT, 0U);
                             }
-                            if (wasDirty) {
+                            if (wasDirty && !isSkipped) {
                                 std::uint32_t count = 1;
                                 REX::W32::D3D11_VIEWPORT bound{};
                                 context->RSGetViewports(&count, &bound);
-                                a_tally.check(count > 0 && std::memcmp(&bound, &state->viewport, sizeof(bound)) == 0, "Direct3D's viewport isn't the state's");
+                                const auto& wanted = state->viewport;
+                                // now and then the game asks for the camera's near and far distance as the depths, and Direct3D takes none outside 0 to 1
+                                const bool canBeSet = wanted.minDepth >= 0.0F && wanted.maxDepth <= 1.0F;
+                                const auto size = canBeSet ? sizeof(bound) : offsetof(REX::W32::D3D11_VIEWPORT, minDepth);
+                                a_tally.check(count > 0 && std::memcmp(&bound, &wanted, size) == 0, [&] {
+                                    return std::format("Direct3D's viewport is {} {} {}x{} ({} to {}), {} in all, and the state's {} {} {}x{} ({} to {})",
+                                        bound.topLeftX,
+                                        bound.topLeftY,
+                                        bound.width,
+                                        bound.height,
+                                        bound.minDepth,
+                                        bound.maxDepth,
+                                        count,
+                                        wanted.topLeftX,
+                                        wanted.topLeftY,
+                                        wanted.width,
+                                        wanted.height,
+                                        wanted.minDepth,
+                                        wanted.maxDepth);
+                                });
                             }
                         };
                     }),

@@ -64,6 +64,8 @@ R21/ui-workshop-power
 R34/start-workshop
 @exterior
 R32/*                           # these see more outside
+R37/*                           # the sun, water, trees and refraction
+R40/world-calls                 # far land and precombines
 R33a/calls
 R33c/read-layouts
 R22/own-water
@@ -107,9 +109,12 @@ R31/watch-functions
 R33a/watch-calls
 R33b/watch-calls
 R33c/watch-calls
+R37/light-list-calls
 R35a/watch-states                # VR's draws, visibility queries and attached models
 R39/world-effects               # what the engine's calls changed, so after all that makes it call
 R39/render-effects
+R40/loading-effects
+R40/engine-effects
 R32/hooks-loading
 R31/cell-by-name
 R26/world-steal-alarm

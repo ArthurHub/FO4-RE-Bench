@@ -113,6 +113,8 @@ stays locked on "launching".
 | VR | FRIK, Virtual Holsters, F4VR Comfort Swim, Inventory 3D Fix, VR Vanilla Fixes, Shadow Boost, Daytripper, Place in Red | Redirect hook sites or rewrite patch sites. The probes know their writes |
 | VR | `po3_SpellPerkItemDistributorF4.dll` | Crashes the full data reset |
 | VR | Papyrus Common Library VR | Its editor ID patch (`bEnableEditorIDCachePatch`) adds exterior cells to the game's map of editor IDs and leaves them there when the engine frees them: `coc` then loads a freed cell and crashes. Proven both ways: `coc SanctuaryExt`, `cow Commonwealth 0 0`, `coc SanctuaryExt` crashes with the patch, and without it the map stays clean |
+| VR | Long Save Bug Fix (`GCBugFix.dll`) | Replaces the script machine's clean-up of objects and structs: `R40/script-machine` fails. With `ApplyFix=0` in its `.ini` the game's own runs |
+| VR | M8r's item tags | Change nearly every object's record in the main plugin, the name most of all: a probe that compares a form with its record takes the parts they leave alone |
 | VR | FalloutVRESL | Keeps the first bytes of `AddFileLoop` and jumps away behind them |
 | 1.11.240 | Addictol | Replaces the memory manager like Buffout 4; keeps data-file IDs outside `Archive2::Index`; hooks a slot of `MagicItemFindKeywordFunctor` |
 | VR, 1.11.240 | Upscaling | Copies the start of `RenderLensFlare` after the bench has hooked it, and crashes in the first frame. `R31/watch-functions` hooks that one at its first run, or notes that it can't |

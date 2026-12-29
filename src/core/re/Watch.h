@@ -76,7 +76,7 @@ namespace re_bench::re
     /**
      * A hook slot: its records, the last calls (at most KEPT), and an optional check the hook runs after the original
      * returns, on the calling thread, while the call's arguments still point at live data. Where the original gives an argument away
-     * (to a queue another thread empties) the check has to run before it: setBefore, for WatchShape::Ints only.
+     * (to a queue another thread empties) the check has to run before it: setBefore.
      */
     class Watch
     {

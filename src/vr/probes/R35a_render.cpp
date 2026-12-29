@@ -290,7 +290,7 @@ namespace re_bench::probe::r35a_render
             static const std::vector<Row> all{
                 { "GroupBatchState::GroupBatchState", 0x2813060, "", madeState },
                 { "BSShaderAccumulator::MakeSortedGroupBatch", 0x281DF50, "", sortedBatch },
-                { "GroupBatchQueue::QueueGroup", 0x28BC680, "", queued },
+                { "RenderSubmissionThread::QueueGroup", 0x28BC680, "", queued },
                 { "BSUtilityShader::CreateCommandBufferVR",
                     0x28F4500,
                     "48895C2410",

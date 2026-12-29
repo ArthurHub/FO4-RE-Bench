@@ -38,7 +38,7 @@ namespace re_bench::probe
                     static_cast<const void*>(data)));
             }
 #if defined(ENABLE_FALLOUT_VR) && !defined(FALLOUT_CROSS_VR)
-            ctx.note("vrBytes", std::format("{} {} {}", renderer->unk01, renderer->unk03, renderer->unk04));
+            ctx.note("vrBytes", std::format("{} {} {}", renderer->stereoAllowed, renderer->scoped, renderer->scopePass));
 #endif
             std::int32_t mismatches = 0;
             std::int32_t acquired = 0;

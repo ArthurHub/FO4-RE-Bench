@@ -73,6 +73,8 @@ R33c/watch-calls
 R35a/watch-states
 R39/world-effects
 R39/render-effects
+R37/light-list-calls
+R40/engine-effects
 
 # the likeliest to crash, so behind all else
 [gore]
@@ -86,3 +88,5 @@ R33c/watch-calls
 R35a/watch-states
 R39/world-effects
 R39/render-effects
+R37/light-list-calls
+R40/engine-effects

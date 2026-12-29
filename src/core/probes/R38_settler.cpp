@@ -707,7 +707,8 @@ namespace re_bench::probe::r38_settler
         // ------------------------------------------------------------------------------------ who else there is
 
         /**
-         * A handle whose object is gone, put on the list of low actors: it has to be off it afterwards and every live one still there, in order.
+         * A handle whose object is gone, put on the list of low actors: it has to be off it afterwards and every live one still there. Their order
+         * changes when another handle was stale: the last one takes the place of one that goes.
          * An address that empties the list, or one that only looks, fails.
          */
         void judgeStaleHandles(Tally& a_tally, const RE::Actor& a_actor)
@@ -720,6 +721,7 @@ namespace re_bench::probe::r38_settler
                         all.push_back(handle.native_handle());
                     }
                 }
+                std::ranges::sort(all);
                 return all;
             };
             // the settler's own handle with the next number of its place: what a handle to an object before him looks like
