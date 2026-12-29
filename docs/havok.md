@@ -46,6 +46,7 @@ A cell's `bhkWorld` holds an `hknpBSWorld`, which adds a read and write lock to 
 | All worlds share one body quality library and one collision filter | read; `R27/havok-game-world` |
 | Libraries for materials, motion properties and qualities belong to the world. Add an entry of your own; IDs 0 to 4 of the motion properties are shared by all bodies of a kind | read; `R27/havok-own-libraries` |
 | A mod can make a world of its own, single-threaded, step it with `StepCollide` and `StepSolve`, and look into it. Nothing in the game changes. This is the best place for an experiment | measured, `R27/havok-own-contact` and its neighbours |
+| `TESObjectCELL::CreateWorld` and `MoveExteriorWorld` move a world by whole steps of its broad phase's grid (`hkIntSpaceUtil::bitScaleInv`), so the middle is up to a step, some game units, off the point given | read; `R41/cell-effects` |
 | `bhkWorld::SaveSnapshot(path)` writes the whole world to a file, for Havok's own tools | measured, `R27/havok-snapshot` |
 
 ### Locks and threads
@@ -175,7 +176,9 @@ Make a body the way the engine does and leave its memory to the engine:
    for the body's ID. A static body's motion ID must be **0**: with 0x7FFFFFFF the world crashes when it makes the body.
 3. Once a physics system owns the data, drop your own pointer.
 4. Take it out of the world before you give up the last reference.
-5. Never change bodies, motions or constraints in an event or a modifier during a step. Note it down and do it after.
+5. `bhkWorld::UpdatePosition` only marks the bodies under a node (flag 0x40 of the collision object). A node's next `Update` puts its
+   body where the node is: `R41/own-item`.
+6. Never change bodies, motions or constraints in an event or a modifier during a step. Note it down and do it after.
 
 `S5/own-body`, `S25/system-create`, `S25/new-collision-objects` and `S7/keyframed-body` are complete examples of the ways to do it.
 

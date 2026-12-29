@@ -16,6 +16,7 @@ calls them:
 | `MenuControls::ForcePauseGame` | A few frames, through a button press |
 | Every `TaskQueueInterface::Queue...` | When the queue is unpacked |
 | `ContainerMenu::TakeAllItems`, `Workshop::DeleteWorkshopItem` | The next frames |
+| `bhkWorld::UpdatePosition` | At the next `Update` of each body's node |
 | Waking a Havok body | Some frames later |
 | Velocity and position setters of `hknpBSWorld` inside a step | At the next commit ([Havok](../havok.md#changing-bodies)) |
 | Texture uploads | On the resource thread |

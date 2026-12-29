@@ -260,6 +260,9 @@ namespace re_bench::probe::r41
                 });
                 return;
             }
+            // without a hand the action is one past the last default object, and the game reads beyond its table
+            using State = std::remove_reference_t<decltype(handler->checkForPowerAttack)>;
+            const Swapped<State> keptState(handler->checkForPowerAttack, State(RE::AttackBlockHandler::POWER_ATTACK_STATE::kRight));
             const Swapped<Delay*> keptInitial(handler->initialDelay, initial);
             const Swapped<Delay*> keptSubsequent(handler->subsequentDelay, subsequent);
             const float first = initial->GetFloat();

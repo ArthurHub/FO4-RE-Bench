@@ -84,6 +84,8 @@
 | `CanUnequipObject` matches the stack by its instance data: pass the stack's own. A null slot answers true for everything | `S19` probes |
 | `ActorEquipManager::EquipObject` (`OG 988029`) with the force argument locks the slot. Each later equip into it does nothing until an unequip | FO4-CommonLib commit 9aac51f3 |
 | `ProcessShouldEquipItems` (`OG 1118634`) gives the place of the flagged stack, not always 0 | `R9` probes |
+| `TESObjectREFR::AddInventoryItem` gives an NPC who gets a weapon the ammunition its `npcAddAmmoList` picks too, and a reference without an inventory its container's own items first | *read*, NG 2200949; `R41/thing-effects` |
+| `AttackBlockHandler` has its two delays of a power attack (`fInitialPowerAttackDelay`, `fSubsequentPowerAttackDelay`) only after a press. `HandlePowerAttacks` without the hand asks for default object 0x18C, one past the last, and crashes | a crash; `R41/own-calls` |
 | `SetItemOwnership` splits one item off a stack | `R4` probes |
 | A quick-slot favourite can outlive its removed stack | `S24/inventory-stacks` |
 | `ExtraDataList::GetHealth` is the item's whole-number health, with its instance data, times `ExtraHealth` | `R15` probes |

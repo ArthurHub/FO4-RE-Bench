@@ -58,6 +58,7 @@ with three mods off. On VR it never ran to its end: a mod's hook crashes it
 | One call of a clean-up of the script machine ends early when it frees the object it starts at | *read*, AE 2315348 |
 | A stream on an archive's file reads on past the file's end | `R17a` probes |
 | `BSResource`'s reading cursor belongs to a thread. Ending a thread's record from another thread leaves it dangling, and the next archive read crashes | noted in `R14/misc-mem-thread` |
+| Each resource database (`BSResource::EntryDB`) has a number of requests and of release queues of its own, compiled into its streamer: 4,096 and 512 for models, 1,024 and 64 for textures, 8,192 and 32 for materials, 512 and 32 for the face textures. A size taken from another database reads past the object | *read*; `R41/database-sizes` for the first two |
 | On 1.10.984 and later, `BSFile` never calls the ten-argument request of the streamer. It splits reads inside the eleven-argument one | `R14/files-core-streamer` |
 | `NiStream`'s header strings can hold leftovers of another file on 1.11.240 | `D/nistream-helpers` |
 | A plain `NiStream` doesn't load the game's own `.nif` files | noted in `D/nistream-helpers` |

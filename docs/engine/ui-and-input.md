@@ -15,6 +15,7 @@
 | `SitWaitMenu` appears only when `PlayerCharacter::CanPassTime` allows it and the seat lacks both furniture keywords. Workshop seats carry one | `small` probes |
 | `DisplayPlayerSpeechChallenge` shows a scene that isn't running only when the scene looks ahead | `R26` scene probes |
 | VR's V.A.T.S. menu opens with nobody to aim at, and lists the parts of nobody but the one the weapon hand's ray hits: from `primaryWeaponOffsetNode` (with a melee weapon drawn `primaryWandNode`) along its Y. He also has to be alive, no teammate, faded in and more than a tenth visible to the headset | *read*, `VatsMenuObj::UpdateTargets` (`VR 0xBEF810`) |
+| `VatsMenuObj::SetMenuState(1)` waits for the player to aim down the sights and goes on to 2 at once when there is nothing to wait for | *read*; `R41/thing-effects` |
 | Flat's opens only when a valid target was drawn in the last frame. Neither asks whether he is hostile | *read*, `VATSMenu::HandleMenuButton` (`OG 7767`) |
 | A session's first lockpicking brings a tutorial box 0.6 to 10 s after the menu closes | noted in `S15/lockpicking` |
 
