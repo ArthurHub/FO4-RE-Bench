@@ -8,6 +8,7 @@ setup/qasmoke
 setup/gun
 D/*
 R14/misc-mem*
+R45/last-references             # judges nothing where a mod's manager hands out blocks of the bench's own runtime
 R16a/load-*
 R13/render-clean-pools
 R28/*
