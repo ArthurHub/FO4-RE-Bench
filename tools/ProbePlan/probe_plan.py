@@ -18,7 +18,12 @@ from tools.LibxseSync import compare, ledger, trees  # noqa: E402
 from tools.ProbePlan import changes, probes  # noqa: E402
 
 # the plans in the order they are asked, with what their session needs
-PLANS = {"full": "", "travel": "in a session of its own, as the plan `travel`", "types": "in a session with the settings of the plan `types`"}
+PLANS = {
+    "full": "",
+    "travel": "in a session of its own, as the plan `travel`",
+    "own": "in a session of its own, as the plan `own`",
+    "types": "in a session with the settings of the plan `types`",
+}
 GAMES = {"vr": "vr", "ae": "flat"}
 SHOWN = 40
 # from here on the whole plan costs little more than its part

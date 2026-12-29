@@ -394,6 +394,7 @@ namespace re_bench::probe::r43
 
         /**
          * What the fills of conditional aliases share, two blocks of it: a place and two flags of each are filled in and are empty after it.
+         * What the last fill has left there goes with them, as it does when the game's data are cleared: each fill writes its own.
          */
         void judgeAliasState(Checks& a_tally)
         {
@@ -402,9 +403,6 @@ namespace re_bench::probe::r43
             static const REL::Relocation<void**> secondPlace{ REL::RelocationID(1149821, 2662442) };
             static const REL::Relocation<std::uint16_t*> secondFlags{ REL::RelocationID(623958, 2662452) };
             constexpr std::uint16_t BOTH = 0x0101;
-            if (*firstPlace || *secondPlace) {
-                return a_tally.leave({ "TESQuest::ClearConditionalAliasStateData" }, "a fill is under way");
-            }
             static std::uintptr_t s_something = 0;
             *firstPlace = *secondPlace = &s_something;
             *firstFlags = *secondFlags = BOTH;

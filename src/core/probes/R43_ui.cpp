@@ -260,6 +260,10 @@ namespace re_bench::probe::r43
             if (slot == SLOTS) {
                 return a_tally.leave({ BINDING }, "no favorite slot is free");
             }
+            // the manager remembers the kind of what was put on a slot, also once it is off again, and gives the slot to the next one of that kind
+            // that comes into the inventory
+            const auto kinds = std::to_array(manager->storedFavTypes);
+            std::ranges::replace(manager->storedFavTypes, static_cast<RE::TESBoundObject*>(weapon), static_cast<RE::TESBoundObject*>(nullptr));
             r38::give(*player, *weapon);
             const auto index = list->FindItemIndex(weapon);
             if (index != NONE) {
@@ -283,6 +287,7 @@ namespace re_bench::probe::r43
             }
             RE::TESObjectREFR::RemoveItemData removal(weapon, 1);
             player->RemoveItem(removal);
+            std::ranges::copy(kinds, manager->storedFavTypes);
         }
 
         // ---- the bindings of keys
@@ -338,6 +343,8 @@ namespace re_bench::probe::r43
                 event.eventType = RE::INPUT_EVENT_TYPE::kButton;
                 event.idCode = key;
                 event.value = 1.0F;
+                // only an event with the pool's "" is mapped: a string made without a text has no entry, and is left alone
+                event.strUserEvent = "";
                 map->MapToUserEvent(&event);
                 mapped += *wanted != *unmapped ? 1 : 0;
                 a_tally.check(BINDING, event.strUserEvent == *wanted, [&] {

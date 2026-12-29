@@ -130,7 +130,7 @@ namespace re_bench::probe::r43
         RE::BSSkyShaderProperty* cloudProperty(const RE::Clouds& a_clouds, const std::uint32_t a_layer)
         {
             auto* geometry = a_clouds.clouds[a_layer].get();
-            auto* property = geometry ? static_cast<RE::NiProperty*>(geometry->QShaderProperty()) : nullptr;
+            auto* property = geometry ? static_cast<RE::NiProperty*>(geometry->GetRuntimeData().properties[1].get()) : nullptr;
             return className(property) == "BSSkyShaderProperty" ? static_cast<RE::BSSkyShaderProperty*>(property) : nullptr;
         }
 

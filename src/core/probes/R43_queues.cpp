@@ -107,11 +107,13 @@ namespace re_bench::probe::r43
             REX::W32::ID3D11Buffer* ownBuffer = nullptr;
             REX::W32::ID3D11Texture2D* ownTexture = nullptr;
             std::uint32_t before[2]{};
+            bool shared = false;
         };
 
         /**
          * A vertex buffer and a texture of the bench's own, each with one more reference on its graphics object: once they were given to be
-         * released, that reference is the only one left.
+         * released, that reference is the only one left. A thread's flag keeps the buffer out of the large ones that many share, whose object
+         * stays.
          */
         Step releases(Context& ctx)
         {
@@ -133,7 +135,12 @@ namespace re_bench::probe::r43
                 if (!state.buffer) {
                     std::array<float, 9> vertices{ 0.0F, 0.0F, 0.0F, 1.0F, 0.0F, 0.0F, 0.0F, 1.0F, 0.0F };
                     std::uint32_t size = sizeof(vertices);
-                    state.buffer = renderer->CreateVertexBuffer(size, vertices.data(), 12, 0);
+                    {
+                        static const REL::Relocation<std::uint32_t*> threadIndex{ REL::RelocationID(842564, 2787938) };
+                        const auto* const threads = reinterpret_cast<std::byte* const*>(__readgsqword(0x58));
+                        const Swapped alone(at<bool>(threads[*threadIndex], REL::Module::IsVR() ? 0x1524 : 0x1534), true);
+                        state.buffer = renderer->CreateVertexBuffer(size, vertices.data(), 12, 0);
+                    }
                     std::array<std::uint32_t, 64> texels{};
                     constexpr auto RGBA8 = static_cast<RE::BSGraphics::Format>(REX::W32::DXGI_FORMAT_R8G8B8A8_UNORM);
                     state.texture = renderer->CreateTextureFromBuffer(8, 8, reinterpret_cast<char*>(texels.data()), false, false, RE::BSGraphics::Usage::kDefault, RGBA8, false);
@@ -148,21 +155,26 @@ namespace re_bench::probe::r43
                 state.ownTexture->AddRef();
                 state.before[0] = references(state.ownBuffer);
                 state.before[1] = references(state.ownTexture);
+                state.shared = state.buffer->heapAllocated;
                 creator->AddBufferToRelease(state.buffer);
                 creator->AddTextureToRelease(state.texture);
                 return state.phase.to(ctx, Given);
             }
             const auto buffer = references(state.ownBuffer);
             const auto texture = references(state.ownTexture);
-            if ((buffer > 1 || texture > 1) && state.phase.waited(ctx) < LONGEST) {
+            if (((buffer > 1 && !state.shared) || texture > 1) && state.phase.waited(ctx) < LONGEST) {
                 return Step::next();
             }
             state.ownBuffer->Release();
             state.ownTexture->Release();
             Checks tally;
-            tally.check("BSD3DResourceCreator::AddBufferToRelease", state.before[0] >= 2 && buffer == 1, [&] {
-                return std::format("the buffer's object goes from {} references to {}", state.before[0], buffer);
-            });
+            if (state.shared) {
+                tally.leave({ "BSD3DResourceCreator::AddBufferToRelease" }, "the buffer is a part of a shared one");
+            } else {
+                tally.check("BSD3DResourceCreator::AddBufferToRelease", state.before[0] >= 2 && buffer == 1, [&] {
+                    return std::format("the buffer's object goes from {} references to {}", state.before[0], buffer);
+                });
+            }
             tally.check("BSD3DResourceCreator::AddTextureToRelease", state.before[1] >= 2 && texture == 1, [&] {
                 return std::format("the texture's object goes from {} references to {}", state.before[1], texture);
             });

@@ -71,15 +71,15 @@ namespace re_bench::probe::r43
         };
 
         /**
-         * An own node in the list of the cell jobs loses the list's reference, and the list its memory when it is told so.
+         * An own node in the list of the cell jobs loses the list's reference, and the list its memory when it is told so. What the jobs have
+         * collected is away for that time.
          */
         void judgeCellJobs(Checks& a_tally)
         {
             static const REL::Relocation<std::byte*> list{ REL::RelocationID(752608, 2690847, 752608, 4798136) };
-            auto& entries = *reinterpret_cast<RE::BSTArray<JobEntry>*>(list.get());
-            if (!entries.empty()) {
-                return a_tally.leave({ "CELLJobs::Clear" }, "the cell jobs' list isn't empty");
-            }
+            using Array = RE::BSTArray<JobEntry>;
+            auto& entries = *reinterpret_cast<Array*>(list.get());
+            const Swapped collected(*reinterpret_cast<std::array<std::uint64_t, sizeof(Array) / 8>*>(list.get()), {});
             const RE::NiPointer<RE::NiNode> node(new RE::NiNode(0));
             for (const bool free : { false, true }) {
                 for (std::uint32_t i = 0; i < 2; ++i) {

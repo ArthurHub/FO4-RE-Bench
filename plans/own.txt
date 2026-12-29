@@ -1,6 +1,7 @@
 # The engine's functions called on objects of the bench's own: `run plan=own safety=mutating`, from the main menu, in a session of its own
 # that is thrown away after. The older probes watch many of these functions once they have run, and their judges would take the bench's
-# half-empty objects for the game's: so no other plan has them. Outdoors, on foot, no fight near. No wands and no gun needed.
+# half-empty objects for the game's: so no other plan has them, and none of those is run after these (R22/render-watch fails).
+# Outdoors, on foot, no fight near. No wands and no gun needed.
 # The probes that touch the least of the game come first: after a crash go on with `after=<the last probe>`.
 
 [own]

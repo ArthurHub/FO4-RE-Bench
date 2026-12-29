@@ -39,7 +39,7 @@ Exit 0, 1 when a changed binding is left to you (no probe reaches it, or many na
   with how many run it, and the choice is yours: two or three of them, or the plan `full` when any could feel it.
 - **The set-up** comes from the [plans](../../plans/). The call is the plan `full` cut down to these probes, so each runs in the place, the order and
   as often as in a full run, and those that load a save come last. `setup/wands` stays only where a probe needs the wands.
-- What `full` doesn't have gets a line of its own: the probes of the plans `travel` and `types`, which want another session, crashy ones, which
+- What `full` doesn't have gets a line of its own: the probes of the plans `travel`, `own` and `types`, which want another session, crashy ones, which
   run alone, and those in no plan, with the plan's reason.
 
 ## Traps

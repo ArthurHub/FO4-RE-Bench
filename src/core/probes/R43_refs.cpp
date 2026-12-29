@@ -343,15 +343,16 @@ namespace re_bench::probe::r43
         {
             constexpr auto BINDING = "AIProcessUtils::UnLockDoorsatLocation";
             constexpr auto LOCKED = static_cast<std::uint8_t>(RE::REFR_LOCK::Flags::kLocked);
-            auto* own = a_actor.GetNPC();
+            // the engine compares with the base the actor was placed from, not with the copy a leveled one gets
+            auto* own = a_actor.GetOriginalObjectReference();
             auto* stranger = findForm<RE::TESNPC>([&](const RE::TESNPC& a_npc) {
-                return &a_npc != own && &a_npc != RE::PlayerCharacter::GetSingleton()->GetNPC();
+                return &a_npc != own && &a_npc != a_actor.GetNPC() && &a_npc != RE::PlayerCharacter::GetSingleton()->GetNPC();
             });
             auto* lock = a_door.AddLock();
             if (!own || !stranger || !lock) {
                 return a_tally.leave({ BINDING }, "no lock, or no other person");
             }
-            for (auto* owner : { stranger, own }) {
+            for (RE::TESForm* owner : std::initializer_list<RE::TESForm*>{ stranger, own }) {
                 a_door.SetOwner(owner);
                 lock->SetLocked(true);
                 const bool before = (lock->flags & LOCKED) != 0;
@@ -427,25 +428,26 @@ namespace re_bench::probe::r43
         }
 
         /**
-         * The door's body goes into a trigger, the settler, twice and out once: the door is in it alone, and only until then. Nothing else is
-         * ever in that trigger.
+         * The body of a thing goes into a trigger, the settler, twice and out once: the thing is in it alone, and only until then. Nothing else
+         * is ever in that trigger.
          */
-        void judgeTrigger(Checks& a_tally, const RE::ObjectRefHandle& a_door, const RE::ObjectRefHandle& a_trigger)
+        void judgeTrigger(Checks& a_tally, const RE::ObjectRefHandle& a_thing, const RE::ObjectRefHandle& a_trigger)
         {
             auto trigger = a_trigger.get();
-            auto* body = findBody(a_door.get()->Get3D());
+            const auto thing = a_thing.get();
+            auto* body = thing ? findBody(thing->Get3D()) : nullptr;
             if (!body) {
-                return a_tally.leave({ "ActiveTriggers::BodyInTrigger", "ActiveTriggers::BodyLeftTrigger", "ActiveTriggers::GetNumRefsInTrigger" }, "the door has no body");
+                return a_tally.leave({ "ActiveTriggers::BodyInTrigger", "ActiveTriggers::BodyLeftTrigger", "ActiveTriggers::GetNumRefsInTrigger" }, "the thing has no body");
             }
             const auto look = [&](const char* a_binding, const bool a_in) {
-                const bool isIn = RE::ActiveTriggers::IsRefInTrigger(a_door, a_trigger);
+                const bool isIn = RE::ActiveTriggers::IsRefInTrigger(a_thing, a_trigger);
                 const auto count = RE::ActiveTriggers::GetNumRefsInTrigger(a_trigger);
-                const auto others = RE::ActiveTriggers::GetNumRefsInTrigger(a_door);
+                const auto others = RE::ActiveTriggers::GetNumRefsInTrigger(a_thing);
                 a_tally.check(a_binding, isIn == a_in, [&] {
-                    return std::format("the door is {} the trigger", isIn ? "in" : "out of");
+                    return std::format("the thing is {} the trigger", isIn ? "in" : "out of");
                 });
                 a_tally.check("ActiveTriggers::GetNumRefsInTrigger", count == (a_in ? 1U : 0U) && others == 0, [&] {
-                    return std::format("{} in the trigger, {} in the door", count, others);
+                    return std::format("{} in the trigger, {} in the thing", count, others);
                 });
             };
             if (RE::ActiveTriggers::GetNumRefsInTrigger(a_trigger) != 0) {
@@ -529,7 +531,22 @@ namespace re_bench::probe::r43
             Phase phase;
             RE::ObjectRefHandle settler;
             RE::ObjectRefHandle door;
+            RE::ObjectRefHandle thing;
         };
+
+        /**
+         * Places something of the bench's own far above the player.
+         */
+        RE::ObjectRefHandle placeAbove(Context& ctx, RE::TESBoundObject& a_base)
+        {
+            auto spot = RE::PlayerCharacter::GetSingleton()->data.location;
+            spot.z += 600.0F;
+            const auto handle = f4cf::game::placeInWorld(a_base, spot, 0.0F);
+            if (const auto reference = handle.get()) {
+                ctx.ownRef(reference->GetFormID());
+            }
+            return handle;
+        }
 
         RE::ObjectRefHandle placeDoor(Context& ctx)
         {
@@ -537,16 +554,7 @@ namespace re_bench::probe::r43
                 const auto* model = a_door.GetModel();
                 return a_door.numKeywords == 0 && model && *model;
             });
-            if (!base) {
-                return {};
-            }
-            auto spot = RE::PlayerCharacter::GetSingleton()->data.location;
-            spot.z += 600.0F;
-            const auto handle = f4cf::game::placeInWorld(*base, spot, 0.0F);
-            if (const auto reference = handle.get()) {
-                ctx.ownRef(reference->GetFormID());
-            }
-            return handle;
+            return base ? placeAbove(ctx, *base) : RE::ObjectRefHandle();
         }
 
         Step ownReferences(Context& ctx)
@@ -556,11 +564,16 @@ namespace re_bench::probe::r43
             if (!state.settler) {
                 state.settler = placeSettler(ctx);
                 state.door = placeDoor(ctx);
-                return state.settler && state.door ? Step::next() : Step::fail("no settler or door placed");
+                // a 10mm pistol, whose body moves by itself
+                if (auto* pistol = RE::TESForm::GetFormByID<RE::TESObjectWEAP>(0x4822)) {
+                    state.thing = placeAbove(ctx, *pistol);
+                }
+                return state.settler && state.door && state.thing ? Step::next() : Step::fail("no settler, door or pistol placed");
             }
             const auto finish = [&](const Step& a_step) {
                 removeSettler(ctx, state.settler);
                 removeSettler(ctx, state.door);
+                removeSettler(ctx, state.thing);
                 return a_step;
             };
             const auto actor = r38::loadedActor(state.settler);
@@ -568,13 +581,17 @@ namespace re_bench::probe::r43
             if (!actor || !door || !door->Get3D()) {
                 return state.phase.waited(ctx) < LONGEST ? Step::next() : finish(Step::fail("the settler or the door isn't loaded"));
             }
+            // its body comes some frames after its 3D
+            if (const auto thing = state.thing.get(); thing && !findBody(thing->Get3D()) && state.phase.waited(ctx) < LONGEST) {
+                return Step::next();
+            }
             Checks tally;
             judgeRegions(tally);
             judgeShield(tally, *actor);
             judgeTracking(tally, *actor);
             judgeDoor(tally, *door, *actor);
             judgeRadio(tally, *door);
-            judgeTrigger(tally, state.door, state.settler);
+            judgeTrigger(tally, state.thing, state.settler);
             judgeSpecial(tally, *door);
             judgeForgetting(tally, state.door, state.settler, *actor);
             return finish(tally.result(ctx));

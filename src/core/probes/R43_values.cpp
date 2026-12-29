@@ -29,9 +29,10 @@ namespace re_bench::probe::r43
 
         bool isInside(const RE::BSCuller& a_culler, const std::uint32_t a_entry)
         {
-            const auto& bound = a_culler.sphereBounds[a_entry];
+            const auto& bounds = a_culler.sphereBounds[a_entry / 4];
+            const auto at = a_entry % 4;
             return std::ranges::all_of(a_culler.planes, [&](const auto& a_plane) {
-                return a_plane[0] * bound[0] + a_plane[1] * bound[1] + a_plane[2] * bound[2] - a_plane[3] + bound[3] >= 0.0F;
+                return a_plane[0] * bounds[0][at] + a_plane[1] * bounds[1][at] + a_plane[2] * bounds[2][at] - a_plane[3] + bounds[3][at] >= 0.0F;
             });
         }
 
@@ -68,7 +69,9 @@ namespace re_bench::probe::r43
                 { 0, 0, 0, 50 },
             } };
             for (std::uint32_t i = 0; i < BOUNDS; ++i) {
-                std::ranges::copy(SPHERES[i], culler.sphereBounds[i]);
+                for (std::uint32_t part = 0; part < 4; ++part) {
+                    culler.sphereBounds[i / 4][part][i % 4] = SPHERES[i][part];
+                }
             }
             culler.size = BOUNDS;
             const auto look = [&](const char* a_when, const std::array<std::uint8_t, BOUNDS>& a_wanted) {
@@ -87,7 +90,7 @@ namespace re_bench::probe::r43
 
             // one bound of each group moves out: the last group had none culled, so it keeps its answer
             for (const std::uint32_t i : { 0U, 6U, 8U }) {
-                culler.sphereBounds[i][0] = 100.0F;
+                culler.sphereBounds[i / 4][0][i % 4] = 100.0F;
             }
             wanted[0] = wanted[6] = 0;
             culler.ProcessVectorFrustum(true);

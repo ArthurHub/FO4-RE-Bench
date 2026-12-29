@@ -290,7 +290,7 @@ And some that a full run includes but that do better in some order:
   `fw 1CA7E4`.
 - A watching probe's outcome holds one session: the next run replaces it, and a function the engine called then may show `0 calls` now.
   The history of `results/` has the earlier ones. `0 calls` also doesn't count the probes' own calls.
-- The `R43` probes call functions that older probes watch, on half-empty objects of their own. In a session where those have run, their judges may call that wrong: use the plan `own`.
+- The `R43` probes call functions that older probes watch, on half-empty objects of their own. In one session with those, before or after, their judges may call that wrong, as `R22/render-watch` does: use the plan `own`.
 - `R31/older-movie` plays the game's smallest video to its end: the game stands still for 11 seconds.
 - `R25/names-events` registers its sinks in the first run and judges in the second.
 - `R15a/ngvr-contains-character` passes in a fresh session only.

@@ -134,7 +134,7 @@ namespace re_bench::probe::r32c_hooks
             });
             std::uint32_t own = 0;
             for (std::uint32_t i = 0; i < count; ++i) {
-                const float radius = entries.sphereBounds[i][3];
+                const float radius = entries.sphereBounds[i / 4][3][i % 4];
                 a_tally.that(entries.objects[i] != nullptr, "BSCuller::objects");
                 own += entries.objects[i] && common::fEqual(radius, entries.objects[i]->worldBound.fRadius) ? 1 : 0;
             }
