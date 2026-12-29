@@ -190,8 +190,8 @@ reference count have neither `F4_HEAP_REDEFINE_NEW` nor a virtual destructor, an
 
 ## What the probes of R43 left
 
-They call the engine's functions on objects of the bench's own, on both games on 2026-12-29, and pass. After the last
-run `own-interface` got the lines that put the favorites' kinds back, without which it fails the second time in a session: they haven't run yet. Two
+They call the engine's functions on objects of the bench's own, on both games on 2026-12-29, and pass. `own-interface` puts
+the favorites' kinds back, seen on 1.11.240 only: without that it fails the second time in a session. Two
 bindings are left, and neither is known to be wrong:
 
 | What | What it needs |
