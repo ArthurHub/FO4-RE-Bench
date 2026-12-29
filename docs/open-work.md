@@ -11,7 +11,6 @@ today's.
 | [Try the game actions](game-actions-headset-checklist.md) | A person in the headset |
 | [Prove what is still only `checked`](#bindings-that-are-still-checked) | A game |
 | [Read more bindings blind](#bindings-that-nobody-read-blind) | Only the exes, and two readers |
-| [Correct five declarations](#five-declarations-to-correct) | Nothing. The owner said yes, and the next round has them |
 | [Finish the renderer's study](#the-renderer) | The exes, then a VR game |
 | [Settle the probes that fail or skip](#probes-that-fail-or-skip) | A game, some with a mod's setting changed |
 | [Take a group of pending rows](#pending-rows) | Only the exes |
@@ -67,17 +66,17 @@ one that hooks it gets nothing, and has to go to the caller that has the code in
 
 ## Bindings that are still `checked`
 
-2,246 lines of FO4-CommonLib's headers carry `// VR: checked`: read in the exe, and nobody has seen on VR what they do. 1,671 of them
+2,012 lines of FO4-CommonLib's headers carry `// VR: checked`: read in the exe, and nobody has seen on VR what they do. About 1,440 of them
 were `tested` until 2026-12-28, when [the rule for `tested`](method.md#kinds-of-proof) became stricter. Most of those run in the game already, and
 need a probe that looks at what they do. The ones a mod is likely to call come first.
 
 | What the ledger's `proof` says | Rows | What earns `tested` |
 | --- | --- | --- |
-| `watched`: a hook saw the game call it as declared | 927 | A probe that looks at what the function changes or answers |
-| `ran`: a probe called it and looked at nothing | 209 | A check, often in the probe that calls it already |
-| `result`: its answer is plausible | 114 | A comparison with something the function didn't make; `gap` says what is missing |
+| `watched`: a hook saw the game call it as declared | 812 | A probe that looks at what the function changes or answers |
+| `ran`: a probe called it and looked at nothing | 133 | A check, often in the probe that calls it already |
+| `result`: its answer is plausible | 75 | A comparison with something the function didn't make; `gap` says what is missing |
 | `site` without a `place` | 76 | NeighbourCheck on the function, reading the code, a mod's live write, or a hook there that does its work |
-| Nothing: 299 lines whose test nobody wrote down | None for 221 of the lines | A row, and the probe to name in it. Many are called by passing probes: `hknpWorld`, `bhkNPCollisionObject`, the hook IDs of `BGSSaveLoad.h`. FO4-CommonLib's commit `ed07617a` is the list |
+| Nothing: about 295 lines whose test nobody wrote down | None for 221 of the lines | A row, and the probe to name in it. Many are called by passing probes: `hknpWorld`, `bhkNPCollisionObject`, the hook IDs of `BGSSaveLoad.h`. FO4-CommonLib's commit `ed07617a` is the list |
 
 The other rows with that marker are 1,306 layouts (112 of them only read in the exes), 544 types and 103 vtables, which have no line to mark in a header, and functions the engine
 didn't call in a session of probes. This lists the rows of one kind:
@@ -90,16 +89,33 @@ Among them are `DrawWorld::SetUpdateWaterFunc`, which `audit/draw-callbacks` jud
 `R35a/watch-states`, each called as declared. `VATS::SetMode` too: `R21/ui-vats` gives it the mode it has already. A probe that enters the
 playback (`kPlayback` on flat, `kPlaybackVR` on VR) and leaves it again would show what it does.
 
-Probes are drafted for 238 of the rows that lost `tested`, and haven't run. They aren't in the tree. The rest is ranked: first what the owner's
-mods use, then what other mods hard-code, then what changes something in the game.
+The probes of `R38` and `R39` took up 287 of the rows that lost `tested`. [What they left](#what-the-probes-of-r38-and-r39-left) is its own list.
+The rest is ranked: first what the owner's mods use, then what other mods hard-code, then what changes something in the game.
 
 A row's note says what was tried. Look first whether a newer probe already shows what the function does: then only the marker is late
 ([closing a round](method.md#closing-a-round)).
 
+## What the probes of R38 and R39 left
+
+They ran twice on each game on 2026-12-28. These wait for the next batch; none of the bindings is known to be wrong:
+
+| What | Why it is open |
+| --- | --- |
+| `R39/render-effects` on VR | Every row of it was right but one, so none counts on VR: in 6 of 400 calls Direct3D's viewport wasn't the one `SetDirtyStates` was to set. Most likely the game drew with a deferred context there and the probe asked the main one. It asks the state's own context now. One run gives `tested` to `WaitBufferUntilReady`, `SetCameraState`, `FindCameraStateData`, `SetupDynamicTriShape`, `SetupDataLightingShader`, the constructors of `SceneRenderState` and `BSShaderAccumulator`, and five more |
+| `R38/texture-files`, both games | It wrote two files by one name, and the second never appeared. Each has its own name now |
+| `R38/settler-answers`, `R38/answers-reference` on 1.11.240 | The probes were wrong about four answers there. Corrected, they passed on VR, and haven't run on 1.11.240 since |
+| `Actor::PollItemEquip`, `BipedAnim::LoadAndAttachAddOn` | The engine calls both for the probe's settler, and no call did anything: another weapon, or an actor without 3D yet |
+| `TESWorldSpace::FindClosestPerch` | `R38/refs-cells` ran in an interior: run it outdoors |
+| `TESObjectREFR::RemoveQuestAlias` | The probe's static never was in the alias's list |
+| `Workshop::RecipeBuildCount::Count` | The player needs at least four caps |
+| `TESPackage::QualifyAsCurrentPackage`, `MagicUtilities::UsesResourceWhileCharging`, `TESObjectCELL::GetDetachTime`, `GetLowestProcessMiddleLow`, `CombatInventory::AddCompositeItem` | Only one of the two answers came: a settler with two packages, a spell that uses magicka while it charges, a cell that was left, an actor in it, a weapon refused |
+| `DrawWorld::AddVisibleDecal`, `RenderDeferredDecals`, `BSLight::CreateConeGeometry`, `BSShaderManager::SetLoadedRange`, `BSGeometry::AttachProperty` and `QShaderProperty`, `BSLightingShaderProperty::ApplyMaterial`, `BSLightingShaderMaterialBase::LoadTextureSet`, `BSShaderAccumulator::ClearRenderPasses` and `MakeSortedGroupBatch`, `VirtualMachine::AttemptStackThaw`; on VR `Renderer::GetOcclusionQueryResults` too | The engine didn't call them, or no call had anything to do: a fight with decals, a spotlight, a walk through a worldspace |
+| `TESRace::GetMovementTypeDataForMovementType` | No race of the test install has speeds of its own, so only the answer without them was judged |
+
 ## Bindings that nobody read blind
 
 246 lines carry `// VR: verified`, after two sets of [blind readings](method.md#blind-readings) on 2026-12-28: about 300 functions, of which
-14 had a wrong description and 53 an incomplete one. The other 4,320 `tested` lines work, but one in twenty may have a wrong word in its
+14 had a wrong description and 53 an incomplete one. The other 4,556 `tested` lines work, but one in twenty may have a wrong word in its
 comment. These come first:
 
 - The 14 that were wrong, since their new words are only their author's: the ledger's rows whose `reading` is `wrong`.
@@ -107,18 +123,6 @@ comment. These come first:
   `GridCellArray::Get` (which index is x?), `MagicCaster::Cast` (its two bools), `Actor::UnequipObject` (another slot, with a stack named) and
   `BSAudioManager::GetSoundHandleByFile` (the engine's fifth argument, which isn't declared).
 - What a mod is likely to call.
-
-## Five declarations to correct
-
-Found with [f4_decomp's signatures](sources.md#f4_decomp) and read in the four exes. Each correction breaks a caller:
-
-| Declaration | What the code does | Correction |
-| --- | --- | --- |
-| `BSResource::EntryDBBaseUtil::DemandEntryAction` gives a `bool`, true when the entry is taken for loading | It gives an error code: 0 when the entry is taken for loading or loaded already, 1 when there is no stream | `ErrorCode` as the result. A test of it turns round |
-| `Actor::RewardExperience` takes the weapon as a `TESObjectREFR*` | It wants the weapon's form | `TESObjectWEAP*` |
-| `BSGraphics::Renderer::UpdateStructuredBuffer` takes a `Buffer*` | It uses 0x28 as an event, 0x30 as the pending requests and 0x34 as the number of elements. `Buffer` has its two sizes there | A `StructuredBuffer` of its own |
-| `Actor::GetClosestBone` takes the point of the hit by value | It writes the point it found back | `NiPoint3&`, and `const NiPoint3&` for the direction |
-| `TESDataHandler::SelectCell` takes the point by value | It writes a new x and y into it, and 0 as z | `NiPoint3&` |
 
 ## The renderer
 
@@ -140,6 +144,7 @@ The outcomes in `results/`. Anything else that fails is new.
 | `R31/cell-by-name` | VR | It fails late in a session as it should: [a mod](running-games.md#mods-that-change-what-a-probe-sees) leaves freed cells in the map |
 | `D/physics-world` | Both | Old outcome. The probe waits for the engine to call a function that it doesn't call in a normal session |
 | `D/ext-cell`, `D/target-reset` | 1.11.240 | The same |
+| `R39/render-effects`; `R38/settler-answers`, `R38/answers-reference`; `R38/texture-files` | VR; 1.11.240; both | The probe was wrong and is corrected, but hasn't run since ([what is left](#what-the-probes-of-r38-and-r39-left)) |
 
 The first fails in every full run on VR. The three `D/` probes [run by name](probes.md#probes-that-run-by-name), so a full run leaves them out, and
 their outcomes are of 2026-12-23. They need another scene or another way to look; the bindings aren't known to be wrong.
@@ -206,7 +211,7 @@ classes with 642 members from r25b's. They come again when the survey is repeate
 | Where does an actor end up after `Actor::RequestRotate`? | It takes a point and a tolerance. A settler asked for a quarter turn ended somewhere else (`S23` probes) |
 | Where is `BSShadowDirectionalLight::unk260` on VR? | One function hints at 0x25C rather than 0x250. The member has no name yet |
 | Why does a session of probes end in the main menu some seconds after `R35b`'s throw, bash and point of view? | On 2026-12-28 five sessions lost the world, with no crash: four on 1.11.240, one on VR, which has no probe of the bash. Three on 1.11.240 and the one on VR lost it during `R7` to `R9` or 5 seconds after, 4 to 57 seconds after `R35b`'s last probe. The other lost it in a fight of `R32`, before `R35b`. Most likely the player dies, but nobody saw it. `R4` and `R7` before `R35b` didn't do it, nor did the throw, the bash and the point of view alone, and one session went through all of them. Until it is known, go on in a new session with `run plan=full after=<the last probe before the loss>` |
-| Why did 1.11.240 crash once on `coc qasmoke` from Sanctuary, right after `R34/start-workshop`? | On 2026-12-27, in a job of the engine's story manager: `TESQuest::FindLocForAlias` read the location of an alias that has none (`GetAliasedLoc` gave null). It looks like the engine's own race with a change of location. The same steps didn't crash in three later sessions |
+| Why does a game crash now and then on `coc qasmoke` from Sanctuary? | Once on 1.11.240 on 2026-12-27, right after `R34/start-workshop`, and once on VR on 2026-12-28, both in a job of the engine's story manager: `TESQuest::FindLocForAlias` (`VR 0x5C7248`) read the location of an alias that has none (`GetAliasedLoc` gave null). It looks like the engine's own race with a change of location. The same steps didn't crash in the other sessions |
 | What was the bad sound descriptor that crashed `R24/own-sound-cache` once on 1.11.240? | On 2026-12-27, in a full run: the first descriptor the probe had taken from the map of editor IDs had no vtable any more. A freed form in that map would explain it, but the crash log doesn't name the entry, and the next full run found no such one. The probe takes its descriptors from the data handler now, writes each to the log before the call, and notes the map's entries that read as a descriptor and aren't one |
 | What size has a class on 1.10.163 where only 1.10.984 has a sized delete? | A trace of allocations would say |
 
@@ -236,8 +241,6 @@ A change that would break a mod's code or change what it means waits for the [ow
 
 - **216 VR addresses that [NeighbourCheck](../tools/NeighbourCheck/README.md) can't decide.** For 180 of them only VR has the function; the other 36 have
   nothing that refers to them on both games. Reading the code around them is what is left.
-- **ReturnCheck**, a check that finds a binding declared with a result or an argument the code doesn't have, and a result that is dropped. It is
-  drafted, and not in the tree.
 - **A second batch for the VR Address Library's database:** the VR addresses proven since release 1.15.0
   ([giving back](sources.md#giving-back)). They are the rows of the ledger with a VR address and no row in the release's CSV. ID 374413 is wrong
   in the release: it has to be `0x20CEF40`.

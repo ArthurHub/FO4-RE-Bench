@@ -62,3 +62,6 @@
 | `BSAudioUtil::ClampFadeTimeSeconds` answers in milliseconds, at most 65535 (`VR 0x1B70860`) | `R24/sound-helpers`; *read* |
 | A sound's static attenuation differs between sounds of one record. Its emitter can stay at (0, 0, 0): what it follows is in `BSAudioManager::movingRefrMap` | noted in `R24/sound-follow` |
 | A category's override set to 1 stays in the manager's map | noted in `R24/sound-overrides` |
+| `BSAudioManager::FadeTo` changes a sound's `systemAttenuation`, not its `faderAttenuation` | `R38/sound-messages` |
+| `BSSoundHandle::GetDuration` is 0 until the sound plays | `R38/sound-length` |
+| Three counters say how many open menus pause sounds: one for the game's sounds, one for the radio, one for the player's voice. They lie next to each other, and a loading menu takes another way | *read*; `R38/answers-members` for the radio's |

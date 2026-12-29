@@ -52,6 +52,9 @@
 | `SetLookAtTarget` turns the head and in part the body: asked for 1.0 radian, the head stood 1.2 (VR) and 1.7 (1.11.240) radians against the body | `S17a/look-at` |
 | `SwitchToPowerArmor` (`OG 1187476`) gives no result. Ask `ActorInPowerArmor`, which is true at once | `ogonly/power-armor` |
 | `StopSprinting` acts only while the graph's `iSyncSprintState` is above 0 | `R13/actors-stop-sprinting` |
+| `Actor::GetMoving` and `Actor::IsRunning` ask the movement controller for the speed it wants (`IMovementQueryDeltas`), not whether the actor changes place: 5 units a second to move, and a blend of his walk and run by `fJogInterpolationBetweenWalkAndRun` to run. A settler that stands can answer true | `R38/settler-answers` |
+| `Actor::GetHeadingFixed` takes both: a flag or a knock on the actor, and a controller (`IMovementMotionDrivenControl`) that holds him to it | `R38/settler-answers` |
+| Nothing sets the keyword `Actor::CanWarpOnPathFailure` asks for (`VR 0x5A62658`), so it asks for null | *read*; `R38/settler-answers` |
 
 ## Animation
 

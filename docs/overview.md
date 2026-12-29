@@ -148,7 +148,9 @@ quests, navigation).
 | The stop at a missing address | Any use of a binding the running game lacks, or a write near address 0, stops with a message that names the binding | |
 | Three marks | `checked`, `tested` and `verified`, and [what each needs](method.md#kinds-of-proof) | |
 | [Blind readings](method.md#blind-readings) | About 300 functions read again by somebody who hadn't seen the declaration | 14 wrong descriptions, 53 incomplete ones |
-| f4_decomp's signatures against ours | A [second opinion](sources.md#f4_decomp) on 2,660 functions | Six functions with a result the game doesn't give, `BindCObject`'s ID on 1.10.984 and later, and [five declarations](open-work.md#five-declarations-to-correct) still to correct |
+| f4_decomp's signatures against ours | A [second opinion](sources.md#f4_decomp) on 2,660 functions | Six functions with a result the game doesn't give, `BindCObject`'s ID on 1.10.984 and later, and five declarations with another type than the game's |
+| [ReturnCheck](../tools/ReturnCheck/README.md) | Compares every declared result and argument with what the code does | `LoadTextureSet`'s argument, a result dropped by `ProcessUnneededObjectCleanup`, a comparison that passes only one byte, and VR's `SetLoadedRange`, which takes other arguments than flat's |
+| r38, r39 | Probes for 287 bindings that only had been watched or called: each reads what the function changed or answered, on things of the probe's own, or around the game's own calls. [What they left](open-work.md#what-the-probes-of-r38-and-r39-left) | `TESAudio::GetRadioPauseCount` had the next counter's IDs on 1.10.984 and later, and `GetLoadingMenuPauseCount` counted the menus that pause the player's voice. Seven comments said the wrong thing |
 
 ## What the work taught about its own method
 

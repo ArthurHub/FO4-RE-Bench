@@ -60,6 +60,8 @@
 | Loading turns a reference alias without conditions into a forced one without a reference. Filling then runs `FindRefsForAlias` for every empty alias that isn't taken from another | *read*; `R18b` probes |
 | `ClearConditionalAliasStateData` runs on a save's load on 1.10.163 and VR. Later versions put its code into its callers | `R14` save probes |
 | `GetReferencesSceneID` also answers for quests that don't run | `S30` probes |
+| `TESQuest::StartUp` marks the quest as running at once and queues a task for it. It doesn't send the quest's start event: the story teller does | `R38/quests-empty` |
+| `BGSScene::StopAllActions` ends every running action, those of an actor too, and then tells each | `R38/scenes-own` |
 | `ForEachResult`: 1 means go on, in the script engine (`ForEachBoundObject`) and in the armor rating visitor | `S26` probes, *read* |
 
 ## Navigation

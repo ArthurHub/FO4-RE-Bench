@@ -36,6 +36,9 @@ enough: the next draw hands on what is marked and clears the marks. A member set
 itself has to put back what it changed or mark it: the engine's functions, such as `SetCurrentDepthStencilTarget`, compare with this copy and mark
 nothing when it has the value already (*read*, r33; `R33c/shadow-state` shows it for five members).
 
+`SetDirtyStates` for the output only hands on what is marked and leaves the marks (`R39/render-effects`). On 1.11.240 `RendererData::shadowState` isn't a pointer to use:
+the exe fills it before there is a context, so it holds 0x1B70. `GetCurrentContext()` has the state on every version.
+
 ## Textures and targets
 
 | Fact | Known from |
