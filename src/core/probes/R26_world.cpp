@@ -456,12 +456,15 @@ namespace re_bench::probe::r26_world
                 Checks checks;
                 // of a player who was hurt before, the engine's restoring leaves some hundredths
                 constexpr float LEFT = 0.1F;
-                checks.that(player.skillTrainingsThisLevel == 0 && health < -4.0F && isNear(lost(*values->health), 0.0F, LEFT) && isNear(lost(*values->actionPoints), 0.0F, LEFT),
+                // no restoring gives back the health that radiation holds: a thousandth of all of it for each rad
+                const float held = -player.GetActorValue(*values->rads) / 1000.0F * player.GetPermanentActorValue(*values->health);
+                checks.that(player.skillTrainingsThisLevel == 0 && health < -4.0F && isNear(lost(*values->health), held, LEFT) && isNear(lost(*values->actionPoints), 0.0F, LEFT),
                     "PlayerCharacter::FinishLevelUp",
-                    std::format("trainings 3 to {}, health lost {} to {}, action points {} to {}",
+                    std::format("trainings 3 to {}, health lost {} to {} ({} held by radiation), action points {} to {}",
                         player.skillTrainingsThisLevel,
                         health,
                         lost(*values->health),
+                        held,
                         points,
                         lost(*values->actionPoints)));
                 checks.report(ctx);

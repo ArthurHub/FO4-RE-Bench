@@ -562,9 +562,14 @@ namespace re_bench::probe::r32c_actors
                 return Step::next();
             }
             default:
-                tally.that(settler->IsFleeing(), "Actor::IsFleeing", [] {
-                    return std::string("not with a flee package");
-                });
+                // of an actor in combat it asks the combat controller, whatever his package is
+                if (settler->combatController) {
+                    ctx.note("fleeing by package", "not judged: the settler is in combat");
+                } else {
+                    tally.that(settler->IsFleeing(), "Actor::IsFleeing", [] {
+                        return std::string("not with a flee package");
+                    });
+                }
                 dispel(tally, *settler, ctx);
                 home(tally, *settler, ctx);
                 return end(ctx, run, tally.result(ctx));

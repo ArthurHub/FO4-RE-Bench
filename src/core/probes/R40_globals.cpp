@@ -158,7 +158,9 @@ namespace re_bench::probe::r40
             const auto& archives = RE::TESDataHandler::ArchiveRegistrationListener::GetArchives();
             for (const auto& [name, stream] : archives) {
                 const auto file = lower(std::filesystem::path(name.c_str()).filename().string());
-                a_tally.check("TESDataHandler::ArchiveRegistrationListener::GetArchives", stream && files.contains(file), [&] {
+                // R17a/load-additional-archives leaves its own registered, which is in a folder of its own there
+                const bool isFile = files.contains(file) || std::filesystem::is_regular_file(std::filesystem::path("Data") / name.c_str(), error);
+                a_tally.check("TESDataHandler::ArchiveRegistrationListener::GetArchives", stream && isFile, [&] {
                     return std::format("\"{}\" isn't an archive of the Data folder", name.c_str());
                 });
             }

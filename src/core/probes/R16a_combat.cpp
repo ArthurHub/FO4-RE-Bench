@@ -1218,8 +1218,8 @@ namespace re_bench::probe::r16a_combat
                     right += call.args[wanted[i].first] == reinterpret_cast<std::uint64_t>(wanted[i].second) ? 1 : 0;
                 }
                 ctx.note(std::string(specs[i].binding), std::format("{} calls on the pin's caster, {} with the cast's {}", mine.size(), right, i == 0 ? "target" : "spell"));
-                // 1.11.x inlines SetDesiredTarget into the base CastSpellImmediate (AE has one caller left, CastSpell)
-                if (i == 0 && mine.empty() && REL::Module::IsAE()) {
+                // 1.10.984 and later inline SetDesiredTarget into the base CastSpellImmediate: CastSpell is the one caller left
+                if (i == 0 && mine.empty() && REL::Module::IsNG()) {
                     continue;
                 }
                 if (right == 0) {
@@ -1323,8 +1323,8 @@ namespace re_bench::probe::r16a_combat
                     }
                     if (!interrupted.empty()) {
                         ctx.note("ReleaseCast", "CheckCast refused: ReleaseCast interrupted the cast itself");
-                    } else if (played.empty() && !REL::Module::IsAE()) {
-                        // 1.11.x inlines PlayReleaseSound into ReleaseCast
+                    } else if (played.empty() && !REL::Module::IsNG()) {
+                        // 1.10.984 and later inline PlayReleaseSound into ReleaseCast
                         return finish(Step::fail("the released cast never played its release sound"));
                     }
                 }

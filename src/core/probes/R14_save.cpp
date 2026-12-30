@@ -895,7 +895,7 @@ namespace re_bench::probe::r14_save_form
                 }
                 ctx.note(std::string(specs[i].binding), all[i].text());
             }
-            if (all[kInitComponents].calls == 0 || all[kLoadData].calls == 0 || all[kInitStructures].calls == 0) {
+            if (all[kInitComponents].calls == 0 || all[kLoadData].calls == 0) {
                 return Step::skip("no form was made or read since the plugin loaded");
             }
             for (const auto which : { kInitComponents, kClearComponents, kLoadData }) {
@@ -903,7 +903,9 @@ namespace re_bench::probe::r14_save_form
                     return Step::fail(std::format("{}: {}", specs[which].binding, all[which].text()));
                 }
             }
-            return Step::pass("the data load made forms through InitializeDataAllComponents and TESForm's constructor and read records' DATA through LoadData");
+            // 1.10.984 and later have TESForm's constructor, its one caller, inlined for nearly every form
+            const std::string_view structures = all[kInitStructures].calls == 0 ? "; InitializeFormDataStructures wasn't called: not judged" : "";
+            return Step::pass(std::format("the data load made forms through InitializeDataAllComponents and read records' DATA through LoadData{}", structures));
         }
     }
 

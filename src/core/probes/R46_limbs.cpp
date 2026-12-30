@@ -234,8 +234,11 @@ namespace re_bench::probe::r46
             if (state.phase.at == 1) {
                 const auto* arm = RE::ActorValue::GetSingleton()->leftAttackCondition;
                 constexpr std::uint32_t NOT_PLAYABLE = 0x4;
+                // the settler can be a ghoul, who wears the armor of the human race
+                const auto* parent = settler->race->armorParentRace;
+                const auto* wears = parent ? parent : settler->race;
                 state.armor = findForm<RE::TESObjectARMO>([&](RE::TESObjectARMO& a_armor) {
-                    return a_armor.armorData.rating > 0 && a_armor.formRace == settler->race && (a_armor.formFlags & NOT_PLAYABLE) == 0 && a_armor.Protects(arm, true);
+                    return a_armor.armorData.rating > 0 && a_armor.formRace == wears && (a_armor.formFlags & NOT_PLAYABLE) == 0 && a_armor.Protects(arm, true);
                 });
                 if (!state.armor) {
                     return finish(Step::fail("the game has no armor for an arm"));

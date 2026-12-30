@@ -171,8 +171,7 @@ namespace re_bench::probe::r37
         /**
          * The function looks only at lights with a shadow. A decal of the world measures from its own place and takes the scene's first
          * eight; one that moves with an object measures from the object's place and takes the first eight of the object's list, the sun
-         * among them. Without such a light the answer is a fixed one, and there is only its length to check. A setting of the renderer's
-         * makes it the sun's direction everywhere.
+         * among them. Without such a light the answer is zero. A setting of the renderer's makes it the sun's direction everywhere.
          */
         Judge judgeDecalLight(const Call& a_call)
         {
@@ -206,10 +205,14 @@ namespace re_bench::probe::r37
             const auto* sun = scene->sunLight ? static_cast<const RE::NiDirectionalLight*>(scene->sunLight->light.get()) : nullptr;
             return [wanted = fromNearest(lights, place), sun](const Call& a_done, EffectTally& a_tally) {
                 const auto seen = *arg<const RE::NiPoint3>(a_done, 0);
-                a_tally.check(isNear(seen.Length(), 1.0F, 1e-2F), [&] {
-                    return std::format("the direction ({}, {}, {}) isn't a unit vector", seen.x, seen.y, seen.z);
-                });
-                if (wanted && !(sun && isSame(seen, sun->direction))) {
+                if (sun && isSame(seen, sun->direction)) {
+                    return;
+                }
+                if (!wanted) {
+                    a_tally.check(isSame(seen, RE::NiPoint3::ZERO), [&] {
+                        return std::format("no light with a shadow reaches the place, and the direction is ({}, {}, {})", seen.x, seen.y, seen.z);
+                    });
+                } else {
                     const bool holds = isSame(seen, *wanted);
                     a_tally.check(holds, [&] {
                         return std::format("the direction is ({}, {}, {}), and ({}, {}, {}) from the nearest light with a shadow",

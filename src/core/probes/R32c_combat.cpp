@@ -190,7 +190,7 @@ namespace re_bench::probe::r32c_combat
         /**
          * The weapon in hand is put away and taken again.
          */
-        void equips(Tally& a_tally, RE::CombatInventory& a_inventory)
+        void equips(Tally& a_tally, RE::CombatInventory& a_inventory, const RE::Actor& a_actor)
         {
             if (a_inventory.equippedItems.empty() || !a_inventory.equippedItems[0].item) {
                 return;
@@ -207,8 +207,12 @@ namespace re_bench::probe::r32c_combat
             a_tally.that(away && holds(a_inventory, *item), "CombatInventory::Equip", [&] {
                 return std::format("put away {}, taken again {}", away, holds(a_inventory, *item));
             });
-            a_tally.that(a_inventory.CanEquip(slot, item.get()), "CombatInventory::CanEquip", [] {
-                return std::string("not what it holds");
+            // for what he holds the engine asks only his animation graph, which refuses in the middle of some animations
+            bool isReady = true;
+            a_actor.GetGraphVariableImplBool("bEquipOk", isReady);
+            const bool canEquip = a_inventory.CanEquip(slot, item.get());
+            a_tally.that(canEquip == isReady, "CombatInventory::CanEquip", [&] {
+                return std::format("{} for what he holds, his graph says {}", canEquip, isReady);
             });
             a_tally.that(!a_inventory.CanChangeEquipment(), "CombatInventory::CanChangeEquipment", [] {
                 return std::string("yes, right after the weapon was taken");
@@ -315,7 +319,7 @@ namespace re_bench::probe::r32c_combat
                 answers(run.tally, *shooter, *target, *controller->inventory);
             } else if (frames == FIGHTING) {
                 members(run.tally, *shooter, *controller->inventory);
-                equips(run.tally, *controller->inventory);
+                equips(run.tally, *controller->inventory, *shooter);
                 return judge(ctx, run);
             }
             return Step::next();

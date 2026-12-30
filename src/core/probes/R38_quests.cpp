@@ -334,7 +334,8 @@ namespace re_bench::probe::r38_quests
          */
         void judgeFragments(Tally& a_tally)
         {
-            constexpr std::uint32_t LINE = 0xFFFFFD;
+            // no other probe sets one for this ID: a fragment stays, and Audit2_misc has 0xFFFFFD
+            constexpr std::uint32_t LINE = 0xFFFFFB;
             const std::string begin = "GameScript::FragmentSystem::SetTopicInfoBeginFragment";
             const std::string end = "GameScript::FragmentSystem::SetTopicInfoEndFragment";
             auto* vm = RE::GameVM::GetSingleton();
@@ -358,14 +359,26 @@ namespace re_bench::probe::r38_quests
                 }
                 return a_begin.empty() && a_end.empty();
             };
+            const auto found = [&] {
+                const RE::BSAutoLock lock{ system.kTopicInfoFragmentSpinLock };
+                const auto nameOf = [](const RE::BSTSmartPointer<Fragment>& a_fragment) {
+                    return a_fragment ? std::format("{}.{}", a_fragment->objectName.c_str(), a_fragment->functionName.c_str()) : std::string("none");
+                };
+                for (const auto& [id, fragments] : system.topicInfoFragments) {
+                    if (id == LINE) {
+                        return fragments ? std::format("begin {}, end {}", nameOf(fragments->beginFragment), nameOf(fragments->endFragment)) : std::string("a null entry");
+                    }
+                }
+                return std::string("no entry");
+            };
             // a second run in one session finds the first one's: then the names change
             const bool isFirst = holds("", "");
             const std::string beginName = isFirst || !holds("Begin1", "End1") ? "Begin1" : "Begin2";
             const std::string endName = beginName == "Begin1" ? "End1" : "End2";
             system.SetTopicInfoBeginFragment(LINE, "REBenchScript", beginName.c_str());
-            a_tally.check(begin, isFirst ? holds(beginName, "") : holds(beginName, beginName == "Begin1" ? "End2" : "End1"));
+            a_tally.check(begin, isFirst ? holds(beginName, "") : holds(beginName, beginName == "Begin1" ? "End2" : "End1"), found);
             system.SetTopicInfoEndFragment(LINE, "REBenchScript", endName.c_str());
-            a_tally.check(end, holds(beginName, endName));
+            a_tally.check(end, holds(beginName, endName), found);
         }
 
         /**

@@ -391,6 +391,10 @@ namespace re_bench::probe::r33c_state
                 ++shapes;
                 const auto& shape = static_cast<const RE::BSMultiStreamInstanceTriShape&>(a_object);
                 for (const auto* group : shape.groups) {
+                    // RemoveGroup leaves its place in the list empty
+                    if (!group) {
+                        continue;
+                    }
                     if (!isA(group, "BSMultiBoundAABB") || group->instanceCount > shape.maxInstancesPerGroup ||
                         group->triangleCount != group->instanceCount * shape.numTrianglesPerInstance || group->halfExtents.x < 0.0F) {
                         wrong =

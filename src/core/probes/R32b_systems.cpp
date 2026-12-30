@@ -209,9 +209,12 @@ namespace re_bench::probe::r32b_systems
                 for (const auto* group : combat->groups) {
                     members += group ? group->members.size() : 0;
                 }
-                a_tally.that(combat->memberCount == members, "CombatManager::memberCount", [&] {
-                    return std::format("{}, the groups have {}", combat->memberCount, members);
-                });
+                // a member whose actor was deleted first is never counted down: until the next load the count can only be too high
+                if (combat->memberCount <= members) {
+                    a_tally.that(combat->memberCount == members, "CombatManager::memberCount", [&] {
+                        return std::format("{}, the groups have {}", combat->memberCount, members);
+                    });
+                }
             }
             if (const auto* system = RE::BSSystemUtility::QInstance()) {
                 const std::string_view title(system->titleName, strnlen(system->titleName, sizeof(system->titleName)));

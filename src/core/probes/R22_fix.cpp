@@ -639,7 +639,7 @@ namespace re_bench::probe::r22_fix
          */
         bool isFrozen(const RE::GameVM& a_vm)
         {
-            constexpr std::array<std::ptrdiff_t, 4> FLAG{ 0x600, 0x610, 0x610, 0x600 };
+            constexpr std::array<std::ptrdiff_t, 4> FLAG{ 0x600, 0x600, 0x610, 0x600 };
             return REL::RelocateMember<const bool>(&a_vm, FLAG[re::runtimeIndex()]);
         }
 

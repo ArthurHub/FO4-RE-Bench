@@ -70,13 +70,10 @@ namespace re_bench::probe::r39
                             }
                         };
                     }),
-                // the clocks lie 10 bytes further on 1.11.240
+                // the clocks lie 0x10 bytes further on 1.11.240 only
                 row("GameVM::UpdateTime",
                     Needs::Change,
                     [](const Call& a_call) -> Judge {
-                        if (re::runtimeIndex() == 1) {
-                            return {};
-                        }
                         const std::size_t shift = re::runtimeIndex() == 2 ? 0x10 : 0;
                         const auto* played = &at<std::uint32_t>(arg<void>(a_call, 0), 0x60C + shift);
                         const auto* withMenus = &at<std::uint32_t>(arg<void>(a_call, 0), 0x610 + shift);

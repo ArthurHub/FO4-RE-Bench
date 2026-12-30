@@ -310,10 +310,6 @@ namespace re_bench::probe::r40
             a_tally.check(NAME, madeUp == "REBenchWrappingBehavior.hkx", [] {
                 return std::string("changes a name it doesn't know");
             });
-            // 1.10.984's ID of the map's owner isn't known
-            if (re::runtimeIndex() == 1) {
-                return;
-            }
 
             struct Entry
             {
@@ -325,7 +321,7 @@ namespace re_bench::probe::r40
             constexpr std::size_t CAPACITY = 0x24;
             constexpr std::size_t ENTRIES = 0x40;
             constexpr std::size_t OTHER_NAME = 0x18;
-            static const REL::Relocation<std::byte**> owner{ REL::VariantID(61301, 0, 0x59306F0, 4796077) };
+            static const REL::Relocation<std::byte**> owner{ REL::VariantID(61301, 2688813, 0x59306F0, 4796077) };
             const auto* map = *owner;
             const auto* entries = map ? at<const Entry*>(map, ENTRIES) : nullptr;
             const auto capacity = entries ? at<std::uint32_t>(map, CAPACITY) : 0;
