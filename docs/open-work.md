@@ -33,7 +33,8 @@ assumed another version, a mod or a scene. Look for these first when a probe tha
 | Owed | Where | Why |
 | --- | --- | --- |
 | `R24/watch-calls` and `R31/watch-functions` once more | 1.10.163 | Their last run there still took a call on a blank object for a right one; since then it counts as neither ([watches](probes.md#watches)). On the other versions no judged call was on one |
-| `R14/save-form-record-load`, `R26/world-level-up`, `R32/actor-functions`, `R32/combat-inventory`, `R32/layouts-systems`, `R33c/read-layouts`, `R37/light-list-calls`, `R38/quests-aliases`, `R40/globals-tables`, `R46/own-limbs` | 1.10.163, 1.11.240 | Their judges changed on 2026-12-29 and have run on 1.10.984 and VR since. The first skipped on 1.11.240 for a function that wasn't called, and judges the other three now |
+| `R14/save-form-record-load`, `R26/world-level-up`, `R32/actor-functions`, `R32/combat-inventory`, `R32/layouts-systems`, `R33c/read-layouts`, `R37/light-list-calls`, `R38/quests-aliases`, `R40/globals-tables`, `R46/own-limbs` | 1.10.163 | Their judges changed on 2026-12-29 and have run on the other three versions since |
+| `R32/actor-functions` in Diamond City (`setup/diamond-city`) | 1.10.984, VR | Its judge of `Actor::GetHeight` changed on 2026-12-30 and ran only on 1.11.240. The old one took a height kept from before for a wrong one |
 
 ## What the runs of rounds 31 and 32 left
 
@@ -135,7 +136,7 @@ They ran on both games on 2026-12-28 and pass. What no session showed:
 
 | What | The scene it needs |
 | --- | --- |
-| `DrawWorld::GetWorldLightDirForDecal` | A light with a shadow beside a decal with parallax: `R37/light-list-calls` |
+| `DrawWorld::GetWorldLightDirForDecal` | A light with a shadow beside a decal with parallax: `R37/light-list-calls`. `setup/scene-gore` in the test cell on 1.11.240 brought no call |
 | `BSShader::GetMember` of the distant trees', the particles', the blood's and the face's shader | Blood on the screen, the face editor, particles and far trees in the picture on 1.11.240: `R37/shader-techniques`. Rain, a fight and Sanctuary didn't bring them |
 | `HookSites::MotionVectorsJobStart`, `AmbientOcclusionJobStart`, `AmbientLightsJobStart` | VR with these stages on: `R37/stage-jobs`. `bSAOEnable` set in the running game changed nothing |
 | `SubmitEye` for eye 1 | Nothing: the game has it inlined |
