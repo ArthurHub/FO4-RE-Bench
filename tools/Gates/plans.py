@@ -14,7 +14,9 @@ from tools.Gates.runner import Gate, Step
 
 HERE = Path(__file__).resolve().parent
 CACHE = HERE / "cache"
-LIBRARIES = ("vr", "flat", "all")
+LIBRARIES = ("vr", "flat", "all", "vr-github", "flat-github")
+# the compiler of FO4-CommonLib's build on GitHub, which warns where the newest one doesn't
+GITHUB_TOOLSET = "14.44"
 # each bench build: its configure preset, its folder and its project
 BENCHES = {"vr": ("custom", "build", "REBenchFO4VR"), "flat": ("custom-flat", "build-flat", "REBenchFO4")}
 STATIC = ("layout", "ids", "overloads", "addresses", "sites", "neighbours", "returns", *(f"signature-{name}" for name in EXES), "ledger")
@@ -68,7 +70,7 @@ def static(since: str, folder: Path) -> list[list[Gate]]:
     return [[Gate("layout", [python(layout, "check", "--since", commit, "--out", folder / "layout.md", expect="PASSED")])], checks]
 
 
-def library_environment(jobs: int) -> dict[str, str]:
+def library_environment(jobs: int, toolset: str = "") -> dict[str, str]:
     """
     The environment FO4-CommonLib's presets need: Visual Studio's compiler, and vcpkg by the name they read it by.
     Visual Studio sets VCPKG_ROOT to its own vcpkg, which has none of the packages.
@@ -76,18 +78,29 @@ def library_environment(jobs: int) -> dict[str, str]:
     vcpkg = os.environ.get("VCPKG_INSTALLATION_ROOT") or os.environ.get("VCPKG_ROOT")
     if not vcpkg:
         raise SourceError("set VCPKG_INSTALLATION_ROOT (or VCPKG_ROOT) to vcpkg's folder")
-    environment = {name: value for name, value in headers.environment().items() if name.upper() != "VCPKG_ROOT"}
+    environment = {name: value for name, value in headers.environment(toolset).items() if name.upper() != "VCPKG_ROOT"}
     return {**environment, "VCPKG_INSTALLATION_ROOT": vcpkg, "CMAKE_BUILD_PARALLEL_LEVEL": str(jobs)}
 
 
 def builds(which: list[str], release: bool, jobs: int) -> list[list[Gate]]:
     """
     FO4-CommonLib's builds with their tests, one after another: side by side they break each other's library file. That
-    file is deleted first, because an interrupted build leaves one the linker can't read (LNK1235).
+    file is deleted first, because an interrupted build leaves one the linker can't read (LNK1235). A `-github` one is
+    compiled with the compiler of the library's build on GitHub, into a folder of its own and without the tests: they
+    link vcpkg's Catch2, which the newest compiler here has built and the older one can't link.
     """
     environment, kind, root = library_environment(jobs), "release" if release else "debug", library()
     found = []
     for name in which:
+        if name.endswith("-github"):
+            preset, older = f"{kind}-msvc-vcpkg-{name.removesuffix('-github')}", library_environment(jobs, GITHUB_TOOLSET)
+            folder = str(root / "build" / f"{kind}-msvc-vcpkg-{name}")
+            steps = [
+                Step(["cmake", "--preset", f"build-{preset}", "-B", folder, "-DBUILD_TESTS=OFF"], root, older),
+                Step(["cmake", "--build", folder, "--", "-k", "0"], root, older),
+            ]
+            found.append([Gate(f"commonlib-{name}", steps)])
+            continue
         folder = root / "build" / f"{kind}-msvc-vcpkg-{name}"
 
         def clean(folder: Path = folder) -> None:

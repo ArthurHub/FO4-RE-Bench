@@ -63,7 +63,8 @@ the commands and runs nothing. **No command here copies a file to a game**: for 
 | `ledger` | LibxseSync's `check`. Before a round's rows are in the ledger it fails: `--skip ledger` until then |
 
 **`builds`** builds FO4-CommonLib's `debug` presets (`--release` for the others) and runs their tests. It needs
-`VCPKG_ROOT` or `VCPKG_INSTALLATION_ROOT`.
+`VCPKG_ROOT` or `VCPKG_INSTALLATION_ROOT`. `vr-github` and `flat-github` compile the library without its tests by MSVC
+14.44, the compiler of its build on GitHub: a warning is an error there, and that one warns where the newest doesn't.
 
 **`tests`** has the suites `tools`, `bench-vr` and `bench-flat`. A bench suite is the bench's tests and the framework's.
 

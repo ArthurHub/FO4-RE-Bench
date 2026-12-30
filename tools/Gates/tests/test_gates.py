@@ -115,7 +115,7 @@ class Plans(unittest.TestCase):
             (self.folder / name).touch()
         (self.folder / "build/vcpkg_installed").mkdir()
         fakes = [(plans, "library", lambda: self.folder), (plans, "git", lambda *_: b"1234567\n"), (plans, "newest_vr_library", lambda: self.folder)]
-        fakes += [(plans, "source_path", lambda _: self.folder), (plans.headers, "environment", lambda: dict(os.environ))]
+        fakes += [(plans, "source_path", lambda _: self.folder), (plans.headers, "environment", lambda *_: dict(os.environ))]
         fakes += [(syntax, "library", lambda: self.folder), (syntax, "git", lambda *_: b"1234567\n7654321\n"), (syntax, "compiler", lambda: "cl")]
         fakes += [(syntax, "ROOT", self.folder), (syntax, "CACHE", self.folder)]
         for where, name, value in fakes:
@@ -161,6 +161,12 @@ class Plans(unittest.TestCase):
     def test_the_builds_go_one_after_another(self):
         self.assertEqual([len(group) for group in plans.builds(["vr", "flat", "all"], False, 1)], [1, 1, 1])
         self.assertNotIn("VCPKG_ROOT", plans.library_environment(1))
+
+    def test_githubs_compiler_has_a_folder_of_its_own(self):
+        ((newest,), (github,)) = plans.builds(["vr", "vr-github"], False, 1)
+        folder = github.steps[0].command[github.steps[0].command.index("-B") + 1]
+        self.assertTrue(folder.endswith("vr-github"))
+        self.assertNotIn(folder, " ".join(step.text() for step in newest.steps))
 
     def test_the_frameworks_tests_are_switched_off_again(self):
         ((gate,),) = plans.tests(["bench-vr"], 1)

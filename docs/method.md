@@ -193,7 +193,7 @@ FO4-CommonLib's commit before the round.
 
 ```sh
 py -3.13 tools/Gates/gates.py static --since <commit>   # layouts, flat IDs, overloads, VR addresses, sites, neighbours, results, signatures, ledger
-py -3.13 tools/Gates/gates.py builds                    # FO4-CommonLib for vr, flat and all, with its tests
+py -3.13 tools/Gates/gates.py builds                    # FO4-CommonLib for vr, flat and all, with its tests, and by GitHub's compiler
 py -3.13 tools/Gates/gates.py tests                     # the tools' tests and the bench's
 ```
 

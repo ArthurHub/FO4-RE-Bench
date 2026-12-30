@@ -162,9 +162,9 @@ def read_table(lines: list[str], i: int, declared: Declared, which: str) -> int:
 
 
 @functools.cache
-def environment() -> dict[str, str]:
+def environment(toolset: str = "") -> dict[str, str]:
     """
-    The environment of Visual Studio's x64 compiler.
+    The environment of Visual Studio's x64 compiler: the newest one, or a toolset's such as 14.44.
     """
     if not VSWHERE.is_file():
         raise SourceError("Visual Studio is not installed: no vswhere.exe")
@@ -173,8 +173,12 @@ def environment() -> dict[str, str]:
     script = Path(root) / "VC/Auxiliary/Build/vcvars64.bat"
     if not root or not script.is_file():
         raise SourceError("Visual Studio has no C++ tools")
-    shown = subprocess.run(f'"{script}" >nul && set', shell=True, capture_output=True, text=True).stdout
-    return dict(line.split("=", 1) for line in shown.splitlines() if "=" in line)
+    chosen = f" -vcvars_ver={toolset}" if toolset else ""
+    shown = subprocess.run(f'"{script}"{chosen} >nul && set', shell=True, capture_output=True, text=True).stdout
+    found = dict(line.split("=", 1) for line in shown.splitlines() if "=" in line)
+    if toolset and not found.get("VCToolsVersion", "").startswith(toolset):
+        raise SourceError(f"Visual Studio has no MSVC {toolset}: add it in its installer")
+    return found
 
 
 def compile_layouts(configuration: str, include: Path, packages: Path, work: Path) -> dict[str, Declared]:
