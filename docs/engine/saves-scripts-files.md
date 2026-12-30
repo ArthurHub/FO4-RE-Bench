@@ -53,6 +53,7 @@ with three mods off. On VR it never ran to its end: a mod's hook crashes it
 | --- | --- |
 | `BSResource::GetInfoAndLocation` looks in the location tree only, so a file that is only in an archive "doesn't exist". `Exists` asks the archives first | `S29` probes |
 | 1.11 allows 1,024 archives and widened an index entry's file number to two bytes: each member after it moves, and an entry is 0x30 bytes. FO4-CommonLib's `Get` accessors read the running game's | *read*; `Sweep` file probes |
+| An archive that the game keeps in memory (the INI's `SResourceArchiveMemoryCacheList`: Misc, Shaders, Interface and Materials) has no async stream. `SDirectory2::Retrieve` with an `AsyncStream` doesn't look, and crashes for a file of one | `R21/engine-archive`, *read* on all four |
 | The list of `ArchiveRegistrationListener` has the plugins' archives, not those the INI files name, and one can be there twice: with the Data folder in front of its name and without. On 1.11.240 and VR it has the DLCs' compressed geometry (`.csg`) too | `R40/globals-tables` |
 | `CreateObject` of the script machine binds the new object to the empty handle, which holds it. Only `CreateDetachedObject` and unbinding put one into `detachedScripts`, where the clean-up frees it | *read*, `VR 0x27114A0`; `R40/script-machine` |
 | One call of a clean-up of the script machine ends early when it frees the object it starts at | *read*, AE 2315348 |

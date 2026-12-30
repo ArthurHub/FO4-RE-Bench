@@ -103,7 +103,10 @@ Each of these cost at least one run.
 - It gives the player back what it took: the weapon in the hand, items, their weight, perks, level, camera, cell. Later
   probes depend on them. Two probes once left the player unarmed, and four others failed for it; one left 16,000 units of
   weight, and fast travel refused to start.
-- An NPC a probe placed is deleted by it. Two leftover settlers once ended a VR session.
+- An NPC a probe placed is deleted by it. Two leftover settlers once ended a VR session. After each probe the bench's log names the actors
+  that are new.
+- A hurt player is healed between two probes, and the log says who fights him: radroaches can kill him over the next probes, and
+  the session with him. A probe that needs him hurt does it itself.
 - An assault leaves the player an enemy of that faction for the session.
 - Something the engine owns isn't put back by hand: a probe that restored a color which the engine had freed made the heap's
   free list go round in circles, and the game hung minutes later.
@@ -124,6 +127,7 @@ Each of these cost at least one run.
   the menu closed, the workshop, the examine menu when a magazine or book is picked up. Every physics probe after it fails. Wait
   for it and close it.
 - A radroach that looks at an armed player hides instead of attacking. A fight needs the player's weapon put away.
+- The game has no editor names of sounds and of most other forms. A mod that keeps them hides it: take such a form by its form ID.
 - Some objects lack what a probe expects: a 10mm pistol's bounds can be 0, the usual test settler has no head parts of his own.
   Look before choosing.
 
@@ -137,6 +141,9 @@ That alone leaves the binding `checked`. To earn `tested`, the watch compares wh
   and 1,916 on 1.11.240. The log's line after each run says how many are used. Both sizes are in
   [WatchRoom.h](../src/core/re/WatchRoom.h): a thousand slots more make the debug DLL 8 MB larger.
 - It keeps the last 32 calls. Count in `setAfter` when more matter.
+- An object with a null vtable proves nothing: another probe may have made it of zeroed memory for a call of its own, but a wrong argument
+  that leads to zeros looks the same. `R24` and `R31` count such a call as neither right nor wrong (`BLANK` in
+  [DCommon.h](../src/core/probes/DCommon.h)), and the note says how many there were.
 - **It passes twelve arguments on**, whether the function has them or not, and records the first eight. Fewer would be
   dangerous: a function owns the stack places of its arguments and may write to them.
 - A function that takes or returns floats needs a shape that says where they are: see `WatchShape` in

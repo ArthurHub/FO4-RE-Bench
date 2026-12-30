@@ -7,6 +7,8 @@
 
 | Fact | Known from |
 | --- | --- |
+| When the player kills a radroach in the test cell, five more (`EncRadRoach`) come within 5 seconds, which no probe placed. Not known: what sends them | `S10/actor-kill` run alone on 1.10.163, with the bench's log of new actors |
+| The game goes back to the main menu some seconds after the player died | the same log |
 | `Actor::CombatHit` (`OG 401356`) queues the hit: health is unchanged when it returns, and has dropped by the next frame | `S12/combat-hit`, `R15a/ngvr-hit-me` |
 | An NPC hides from an armed target that looks at it. The engine's test (`OG 438519`, `VR 0x1110210`) is true while the actor hides already; false when its reach covers both actors' extents; else true when it was attacked less than `fCombatHideAttackedTimeThreshold` (1 s) ago, or when the target's weapon reaches over `fCombatRangedDistance` (1024) and the actor is in the target's view cone and near | `R23/combat-fight` |
 | So a radroach shorter than about 25 units never attacks a player with a pistol drawn, once the player's own extents have grown a little | the same |

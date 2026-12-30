@@ -27,7 +27,8 @@ Counts of 2026-12-29. The command beside each one gives today's.
 | Probes | 1,690 in 336 files, with the plans' set-up steps | `grep -r "REBENCH_PROBE(" src --include=*.cpp \| wc -l` |
 | Probes with an outcome on VR | 1,655: 1,631 passed, 21 skipped, 3 failed | the command below |
 | Probes with an outcome on flat 1.11.240 | 1,615: 1,582 passed, 30 skipped, 3 failed | the same |
-| FO4-CommonLib commits of this work | 581, of them 186 with a breaking change | `git log --oneline e7f6d8e..` in the submodule |
+| Probes with an outcome on flat 1.10.163 | 1,613: 1,594 passed, 18 skipped, 1 failed | the same |
+| FO4-CommonLib commits of this work | 582, of them 186 with a breaking change | `git log --oneline e7f6d8e..` in the submodule |
 | Mods in the index of hard-coded addresses | 33 | `python tools/ModREIndex/mod_re_index.py report` |
 
 ```sh
@@ -42,8 +43,8 @@ The failures and their reasons are in [open work](open-work.md#probes-that-fail-
 
 **Two things to keep in mind when reading those numbers:**
 
-- On flat 1.10.163 and 1.10.984 only the first seven probes ever ran, before the first slice was ported. Everything later
-  is only checked on those two, by the static tools.
+- On flat 1.10.984 only the first seven probes ever ran, before the first slice was ported. Everything later is only checked
+  there, by the static tools. 1.10.163 had its first whole test on 2026-12-29, which found no wrong ID and no wrong layout.
 - FO4-CommonLib's work is on its branch `Libxse-commonlib-sync`. It hasn't been merged into the library's main branch,
   and the library's version is still 2.0.0.
 

@@ -111,7 +111,7 @@ A binding has up to four IDs, and each game reads one of them. A pass proves onl
 
 Rounds are run on **VR and 1.11.240**: together they cover every ID the work finds, except that VR stands in for 1.10.163
 (same IDs, nearly the same code) and 1.11.240 for 1.10.984. Both older versions still go through the static gates. A run on
-them is [open work](open-work.md#never-run-on-110163-and-110984).
+1.10.984 is [open work](open-work.md#never-run-on-110984); 1.10.163 had its first on 2026-12-29.
 
 Two rules of thumb for a failure:
 
