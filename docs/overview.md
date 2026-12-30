@@ -43,8 +43,8 @@ The failures and their reasons are in [open work](open-work.md#probes-that-fail-
 
 **Two things to keep in mind when reading those numbers:**
 
-- On flat 1.10.984 only the first seven probes ever ran, before the first slice was ported. Everything later is only checked
-  there, by the static tools. 1.10.163 had its first whole test on 2026-12-29, which found no wrong ID and no wrong layout.
+- Rounds are run on VR and 1.11.240 only. 1.10.163 and 1.10.984 had their first whole tests on 2026-12-29, which found no wrong ID and
+  no wrong layout; a round after that is only checked there, by the static tools.
 - FO4-CommonLib's work is on its branch `Libxse-commonlib-sync`. It hasn't been merged into the library's main branch,
   and the library's version is still 2.0.0.
 

@@ -13,6 +13,9 @@
 | An NPC hides from an armed target that looks at it. The engine's test (`OG 438519`, `VR 0x1110210`) is true while the actor hides already; false when its reach covers both actors' extents; else true when it was attacked less than `fCombatHideAttackedTimeThreshold` (1 s) ago, or when the target's weapon reaches over `fCombatRangedDistance` (1024) and the actor is in the target's view cone and near | `R23/combat-fight` |
 | So a radroach shorter than about 25 units never attacks a player with a pistol drawn, once the player's own extents have grown a little | the same |
 | `Actor::StartCombat` returns whether combat began, and the engine's callers use it | *read*, r21 |
+| `CombatManager::memberCount` can be too high: a member whose actor is deleted before he leaves his group isn't counted down. A load of a save counts anew | *read*, `NG 2238219` `+4D`, `NG 2238102` `+DC`, `NG 2240025`; `R32/layouts-systems` |
+| For the item the actor already holds, `CombatInventory::CanEquip` answers with his animation graph's `bEquipOk` and looks at nothing else | *read*, `NG 2238327` `+163`, `NG 2231136`; `R32/combat-inventory` |
+| `Actor::IsFleeing` asks the combat controller first. Only without one do his flags and his package count | *read*, `NG 2230011` |
 | `CombatThreat::threatID` is 0 once the threat is over; the reference's handle stays | `R36/layouts-fighters`, *read* |
 | `CombatProjectileAimController::projectileSpeed` is the largest float for a gun whose shot hits at once | noted in `R36/layouts-fighters` |
 | `CombatUtilities::CalculateProjectileLOS` returns the 3D it hit. With a projectile of radius 5 or more it casts a sphere, which needs a collector in `bhkPickData`; null crashes | `R20/combat-projectile-los` |

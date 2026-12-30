@@ -110,8 +110,8 @@ A binding has up to four IDs, and each game reads one of them. A pass proves onl
 | Flat 1.11.240 | The 1.10.984 ID, or the 1.11 one where there is one | That ID, on the version players have |
 
 Rounds are run on **VR and 1.11.240**: together they cover every ID the work finds, except that VR stands in for 1.10.163
-(same IDs, nearly the same code) and 1.11.240 for 1.10.984. Both older versions still go through the static gates. A run on
-1.10.984 is [open work](open-work.md#never-run-on-110984); 1.10.163 had its first on 2026-12-29.
+(same IDs, nearly the same code) and 1.11.240 for 1.10.984. Both older versions still go through the static gates, and had their
+[first whole tests](open-work.md#what-the-first-runs-of-the-older-flat-versions-left) on 2026-12-29.
 
 Two rules of thumb for a failure:
 

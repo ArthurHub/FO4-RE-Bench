@@ -5,7 +5,7 @@ today's.
 
 | Work | Needs |
 | --- | --- |
-| [Run the probes on 1.10.984](#never-run-on-110984) | One more test install |
+| [Run what the first runs of 1.10.163 and 1.10.984 left](#what-the-first-runs-of-the-older-flat-versions-left) | Both test installs |
 | [See what rounds 31 and 32 didn't meet](#what-the-runs-of-rounds-31-and-32-left) | A game, in scenes nobody made yet |
 | [See what rounds 33 and 34 left](#what-the-run-of-rounds-33-and-34-left) | A game, mostly for new probes |
 | [Try the game actions](game-actions-headset-checklist.md) | A person in the headset |
@@ -18,22 +18,22 @@ today's.
 | [Judge with a person](#what-needs-a-person) | Someone in the headset or in MO2 |
 | [Better physics, better graphics](IDEAS.md) | A project of its own |
 
-## Never run on 1.10.984
+## What the first runs of the older flat versions left
 
-Only the first seven probes ever ran there, on 2026-12-18 and 19. Every ID of that version is only checked, by the static
-tools. They catch an ID that leads nowhere, and most that lead to the wrong function, but not all: on VR and 1.11.240 the probes
-still found errors the static checks had passed.
+1.10.163 and 1.10.984 had their first whole tests on 2026-12-29, about 1,600 probes each. Neither found a wrong ID or a wrong layout, so the
+static checks had left none that the probes can see. What failed were the probes: about ten on 1.10.163 and fourteen on 1.10.984
+assumed another version, a mod or a scene. Look for these first when a probe that is right on one version fails on another:
 
-**To begin:** set up the install as [running the games](running-games.md) says, run the Safe probes first, then a full run, and
-fix what fails. Expect it to agree with 1.11.240 on most IDs. Probes that skip or have a limit for one version may have it wrong there:
-nobody has seen them.
+- A member read at a fixed offset, or at 1.11.x's on 1.10.984. `GameVM`'s last members moved in 1.11, not in 1.10.984.
+- `REL::Module::IsAE()` where the change came with 1.10.984, as for a function that both newer versions inline; or `IsNG()` taken for "not VR".
+- A skip that says "not on this version" or "isn't known": it hides that nobody looked. The ID or the offset was in the exe each time.
+- A state that the engine leaves behind in a long session: an empty place in a list, a count nobody lowers, an actor in a fight.
+- A sound looked up by its editor name, which only a mod keeps, and a settler taken for a human: he can be a ghoul.
 
-**What 1.10.163 taught**, whose first whole test was on 2026-12-29: about 1,600 probes found no wrong ID and no wrong layout, but about ten
-probes assumed another version or a mod. Most read a member at a fixed offset, took `REL::Module::IsNG()` for "not VR", or looked a sound up by
-its editor name, which only a mod keeps. Look for those three first.
-
-Owed on 1.10.163: `R24/watch-calls` and `R31/watch-functions` once more. Their last run there still took a call on a blank object for a right one;
-since then it counts as neither ([watches](probes.md#watches)). On VR and 1.11.240 no judged call was on one.
+| Owed | Where | Why |
+| --- | --- | --- |
+| `R24/watch-calls` and `R31/watch-functions` once more | 1.10.163 | Their last run there still took a call on a blank object for a right one; since then it counts as neither ([watches](probes.md#watches)). On the other versions no judged call was on one |
+| `R14/save-form-record-load`, `R26/world-level-up`, `R32/actor-functions`, `R32/combat-inventory`, `R32/layouts-systems`, `R33c/read-layouts`, `R37/light-list-calls`, `R38/quests-aliases`, `R40/globals-tables`, `R46/own-limbs` | 1.10.163, 1.11.240, VR | Their judges changed on 2026-12-29 and ran only on 1.10.984. The first skipped on 1.11.240 for a function that wasn't called, and judges the other three now |
 
 ## What the runs of rounds 31 and 32 left
 
@@ -269,7 +269,7 @@ The outcomes in `results/`. Anything else that fails is new.
 | `Sweep/actors-update-vrui` | VR | `XDI.dll` hooks `UpdateVRUI` first. Passes only without that mod |
 | `R31/cell-by-name` | VR | It fails late in a session as it should: [a mod](running-games.md#mods-that-change-what-a-probe-sees) leaves freed cells in the map |
 | `D/physics-world` | Both | Old outcome. The probe waits for the engine to call a function that it doesn't call in a normal session |
-| `D/ext-cell`, `D/target-reset` | 1.11.240; the second on 1.10.163 too | The same |
+| `D/ext-cell`, `D/target-reset` | 1.11.240; the second on 1.10.163 and 1.10.984 too | The same |
 | `R40/script-machine` | VR | [A mod](running-games.md#mods-that-change-what-a-probe-sees) replaces the clean-ups it judges. Passes with that part of the mod off, as on 2026-12-28 |
 
 The first fails in every full run on VR. The three `D/` probes [run by name](probes.md#probes-that-run-by-name), so a full run leaves them out, and
@@ -279,9 +279,10 @@ These depend on what ran before them, and pass when they are run again alone:
 
 | Probe | What disturbs it |
 | --- | --- |
-| `R13/ui-pa-pipboy`, `R35b/start-exit-power-armor` | Each other, on 1.11.240 and 1.10.163: whichever comes second in a session can't take the player out of the armor ("the game took no input for the player"), in both orders. `R34/start-vats` after either finds the controls switched off. The plan `full` runs both, so the second always fails there. On VR both pass in one session. Not known: what leaves the controls off |
+| `R13/ui-pa-pipboy`, `R35b/start-exit-power-armor` | Each other, on every flat version: whichever comes second in a session can't take the player out of the armor ("the game took no input for the player"), in both orders. `R34/start-vats` after either finds the controls switched off. The plan `full` runs both, so the second always fails there. On VR both pass in one session. Not known: what leaves the controls off |
 | `R34/start-vats`, `R34/start-wait`, `R34/start-auto-move`, `S5/controller-contacts` | Not known. Each failed in one or two of the full runs of 2026-12-28 |
 | `R22/render-watch` | `R43` in the same session, before or after: its hooks go in at load, and it takes the bench's half-made objects for the game's. Failed so on 1.11.240 on 2026-12-29; `results/` keeps its last outcome without them |
+| `S12/furniture`, `small/exit-furniture`, `R34/block-move`, `R34/start-wait` | Radroaches that come after a kill in `qasmoke` and stay: with an enemy near the player can't sit or wait, and they push him. Failed so in both full runs on 1.10.984. The first also fails right after `R35b/start-exit-power-armor` |
 | `R26/items-gun`, `S4/restore-and-toggle` | Another probe that used the weapon |
 | `S3/equip-sound-sites` | `R16a` first |
 | `S25/substeps`, `R24/watch-calls` | Failed once each: the length of a frame, one sound without a place |
@@ -294,13 +295,13 @@ These depend on what ran before them, and pass when they are run again alone:
 | Why | Probes | To settle it |
 | --- | --- | --- |
 | A mod replaces the game's memory manager | `R28/havok-heap`, `R13/render-clean-pools`, `R14/misc-mem-scrap-heap`, `R16a/load-mem-layout`, `D/scrap-heap`; `R28/havok-memory-system`, `R14/misc-mem-heap-pages` (VR); `R16a/types-alloc-tour` (1.11.240) | The plan `types`, with [that patch off](running-games.md#mods-that-change-what-a-probe-sees). All but `R16a/types-alloc-tour` and VR's two of `R28` passed that way on 2026-12-27; a full run after it puts the skip in their place |
-| A mod changes what it judges | `physics/sites`, `physics/step-each-frame` (1.11.240, 1.10.163). Both passed on 1.10.163 with two of its settings off | A session without High FPS Physics Fix |
-| Not in this version of the game | `R14/files-qempty-string`, `R14/files-res-id-converters` (VR, 1.10.163); `R14/misc-ui-sfx-pause`, `R15/mods-force-activate`, `R34/input-gate` (1.11.240) | Nothing to do |
+| A mod changes what it judges | `physics/sites`, `physics/step-each-frame` (flat). Both passed on 1.10.163 and 1.10.984 with two of its settings off | A session without High FPS Physics Fix |
+| Not in this version of the game | `R14/files-qempty-string` (VR, 1.10.163), `R14/files-res-id-converters` (all but 1.11.240); `R14/misc-ui-sfx-pause`, `R15/mods-force-activate`, `R34/input-gate` (1.10.984, 1.11.240) | Nothing to do |
 | Not on VR | `R21/ui-camera-states`, `R21/ui-hud-widget`, `R32/layouts-hud`, `R34/block-auto-move` | Nothing to do |
 | The scene has nothing to judge | `R22/render-tiled-lights` (lamps), `R17b/sinks-workshop-pickref` (a listener for the event), `R17a/events-bink` (a video), `R24/menus-container` (an item to show), `R13/hooks-equip-spell` (a one-handed item to come back) | Run it in such a scene |
-| The engine didn't get there | `D/menu-code-object`, `D/physics-system`, `R15a/ngvr-contains-character` (1.11.240) | Another way to cause the call |
-| Needs a new session, or two | `R14/save-vm-linker`, `R14/save-form-record-load`, `R13/nav-cells-kill-statics` | [Its rules](probes.md#probes-that-run-by-name). The last recorded nothing at the quit on 1.10.163, with Buffout 4's `SafeExit` off too |
-| Its hook has to be written while the game loads | `R16a/papyrus-gc-save` (1.11.240) | Name it in `aLoadTimeProbes` |
+| The engine didn't get there | `D/menu-code-object`, `D/physics-system`, `R15a/ngvr-contains-character` (1.10.984, 1.11.240) | Another way to cause the call |
+| Needs a new session, or two | `R14/save-vm-linker`, `R13/nav-cells-kill-statics` | [Its rules](probes.md#probes-that-run-by-name). The last recorded nothing at the quit on 1.10.163, with Buffout 4's `SafeExit` off too |
+| Its hook has to be written while the game loads | `R16a/papyrus-gc-save` (1.10.984, 1.11.240) | Name it in `aLoadTimeProbes` |
 
 ## Pending rows
 
@@ -338,6 +339,7 @@ classes with 642 members from r25b's. They come again when the survey is repeate
 | Where does an actor end up after `Actor::RequestRotate`? | It takes a point and a tolerance. A settler asked for a quarter turn ended somewhere else (`S23` probes) |
 | Where is `BSShadowDirectionalLight::unk260` on VR? | One function hints at 0x25C rather than 0x250. The member has no name yet |
 | Why does a game crash now and then on `coc qasmoke` from Sanctuary? | Once on 1.11.240 on 2026-12-27, right after `R34/start-workshop`, and once on VR on 2026-12-28, both in a job of the engine's story manager: `TESQuest::FindLocForAlias` (`VR 0x5C7248`) read the location of an alias that has none (`GetAliasedLoc` gave null). It looks like the engine's own race with a change of location. The same steps didn't crash in the other sessions |
+| What had freed the texture that crashed 1.10.984 once? | On 2026-12-29, at the first change of cell to Sanctuary in a whole `full` run: `BSGraphics::SetDirtyStates` (`NG 2277017`) handed Direct3D a pixel shader texture that was gone, for a bloatfly's mesh. The code is the same as 1.11.240's, and the engine alone made the call; the bench only watched it. A second whole run passed that point without it. It could be a texture that a probe let go of while the renderer still had it, but no probe is known to |
 | What was the bad sound descriptor that crashed `R24/own-sound-cache` once on 1.11.240? | On 2026-12-27, in a full run: the first descriptor the probe had taken from the map of editor IDs had no vtable any more. A freed form in that map would explain it, but the crash log doesn't name the entry, and the next full run found no such one. The probe takes its descriptors from the data handler now, writes each to the log before the call, and notes the map's entries that read as a descriptor and aren't one |
 | Why did sessions end in the main menu some seconds after `R35b`'s throw, on 1.11.240 and VR on 2026-12-28? | Probably the player died of his own mine. `R35b` threw fragmentation mines for grenades until 2026-12-29, and on 1.10.163 one went off beside him later, by the bench's log. With grenades `R35b`'s throws and `workshop-items` ran at least twice on each of the three on 2026-12-29 without a death. It stays probable: nobody saw a mine go off on the other two, and a whole `full` run there would tell more |
 | What size has a class on 1.10.163 where only 1.10.984 has a sized delete? | `R15/types-alloc-trace` and `R16a/types-alloc-tour` saw 28 of the pending classes there on 2026-12-29 with the size they are declared with, and `CachedRaycastData` and `QueuedReference` only in blocks of other sizes. The others weren't allocated in those sessions |

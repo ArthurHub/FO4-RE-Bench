@@ -124,13 +124,14 @@ stays locked on "launching".
 | 1.11.240 | Bullet Counted Reload | After any load of a save it reads a pointer that isn't one: a gun in hand then crashes the game. Load with empty hands, and take no gun in that session. A grenade thrown after a load crashes it too |
 | 1.11.240 | Addictol, again | Replaces `BSPreCulledObjects::AddToCullingGroup` as a whole: `R31/hook-sites` notes the site as not judged |
 | 1.11.240 | Addictol's archive limits and precombines | `bBSPreCulledObjects` replaces `UpdateIDto3DMap` and `Get3DForID` and keeps a map of its own, so the engine's stays empty: `R42/previs-maps` can't judge them. `bArchiveLimits` keeps the archives' streams in arrays of its own: `R42/looks-effects` leaves `AddDataFile` unjudged |
-| 1.10.163, 1.11.240 | High FPS Physics Fix | Makes the physics' step the frame's time. Takes the choice of a curve out of `evaluateBlendCurve`, with `UntieSpeedFromFPS` and `FixStuttering` off too: it gives a straight line for all four, and `R31/calls` notes it |
+| 1.10.163, 1.10.984, 1.11.240 | High FPS Physics Fix | Makes the physics' step the frame's time. Takes the choice of a curve out of `evaluateBlendCurve`, with `UntieSpeedFromFPS` and `FixStuttering` off too: it gives a straight line for all four, and `R31/calls` notes it |
 | 1.10.163 | Buffout 4 | Replaces the game's memory manager, `ScrapHeap` and Havok's memory system, as on VR. `BSPreCulledObjects` replaces `UpdateIDto3DMap` with a map of its own: `R42/previs-maps` can't judge it |
+| 1.10.984 | Buffout 4 | Little: it finds a newer version and installs its fixes, but no memory manager and no `BSPreCulledObjects`, whatever its `.toml` says. Its own log lists what went in. The memory probes judge the game's own code there in any session |
 | 1.11.240 | Fusion framework | Hooks `BSFile::SetPageCache` and ends the process for a file it doesn't know |
 | 1.11.240 | Garden of Eden Papyrus Extender | Stops a second data load with an error box |
 | 1.11.240 | EmptyBarterMenuEngineBugFix | Crashes when its hook runs outside a dialogue |
 | 1.11.240 | Hydra | Adds exterior cells to the map of editor IDs too. No freed one was seen there, after three loads |
-| 1.11.240 | SKK Fast Start | The box after `coc qasmoke` |
+| 1.10.984, 1.11.240 | SKK Fast Start | The box after `coc qasmoke` |
 
 **Changing an install's settings to prove more is allowed.** Copy the file first, note its hash, restore it, and compare the hash
 after. What worked:

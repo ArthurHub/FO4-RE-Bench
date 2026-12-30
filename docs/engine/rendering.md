@@ -26,7 +26,7 @@
 | `BSShaderAccumulator::RenderBatchesInOrder` takes the accumulator, a pass list and the alpha flag, nothing more. Flat only: VR has no such function | *read* |
 | A render pass in a list can have no shader | FO4-CommonLib commit ab53bcbe |
 | The lights of a surface that is drawn forward, and what each kind has room for, are in [How a frame is drawn](frame.md#the-lights-of-glass-water-and-decals): the farthest come first, so where there is room for fewer the nearest are lost ([an idea](../IDEAS.md#the-nearest-lights-on-glass-water-and-decals-in-vr)) | *read*, r33: `OG 1311210`, `OG 426179`, `VR 0x27EEAF0`, `VR 0x27A8280`, `VR 0x28F2150` |
-| `DrawWorld::GetWorldLightDirForDecal` looks at lights with a shadow only. Every other light leaves the parallax shadows of a decal alone | *read*, r37: `VR 0x28459A0` `+1E9`, `AE 2318398` `+1E9`; `BSLight::IsShadowLight` is slot 3 |
+| `DrawWorld::GetWorldLightDirForDecal` looks at lights with a shadow only. Every other light leaves the parallax shadows of a decal alone, and without one in reach the answer is a zero vector | *read*, r37: `VR 0x28459A0` `+1E9`, `AE 2318398` `+1E9`; `R37/light-list-calls`; `BSLight::IsShadowLight` is slot 3 |
 | `UpdateQueuedObjectLighting` leaves out lights with a shadow: such a light goes out of the object's list. A directional light always goes in, without the test of its distance | *read*, r37: `VR 0x27F14B0` `+2A6`, `+2C5`; `AE 2317509` `+2E6`, `+303` |
 | `CreateActiveLightList` puts one light first that isn't of the object's: the scene's `sunLight`, or `directionalShadowLight` when its last argument is true | *read*, r33; `R4/scene-world` |
 | Flat's `BSDFTiledLighting::AddLight` isn't VR's: VR has its own, with other arguments (`VR 0x2889940`) | *read*, r22 |
