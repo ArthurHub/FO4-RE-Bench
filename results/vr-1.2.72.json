@@ -4239,19 +4239,19 @@
       "steps": 1
     },
     "R14/save-form-record-load": {
-      "at": "2026-12-28T19:41:24Z",
+      "at": "2026-12-30T06:31:31Z",
       "benchVersion": "0.1.0",
-      "commonlib": "ed07617a708f",
+      "commonlib": "0a9d69406b8f",
       "frames": 1,
-      "message": "the data load made forms through InitializeDataAllComponents and TESForm's constructor and read records' DATA through LoadData",
+      "message": "the data load made forms through InitializeDataAllComponents and read records' DATA through LoadData",
       "notes": {
-        "TESForm::ClearDataAllComponents": "21120 calls, 21120 on the probe's target, 0 wrong",
-        "TESForm::InitializeDataAllComponents": "21120 calls, 21120 on the probe's target, 0 wrong",
+        "TESForm::ClearDataAllComponents": "21061 calls, 21061 on the probe's target, 0 wrong",
+        "TESForm::InitializeDataAllComponents": "21061 calls, 21061 on the probe's target, 0 wrong",
         "TESForm::InitializeFormDataStructures": "1 calls, 1 on the probe's target, 0 wrong",
         "TESForm::LoadData": "53193 calls, 53193 on the probe's target, 0 wrong",
         "TESForm::ReleaseFormDataStructures": "0 calls, 0 on the probe's target, 0 wrong"
       },
-      "runId": 5,
+      "runId": 1,
       "safety": "safe",
       "status": "passed",
       "steps": 1
@@ -12191,13 +12191,13 @@
       "steps": 31
     },
     "R26/world-level-up": {
-      "at": "2026-12-30T03:13:14Z",
+      "at": "2026-12-30T06:29:59Z",
       "benchVersion": "0.1.0",
-      "commonlib": "506ff1eb8466",
+      "commonlib": "0a9d69406b8f",
       "frames": 1,
       "message": "1 checks",
       "notes": {
-        "PlayerCharacter::FinishLevelUp": "ok: trainings 3 to 0, health lost -5 to 0, action points -5 to 0"
+        "PlayerCharacter::FinishLevelUp": "ok: trainings 3 to 0, health lost -5 to 0 (-0 held by radiation), action points -5 to 0"
       },
       "runId": 1,
       "safety": "mutating",
@@ -14729,14 +14729,14 @@
       "steps": 31
     },
     "R32/actor-functions": {
-      "at": "2026-12-29T00:06:55Z",
+      "at": "2026-12-30T06:29:52Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
-      "frames": 183,
-      "message": "37 members, 2101 comparisons",
+      "commonlib": "0a9d69406b8f",
+      "frames": 187,
+      "message": "36 members, 273 comparisons",
       "notes": {
         "Actor::ApplySpell": "1 ok",
-        "Actor::CalcEquippedWeight": "19 ok",
+        "Actor::CalcEquippedWeight": "2 ok",
         "Actor::CalculateDamagePerSecond": "1 ok",
         "Actor::CollectFollowers": "1 ok",
         "Actor::EquipAmmo": "1 ok",
@@ -14744,18 +14744,18 @@
         "Actor::GetAttackReach": "20 ok",
         "Actor::GetCurrentAimAngles": "1 ok",
         "Actor::GetCurrentTarget": "1 ok",
-        "Actor::GetHeight": "19 ok",
-        "Actor::GetMount": "19 ok",
-        "Actor::GetRadius": "19 ok",
-        "Actor::GetRider": "19 ok",
+        "Actor::GetHeight": "2 ok",
+        "Actor::GetMount": "2 ok",
+        "Actor::GetRadius": "2 ok",
+        "Actor::GetRider": "2 ok",
         "Actor::IsAttacking": "1 ok",
         "Actor::IsFleeing": "2 ok",
         "Actor::IsFollowingActor": "1 ok",
-        "Actor::IsInCombatantFaction": "19 ok",
+        "Actor::IsInCombatantFaction": "2 ok",
         "Actor::IsLimbCrippled": "1 ok",
-        "Actor::IsNPC": "19 ok",
+        "Actor::IsNPC": "2 ok",
         "MagicTarget::DispelAllSpells": "1 ok",
-        "MagicTarget::HasEffectWithKeyword": "1903 ok",
+        "MagicTarget::HasEffectWithKeyword": "201 ok",
         "MagicTarget::IsAddicted": "1 ok",
         "MagicTarget::IsSpellTarget": "2 ok",
         "PlayerCharacter::GetBumpedRef": "1 ok",
@@ -14765,29 +14765,28 @@
         "PlayerCharacter::IsPlayerFollower": "3 ok",
         "PlayerCharacter::SetVATSCriticalCharge": "1 ok",
         "TESObjectREFR::GetBestWeapon": "5 ok",
-        "TESObjectREFR::GetEquippedObject": "3 ok",
-        "TESObjectREFR::GetFirstLocationRefType": "6 ok",
+        "TESObjectREFR::GetEquippedObject": "2 ok",
         "TESObjectREFR::HasAliasedObject": "2 ok",
         "TESObjectREFR::HasQuestObject": "2 ok",
         "TESObjectREFR::IsAshPile": "1 ok",
         "TESObjectREFR::MoveToEditorLocation": "1 ok",
         "TESObjectREFR::PayGoldToContainer": "1 ok",
         "addiction's effect": "not active",
-        "damage a second": "23.019106 unarmed, 32.98612 with the best weapon",
+        "damage a second": "23.019106 unarmed, 49.894573 with the best weapon",
         "editor location": "known, moved true, 0 units from it",
         "effects that pass": "3, then 0"
       },
-      "runId": 3,
+      "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 183
+      "steps": 187
     },
     "R32/combat-inventory": {
-      "at": "2026-12-29T00:07:03Z",
+      "at": "2026-12-30T06:29:59Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "0a9d69406b8f",
       "frames": 693,
-      "message": "22 members, 1360 comparisons",
+      "message": "22 members, 1354 comparisons",
       "notes": {
         "Actor::CanMeleeAttack": "601 ok",
         "Actor::IsAttacking": "601 ok",
@@ -14809,11 +14808,11 @@
         "CombatInventory::effectiveDistanceMin": "2 ok",
         "CombatInventory::equipSlots": "2 ok",
         "CombatInventory::equippedItems": "2 ok",
-        "CombatInventory::items": "30 ok",
+        "CombatInventory::items": "24 ok",
         "CombatInventory::maxRange": "2 ok",
-        "frames": "413 in an attack, 188 not, 33 between drawn and put away"
+        "frames": "165 in an attack, 436 not, 37 between drawn and put away"
       },
-      "runId": 3,
+      "runId": 1,
       "safety": "mutating",
       "status": "passed",
       "steps": 693
@@ -15896,9 +15895,9 @@
       "steps": 1
     },
     "R32/layouts-systems": {
-      "at": "2026-12-29T00:06:30Z",
+      "at": "2026-12-30T06:30:37Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "0a9d69406b8f",
       "frames": 1,
       "message": "23 members, 54 comparisons",
       "notes": {
@@ -15926,7 +15925,7 @@
         "ViewCaster::sphereShape": "1 ok",
         "ViewCasterBase::hasPickContactPoint": "1 ok"
       },
-      "runId": 3,
+      "runId": 2,
       "safety": "safe",
       "status": "passed",
       "steps": 1
@@ -16260,13 +16259,13 @@
       "steps": 1
     },
     "R33c/read-layouts": {
-      "at": "2026-12-29T00:07:15Z",
+      "at": "2026-12-30T06:32:00Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "0a9d69406b8f",
       "frames": 1,
       "message": "",
       "notes": {
-        "BSGraphics::GetTextureMemoryUsed, GetTextureMemoryLimit": "931 of 31547 MB, the card has 32187",
+        "BSGraphics::GetTextureMemoryUsed, GetTextureMemoryLimit": "836 of 31547 MB, the card has 32187",
         "BSMultiStreamInstanceTriShape::InstanceGroup": "21 shapes",
         "BSRenderPass::GetPool, GetLightArrayPool": "blocks of 0x58 and 0x20, batch mode 0 and 0",
         "BShkbAnimationGraphSwapData of Character_FirstPersonBase": "3 sub-graphs, hkbStateMachine, hkbBehaviorGraph",
@@ -16274,7 +16273,7 @@
         "MultiCellVisibilityData": "part 0, 9356 objects, error 0",
         "combined geometry": "251 fade nodes, 26 files, physics NiNode"
       },
-      "runId": 3,
+      "runId": 1,
       "safety": "safe",
       "status": "passed",
       "steps": 1
@@ -17427,20 +17426,20 @@
       "steps": 121
     },
     "R37/light-list-calls": {
-      "at": "2026-12-29T04:16:13Z",
+      "at": "2026-12-30T06:32:00Z",
       "benchVersion": "0.1.0",
-      "commonlib": "3be3dbab592c+dirty",
+      "commonlib": "0a9d69406b8f",
       "frames": 1,
       "message": "5 functions did what they say; not judged: DrawWorld::GetWorldLightDirForDecal",
       "notes": {
-        "BSShaderPropertyLightData::FenceAllLights": "400 ok, 200 changes (called 135792 times)",
-        "BSShaderPropertyLightData::RemoveFencedLights": "12698 ok, 1 changes (called 135792 times)",
+        "BSShaderPropertyLightData::FenceAllLights": "400 ok, 200 changes (called 45372 times)",
+        "BSShaderPropertyLightData::RemoveFencedLights": "29424 ok, 1 changes (called 45372 times)",
         "DrawWorld::GetWorldLightDirForDecal": "0 calls to judge (called 0 times)",
-        "HookSites::CreateActiveLightListStart": "400 ok, 400 changes (called 107995 times)",
-        "ShadowSceneNode::UpdateQueuedObjectLightingList": "400 ok, 52 changes (called 103574 times)",
-        "ShadowSceneNode::UpdateQueuedObjectLightingListLocked": "400 ok, 200 changes (called 7824 times)"
+        "HookSites::CreateActiveLightListStart": "400 ok, 400 changes (called 15488 times)",
+        "ShadowSceneNode::UpdateQueuedObjectLightingList": "2598 ok, 1 changes (called 36149 times)",
+        "ShadowSceneNode::UpdateQueuedObjectLightingListLocked": "400 ok, 200 changes (called 2157 times)"
       },
-      "runId": 2,
+      "runId": 1,
       "safety": "safe",
       "status": "passed",
       "steps": 1
@@ -17921,9 +17920,9 @@
       "steps": 1
     },
     "R38/quests-aliases": {
-      "at": "2026-12-29T01:22:41Z",
+      "at": "2026-12-30T06:29:44Z",
       "benchVersion": "0.1.0",
-      "commonlib": "e3aef9d6efe8",
+      "commonlib": "0a9d69406b8f",
       "frames": 1,
       "message": "6 bindings judged",
       "notes": {
@@ -19294,9 +19293,9 @@
       "steps": 1
     },
     "R40/globals-tables": {
-      "at": "2026-12-29T06:16:06Z",
+      "at": "2026-12-30T06:29:44Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6c4dcb21e012",
+      "commonlib": "0a9d69406b8f",
       "frames": 1,
       "message": "6 bindings judged",
       "notes": {
@@ -20697,9 +20696,9 @@
       "steps": 1
     },
     "R46/own-limbs": {
-      "at": "2026-12-29T14:41:00Z",
+      "at": "2026-12-30T06:29:49Z",
       "benchVersion": "0.1.0",
-      "commonlib": "11f99c0a688d",
+      "commonlib": "0a9d69406b8f",
       "frames": 461,
       "message": "3 bindings judged",
       "notes": {
@@ -20707,7 +20706,7 @@
         "BGSOpenCloseForm::HasOnlyOpenCloseAnims": "1 ok",
         "CombatFormulas::GetNumCrippledAttackConditions": "10 ok (2 yes, 3 no)"
       },
-      "runId": 2,
+      "runId": 1,
       "safety": "mutating",
       "status": "passed",
       "steps": 461

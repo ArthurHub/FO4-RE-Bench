@@ -33,7 +33,7 @@ assumed another version, a mod or a scene. Look for these first when a probe tha
 | Owed | Where | Why |
 | --- | --- | --- |
 | `R24/watch-calls` and `R31/watch-functions` once more | 1.10.163 | Their last run there still took a call on a blank object for a right one; since then it counts as neither ([watches](probes.md#watches)). On the other versions no judged call was on one |
-| `R14/save-form-record-load`, `R26/world-level-up`, `R32/actor-functions`, `R32/combat-inventory`, `R32/layouts-systems`, `R33c/read-layouts`, `R37/light-list-calls`, `R38/quests-aliases`, `R40/globals-tables`, `R46/own-limbs` | 1.10.163, 1.11.240, VR | Their judges changed on 2026-12-29 and ran only on 1.10.984. The first skipped on 1.11.240 for a function that wasn't called, and judges the other three now |
+| `R14/save-form-record-load`, `R26/world-level-up`, `R32/actor-functions`, `R32/combat-inventory`, `R32/layouts-systems`, `R33c/read-layouts`, `R37/light-list-calls`, `R38/quests-aliases`, `R40/globals-tables`, `R46/own-limbs` | 1.10.163, 1.11.240 | Their judges changed on 2026-12-29 and have run on 1.10.984 and VR since. The first skipped on 1.11.240 for a function that wasn't called, and judges the other three now |
 
 ## What the runs of rounds 31 and 32 left
 
