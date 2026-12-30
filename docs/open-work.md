@@ -34,7 +34,7 @@ assumed another version, a mod or a scene. Look for these first when a probe tha
 | --- | --- | --- |
 | `R24/watch-calls` and `R31/watch-functions` once more | 1.10.163 | Their last run there still took a call on a blank object for a right one; since then it counts as neither ([watches](probes.md#watches)). On the other versions no judged call was on one |
 | `R14/save-form-record-load`, `R26/world-level-up`, `R32/actor-functions`, `R32/combat-inventory`, `R32/layouts-systems`, `R33c/read-layouts`, `R37/light-list-calls`, `R38/quests-aliases`, `R40/globals-tables`, `R46/own-limbs` | 1.10.163 | Their judges changed on 2026-12-29 and have run on the other three versions since |
-| `R32/actor-functions` in Diamond City (`setup/diamond-city`) | 1.10.984, VR | Its judge of `Actor::GetHeight` changed on 2026-12-30 and ran only on 1.11.240. The old one took a height kept from before for a wrong one |
+| `R32/actor-functions` in Diamond City (`setup/diamond-city`) | 1.10.984, 1.11.240 | Its judge of `Actor::GetHeight` changed on 2026-12-30 and ran on 1.11.240 and VR. That of `TESObjectREFR::HasQuestObject` changed after, and ran only on VR: the old one never saw a quest's item. Load a save whose player carries one |
 
 ## What the runs of rounds 31 and 32 left
 

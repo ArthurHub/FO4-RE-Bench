@@ -306,7 +306,14 @@ namespace re_bench::probe::r32c_actors
             for (auto* reference : { static_cast<RE::TESObjectREFR*>(&player()), static_cast<RE::TESObjectREFR*>(&a_settler) }) {
                 bool quest = false;
                 for (auto* list = reference->inventoryList; auto& item : list ? list->data : RE::BSTArray<RE::BGSInventoryItem>{}) {
-                    quest = quest || item.IsQuestObject(-1);
+                    std::uint32_t index = 0;
+                    for (auto* stack = item.stackData.get(); stack; stack = stack->nextStack.get(), ++index) {
+                        const bool isQuests = stack->extra && stack->extra->HasQuestObjectAlias();
+                        quest = quest || isQuests;
+                        a_tally.that(item.IsQuestObject(index) == isQuests, "BGSInventoryItem::IsQuestObject", [&] {
+                            return std::format("{} for stack {} of {:08X}", !isQuests, index, item.object ? item.object->GetFormID() : 0);
+                        });
+                    }
                 }
                 a_tally.that(reference->HasQuestObject() == quest, "TESObjectREFR::HasQuestObject", [&] {
                     return std::format("{} for {:08X}", !quest, reference->GetFormID());
