@@ -289,9 +289,10 @@ namespace re_bench::probe::r32c_actors
         }
 
         /**
-         * Caps go from the settler to the player and back, and what each carries is told apart.
+         * Caps go from the settler to the player and back, and what each carries is told apart. The note says whether HasQuestObject was
+         * asked about someone with a quest's item: without one only its no is judged.
          */
-        void inventory(Tally& a_tally, RE::Actor& a_settler)
+        void inventory(Tally& a_tally, RE::Actor& a_settler, Context& a_ctx)
         {
             auto* caps = RE::TESForm::GetFormByID<RE::TESObjectMISC>(0xF);
             a_settler.AddObjectToContainer(caps, nullptr, 10, nullptr, RE::ITEM_REMOVE_REASON::kNone);
@@ -318,6 +319,9 @@ namespace re_bench::probe::r32c_actors
                 a_tally.that(reference->HasQuestObject() == quest, "TESObjectREFR::HasQuestObject", [&] {
                     return std::format("{} for {:08X}", !quest, reference->GetFormID());
                 });
+                if (reference == &player()) {
+                    a_ctx.note("the player carries a quest's item", quest ? "yes" : "no");
+                }
                 float score = -1.0F;
                 const auto best = reference->GetBestWeapon(RE::COMBAT_WEAPON_TYPE::kNone, -1, false, &score);
                 const auto gun = reference->GetBestWeapon(RE::COMBAT_WEAPON_TYPE::kGun, -1, false, nullptr);
@@ -557,7 +561,7 @@ namespace re_bench::probe::r32c_actors
                 return Step::next();
             case 1:
                 spellsLater(tally, *settler, ctx);
-                inventory(tally, *settler);
+                inventory(tally, *settler, ctx);
                 settler->EquipBestWeapon();
                 return Step::next();
             case 2: {
