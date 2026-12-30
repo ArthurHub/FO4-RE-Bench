@@ -32,6 +32,14 @@ namespace re_bench::probe::r42
     }
 
     /**
+     * The value of an offset that is VR's alone, or that of every flat version.
+     */
+    inline std::size_t vrOffset(const std::size_t a_vr, const std::size_t a_flat)
+    {
+        return REL::Module::IsVR() ? a_vr : a_flat;
+    }
+
+    /**
      * All rows of a probe's areas in one list.
      */
     template <class... Parts>

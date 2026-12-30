@@ -454,7 +454,9 @@ namespace re_bench::probe::r26_world
                 player.FinishLevelUp();
                 RE::PlayerCharacter::SetGodMode(god);
                 Checks checks;
-                checks.that(player.skillTrainingsThisLevel == 0 && health < 0.0F && isNear(lost(*values->health), 0.0F, 0.01F) && isNear(lost(*values->actionPoints), 0.0F, 0.01F),
+                // of a player who was hurt before, the engine's restoring leaves some hundredths
+                constexpr float LEFT = 0.1F;
+                checks.that(player.skillTrainingsThisLevel == 0 && health < -4.0F && isNear(lost(*values->health), 0.0F, LEFT) && isNear(lost(*values->actionPoints), 0.0F, LEFT),
                     "PlayerCharacter::FinishLevelUp",
                     std::format("trainings 3 to {}, health lost {} to {}, action points {} to {}",
                         player.skillTrainingsThisLevel,

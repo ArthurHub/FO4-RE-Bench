@@ -334,7 +334,8 @@ namespace re_bench::probe::r24_sound
                 if (reverb > 10) {
                     return Step::fail("the reverb class isn't one of the record's");
                 }
-                auto* descriptor = RE::TESForm::GetFormByEditorID<RE::BGSSoundDescriptorForm>("UIMenuOK");
+                // UIMenuOK, by its form ID: without a mod that keeps them the game has no editor names of sounds
+                auto* descriptor = RE::TESForm::GetFormByID<RE::BGSSoundDescriptorForm>(0x3C751);
                 if (!descriptor) {
                     return Step::skip("the menu's sound isn't in the data");
                 }

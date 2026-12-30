@@ -378,12 +378,17 @@ namespace re_bench::probe::r42
         }
 
         /**
-         * The mod whose code runs in place of UpdateIDto3DMap, as Addictol's does with a map of its own; empty where the game's runs.
+         * The mod whose code runs in place of UpdateIDto3DMap, as Addictol's and Buffout 4's do with a map of their own; empty where the game's runs.
          */
         std::string replacedBy()
         {
             const auto start = REL::Relocation<std::uintptr_t>{ REL::RelocationID(1162647, 2317305) }.address();
-            if (*reinterpret_cast<const std::uint8_t*>(start) != 0xE9) {
+            // mov rax, <address>; jmp rax
+            const auto* bytes = reinterpret_cast<const std::uint8_t*>(start);
+            if (bytes[0] == 0x48 && bytes[1] == 0xB8 && bytes[10] == 0xFF && bytes[11] == 0xE0) {
+                return d_common::moduleOf(*reinterpret_cast<void* const*>(start + 2));
+            }
+            if (bytes[0] != 0xE9) {
                 return {};
             }
             // the jump leads to a trampoline, and that one's jump to the mod

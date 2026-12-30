@@ -137,11 +137,12 @@ namespace re_bench::probe::r42
         }
 
         /**
-         * Some values of a material file, from its start, its middle and its end.
+         * Some values of a material file, from its start, its middle and its end. VR alone lacks the seven tessellation values before
+         * the last two.
          */
         std::array<std::uint32_t, 9> sample(const RE::BSShaderData* a_data)
         {
-            const std::array<std::size_t, 9> places{ 0x0C, 0x18, 0x1C, 0x28, 0x60, 0x7C, 0xBC, offset(0x17C, 0x194), offset(0x190, 0x1A8) };
+            const std::array<std::size_t, 9> places{ 0x0C, 0x18, 0x1C, 0x28, 0x60, 0x7C, 0xBC, vrOffset(0x17C, 0x194), vrOffset(0x190, 0x1A8) };
             std::array<std::uint32_t, 9> values{};
             for (std::size_t i = 0; i < places.size(); ++i) {
                 values[i] = at<std::uint32_t>(a_data, places[i]);
@@ -260,8 +261,8 @@ namespace re_bench::probe::r42
                             const auto same = [&](const float a_value, const std::size_t a_place) {
                                 return isNear(a_value, at<float>(data, a_place));
                             };
-                            a_tally.check(same(now->falloffStartAngle, offset(0x17C, 0x194)) && same(now->baseColor.r, 0x1C) && same(now->baseColor.b, 0x24) &&
-                                              same(now->baseColor.a, 0x60) && same(now->baseColorScale, 0x28) && same(now->softDepth, offset(0x190, 0x1A8)),
+                            a_tally.check(same(now->falloffStartAngle, vrOffset(0x17C, 0x194)) && same(now->baseColor.r, 0x1C) && same(now->baseColor.b, 0x24) &&
+                                              same(now->baseColor.a, 0x60) && same(now->baseColorScale, 0x28) && same(now->softDepth, vrOffset(0x190, 0x1A8)),
                                 "the material has another falloff, color, strength or soft depth than the file's");
                             if (now != material || !std::ranges::equal(before, looks(now), [](const float a_one, const float a_other) {
                                     return isNear(a_one, a_other, 1e-5F);

@@ -33,8 +33,9 @@ namespace re_bench::probe::r35b_actions
 
         // --------------------------------------------------------------------------------------------------------- a grenade
 
-        // the fragmentation grenade
-        constexpr RE::TESFormID GRENADE = 0xE56C2;
+        // the fragmentation grenade, and not the mine (0xE56C2): one thrown is a grenade less too, but it lies there armed, with no fuse, and
+        // kills the player once its explosion has its strength back and somebody comes near
+        constexpr RE::TESFormID GRENADE = 0xEEBED;
         constexpr std::uint32_t GRENADES = 10;
         // the last one thrown lies there for some seconds before it goes off
         constexpr std::uint32_t FUSE_FRAMES = 900;
@@ -79,6 +80,8 @@ namespace re_bench::probe::r35b_actions
             g_grenades = { .explosion = explosion, .strength = explosion->data, .owned = countGrenades() };
             auto& data = explosion->data;
             data.damage = data.force = data.innerRadius = data.outerRadius = data.imageSpaceRadius = 0.0F;
+            // what it throws about has an explosion of its own
+            data.spawnProjectile = nullptr;
             return std::nullopt;
         }
 

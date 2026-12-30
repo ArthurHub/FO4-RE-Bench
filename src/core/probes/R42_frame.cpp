@@ -313,7 +313,7 @@ namespace re_bench::probe::r42
 
             [[nodiscard]] const void*& object(const std::uint32_t a_index) const
             {
-                return at<const void*>((*lights)[a_index], offset(0x1F8, 0x208));
+                return at<const void*>((*lights)[a_index], vrOffset(0x1F8, 0x208));
             }
         };
 

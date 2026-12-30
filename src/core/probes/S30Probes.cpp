@@ -587,14 +587,8 @@ namespace re_bench::probe
                 if (empty.GetPlaybackPosition() != 0) {
                     return Step::fail("an empty handle has a playback position");
                 }
-                RE::BGSSoundDescriptorForm* sound = nullptr;
-                for (auto* form : RE::TESDataHandler::GetSingleton()->GetFormArray<RE::BGSSoundDescriptorForm>()) {
-                    const char* id = form ? form->GetFormEditorID() : nullptr;
-                    if (id && std::string_view{ id }.starts_with("UIMenuOK") && !form->GetIsLoop()) {
-                        sound = form;
-                        break;
-                    }
-                }
+                // UIMenuOK, by its form ID: without a mod that keeps them the game has no editor names of sounds
+                auto* sound = RE::TESForm::GetFormByID<RE::BGSSoundDescriptorForm>(0x3C751);
                 if (!sound || !RE::BGSAudio::PlaySoundDescriptorWithHandle(state.handle, sound, 0, &point, nullptr)) {
                     return Step::fail("no sound played");
                 }

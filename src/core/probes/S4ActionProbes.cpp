@@ -404,7 +404,7 @@ namespace re_bench::probe
             RE::NiAVObject* root = node->parent;
             ctx.note("node", std::format("{} '{}' in '{}'", className(node), gun.nodeName, root->name.c_str()));
             // the fragmentation grenade's record alone: nobody has one
-            auto* grenade = RE::TESForm::GetFormByID<RE::TESObjectWEAP>(0xE56C2);
+            auto* grenade = RE::TESForm::GetFormByID<RE::TESObjectWEAP>(0xEEBED);
             if (!grenade || !grenade->IsThrownWeapon()) {
                 return Step::fail("there is no grenade");
             }

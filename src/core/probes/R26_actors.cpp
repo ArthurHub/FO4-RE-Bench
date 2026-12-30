@@ -195,7 +195,7 @@ namespace re_bench::probe::r26_actors
             auto* values = RE::ActorValue::GetSingleton();
 
             auto* derived = values->carryWeight;
-            if (derived && derived->flags.underlying() & (1 << 15)) {
+            if (derived && derived->GetFlags().underlying() & (1 << 15)) {
                 const float base = a_actor.GetBaseActorValue(*derived);
                 a_actor.SetBaseActorValue(*derived, base + 100.0F);
                 const float raised = a_actor.GetBaseActorValue(*derived);
@@ -205,7 +205,7 @@ namespace re_bench::probe::r26_actors
                     "ResetDerivedActorValues",
                     std::format("{}: {}, set to {}, reset to {}", derived->GetFormEditorID(), base, raised, reset));
             } else {
-                a_checks.that(false, "ResetDerivedActorValues", std::format("carry weight isn't a derived value: flags {:08X}", derived ? derived->flags.underlying() : 0));
+                a_checks.that(false, "ResetDerivedActorValues", std::format("carry weight isn't a derived value: flags {:08X}", derived ? derived->GetFlags().underlying() : 0));
             }
 
             // the settler, not the player: a perk of the player's can scale the rads' part to nothing

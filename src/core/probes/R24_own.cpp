@@ -293,6 +293,21 @@ namespace re_bench::probe::r24_own
             std::ranges::sort(sounds);
             ctx.note("descriptors",
                 std::format("{} live, {} of another class; {} named; {} other map entries read as one, the first: {}", live.size(), wrong, sounds.size(), strays, firstStray));
+            if (sounds.empty()) {
+                // the game keeps no editor names of sounds: a mod does. The menus' sounds, which it plays by name
+                static constexpr std::array<std::pair<const char*, std::uint32_t>, 7> MENU_SOUNDS{ { { "UIMenuOK", 0x3C751 },
+                    { "UIMenuCancel", 0x3C752 },
+                    { "UIMenuPrevNext", 0x3C753 },
+                    { "UIMenuFocus", 0x3C759 },
+                    { "UIMenuInactive", 0x57F93 },
+                    { "UIMenuPopUpGeneric", 0x1926A0 },
+                    { "UIMenuQuantity", 0x249BEA } } };
+                for (const auto& [name, id] : MENU_SOUNDS) {
+                    if (const auto* sound = RE::TESForm::GetFormByID<RE::BGSSoundDescriptorForm>(id)) {
+                        sounds.emplace_back(name, sound);
+                    }
+                }
+            }
             return sounds;
         }
 

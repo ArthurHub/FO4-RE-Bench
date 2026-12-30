@@ -3,6 +3,7 @@
 #include <nlohmann/json.hpp>
 
 #include <optional>
+#include <set>
 #include <string>
 #include <string_view>
 
@@ -28,7 +29,9 @@ namespace re_bench::probe
 
     private:
         nlohmann::json startPlan(const nlohmann::json& args);
-        void logCarriedWeight(const ProbeResult& result);
+        void logPlayer(const ProbeResult& result);
+        void logLeftActors(const ProbeResult& result);
+        void logDeath();
         void onProbeFinished(const Run& run, const ProbeResult& result);
         void onRunFinished(const Run& run);
 
@@ -42,5 +45,9 @@ namespace re_bench::probe
         std::string _resultsError;
         // what the player carried when the last probe ended
         float _carriedWeight = 0.0F;
+        // the actors made at run time that were there when the last probe ended
+        std::set<std::uint32_t> _madeActors;
+        // whether his death is in the log already
+        bool _isDead = false;
     };
 }

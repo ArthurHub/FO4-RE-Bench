@@ -37,6 +37,52 @@ namespace
         return std::format("flat-{}.{}.{}", version[0], version[1], version[2]);
 #endif
     }
+
+    /**
+     * An actor's reference, base and race.
+     */
+    std::string describe(const RE::Actor& actor)
+    {
+        const auto* base = actor.GetObjectReference();
+        return std::format("{:08X} of {:08X} ({})", actor.GetFormID(), base ? base->GetFormID() : 0, actor.race ? actor.race->formEditorID.c_str() : "no race");
+    }
+
+    /**
+     * The loaded actors that fight the player.
+     */
+    std::string attackers(RE::PlayerCharacter& player)
+    {
+        std::string text;
+        for (const auto& handle : RE::ProcessLists::GetSingleton()->highActorHandles) {
+            const auto actor = handle.get();
+            if (!actor || actor.get() == &player || actor->IsDead(true) || !actor->IsInCombatWithActor(&player)) {
+                continue;
+            }
+            text += (text.empty() ? "" : ", ") + describe(*actor);
+        }
+        return text.empty() ? "nobody fights him" : "fought by " + text;
+    }
+
+    /**
+     * What the last hit on the player was: its damage, who dealt it, with which weapon and by which reference, such as a grenade.
+     */
+    std::string lastHit(const RE::PlayerCharacter& player)
+    {
+        const auto* process = player.currentProcess;
+        const auto* hit = process && process->middleHigh ? process->middleHigh->lastHitData : nullptr;
+        if (!hit) {
+            return "no hit is kept";
+        }
+        const auto aggressor = hit->aggressor.get();
+        const auto source = hit->sourceRef.get();
+        const auto* sourceBase = source ? source->GetObjectReference() : nullptr;
+        return std::format("the last hit took {:.0f}, by {:08X} with {:08X}, source {:08X} of {:08X}",
+            hit->healthDamage,
+            aggressor ? aggressor->GetFormID() : 0,
+            hit->weapon.object ? hit->weapon.object->GetFormID() : 0,
+            source ? source->GetFormID() : 0,
+            sourceBase ? sourceBase->GetFormID() : 0);
+    }
 }
 
 namespace re_bench::probe
@@ -406,14 +452,36 @@ namespace re_bench::probe
     void ProbeTool::onFrameUpdate()
     {
         re::countFrame();
+        logDeath();
         _runner.update();
     }
 
     /**
-     * Logs what the player carries when it changed since the last probe ended: a probe that leaves items behind can weigh
-     * the player down, and an over-encumbered player neither runs nor fast travels in a later probe.
+     * Logs the player's death and who killed him, once: the game goes back to the main menu some seconds later, and the probes from
+     * there on skip for want of a world.
      */
-    void ProbeTool::logCarriedWeight(const ProbeResult& result)
+    void ProbeTool::logDeath()
+    {
+        auto* player = RE::PlayerCharacter::GetSingleton();
+        const bool isDead = player && player->GetParentCell() && player->IsDead(true);
+        if (isDead && !_isDead) {
+            const auto killer = player->myKiller ? player->myKiller.get() : RE::NiPointer<RE::Actor>();
+            logger::warn("the player died, killed by {}; {}; {}",
+                !killer                  ? "nobody"
+                : killer.get() == player ? "himself"
+                                         : std::format("{:08X}", killer->GetFormID()),
+                lastHit(*player),
+                attackers(*player));
+        }
+        _isDead = isDead;
+    }
+
+    /**
+     * Logs what the player carries when it changed since the last probe ended: a probe that leaves items behind can weigh the player
+     * down, and an over-encumbered player neither runs nor fast travels in a later probe. Heals a hurt player and logs who fights
+     * him: someone a probe left behind can kill him over the next ones, which ends the session.
+     */
+    void ProbeTool::logPlayer(const ProbeResult& result)
     {
         auto* player = RE::PlayerCharacter::GetSingleton();
         if (!player || !player->inventoryList) {
@@ -423,6 +491,38 @@ namespace re_bench::probe
         if (std::abs(weight - _carriedWeight) > 0.05F) {
             logger::info("the player carries {:.1f} after {}/{}, {:.1f} before; over-encumbered {}", weight, result.slice, result.name, _carriedWeight, player->IsOverEncumbered());
             _carriedWeight = weight;
+        }
+        const auto& kind = *RE::ActorValue::GetSingleton()->health;
+        const float health = player->GetActorValue(kind);
+        const float whole = player->GetPermanentActorValue(kind);
+        if (!player->IsDead(true) && health < whole - 5.0F) {
+            logger::info("the player has {:.0f} of {:.0f} health after {}/{} and is healed; {}", health, whole, result.slice, result.name, attackers(*player));
+            static_cast<RE::ActorValueOwner*>(player)->RestoreActorValue(kind, whole - health);
+        }
+    }
+
+    /**
+     * Logs the living actors made at run time that weren't there when the last probe ended: whom a probe leaves behind fights in later
+     * ones.
+     */
+    void ProbeTool::logLeftActors(const ProbeResult& result)
+    {
+        constexpr std::uint32_t MADE_IDS = 0xFF000000;
+        std::set<std::uint32_t> made;
+        std::string text;
+        for (const auto& handle : RE::ProcessLists::GetSingleton()->highActorHandles) {
+            const auto actor = handle.get();
+            if (!actor || actor->GetFormID() < MADE_IDS || actor->IsDead(true) || actor->IsDeleted()) {
+                continue;
+            }
+            made.insert(actor->GetFormID());
+            if (!_madeActors.contains(actor->GetFormID())) {
+                text += (text.empty() ? "" : ", ") + describe(*actor);
+            }
+        }
+        _madeActors = std::move(made);
+        if (!text.empty()) {
+            logger::info("new since the last probe, and there after {}/{}: {}", result.slice, result.name, text);
         }
     }
 
@@ -439,7 +539,8 @@ namespace re_bench::probe
         if (result.setUp || notRun(result)) {
             return;
         }
-        logCarriedWeight(result);
+        logPlayer(result);
+        logLeftActors(result);
         const auto outcome = outcomeInRun(run, result);
         if (outcome.status != result.status) {
             return;

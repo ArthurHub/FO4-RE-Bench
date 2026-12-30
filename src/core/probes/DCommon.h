@@ -15,9 +15,11 @@
 #include <numbers>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <tuple>
 #include <vector>
 
+#include "REL/Guarded.h"
 #include "core/game/Placing.h"
 #include "core/probe/Probe.h"
 #include "core/re/Rtti.h"
@@ -52,6 +54,32 @@ namespace re_bench::probe::d_common
         }
         const auto rtti = re::rttiName(a_object);
         return rtti ? rtti->name : "?";
+    }
+
+    /**
+     * Whether an object's vtable pointer is null: an object of zeroed memory that another probe made for a call of its own.
+     */
+    inline bool isBlank(const void* a_object)
+    {
+        const auto vtable = a_object ? REL::guarded_read<std::uintptr_t>(a_object) : std::nullopt;
+        return vtable && *vtable == 0;
+    }
+
+    /**
+     * What a watch's judge answers for a call on a blank object: neither right nor wrong, since a wrong argument that leads to zeroed
+     * memory looks the same.
+     */
+    inline constexpr std::string_view BLANK = "a blank object";
+
+    /**
+     * A watched function's note: its calls, how many were on blank objects, and "not judged" where every judged one was.
+     */
+    inline std::string callsNote(const std::uint64_t a_calls, const std::uint32_t a_held, const std::uint32_t a_blank)
+    {
+        if (a_blank == 0) {
+            return std::format("{} calls", a_calls);
+        }
+        return std::format("{}{} calls, {} judged ones on a blank object", a_held == 0 ? "not judged: " : "", a_calls, a_blank);
     }
 
     /**

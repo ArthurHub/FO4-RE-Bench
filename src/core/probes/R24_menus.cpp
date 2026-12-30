@@ -71,7 +71,7 @@ namespace re_bench::probe::r24_menus
                 return Step::fail("the screen pick answers with no Pip-Boy or terminal open");
             }
 
-            if (auto* sound = RE::TESForm::GetFormByEditorID<RE::BGSSoundDescriptorForm>("UIMenuOK")) {
+            if (auto* sound = RE::TESForm::GetFormByID<RE::BGSSoundDescriptorForm>(0x3C751)) {
                 RE::UIUtils::PlayMenuSoundDescriptor(sound, true);
             }
 

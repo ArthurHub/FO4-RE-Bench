@@ -41,6 +41,7 @@ namespace re_bench::probe::r24_watch
         struct Judged
         {
             std::atomic<std::uint32_t> held{ 0 };
+            std::uint32_t blank = 0;
             std::mutex lock;
             std::string wrong;
         };
@@ -68,6 +69,9 @@ namespace re_bench::probe::r24_watch
         std::string endsIn(const Call& a_call, const std::size_t a_index, const std::string_view a_end)
         {
             const auto name = className(arg<void>(a_call, a_index));
+            if (isBlank(arg<void>(a_call, a_index))) {
+                return std::string(BLANK);
+            }
             return name.ends_with(a_end) ? "" : std::format("argument {} is a {}, no {}", a_index, name, a_end);
         }
 
@@ -334,7 +338,9 @@ namespace re_bench::probe::r24_watch
                     }
                     const auto wrong = why(a_call);
                     const std::scoped_lock lock(own.lock);
-                    if (wrong.empty()) {
+                    if (wrong == BLANK) {
+                        ++own.blank;
+                    } else if (wrong.empty()) {
                         ++own.held;
                     } else if (own.wrong.empty()) {
                         own.wrong = wrong;
@@ -361,7 +367,7 @@ namespace re_bench::probe::r24_watch
                 }
                 auto& judged = *judgedCalls()[i];
                 const std::scoped_lock lock(judged.lock);
-                ctx.note(name, std::format("{} calls", installed.calls()));
+                ctx.note(name, callsNote(installed.calls(), judged.held, judged.blank));
                 if (!judged.wrong.empty()) {
                     wrong += std::format("{}{}: {} ({} calls held)", wrong.empty() ? "" : "; ", name, judged.wrong, judged.held.load());
                 } else if (judged.held > 0) {

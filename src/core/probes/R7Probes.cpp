@@ -1932,8 +1932,9 @@ namespace re_bench::probe::r7_navmesh
                 ctx.note("closed doors", std::format("{}", a_navmesh.closedDoors.size()));
             }
 
-            // obstacles: without undo data no obstacle has an index; with one, its triangle overlaps it
-            if (a_navmesh.obstacles.empty() && a_navmesh.GetUndoDataIndexForObstacle({}) != -1) {
+            // obstacles: without undo data no obstacle has an index; with one, its triangle overlaps it. 1.10.163 lacks the function
+            const bool hasUndoIndex = !REL::Module::IsF4();
+            if (hasUndoIndex && a_navmesh.obstacles.empty() && a_navmesh.GetUndoDataIndexForObstacle({}) != -1) {
                 return "GetUndoDataIndexForObstacle finds an index in a navmesh without obstacles";
             }
             if (a_navmesh.triangleToObstacleMap && !a_navmesh.triangleToObstacleMap->empty()) {
@@ -1943,7 +1944,7 @@ namespace re_bench::probe::r7_navmesh
                 a_navmesh.GetOverlappedTriangleList(obstacle, noPadding, heap);
                 RE::BSScrapArray<std::uint16_t> scrap;
                 a_navmesh.GetOverlappedTriangleList(obstacle, noPadding, scrap);
-                const auto index = a_navmesh.GetUndoDataIndexForObstacle(obstacle);
+                const auto index = hasUndoIndex ? a_navmesh.GetUndoDataIndexForObstacle(obstacle) : -1;
                 ctx.note("obstacle",
                     std::format("triangle {}: overlapped {} / {}, overlaps itself {}, undo index {}",
                         obstacleTriangle,

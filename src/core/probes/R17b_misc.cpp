@@ -472,9 +472,11 @@ namespace re_bench::probe
             RE::BSResource::GetModulePath(got, sizeof(got));
             std::string_view path(exe);
             const auto folder = path.substr(0, path.rfind('\\') + 1);
-            ctx.note("module path", got);
-            if (folder.empty() || std::string_view(got) != folder) {
-                bad += std::format("GetModulePath '{}' isn't the executable's folder '{}'; ", got, folder);
+            const bool isFolder = !folder.empty() && std::string_view(got) == folder;
+            // not the path itself: the results go into the public repo
+            ctx.note("module path", isFolder ? "the executable's folder" : "another");
+            if (!isFolder) {
+                bad += "GetModulePath isn't the executable's folder; ";
             }
 
             // GetDXGIFormat: the DDS format's own table (DirectX's DDS documentation)

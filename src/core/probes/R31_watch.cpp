@@ -45,6 +45,7 @@ namespace re_bench::probe::r31_watch
         struct Judged
         {
             std::atomic<std::uint32_t> held{ 0 };
+            std::uint32_t blank = 0;
             std::mutex lock;
             std::string wrong;
         };
@@ -4072,6 +4073,9 @@ namespace re_bench::probe::r31_watch
         std::string objectWrong(const std::uint64_t a_object, const std::string_view a_class, const std::string_view a_what)
         {
             const auto* object = reinterpret_cast<const void*>(a_object);
+            if (isBlank(object)) {
+                return std::string(BLANK);
+            }
             return r31_common::isA(object, a_class) ? "" : std::format("{} is a {}, not a {}", a_what, className(object), a_class);
         }
 
@@ -4206,7 +4210,9 @@ namespace re_bench::probe::r31_watch
                 }
                 const auto wrong = wrongWithAny(a_call, row.checks);
                 const std::scoped_lock lock(own.lock);
-                if (wrong.empty()) {
+                if (wrong == BLANK) {
+                    ++own.blank;
+                } else if (wrong.empty()) {
                     ++own.held;
                 } else if (own.wrong.empty()) {
                     own.wrong = wrong;
@@ -4264,7 +4270,8 @@ namespace re_bench::probe::r31_watch
                 auto& judged = *judgedCalls()[i];
                 const std::scoped_lock lock(judged.lock);
                 // RoundClose takes no note that starts with "not judged" as a proof
-                ctx.note(name, std::format("{}{} calls", judges(row.checks) || watch.calls() == 0 ? "" : "not judged, no argument has a type to check: ", watch.calls()));
+                ctx.note(name,
+                    (judges(row.checks) || watch.calls() == 0 ? "" : "not judged, no argument has a type to check: ") + callsNote(watch.calls(), judged.held, judged.blank));
                 if (!judged.wrong.empty()) {
                     wrong += std::format("{}{}: {} ({} calls held)", wrong.empty() ? "" : "; ", name, judged.wrong, judged.held.load());
                 } else if (judged.held > 0) {

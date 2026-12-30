@@ -386,14 +386,14 @@ namespace re_bench::probe::r41
                     }
                     a_tally.check(className(made) == "ActorValueInfo", "it gives no actor value");
                     // the member and not GetFormEditorID, whose place in the vtable a mod that keeps editor names takes
-                    const auto* kept = made->formEditorID.c_str();
+                    const auto* kept = at<RE::BSStringT<char>>(made, REL::Module::IsNG() ? 0x88 : 0x68).c_str();
                     a_tally.check(!name || (kept && _stricmp(kept, name) == 0), [&] {
                         return std::format("'{}' was asked for, its editor name is '{}'", name ? name : "", kept ? kept : "(none)");
                     });
-                    a_tally.check(static_cast<std::uint32_t>(made->avType.underlying()) == number<std::uint32_t>(a_done, 3) &&
-                                      (made->flags.underlying() & ~MADE) == (number<std::int32_t>(a_done, 4) & ~MADE),
+                    a_tally.check(static_cast<std::uint32_t>(made->GetAVType()) == number<std::uint32_t>(a_done, 3) &&
+                                      (made->GetFlags().underlying() & ~MADE) == (number<std::int32_t>(a_done, 4) & ~MADE),
                         "it has another type or other flags than it was given");
-                    a_tally.check(made->oldActorValue == number<std::int32_t>(a_done, 1), "it has another index than it was given");
+                    a_tally.check(made->GetOldActorValue() == number<std::int32_t>(a_done, 1), "it has another index than it was given");
                 })),
                 // the change record's flag says whether the save has the data; the form keeps it packed
                 row("TESAIForm::LoadGame",

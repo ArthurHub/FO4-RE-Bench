@@ -344,12 +344,21 @@ namespace re_bench::probe::r21_engine
         {
             namespace Directory = RE::BSResource::SDirectory2;
             constexpr const char* path = "Interface\\HUDMenu.swf";
+            // of an archive the game doesn't keep in memory (SResourceArchiveMemoryCacheList): those have no async stream, and
+            // Retrieve reads through the null pointer
+            constexpr const char* asyncPath = "Meshes\\MarkerXHeading.nif";
 
             RE::BSResource::ID id{};
             id.GenerateFromPath(path);
             RE::BSTSmartPointer<RE::BSResource::Stream> want;
             if (RE::BSResource::GetStream(id, want) != RE::BSResource::ErrorCode::kNone || !want) {
                 return Step::skip("HUDMenu.swf isn't in an archive here");
+            }
+            RE::BSResource::ID asyncId{};
+            asyncId.GenerateFromPath(asyncPath);
+            RE::BSTSmartPointer<RE::BSResource::Stream> wantAsync;
+            if (RE::BSResource::GetStream(asyncId, wantAsync) != RE::BSResource::ErrorCode::kNone || !wantAsync) {
+                return Step::skip("MarkerXHeading.nif isn't in an archive here");
             }
             RE::BSResource::ID missing{};
             missing.GenerateFromPath("Interface\\rebench-no-such-file.swf");
@@ -369,7 +378,7 @@ namespace re_bench::probe::r21_engine
             }
             {
                 auto reader = Directory::GetReader();
-                openedAsync = Directory::Exists(*reader, id) && Directory::Retrieve(*reader, async);
+                openedAsync = Directory::Exists(*reader, asyncId) && Directory::Retrieve(*reader, async);
             }
             ctx.note("directory",
                 std::format("found {}, a missing file {}, stream {} ({}), async stream {} ({})",
@@ -386,8 +395,9 @@ namespace re_bench::probe::r21_engine
                 return Step::fail("SDirectory2::Retrieve gave no stream");
             }
             const auto size = want->GetTotalSize();
-            ctx.note("sizes", std::format("GetStream {}, Retrieve {}, async {}", size, stream->GetTotalSize(), async->GetTotalSize()));
-            if (size == 0 || stream->GetTotalSize() != size || async->GetTotalSize() != size) {
+            const auto asyncSize = wantAsync->GetTotalSize();
+            ctx.note("sizes", std::format("GetStream {} and {}, Retrieve {}, async {}", size, asyncSize, stream->GetTotalSize(), async->GetTotalSize()));
+            if (size == 0 || asyncSize == 0 || asyncSize == size || stream->GetTotalSize() != size || async->GetTotalSize() != asyncSize) {
                 return Step::fail("the streams' sizes differ");
             }
             std::array<char, 16> wantBytes{};
