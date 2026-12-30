@@ -50,6 +50,7 @@
 
 | Fact | Known from |
 | --- | --- |
+| `Actor::GetHeight` works the height out once for an actor in high process and keeps it in `HighProcessData::cachedActorHeight`: it doesn't follow a later change of his scale or bound. A ragdoll's comes from its own bound each time | *read*, `ID 61215`, `NG 2229853`; `R32/actor-functions` |
 | `Actor::StopMoving` (`OG 940952`) makes a request to stop the current one at once. `IsPathing` stays true, and a settler's package may start another path before the next frame | `Sweep` probes |
 | `Actor::BuildRequest` (`OG 820290`) fills a request the caller made: never pass null | `S19` probes |
 | `Actor::RequestRotate` (`OG 291076`) takes a point to face and an angle tolerance. A settler asked for a quarter turn ended somewhere else; why isn't known | `S23` probes |

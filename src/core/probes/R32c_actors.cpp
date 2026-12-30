@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <numbers>
 #include <set>
+#include <utility>
 
 #include "RE/Bethesda/BSExtraData.h"
 #include "RE/Bethesda/Calendar.h"
@@ -39,6 +40,25 @@ namespace re_bench::probe::r32c_actors
         }
 
         /**
+         * The height is the bound's times the scale. An actor in high process keeps the first answer, also when its scale or bound changes
+         * after: it is emptied for one call, so that the function works it out from what they are now, and put back.
+         */
+        void height(Tally& a_tally, const RE::Actor& a_actor, const float a_scale)
+        {
+            const float want = (a_actor.GetBoundMax().z - a_actor.GetBoundMin().z) * a_scale;
+            auto* high = a_actor.currentProcess->processLevel == 0 ? a_actor.currentProcess->high : nullptr;
+            const float kept = high ? std::exchange(high->cachedActorHeight, 0.0F) : 0.0F;
+            const float got = a_actor.GetHeight();
+            const float stored = high ? high->cachedActorHeight : got;
+            if (high && kept > 0.0F) {
+                high->cachedActorHeight = kept;
+            }
+            a_tally.that(isNear(got, want, 1.0F) && isNear(stored, got), "Actor::GetHeight", [&] {
+                return std::format("{}, {:.3f} stored for {:08X}, which had {:.3f}", both(got, want), stored, a_actor.GetFormID(), kept);
+            });
+        }
+
+        /**
          * What holds for any actor and needs nothing done to it.
          */
         void reads(Tally& a_tally, RE::Actor& a_actor)
@@ -49,10 +69,7 @@ namespace re_bench::probe::r32c_actors
                     return std::to_string(a_actor.GetRadius());
                 });
                 if (!a_actor.IsDead(true) && a_actor.knockState == 0) {
-                    const float want = (a_actor.GetBoundMax().z - a_actor.GetBoundMin().z) * scale;
-                    a_tally.that(isNear(a_actor.GetHeight(), want, 1.0F), "Actor::GetHeight", [&] {
-                        return both(a_actor.GetHeight(), want);
-                    });
+                    height(a_tally, a_actor, scale);
                 }
             }
             if (auto* keyword = RE::TESForm::GetFormByID<RE::BGSKeyword>(NPC_KEYWORD)) {
