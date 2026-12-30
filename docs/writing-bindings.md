@@ -148,17 +148,18 @@ mods use it. Then:
 1. Make it a commit of its own with `!` after the type: `fix!: Actor::StartCombat returns bool`. The body gives the old name and
    the new one, and what a mod has to do.
 2. Put a `RENAMED:` line at the member. Keep the old name as an alias where that works; it doesn't for a forward declaration.
-3. Add it to **Unreleased** in the framework's `docs/CHANGELOG.md`, with what to change, when the framework takes the new
-   library.
+3. Add it to the library's own `CHANGELOG.md` in the same commit, with what to change. The framework's `docs/CHANGELOG.md` only names
+   the few things that most mods meet, and links to it.
 4. Look for uses in the framework itself: its `src/core/game/GameEvents.cpp` reads event members and has needed an edit twice.
 
 ## Commits, versions, branches
 
-- FO4-CommonLib and the framework are both on the branch `Libxse-commonlib-sync`. **Never push either without asking.**
+- Work goes straight to FO4-CommonLib's `master` and the framework's `dev`. **Never push either without asking,**
+  and only once the [gates](method.md#the-static-gates) pass. A big piece of work asks first whether it gets a branch of its own.
 - Conventional Commits with a body that says what and why. A change that only turns markers to `tested` is
   `chore: <what> tested on VR`.
 - One subject per commit. When several drafts were tested together, commit them one by one from a separate `git worktree`, then
   move the branch with `git reset <hash>` in the main tree: no file is touched, so nothing rebuilds.
-- The version is in three places that move together. It is still 2.0.0; the first merge into the main branch raises it.
+- The version is in three places that move together. It is 3.0.0. The next breaking change raises it to 4.0.0.
 - The bench's pointer to the framework is committed once the commit it points at is pushed. Until then
   ` M external/FO4-CommonFramework` in `git status` is normal.

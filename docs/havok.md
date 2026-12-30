@@ -53,7 +53,8 @@ A cell's `bhkWorld` holds an `hknpBSWorld`, which adds a read and write lock to 
 
 - Take `hknpBSWorld::WriteLock` to change bodies, `ReadLock` to read them from outside the physics step. Havok's own thread check
   makes nobody wait.
-- Queries (`CastRay`, `CastShape`, `GetClosestPoints`, `bhkWorld::PickObject`) take their lock themselves.
+- `bhkWorld::PickObject` takes the read lock itself. The queries of `hknpWorld` (`CastRay`, `CastShape`, `QueryAabb`, `GetClosestPoints`) only run Havok's
+  thread check, which reports an error while another thread writes and makes nobody wait: hold `ReadLock` (*read*, `VR 0x15A6B10`, `VR 0x15388F0`).
 - During a step each physics thread *queues* changes and they are applied at the next commit. The switch is per thread
   (`bhkWorld::DeferPhysicsCommands`, thread-local byte 0x1538 on flat, 0x1528 on VR). A setter called on the main thread while the
   switch is on there crashes: the main thread has no queue.

@@ -42,10 +42,11 @@ ctest --test-dir build -C Debug --output-on-failure       # the unit tests
 
 ## Submodules and branches
 
-`external/FO4-CommonFramework` holds `external/FO4-CommonLib` as its own submodule. Both are on the branch
-`Libxse-commonlib-sync`. The work is written in that FO4-CommonLib copy, so what is written is what the bench builds and tests.
+`external/FO4-CommonFramework` holds `external/FO4-CommonLib` as its own submodule. The framework is on its branch `dev`, the
+library on `master`, and work goes straight there. The work is written in that FO4-CommonLib copy, so what is written is what the bench builds and tests.
 Leave `F4VR_COMMON_FRAMEWORK_PATH` empty in the presets, so that the bench builds this copy. Don't push either branch without asking. A breaking
-change to FO4-CommonLib needs the owner's yes first ([breaking changes](docs/writing-bindings.md#breaking-changes)).
+change to FO4-CommonLib needs the owner's yes first, and goes into the library's `CHANGELOG.md`
+([breaking changes](docs/writing-bindings.md#breaking-changes)). For a big piece of work ask first whether it gets a branch of its own.
 
 ## Layout
 
@@ -78,6 +79,7 @@ change to FO4-CommonLib needs the owner's yes first ([breaking changes](docs/wri
 | [tools/HavokReflection/](tools/HavokReflection/README.md) | Havok's own description of its classes, read from the exes: `dump <exe> <class>` gives size, members, enums and defaults, `compare` two exes, and `check` compares FO4-CommonLib's classes with it. Look here before reading a Havok class from code |
 | [tools/RoundClose/](tools/RoundClose/README.md) | The steps that end a round: `outcomes` (what didn't pass), `credit` (which probe judges which function), `mark` (`checked` to `tested`, and to `verified` with a reading, in the headers), `close` (the drafted rows into the ledger). Writes only with `--write`, and never with a problem open |
 | [tools/ProbePlan/](tools/ProbePlan/README.md) | Which probes a change needs, as the `probes=` of one run for each game: `probe_plan.py --since <FO4-CommonLib commit> [--bench-since <commit>]`. Names the changed bindings no probe reaches |
+| [tools/LibraryStats/](tools/LibraryStats/README.md) | Counts what FO4-CommonLib has (functions by game and mark, events, classes, sites) and prints the table of its README. Run it with `py -3.13` when the library gets a new version |
 | [tools/CopyCheck/](tools/CopyCheck/README.md) | Finds text and code a change shares with a source it must not copy (middleware, a mod): `copy_check.py <folder> --since <commit>`, before a commit written with such a source at hand |
 
 ## Probes

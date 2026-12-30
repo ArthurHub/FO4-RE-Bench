@@ -39,7 +39,7 @@ The tools have their own pages: [LibxseSync](../tools/LibxseSync/README.md) (the
 [NeighbourCheck](../tools/NeighbourCheck/README.md) (VR addresses that are one place beside the right one),
 [ReturnCheck](../tools/ReturnCheck/README.md) (results and arguments the code doesn't have),
 [Gates](../tools/Gates/README.md) (all checks in one command), [ProbePlan](../tools/ProbePlan/README.md) (the probes a change needs), [RoundClose](../tools/RoundClose/README.md) (markers and ledger rows at a
-round's end) and [CopyCheck](../tools/CopyCheck/README.md) (text shared with a source that must not be copied). [CLAUDE.md](../CLAUDE.md) has the rules in
+round's end), [LibraryStats](../tools/LibraryStats/README.md) (the numbers of FO4-CommonLib's README) and [CopyCheck](../tools/CopyCheck/README.md) (text shared with a source that must not be copied). [CLAUDE.md](../CLAUDE.md) has the rules in
 short form; an AI agent reads it first.
 
 **By reader:**

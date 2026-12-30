@@ -26,8 +26,9 @@ Counts of 2026-12-29. The command beside each one gives today's.
 | Where the rows came from | 3,468 from libxse, 3,927 from mods, 10,814 found in the exes, 1,185 led to by a decompilation and read in the exes | the `source` field of [ledger.jsonl](../tools/LibxseSync/ledger.jsonl) |
 | Probes | 1,690 in 336 files, with the plans' set-up steps | `grep -r "REBENCH_PROBE(" src --include=*.cpp \| wc -l` |
 | Probes with an outcome on VR | 1,655: 1,631 passed, 21 skipped, 3 failed | the command below |
-| Probes with an outcome on flat 1.11.240 | 1,615: 1,582 passed, 30 skipped, 3 failed | the same |
+| Probes with an outcome on flat 1.11.240 | 1,615: 1,583 passed, 29 skipped, 3 failed | the same |
 | Probes with an outcome on flat 1.10.163 | 1,613: 1,596 passed, 16 skipped, 1 failed | the same |
+| Probes with an outcome on flat 1.10.984 | 1,612: 1,596 passed, 15 skipped, 1 failed | the same |
 | FO4-CommonLib commits of this work | 582, of them 186 with a breaking change | `git log --oneline e7f6d8e..` in the submodule |
 | Mods in the index of hard-coded addresses | 33 | `python tools/ModREIndex/mod_re_index.py report` |
 
@@ -45,8 +46,9 @@ The failures and their reasons are in [open work](open-work.md#probes-that-fail-
 
 - Rounds are run on VR and 1.11.240 only. 1.10.163 and 1.10.984 had their first whole tests on 2026-12-29, which found no wrong ID and
   no wrong layout; a round after that is only checked there, by the static tools.
-- FO4-CommonLib's work is on its branch `Libxse-commonlib-sync`. It hasn't been merged into the library's main branch,
-  and the library's version is still 2.0.0.
+- FO4-CommonLib's work was merged into the library's `master` and the framework's `dev` on 2026-12-30, as version 3.0.0. What it
+  changes for a mod is in the library's
+  [changelog](https://github.com/ArthurHub/FO4-CommonLib/blob/master/CHANGELOG.md).
 
 ## The pieces
 

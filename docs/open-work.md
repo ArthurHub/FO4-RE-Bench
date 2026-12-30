@@ -376,8 +376,6 @@ A change that would break a mod's code or change what it means waits for the [ow
 - **A second batch for the VR Address Library's database:** the VR addresses proven since release 1.15.0
   ([giving back](sources.md#giving-back)). They are the rows of the ledger with a VR address and no row in the release's CSV. ID 374413 is wrong
   in the release: it has to be `0x20CEF40`.
-- **FO4-CommonLib's version.** Its work is on `Libxse-commonlib-sync`, still 2.0.0, with more than 100 breaking changes in it. A
-  merge into the main branch needs a new major version and a changelog that a mod's author can follow.
 - **Scripts worth having in [tools/](../tools/):** launch a game and wait until the bench's tool answers; follow a run and list what
   didn't pass; compare the saves before and after a session; set, hash and restore a mod's setting; a lock for several people on one
   test install; find a circle in the allocator's free list from outside the game; and a check of the type IDs in `RTTI_IDs.h` and
