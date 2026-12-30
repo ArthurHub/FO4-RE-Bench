@@ -20,3 +20,12 @@ At the end `do=allow` for each action in `do=list` that still has a `blockedBy`.
 
 For each step: as it should, or what was different. What matters most: a press that is lost or stuck afterwards (a gun that goes on firing, a stick that does nothing), and hands or menus that behave
 in another way than after the button.
+
+## How it went
+
+On 2026-12-30, on VR in Sanctuary, by the owner with a submachine gun: **all ten steps as they should be**, nothing lost or stuck afterwards.
+
+- Read from the game meanwhile: no round was used while the attack was blocked, none after the release, and the Pip-Boy, the pause menu and VATS were open when they should be.
+- `Turn` at 0.5 for about three seconds turned the player by some 140 degrees.
+- Tried besides: `do=do name=Activate` while the main hand pointed at a person opened the dialogue. With nothing under the hand it does nothing, and `do=list` says so in `lastProblem`.
+- Not judged: whether the button does nothing on a person while `Activate` is blocked, and the other hand.

@@ -1,7 +1,7 @@
 # Game actions: blocking and starting what a button does
 
 How a mod could stop and start the game's actions below the input, as a part of FO4-CommonFramework. The [owner](glossary.md) agreed to this direction on 2026-12-27. The framework's code
-waits until the probes have passed on both games and the [headset test](game-actions-headset-checklist.md) is done; until then there is a [prototype](#the-prototype) in the bench.
+waited for the probes on both games and the [headset test](game-actions-headset-checklist.md#how-it-went), and both have passed. So far there is a [prototype](#the-prototype) in the bench.
 
 **Goal.** A mod says `actions.block(Jump)` and the game's own button no longer jumps. It says `actions.perform(Jump)` and the player jumps. No input is hidden or
 faked, so other mods and the game's other uses of the button go on. The facts behind this are in [game actions](engine/game-actions.md).
@@ -78,7 +78,9 @@ blocks, `ActionStarter` the starts, `ActionsTool` the devbench action.
 
 ## Steps
 
-1. The headset test. The probes [pass on both games](engine/game-actions.md#what-the-probes-showed).
+1. Done: the probes [pass on both games](engine/game-actions.md#what-the-probes-showed), and the [headset test](game-actions-headset-checklist.md#how-it-went) too.
 2. Move the plain parts with their tests, the hooks and the starter to the framework's `src/core/actions/`; VR's own rows behind the VR build.
 3. Bindings from the config, on VR first, tried in one mod.
 4. Then blocking single user events in open menus, if a mod asks for it.
+5. Talking, proposed and not decided: activating a given person without pointing at him, choosing a dialogue answer (`MenuTopicManager::OnMenuButtonPress`, no binding yet), and a companion's
+   orders, which nobody has read in the exes.

@@ -8,7 +8,7 @@ today's.
 | [Run what the first runs of 1.10.163 and 1.10.984 left](#what-the-first-runs-of-the-older-flat-versions-left) | Both test installs |
 | [See what rounds 31 and 32 didn't meet](#what-the-runs-of-rounds-31-and-32-left) | A game, in scenes nobody made yet |
 | [See what rounds 33 and 34 left](#what-the-run-of-rounds-33-and-34-left) | A game, mostly for new probes |
-| [Try the game actions](game-actions-headset-checklist.md) | A person in the headset |
+| [Move the game actions to the framework](game-actions-design.md#steps) | The framework, then one mod |
 | [Prove what is still only `checked`](#bindings-that-are-still-checked) | A game |
 | [Read more bindings blind](#bindings-that-nobody-read-blind) | Only the exes, and two readers |
 | [Finish the renderer's study](#the-renderer) | The exes, then a VR game |
@@ -354,8 +354,7 @@ These answers aren't verified; each is a place to begin.
 | `R13/load-full-reset` on VR | Its crash comes from `po3_SpellPerkItemDistributorF4.dll`, and switching that mod off needs a hand in MO2 |
 | A session with ROCK, a physics mod for VR | Whether its hooks and the bindings of the same places get along, and the prototype's solver beside its steps. Its profile has to be chosen in MO2 |
 | Every change of how the game looks or feels | A probe measures; it doesn't judge |
-| [The game actions](game-actions-design.md) in the headset, by [their checklist](game-actions-headset-checklist.md), once the probes have passed | A probe sees that a jump comes, not whether it feels like one |
-| [The physics prototype](physics-prototype.md) in the headset, by [its checklist](physics-headset-checklist.md) | The numbers are in; whether hands and piles feel better isn't. Stairs, elevators, grenades and a real sign that breaks were not measured at all |
+| [The physics prototype](physics-prototype.md) in the headset, by [its checklist](physics-headset-checklist.md), at a steady 90 frames a second. Put off on 2026-12-30: in Sanctuary the game made 85, with frames of 55 ms | The numbers are in; whether hands and piles feel better isn't. Stairs, elevators, grenades and a real sign that breaks were not measured at all |
 
 ## Held for the owner
 
