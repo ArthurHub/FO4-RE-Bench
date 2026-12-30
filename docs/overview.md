@@ -27,7 +27,7 @@ Counts of 2026-12-29. The command beside each one gives today's.
 | Probes | 1,690 in 336 files, with the plans' set-up steps | `grep -r "REBENCH_PROBE(" src --include=*.cpp \| wc -l` |
 | Probes with an outcome on VR | 1,655: 1,631 passed, 21 skipped, 3 failed | the command below |
 | Probes with an outcome on flat 1.11.240 | 1,615: 1,582 passed, 30 skipped, 3 failed | the same |
-| Probes with an outcome on flat 1.10.163 | 1,613: 1,594 passed, 18 skipped, 1 failed | the same |
+| Probes with an outcome on flat 1.10.163 | 1,613: 1,596 passed, 16 skipped, 1 failed | the same |
 | FO4-CommonLib commits of this work | 582, of them 186 with a breaking change | `git log --oneline e7f6d8e..` in the submodule |
 | Mods in the index of hard-coded addresses | 33 | `python tools/ModREIndex/mod_re_index.py report` |
 
