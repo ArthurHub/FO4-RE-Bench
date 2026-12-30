@@ -2,16 +2,18 @@
 
 #include <cmath>
 #include <format>
+#include <memory>
 #include <utility>
 
-#include "core/actions/ActionHooks.h"
+#ifdef ENABLE_FALLOUT_VR
+#include "core/actions/ActionStarter.h"
+#endif
 #include "core/game/Inventory.h"
 
 namespace re_bench::probe::r34
 {
     namespace
     {
-        constexpr auto OWNER = "R34 probe";
         // what the player or a menu needs at most to be as before
         constexpr std::uint32_t REST = 900;
         // an undo that came while the game was still busy with the action is asked for again
@@ -46,6 +48,8 @@ namespace re_bench::probe::r34
             std::uint32_t pressed = 0;
             std::optional<Step> outcome;
             GunScene gun;
+            // shared, as a probe's state is copyable; a probe that times out ends it with its state
+            std::shared_ptr<actions::ActionBlock> block;
         };
 
 #ifdef ENABLE_FALLOUT_VR
@@ -106,8 +110,6 @@ namespace re_bench::probe::r34
          */
         std::optional<Step> prepare(Context& ctx, Run& run, const ActionCase& action, bool& isReady)
         {
-            // a probe that timed out left its own block
-            actions::g_actionHooks.blocks.allowAll(OWNER);
             isReady = action.gun == Gun::Any;
             if (!isReady) {
                 if (const auto why = readyGun(ctx, run.gun, action.gun == Gun::Drawn, isReady)) {
@@ -196,8 +198,8 @@ namespace re_bench::probe::r34
             if (run.pressed > 0 && !isLetGo(run, action)) {
                 send(ctx, action, run.pressed, false);
             }
-            actions::g_actionHooks.blocks.allow(OWNER, action.action);
-            actions::g_actionStarter.release(action.action);
+            run.block.reset();
+            actions::gameActions().release(action.action);
             if (action.meanwhile) {
                 action.meanwhile(true);
             }
@@ -376,7 +378,7 @@ namespace re_bench::probe::r34
         const auto empty = [] {
             RE::PlayerCharacter::GetSingleton()->SetCurrentAmmoCount(RE::BGSEquipIndex{ 0 }, LEFT);
         };
-        return { .action = actions::Action::Reload,
+        return { .action = actions::GameAction::Reload,
             .key = key,
             .measure =
                 [] {
@@ -430,10 +432,10 @@ namespace re_bench::probe::r34
                     return end(ctx, run, action, Step::fail("it works, and can't be undone for the next try"));
                 }
             }
-            if (const auto why = actions::g_actionHooks.hookFor(action.action); !why.empty()) {
-                return end(ctx, run, action, Step::fail(why));
+            run.block = std::make_shared<actions::ActionBlock>(actions::gameActions().block(action.action));
+            if (!*run.block) {
+                return end(ctx, run, action, Step::fail(run.block->problem()));
             }
-            actions::g_actionHooks.blocks.block(OWNER, action.action);
             enter(ctx, run, action, Phase::Blocked);
             return Step::next();
         case Phase::Blocked:
@@ -445,7 +447,7 @@ namespace re_bench::probe::r34
                 return Step::next();
             }
             ctx.note("blocked", measured(run, action));
-            actions::g_actionHooks.blocks.allow(OWNER, action.action);
+            run.block.reset();
             enter(ctx, run, action, Phase::FreeAgain);
             return Step::next();
         case Phase::FreeAgain:
@@ -479,8 +481,8 @@ namespace re_bench::probe::r34
             if (!isReady) {
                 return Step::next();
             }
-            if (actions::g_actionHooks.hookFor(action.action).empty()) {
-                actions::g_actionHooks.blocks.block(OWNER, action.action);
+            run.block = std::make_shared<actions::ActionBlock>(actions::gameActions().block(action.action));
+            if (*run.block) {
                 ctx.note("blocked meanwhile", "yes");
             }
             enter(ctx, run, action, Phase::Lead);
@@ -494,8 +496,8 @@ namespace re_bench::probe::r34
             const auto place = std::exchange(run.place, RE::PlayerCharacter::GetSingleton()->data.location);
             enter(ctx, run, action, Phase::Started);
             run.place = place;
-            const auto why = action.isHeld ? actions::g_actionStarter.hold(action.action, action.arguments) : actions::g_actionStarter.start(action.action, action.arguments);
-            return why.empty() ? Step::next() : end(ctx, run, action, Step::fail(why));
+            const auto why = action.isHeld ? actions::gameActions().hold(action.action, action.arguments) : actions::gameActions().perform(action.action, action.arguments);
+            return !why ? Step::next() : end(ctx, run, action, Step::fail(*why));
         }
         if (hasHappened(run, action)) {
             return end(ctx, run, action, Step::pass(measured(run, action)));
@@ -503,6 +505,6 @@ namespace re_bench::probe::r34
         if (isWaiting(ctx, run, action)) {
             return Step::next();
         }
-        return end(ctx, run, action, Step::fail(std::format("it didn't happen: {}. {}", measured(run, action), actions::g_actionStarter.lastProblem())));
+        return end(ctx, run, action, Step::fail(std::format("it didn't happen: {}. {}", measured(run, action), actions::gameActions().lastProblem())));
     }
 }

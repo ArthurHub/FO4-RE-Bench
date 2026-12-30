@@ -35,8 +35,8 @@ namespace re_bench
         probe::ProbeTool _probeTool;
         // the physics prototype's switches, measurements and comparison
         physics::PhysicsTool _physicsTool;
-        // the game actions prototype: blocks and starts what a button does, below the input
-        actions::ActionsTool _actionsTool;
+        // the framework's game actions by hand: blocks and starts what a button does, below the input
+        ActionsTool _actionsTool;
     };
 
     // The mod's one instance: constructing it makes it ModBase::get(), which the F4SE exports call

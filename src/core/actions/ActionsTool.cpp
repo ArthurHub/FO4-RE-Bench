@@ -6,18 +6,12 @@
 #include "core/actions/ActionHooks.h"
 #include "core/actions/ActionStarter.h"
 #include "core/actions/ActionTable.h"
+#include "core/actions/GameActions.h"
 #include "core/devbench/DevBench.h"
 
 namespace
 {
-    using namespace re_bench::actions;
-
-    constexpr auto GAME =
-#ifdef ENABLE_FALLOUT_VR
-        Game::VR;
-#else
-        Game::Flat;
-#endif
+    using namespace f4cf::actions;
 
     // whose the action's blocks are when the call names nobody
     constexpr auto OWNER = "devbench";
@@ -29,21 +23,21 @@ namespace
     {
         auto actions = nlohmann::json::array();
         for (std::size_t i = 0; i < ACTION_COUNT; ++i) {
-            const auto action = static_cast<Action>(i);
-            const auto& info = infoOf(action, GAME);
+            const auto action = static_cast<GameAction>(i);
+            const auto& info = infoOf(action);
             nlohmann::json json = { { "name", info.name }, { "canBlock", info.canBlock }, { "start", toString(info.start) } };
             if (!info.alsoStops.empty()) {
                 json["blockStopsToo"] = info.alsoStops;
             }
-            if (const auto owners = g_actionHooks.blocks.ownersOf(action); !owners.empty()) {
+            if (const auto owners = ActionHooks::get().blocks().ownersOf(action); !owners.empty()) {
                 json["blockedBy"] = owners;
             }
             actions.push_back(std::move(json));
         }
-        return { { "actions", std::move(actions) }, { "held", g_actionStarter.held() }, { "lastProblem", g_actionStarter.lastProblem() } };
+        return { { "actions", std::move(actions) }, { "held", ActionStarter::get().held() }, { "lastProblem", gameActions().lastProblem() } };
     }
 
-    Action actionOf(const nlohmann::json& args)
+    GameAction actionOf(const nlohmann::json& args)
     {
         const auto name = f4cf::devbench::argString(args, "name");
         const auto action = actionNamed(name);
@@ -66,16 +60,16 @@ namespace
         return arguments;
     }
 
-    nlohmann::json answer(const std::string& problem)
+    nlohmann::json answer(const std::optional<std::string>& problem)
     {
-        if (!problem.empty()) {
-            throw std::runtime_error(problem);
+        if (problem) {
+            throw std::runtime_error(*problem);
         }
-        return { { "ok", true }, { "held", g_actionStarter.held() } };
+        return { { "ok", true }, { "held", ActionStarter::get().held() } };
     }
 }
 
-namespace re_bench::actions
+namespace re_bench
 {
     /**
      * Adds "actions" to the bench's devbench tool.
@@ -84,7 +78,7 @@ namespace re_bench::actions
     {
         f4cf::devbench::addAction({
             .name = "actions",
-            .description = "The game actions prototype: jump, sneak, attack, VATS, the Pip-Boy, the pause menu and more, below the controller's input. do=list: every action, "
+            .description = "The framework's game actions: jump, sneak, attack, VATS, the Pip-Boy, the pause menu and more, below the controller's input. do=list: every action, "
                            "whether it can be blocked and started here, who blocks it; do=block / allow (name, owner): refuse the game's own trigger, or let it be; "
                            "do=do (name): start it without input; do=hold / release (name, x, y): keep an attack, a throw, a grab or a stick's movement up; "
                            "do=menu (event): give the open menus a user event such as Accept or Cancel",
@@ -103,11 +97,6 @@ namespace re_bench::actions
         });
     }
 
-    void ActionsTool::onFrameUpdate()
-    {
-        g_actionStarter.onFrameUpdate();
-    }
-
     nlohmann::json ActionsTool::handle(const nlohmann::json& args)
     {
         const auto what = f4cf::devbench::argString(args, "do");
@@ -116,35 +105,40 @@ namespace re_bench::actions
         }
         if (what == "menu") {
             const auto event = f4cf::devbench::argString(args, "event");
-            return answer(event.empty() ? "which event?" : g_actionStarter.sendToMenus(event));
+            if (event.empty()) {
+                throw std::runtime_error("which event?");
+            }
+            return answer(gameActions().sendToMenu(event));
         }
         const auto action = actionOf(args);
         auto owner = f4cf::devbench::argString(args, "owner");
         if (owner.empty()) {
             owner = OWNER;
         }
+        auto& hooks = ActionHooks::get();
         if (what == "block") {
-            if (!infoOf(action, GAME).canBlock) {
-                return answer("this game has no button for it, or no place that stops it alone: see blockStopsToo in do=list");
+            if (!GameActions::canBlock(action)) {
+                throw std::runtime_error("this game has no button for it, or no place that stops it alone: see blockStopsToo in do=list");
             }
-            if (const auto problem = g_actionHooks.hookFor(action); !problem.empty()) {
-                return answer(problem);
+            // on the list by the owner's name, which a mod's own ActionBlock doesn't have
+            if (const auto problem = hooks.hookFor(action); !problem.empty()) {
+                throw std::runtime_error(problem);
             }
-            g_actionHooks.blocks.block(owner, action);
-            return { { "blockedBy", g_actionHooks.blocks.ownersOf(action) } };
+            hooks.blocks().block(owner, action);
+            return { { "blockedBy", hooks.blocks().ownersOf(action) } };
         }
         if (what == "allow") {
-            g_actionHooks.blocks.allow(owner, action);
-            return { { "blockedBy", g_actionHooks.blocks.ownersOf(action) } };
+            hooks.blocks().allow(owner, action);
+            return { { "blockedBy", hooks.blocks().ownersOf(action) } };
         }
         if (what == "do") {
-            return answer(g_actionStarter.start(action, argumentsOf(args)));
+            return answer(gameActions().perform(action, argumentsOf(args)));
         }
         if (what == "hold") {
-            return answer(g_actionStarter.hold(action, argumentsOf(args)));
+            return answer(gameActions().hold(action, argumentsOf(args)));
         }
         if (what == "release") {
-            return answer(g_actionStarter.release(action));
+            return answer(gameActions().release(action));
         }
         throw std::runtime_error("do is list, block, allow, do, hold, release or menu");
     }

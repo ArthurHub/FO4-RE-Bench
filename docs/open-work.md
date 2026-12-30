@@ -8,7 +8,7 @@ today's.
 | [Run what the first runs of 1.10.163 and 1.10.984 left](#what-the-first-runs-of-the-older-flat-versions-left) | Both test installs |
 | [See what rounds 31 and 32 didn't meet](#what-the-runs-of-rounds-31-and-32-left) | A game, in scenes nobody made yet |
 | [See what rounds 33 and 34 left](#what-the-run-of-rounds-33-and-34-left) | A game, mostly for new probes |
-| [Move the game actions to the framework](game-actions-design.md#steps) | The framework, then one mod |
+| [Bind the game actions from a mod's config](game-actions-design.md#steps) | The framework, then one mod. A project of its own, for later |
 | [Prove what is still only `checked`](#bindings-that-are-still-checked) | A game |
 | [Read more bindings blind](#bindings-that-nobody-read-blind) | Only the exes, and two readers |
 | [Finish the renderer's study](#the-renderer) | The exes, then a VR game |
@@ -32,7 +32,7 @@ assumed another version, a mod or a scene. Look for these first when a probe tha
 
 | Owed | Where | Why |
 | --- | --- | --- |
-| `R32/actor-functions` in Diamond City (`setup/diamond-city`), with a quest's item on the player | 1.10.984, 1.11.240 | Its judge of `Actor::GetHeight` changed on 2026-12-30, and that of `TESObjectREFR::HasQuestObject` after it. Both have run on 1.10.163 and VR, the first on 1.11.240 too. No save is needed for the item: console `prid 4E701`, `moveto player`, `activate player`, then close `ExamineMenu`. The probe notes whether he carries one |
+| `R32/actor-functions` in Diamond City (`setup/diamond-city`), with a quest's item on the player | 1.10.984 | Its judge of `Actor::GetHeight` changed on 2026-12-30, and that of `TESObjectREFR::HasQuestObject` after it. Both have run on the other three. No save is needed for the item: console `prid 4E701`, `moveto player`, `activate player`, then close `ExamineMenu`. The probe notes whether he carries one |
 
 ## What the runs of rounds 31 and 32 left
 
@@ -57,7 +57,8 @@ but a run can't tell a neighbour of the right one: that takes [NeighbourCheck](.
 | Functions and globals nothing called, or a probe only ran | 24, still `checked` | A scene: a mount, a grenade aimed, grass, a cube map. The ledger's notes say which |
 | `setup/vats` on VR | One set-up step | It opens V.A.T.S. with the settler's parts in two tries of four; else the menu lists none, with the hand posed the same. Then `R33c/vats-menu` skips: run both again. Not known: what the ray of the weapon hand hits when it fails |
 | Layouts of round 32 not judged whole | 869 rows of 1,060 | [As above](#what-the-runs-of-rounds-31-and-32-left) |
-| Game actions no probe tries | Teleport, swimming; quicksave, quickload and the screenshot, which write the user's own files | The prototype starts neither of the first two: a probe for their block |
+| Game actions no probe tries | Teleport, swimming; quicksave, quickload and the screenshot, which write the user's own files | The framework starts neither of the first two: a probe for their block |
+| The probes of the game actions, on the framework's copy | That a mod's blocks and holds end when `ModBase` stops its frame, on either game: no probe does it. All the others of `R34` and `R35b` have passed on both | They passed on the bench's prototype, and with the framework's. The code moved to the framework on 2026-12-30, and they ask through its `GameActions` now |
 | `VATSMenu::UpdatePartInfos` | One function, `checked` | The parts are the right ones once V.A.T.S. is open (`R33c/vats-menu`, both games). A probe that calls it on an emptied list would show that it fills them |
 | `Renderer::SetPerFrameConstants` | One function, `partial` | Only the camera's matrices are judged, not the rest of its buffer |
 

@@ -159,6 +159,7 @@ after. What worked:
 | Physics and AI probes all fail, "1.98 s by the physics in 0.67" | A menu is open, or a tutorial box paused the game | `menu action=describe`, close it, start a fresh session |
 | Dozens of probes fail with "the game is paused" or "runs no package" | A message box of a mod is open, as from a spell a probe cast | `inspect kind=ui` before the run and after a failure; answer the box, run again |
 | Many probes skip with "no world loaded" in the middle | The session fell back to the main menu, most likely because the player died | The bench's log: `the player died, killed by ...`, with the last hit's weapon, and who fought him after which probe |
+| The game stands still with no processor time, and threads wait inside `XAudio2_7` | A sound device was switched or unplugged: the audio thread holds `BSAudioManager`'s lock meanwhile. Windows' log `Microsoft-Windows-Audio/Operational` has "Audio device state changed" at that second | Nothing of the bench's. Close the game, start again, and leave the sound devices be |
 | VR hangs minutes after a mutating probe | A freed block is in the allocator's list twice, and it runs in a circle | Suspect the last new probe that hands memory back. |
 | VR crashes in `TESObjectCELL::LoadAllTempData` after a `coc` | The cell of that name was freed ([Papyrus Common Library VR](#mods-that-change-what-a-probe-sees)) | `R31/cell-by-name` tells before; go by `cow <world> <x> <y>` |
 | `coc` leaves the loading screen on forever | Wait 4 minutes on VR first. Then: a menu that was open during the `coc` | |

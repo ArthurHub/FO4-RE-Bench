@@ -2,7 +2,7 @@
 
 #include <format>
 
-#include "core/actions/ActionStarter.h"
+#include "core/actions/GameActions.h"
 #include "core/game/Placing.h"
 #include "core/probes/R26_common.h"
 #include "core/probes/R34_common.h"
@@ -12,7 +12,7 @@ namespace re_bench::probe::r34
 {
     namespace
     {
-        using actions::Action;
+        using actions::GameAction;
 
         struct ActivateRun
         {
@@ -72,8 +72,8 @@ namespace re_bench::probe::r34
                         [container = run.container.get(), player = RE::PlayerCharacter::GetSingleton()](const RE::TESActivateEvent& event) {
                             return event.objectActivated == container && event.actionRef.get() == player;
                         });
-                    const auto why = actions::g_actionStarter.start(Action::Activate, {});
-                    return why.empty() ? Step::next() : end(Step::fail(why));
+                    const auto why = actions::gameActions().perform(GameAction::Activate);
+                    return !why ? Step::next() : end(Step::fail(*why));
                 }
                 return ctx.frame() < 240 ? Step::next() : end(Step::skip("the game never picked the container: stand freer, and on VR point the primary wand level ahead"));
             }
@@ -83,7 +83,7 @@ namespace re_bench::probe::r34
             }
             const bool isActivated = run.activated->seen() > 0;
             ctx.note("menu", isOpen ? "opened" : "didn't open");
-            return end(isActivated ? Step::pass("the player activated the container") : Step::fail("nobody activated the container. " + actions::g_actionStarter.lastProblem()));
+            return end(isActivated ? Step::pass("the player activated the container") : Step::fail("nobody activated the container. " + actions::gameActions().lastProblem()));
         }
 
         REBENCH_PROBE("R34", "start-activate", Safety::Mutating,
@@ -187,8 +187,8 @@ namespace re_bench::probe::r34
                     }
                     if (isReady) {
                         state.since = ctx.frame();
-                        if (const auto why = actions::g_actionStarter.hold(Action::Attack, {}); !why.empty()) {
-                            return Step::fail(why);
+                        if (const auto why = actions::gameActions().hold(GameAction::Attack)) {
+                            return Step::fail(*why);
                         }
                     }
                     return Step::next();
@@ -197,7 +197,7 @@ namespace re_bench::probe::r34
                     if (ctx.frame() - state.since < 120) {
                         return Step::next();
                     }
-                    actions::g_actionStarter.release(Action::Attack);
+                    actions::gameActions().release(GameAction::Attack);
                     putGunBack(state.gun);
                     return Step::fail("the handler never took the held attack");
                 }
@@ -206,7 +206,7 @@ namespace re_bench::probe::r34
                 controls->ForceReleaseHeldStateHandlers();
                 const bool isHeld = handler->heldStateActive;
                 const bool isStillSetUp = handler->triggerReleaseEvent;
-                actions::g_actionStarter.release(Action::Attack);
+                actions::gameActions().release(GameAction::Attack);
                 putGunBack(state.gun);
                 ctx.note("handler", std::format("set up {}, after it held {}, set up {}", isSetUp, isHeld, isStillSetUp));
                 return isSetUp && !isHeld && !isStillSetUp ? Step::pass() : Step::fail("the attack wasn't let go of");

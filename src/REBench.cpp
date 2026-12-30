@@ -39,6 +39,5 @@ namespace re_bench
     {
         _probeTool.onFrameUpdate();
         _physicsTool.onFrameUpdate();
-        _actionsTool.onFrameUpdate();
     }
 }

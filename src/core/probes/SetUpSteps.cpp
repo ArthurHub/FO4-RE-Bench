@@ -10,7 +10,7 @@
 #include <string>
 
 #include "RE/Bethesda/VATSMenuPrivate.h"
-#include "core/actions/ActionStarter.h"
+#include "core/actions/GameActions.h"
 #include "core/game/Equipping.h"
 #include "core/game/Placing.h"
 #include "core/game/PlayerNodes.h"
@@ -415,7 +415,7 @@ namespace re_bench::probe::set_up
             }
             if (ctx.frame() >= LIMIT) {
                 return giveUp(run.asked == 0 ? "the player never saw the settler: look level and ahead"
-                                             : std::format("the menu didn't open, asked {} times. {}", run.asked, actions::g_actionStarter.lastProblem()));
+                                             : std::format("the menu didn't open, asked {} times. {}", run.asked, actions::gameActions().lastProblem()));
             }
             bool isPicked = false;
             const bool isSeen = RE::VATSMenuPrivate::IsValidVATSTarget(s_vatsTarget, true) && RE::PlayerCharacter::GetSingleton()->HasLOSToTarget(target.get(), isPicked);
@@ -433,8 +433,8 @@ namespace re_bench::probe::set_up
             if (run.asked == 0 || ctx.frame() - run.askedAt >= ASK_FRAMES) {
                 ++run.asked;
                 run.askedAt = ctx.frame();
-                if (const auto why = actions::g_actionStarter.start(actions::Action::Vats, {}); !why.empty()) {
-                    return giveUp(why);
+                if (const auto why = actions::gameActions().perform(actions::GameAction::Vats)) {
+                    return giveUp(*why);
                 }
             }
             return Step::next();

@@ -65,6 +65,7 @@ setup/gun
 R13/ui-ws-mode                  # it makes the workshop's data, for the next one
 R21/ui-workshop-power
 R34/start-workshop
+R34/block-vats                  # on flat its raider has to be in sight, which some places in qasmoke don't give
 @exterior
 !R43/*                          # in the plan own
 !R44/*                          # in the plan own

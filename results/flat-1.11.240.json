@@ -14336,14 +14336,14 @@
       "steps": 31
     },
     "R32/actor-functions": {
-      "at": "2026-12-30T15:37:28Z",
+      "at": "2026-12-30T19:31:24Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0a9d69406b8f",
-      "frames": 183,
-      "message": "37 members, 4577 comparisons",
+      "commonlib": "3d72476de2da+dirty",
+      "frames": 182,
+      "message": "38 members, 4480 comparisons",
       "notes": {
         "Actor::ApplySpell": "1 ok",
-        "Actor::CalcEquippedWeight": "42 ok",
+        "Actor::CalcEquippedWeight": "41 ok",
         "Actor::CalculateDamagePerSecond": "1 ok",
         "Actor::CollectFollowers": "1 ok",
         "Actor::EquipAmmo": "1 ok",
@@ -14351,18 +14351,19 @@
         "Actor::GetAttackReach": "20 ok",
         "Actor::GetCurrentAimAngles": "1 ok",
         "Actor::GetCurrentTarget": "1 ok",
-        "Actor::GetHeight": "42 ok",
-        "Actor::GetMount": "42 ok",
-        "Actor::GetRadius": "42 ok",
-        "Actor::GetRider": "42 ok",
+        "Actor::GetHeight": "40 ok",
+        "Actor::GetMount": "41 ok",
+        "Actor::GetRadius": "41 ok",
+        "Actor::GetRider": "41 ok",
         "Actor::IsAttacking": "1 ok",
         "Actor::IsFleeing": "2 ok",
         "Actor::IsFollowingActor": "1 ok",
-        "Actor::IsInCombatantFaction": "42 ok",
+        "Actor::IsInCombatantFaction": "41 ok",
         "Actor::IsLimbCrippled": "1 ok",
-        "Actor::IsNPC": "42 ok",
+        "Actor::IsNPC": "41 ok",
+        "BGSInventoryItem::IsQuestObject": "16 ok",
         "MagicTarget::DispelAllSpells": "1 ok",
-        "MagicTarget::HasEffectWithKeyword": "4202 ok",
+        "MagicTarget::HasEffectWithKeyword": "4102 ok",
         "MagicTarget::IsAddicted": "1 ok",
         "MagicTarget::IsSpellTarget": "2 ok",
         "PlayerCharacter::GetBumpedRef": "1 ok",
@@ -14373,21 +14374,22 @@
         "PlayerCharacter::SetVATSCriticalCharge": "1 ok",
         "TESObjectREFR::GetBestWeapon": "5 ok",
         "TESObjectREFR::GetEquippedObject": "3 ok",
-        "TESObjectREFR::GetFirstLocationRefType": "22 ok",
+        "TESObjectREFR::GetFirstLocationRefType": "17 ok",
         "TESObjectREFR::HasAliasedObject": "2 ok",
         "TESObjectREFR::HasQuestObject": "2 ok",
         "TESObjectREFR::IsAshPile": "1 ok",
         "TESObjectREFR::MoveToEditorLocation": "1 ok",
         "TESObjectREFR::PayGoldToContainer": "1 ok",
         "addiction's effect": "not active",
-        "damage a second": "23.019106 unarmed, 32.98612 with the best weapon",
+        "damage a second": "23.653708 unarmed, 72.14092 with the best weapon",
         "editor location": "known, moved true, 0 units from it",
-        "effects that pass": "3, then 0"
+        "effects that pass": "3, then 0",
+        "the player carries a quest's item": "yes"
       },
-      "runId": 1,
+      "runId": 8,
       "safety": "mutating",
       "status": "passed",
-      "steps": 183
+      "steps": 182
     },
     "R32/combat-inventory": {
       "at": "2026-12-30T15:34:06Z",
@@ -15946,16 +15948,16 @@
       "steps": 2
     },
     "R33c/vats-menu": {
-      "at": "2026-12-29T05:46:42Z",
+      "at": "2026-12-30T19:26:39Z",
       "benchVersion": "0.1.0",
-      "commonlib": "dca3c658b295",
+      "commonlib": "3d72476de2da+dirty",
       "frames": 1,
-      "message": "1 parts",
+      "message": "6 parts",
       "notes": {
-        "PartInfo": "1 of the parts are for the node their body part names",
-        "VatsMenuObj": "1 parts, selected 0, state 3"
+        "PartInfo": "6 of the parts are for the node their body part names",
+        "VatsMenuObj": "6 parts, selected 0, state 3"
       },
-      "runId": 8,
+      "runId": 1,
       "safety": "safe",
       "status": "passed",
       "steps": 1
@@ -15977,10 +15979,10 @@
       "steps": 31
     },
     "R34/block-attack": {
-      "at": "2026-12-28T23:26:16Z",
+      "at": "2026-12-30T19:17:50Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
-      "frames": 767,
+      "commonlib": "3d72476de2da+dirty",
+      "frames": 755,
       "message": "works, blocked, works again",
       "notes": {
         "PrimaryAttack is on": "device 1 key 0",
@@ -15990,26 +15992,28 @@
       "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 767
+      "steps": 755
     },
     "R34/block-auto-move": {
-      "at": "2026-12-28T23:25:43Z",
+      "at": "2026-12-30T19:17:17Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
-      "frames": 382,
-      "message": "skipped: the game's own trigger did nothing here: 34.58 of 40.00",
+      "commonlib": "3d72476de2da+dirty",
+      "frames": 463,
+      "message": "works, blocked, works again",
       "notes": {
-        "AutoMove is on": "device 0 key 58"
+        "AutoMove is on": "device 0 key 58",
+        "blocked": "0.00 of 40.00",
+        "free": "40.67 of 40.00"
       },
       "runId": 1,
       "safety": "mutating",
-      "status": "skipped",
-      "steps": 382
+      "status": "passed",
+      "steps": 463
     },
     "R34/block-console": {
-      "at": "2026-12-28T23:27:06Z",
+      "at": "2026-12-30T19:24:13Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "3d72476de2da+dirty",
       "frames": 407,
       "message": "works, blocked, works again",
       "notes": {
@@ -16023,9 +16027,9 @@
       "steps": 407
     },
     "R34/block-favorites": {
-      "at": "2026-12-28T23:27:21Z",
+      "at": "2026-12-30T19:24:32Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "3d72476de2da+dirty",
       "frames": 407,
       "message": "works, blocked, works again",
       "notes": {
@@ -16039,39 +16043,41 @@
       "steps": 407
     },
     "R34/block-jump": {
-      "at": "2026-12-28T23:25:23Z",
+      "at": "2026-12-30T19:17:01Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
-      "frames": 579,
+      "commonlib": "3d72476de2da+dirty",
+      "frames": 573,
       "message": "works, blocked, works again",
       "notes": {
         "Jump is on": "device 0 key 20",
         "blocked": "0.00 of 12.00",
-        "free": "13.29 of 12.00"
+        "free": "12.24 of 12.00"
       },
       "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 579
+      "steps": 573
     },
     "R34/block-move": {
-      "at": "2026-12-28T23:25:51Z",
+      "at": "2026-12-30T19:17:23Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
-      "frames": 371,
-      "message": "skipped: the game's own trigger did nothing here: 1.85 of 5.00",
+      "commonlib": "3d72476de2da+dirty",
+      "frames": 491,
+      "message": "works, blocked, works again",
       "notes": {
-        "Forward is on": "device 0 key 57"
+        "Forward is on": "device 0 key 57",
+        "blocked": "0.00 of 5.00",
+        "free": "110.26 of 5.00"
       },
       "runId": 1,
       "safety": "mutating",
-      "status": "skipped",
-      "steps": 371
+      "status": "passed",
+      "steps": 491
     },
     "R34/block-pause": {
-      "at": "2026-12-28T23:26:50Z",
+      "at": "2026-12-30T19:18:47Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "3d72476de2da+dirty",
       "frames": 407,
       "message": "works, blocked, works again",
       "notes": {
@@ -16085,10 +16091,10 @@
       "steps": 407
     },
     "R34/block-pipboy": {
-      "at": "2026-12-28T23:27:00Z",
+      "at": "2026-12-30T19:24:03Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
-      "frames": 921,
+      "commonlib": "3d72476de2da+dirty",
+      "frames": 891,
       "message": "works, blocked, works again",
       "notes": {
         "Pipboy is on": "device 0 key 9",
@@ -16098,13 +16104,13 @@
       "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 921
+      "steps": 891
     },
     "R34/block-reload": {
-      "at": "2026-12-28T23:26:36Z",
+      "at": "2026-12-30T19:18:24Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
-      "frames": 1759,
+      "commonlib": "3d72476de2da+dirty",
+      "frames": 1689,
       "message": "works, blocked, works again",
       "notes": {
         "ReadyWeapon is on": "device 0 key 52",
@@ -16114,12 +16120,12 @@
       "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 1759
+      "steps": 1689
     },
     "R34/block-run-toggle": {
-      "at": "2026-12-28T23:25:40Z",
+      "at": "2026-12-30T19:17:13Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "3d72476de2da+dirty",
       "frames": 407,
       "message": "works, blocked, works again",
       "notes": {
@@ -16133,9 +16139,9 @@
       "steps": 407
     },
     "R34/block-sneak": {
-      "at": "2026-12-28T23:25:29Z",
+      "at": "2026-12-30T19:16:55Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "3d72476de2da+dirty",
       "frames": 407,
       "message": "works, blocked, works again",
       "notes": {
@@ -16149,9 +16155,9 @@
       "steps": 407
     },
     "R34/block-sprint": {
-      "at": "2026-12-28T23:25:35Z",
+      "at": "2026-12-30T19:17:08Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "3d72476de2da+dirty",
       "frames": 538,
       "message": "works, blocked, works again",
       "notes": {
@@ -16165,26 +16171,26 @@
       "steps": 538
     },
     "R34/block-vats": {
-      "at": "2026-12-28T23:27:15Z",
+      "at": "2026-12-30T19:30:17Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
-      "frames": 861,
+      "commonlib": "3d72476de2da+dirty",
+      "frames": 863,
       "message": "works, blocked, works again",
       "notes": {
         "VATS is on": "device 0 key 51",
         "blocked": "0.00 of 1.00",
         "free": "1.00 of 1.00"
       },
-      "runId": 1,
+      "runId": 6,
       "safety": "mutating",
       "status": "passed",
-      "steps": 861
+      "steps": 863
     },
     "R34/block-weapon": {
-      "at": "2026-12-28T23:26:02Z",
+      "at": "2026-12-30T19:17:33Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
-      "frames": 977,
+      "commonlib": "3d72476de2da+dirty",
+      "frames": 869,
       "message": "works, blocked, works again",
       "notes": {
         "ReadyWeapon is on": "device 0 key 52",
@@ -16194,13 +16200,13 @@
       "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 977
+      "steps": 869
     },
     "R34/force-release": {
-      "at": "2026-12-28T23:26:46Z",
+      "at": "2026-12-30T19:18:40Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
-      "frames": 202,
+      "commonlib": "3d72476de2da+dirty",
+      "frames": 246,
       "message": "",
       "notes": {
         "handler": "set up true, after it held false, set up false"
@@ -16208,7 +16214,7 @@
       "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 202
+      "steps": 246
     },
     "R34/handle-input-event": {
       "at": "2026-12-28T23:26:44Z",
@@ -16235,9 +16241,9 @@
       "steps": 1
     },
     "R34/menu-cancel": {
-      "at": "2026-12-28T23:27:24Z",
+      "at": "2026-12-30T19:24:37Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "3d72476de2da+dirty",
       "frames": 92,
       "message": "closed after 1 frames",
       "notes": {},
@@ -16247,10 +16253,10 @@
       "steps": 92
     },
     "R34/pipboy-page": {
-      "at": "2026-12-28T23:27:23Z",
+      "at": "2026-12-30T19:24:36Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
-      "frames": 129,
+      "commonlib": "3d72476de2da+dirty",
+      "frames": 114,
       "message": "",
       "notes": {
         "page": "asked for 2, the movie shows 2, before 0"
@@ -16258,12 +16264,12 @@
       "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 129
+      "steps": 114
     },
     "R34/start-activate": {
-      "at": "2026-12-28T23:18:56Z",
+      "at": "2026-12-30T19:16:50Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "3d72476de2da+dirty",
       "frames": 305,
       "message": "the player activated the container",
       "notes": {
@@ -16275,10 +16281,10 @@
       "steps": 305
     },
     "R34/start-attack": {
-      "at": "2026-12-28T23:26:19Z",
+      "at": "2026-12-30T19:17:56Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
-      "frames": 309,
+      "commonlib": "3d72476de2da+dirty",
+      "frames": 321,
       "message": "1.00 of 1.00",
       "notes": {
         "blocked meanwhile": "yes"
@@ -16286,26 +16292,26 @@
       "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 309
+      "steps": 321
     },
     "R34/start-auto-move": {
-      "at": "2026-12-28T23:59:22Z",
+      "at": "2026-12-30T19:17:18Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
-      "frames": 75,
-      "message": "41.38 of 40.00",
+      "commonlib": "3d72476de2da+dirty",
+      "frames": 78,
+      "message": "43.41 of 40.00",
       "notes": {
         "blocked meanwhile": "yes"
       },
       "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 75
+      "steps": 78
     },
     "R34/start-console": {
-      "at": "2026-12-28T23:27:06Z",
+      "at": "2026-12-30T19:24:14Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "3d72476de2da+dirty",
       "frames": 48,
       "message": "1.00 of 1.00",
       "notes": {
@@ -16317,9 +16323,9 @@
       "steps": 48
     },
     "R34/start-favorites": {
-      "at": "2026-12-28T23:27:21Z",
+      "at": "2026-12-30T19:24:33Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "3d72476de2da+dirty",
       "frames": 48,
       "message": "1.00 of 1.00",
       "notes": {
@@ -16331,11 +16337,11 @@
       "steps": 48
     },
     "R34/start-jump": {
-      "at": "2026-12-28T23:25:25Z",
+      "at": "2026-12-30T19:17:02Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "3d72476de2da+dirty",
       "frames": 138,
-      "message": "13.58 of 12.00",
+      "message": "14.16 of 12.00",
       "notes": {
         "blocked meanwhile": "yes"
       },
@@ -16345,9 +16351,9 @@
       "steps": 138
     },
     "R34/start-light": {
-      "at": "2026-12-28T23:26:44Z",
+      "at": "2026-12-30T19:18:36Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "3d72476de2da+dirty",
       "frames": 48,
       "message": "1.00 of 1.00",
       "notes": {},
@@ -16357,23 +16363,23 @@
       "steps": 48
     },
     "R34/start-move": {
-      "at": "2026-12-28T23:25:51Z",
+      "at": "2026-12-30T19:17:23Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
-      "frames": 59,
-      "message": "5.01 of 5.00",
+      "commonlib": "3d72476de2da+dirty",
+      "frames": 61,
+      "message": "5.90 of 5.00",
       "notes": {
         "blocked meanwhile": "yes"
       },
       "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 59
+      "steps": 61
     },
     "R34/start-pause": {
-      "at": "2026-12-28T23:26:50Z",
+      "at": "2026-12-30T19:18:48Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "3d72476de2da+dirty",
       "frames": 48,
       "message": "1.00 of 1.00",
       "notes": {
@@ -16385,10 +16391,10 @@
       "steps": 48
     },
     "R34/start-pipboy": {
-      "at": "2026-12-28T23:27:02Z",
+      "at": "2026-12-30T19:24:06Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
-      "frames": 205,
+      "commonlib": "3d72476de2da+dirty",
+      "frames": 190,
       "message": "1.00 of 1.00",
       "notes": {
         "blocked meanwhile": "yes"
@@ -16396,13 +16402,13 @@
       "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 205
+      "steps": 190
     },
     "R34/start-reload": {
-      "at": "2026-12-28T23:26:43Z",
+      "at": "2026-12-30T19:18:35Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
-      "frames": 709,
+      "commonlib": "3d72476de2da+dirty",
+      "frames": 696,
       "message": "1.00 of 1.00",
       "notes": {
         "blocked meanwhile": "yes"
@@ -16410,12 +16416,12 @@
       "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 709
+      "steps": 696
     },
     "R34/start-sneak": {
-      "at": "2026-12-28T23:25:29Z",
+      "at": "2026-12-30T19:16:55Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "3d72476de2da+dirty",
       "frames": 48,
       "message": "1.00 of 1.00",
       "notes": {
@@ -16427,9 +16433,9 @@
       "steps": 48
     },
     "R34/start-sprint": {
-      "at": "2026-12-28T23:25:35Z",
+      "at": "2026-12-30T19:17:08Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "3d72476de2da+dirty",
       "frames": 92,
       "message": "1.00 of 1.00",
       "notes": {
@@ -16441,10 +16447,10 @@
       "steps": 92
     },
     "R34/start-turn": {
-      "at": "2026-12-28T23:25:52Z",
+      "at": "2026-12-30T19:17:25Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
-      "frames": 101,
+      "commonlib": "3d72476de2da+dirty",
+      "frames": 130,
       "message": "0.10 of 0.10",
       "notes": {
         "blocked meanwhile": "yes"
@@ -16452,26 +16458,26 @@
       "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 101
+      "steps": 130
     },
     "R34/start-vats": {
-      "at": "2026-12-28T23:27:17Z",
+      "at": "2026-12-30T19:27:57Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
-      "frames": 201,
+      "commonlib": "3d72476de2da+dirty",
+      "frames": 202,
       "message": "1.00 of 1.00",
       "notes": {
         "blocked meanwhile": "yes"
       },
-      "runId": 1,
+      "runId": 2,
       "safety": "mutating",
       "status": "passed",
-      "steps": 201
+      "steps": 202
     },
     "R34/start-wait": {
-      "at": "2026-12-28T23:27:22Z",
+      "at": "2026-12-30T19:24:34Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "3d72476de2da+dirty",
       "frames": 48,
       "message": "1.00 of 1.00",
       "notes": {},
@@ -16481,10 +16487,10 @@
       "steps": 48
     },
     "R34/start-weapon": {
-      "at": "2026-12-28T23:26:08Z",
+      "at": "2026-12-30T19:17:38Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
-      "frames": 603,
+      "commonlib": "3d72476de2da+dirty",
+      "frames": 265,
       "message": "1.00 of 1.00",
       "notes": {
         "blocked meanwhile": "yes"
@@ -16492,12 +16498,12 @@
       "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 603
+      "steps": 265
     },
     "R34/start-workshop": {
-      "at": "2026-12-28T23:54:18Z",
+      "at": "2026-12-30T19:27:08Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "3d72476de2da+dirty",
       "frames": 49,
       "message": "1.00 of 1.00",
       "notes": {
@@ -16584,10 +16590,10 @@
       "steps": 1
     },
     "R35b/block-aim": {
-      "at": "2026-12-28T23:28:12Z",
+      "at": "2026-12-30T19:25:58Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
-      "frames": 861,
+      "commonlib": "3d72476de2da+dirty",
+      "frames": 905,
       "message": "works, blocked, works again",
       "notes": {
         "SecondaryAttack is on": "device 1 key 1",
@@ -16597,13 +16603,13 @@
       "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 861
+      "steps": 905
     },
     "R35b/block-bash": {
-      "at": "2026-12-30T03:20:08Z",
+      "at": "2026-12-30T19:26:20Z",
       "benchVersion": "0.1.0",
-      "commonlib": "506ff1eb8466",
-      "frames": 1115,
+      "commonlib": "3d72476de2da+dirty",
+      "frames": 995,
       "message": "works, blocked, works again",
       "notes": {
         "Melee is on": "device 0 key A4",
@@ -16613,12 +16619,12 @@
       "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 1115
+      "steps": 995
     },
     "R35b/block-point-of-view": {
-      "at": "2026-12-30T03:20:17Z",
+      "at": "2026-12-30T19:26:34Z",
       "benchVersion": "0.1.0",
-      "commonlib": "506ff1eb8466",
+      "commonlib": "3d72476de2da+dirty",
       "frames": 407,
       "message": "works, blocked, works again",
       "notes": {
@@ -16632,10 +16638,10 @@
       "steps": 407
     },
     "R35b/block-throw": {
-      "at": "2026-12-30T03:20:51Z",
+      "at": "2026-12-30T19:25:16Z",
       "benchVersion": "0.1.0",
-      "commonlib": "506ff1eb8466",
-      "frames": 2385,
+      "commonlib": "3d72476de2da+dirty",
+      "frames": 2321,
       "message": "works, blocked, works again",
       "notes": {
         "Melee is on": "device 0 key A4",
@@ -16645,12 +16651,12 @@
       "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 2385
+      "steps": 2321
     },
     "R35b/block-workshop": {
-      "at": "2026-12-28T23:54:43Z",
+      "at": "2026-12-30T19:27:36Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "3d72476de2da+dirty",
       "frames": 1293,
       "message": "works, blocked, works again",
       "notes": {
@@ -16709,10 +16715,10 @@
       "steps": 39
     },
     "R35b/start-aim": {
-      "at": "2026-12-28T23:28:15Z",
+      "at": "2026-12-30T19:26:03Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
-      "frames": 277,
+      "commonlib": "3d72476de2da+dirty",
+      "frames": 321,
       "message": "1.00 of 1.00",
       "notes": {
         "blocked meanwhile": "yes"
@@ -16720,24 +16726,24 @@
       "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 277
+      "steps": 321
     },
     "R35b/start-bash": {
-      "at": "2026-12-30T03:20:13Z",
+      "at": "2026-12-30T19:26:27Z",
       "benchVersion": "0.1.0",
-      "commonlib": "506ff1eb8466",
-      "frames": 513,
+      "commonlib": "3d72476de2da+dirty",
+      "frames": 449,
       "message": "1.00 of 1.00",
       "notes": {},
       "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 513
+      "steps": 449
     },
     "R35b/start-exit-power-armor": {
-      "at": "2026-12-28T23:59:25Z",
+      "at": "2026-12-30T19:26:45Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "3d72476de2da+dirty",
       "frames": 304,
       "message": "out after 2 frames",
       "notes": {
@@ -16749,25 +16755,25 @@
       "steps": 304
     },
     "R35b/start-grab": {
-      "at": "2026-12-30T03:19:56Z",
+      "at": "2026-12-30T19:25:43Z",
       "benchVersion": "0.1.0",
-      "commonlib": "506ff1eb8466",
-      "frames": 146,
+      "commonlib": "3d72476de2da+dirty",
+      "frames": 137,
       "message": "",
       "notes": {
         "held": "by the player's word true, -1 from where it was picked",
-        "let go": "16 lower after 22 frames",
+        "let go": "15 lower after 13 frames",
         "thing": "00247E7F"
       },
       "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 146
+      "steps": 137
     },
     "R35b/start-point-of-view": {
-      "at": "2026-12-30T03:20:17Z",
+      "at": "2026-12-30T19:26:35Z",
       "benchVersion": "0.1.0",
-      "commonlib": "506ff1eb8466",
+      "commonlib": "3d72476de2da+dirty",
       "frames": 48,
       "message": "1.00 of 1.00",
       "notes": {
@@ -16779,10 +16785,10 @@
       "steps": 48
     },
     "R35b/start-throw": {
-      "at": "2026-12-30T03:21:06Z",
+      "at": "2026-12-30T19:25:40Z",
       "benchVersion": "0.1.0",
-      "commonlib": "506ff1eb8466",
-      "frames": 1504,
+      "commonlib": "3d72476de2da+dirty",
+      "frames": 1453,
       "message": "1.00 of 1.00",
       "notes": {
         "blocked meanwhile": "yes"
@@ -16790,7 +16796,7 @@
       "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 1504
+      "steps": 1453
     },
     "R35b/workshop-items": {
       "at": "2026-12-30T03:22:15Z",

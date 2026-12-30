@@ -6,7 +6,7 @@ input at all. "Game action" is anything a button starts: a jump, but also the pa
 [Notation](README.md#notation). Every fact here is *read* in the exes (VR 1.2.72, 1.10.163, 1.10.984, 1.11.240) unless it says
 **proven** (a probe or a mod showed it in the running game) or **assumed** (it fits, but nobody checked). [What the probes showed](#what-the-probes-showed)
 on VR and 1.11.240 is below. [The design](../game-actions-design.md) says how a mod could use this,
-and how to try it with the bench's prototype.
+and how to try it with the bench. The framework's [`core/actions/`](../../external/FO4-CommonFramework/src/core/actions/README.md) does it.
 
 ## The short version
 
@@ -150,13 +150,13 @@ handles the message, whoever sent it (**assumed** for the wands). So a message b
 event ends in `IMenu::HandleEvent` (`OG 1414130`, `VR 0x21995E0`), which calls the movie's `ProcessUserEvent(name, isDown)`. **The name is all the movie
 gets.** So `Accept`, `Cancel`, `LShoulder`, `RShoulder`, `XButton`, `YButton`, `Up`, `Down`, `Left`, `Right` can be given to whatever is open, with no controller: make a
 `ButtonEvent` with that name and no device, and pass it to `UI::PerformInputProcessing` on the menus' thread, once with value 1 and once with 0.
-The [prototype](../game-actions-design.md#the-prototype) does it from a hook of that virtual (slot 0 of `UI`'s first base).
+The [framework](../../external/FO4-CommonFramework/src/core/actions/README.md) does it from a hook of that virtual (slot 0 of `UI`'s first base).
 
 **On VR the event needs a wand's device**, or some menus refuse it: `PauseMenu`'s `ShouldHandleEvent` (`VR 0xB8A970`) asks which hand the event's `deviceID` is, and takes
 only one that points at the menu. With no device `Cancel` did nothing, with the primary wand's it closed the menu in the next frame (**proven**).
 
 To block such an action in one menu: slot 1 of the `BSInputEventUser` in that menu, by the menu's class. To block it everywhere: the same hook of
-`UI`'s pass, leaving the event out. Neither is in the prototype.
+`UI`'s pass, leaving the event out. Neither is in the framework.
 
 Some menus read wands' buttons themselves on VR. These don't go by `Accept` and `Cancel` alone:
 
@@ -238,7 +238,7 @@ A trap: `HandleInputEvent` looks like the one gate, and is on 1.10.163 and VR. I
 | Virtual Holsters | `Actor::DrawWeaponMagicHands` as a function |
 | F4VRControlsConfig | `IVRSystem`'s controller state, a control map file that gives wand buttons the flat names, and one patch inside `ReadyWeaponHandler` |
 | FRIK | nothing at these places in the index of analysed mods |
-| FO4 Common Framework | `IVRSystem`'s controller state, by owner (`VRControllersSuppressor`); starts the Pip-Boy light by the queued task |
+| FO4 Common Framework | `IVRSystem`'s controller state, by owner (`VRControllersSuppressor`); starts the Pip-Boy light by the queued task. A mod that uses its [game actions](../../external/FO4-CommonFramework/src/core/actions/README.md): slot 1 of the handlers, the calls of pause, console, workshop, reload and VATS, and slot 0 of `UI`'s first base, each written at the first use |
 
 Hooks of a vtable slot chain: each keeps the pointer it found and calls it. With a block, "no" from anyone is no, so the order doesn't matter. Two things to know:
 

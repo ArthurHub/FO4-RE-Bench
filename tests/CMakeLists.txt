@@ -12,10 +12,6 @@ if(NOT TARGET F4CF::test_main)
 endif()
 
 add_executable(${PROJECT_NAME}_tests
-  actions/ActionTableTests.cpp
-  actions/BlockListTests.cpp
-  actions/HeldPressTests.cpp
-  actions/PressGateTests.cpp
   physics/MeasuresTests.cpp
   physics/StepPlanTests.cpp
   probe/AtomicFileTests.cpp
@@ -25,10 +21,6 @@ add_executable(${PROJECT_NAME}_tests
   probe/UserTextTests.cpp
   re/RttiNameTests.cpp
   # the plain-std sources under test
-  ${SOURCE_DIR}/core/actions/ActionTable.cpp
-  ${SOURCE_DIR}/core/actions/BlockList.cpp
-  ${SOURCE_DIR}/core/actions/HeldPress.cpp
-  ${SOURCE_DIR}/core/actions/PressGate.cpp
   ${SOURCE_DIR}/core/physics/Measures.cpp
   ${SOURCE_DIR}/core/physics/StepPlan.cpp
   ${SOURCE_DIR}/core/probe/AtomicFile.cpp

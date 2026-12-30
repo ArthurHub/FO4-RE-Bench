@@ -5,8 +5,7 @@
 #include <string>
 #include <string_view>
 
-#include "core/actions/ActionStarter.h"
-#include "core/actions/ActionTable.h"
+#include "core/actions/GameActions.h"
 #include "core/probe/Probe.h"
 
 // Round 34 (R34): the game's actions blocked and started below the controller's input. What the probes of an action share.
@@ -56,7 +55,7 @@ namespace re_bench::probe::r34
      */
     struct ActionCase
     {
-        actions::Action action = actions::Action::Count;
+        actions::GameAction action = actions::GameAction::Count;
         std::string_view key;
         std::function<float()> measure;
         float least = 1.0F;

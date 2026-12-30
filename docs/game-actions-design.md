@@ -1,7 +1,9 @@
 # Game actions: blocking and starting what a button does
 
-How a mod could stop and start the game's actions below the input, as a part of FO4-CommonFramework. The [owner](glossary.md) agreed to this direction on 2026-12-27. The framework's code
-waited for the probes on both games and the [headset test](game-actions-headset-checklist.md#how-it-went), and both have passed. So far there is a [prototype](#the-prototype) in the bench.
+How a mod stops and starts the game's actions below the input. It began as a prototype in the bench, and since the probes on both games and the
+[headset test](game-actions-headset-checklist.md#how-it-went) passed it is a part of FO4-CommonFramework:
+[`core/actions/`](../external/FO4-CommonFramework/src/core/actions/README.md) has how a mod uses it. This page has why it is made so, and what comes next.
+The [owner](glossary.md) agreed to the direction on 2026-12-27.
 
 **Goal.** A mod says `actions.block(Jump)` and the game's own button no longer jumps. It says `actions.perform(Jump)` and the player jumps. No input is hidden or
 faked, so other mods and the game's other uses of the button go on. The facts behind this are in [game actions](engine/game-actions.md).
@@ -62,7 +64,8 @@ A button used for a new action still does what the game has on it, so the settin
 
 ## The prototype
 
-`src/core/actions/`, by the bench's devbench action `actions` (a client may not list it: call it by name). Nothing in the game is touched before the first call that needs it. A hook stays
+It is the framework's [`src/core/actions/`](../external/FO4-CommonFramework/src/core/actions/README.md) now. The bench tries it by hand with its devbench action `actions`
+(a client may not list it: call it by name), and the probes of `R34` and `R35b` judge it. Nothing in the game is touched before the first call that needs it. A hook stays
 for the session once it is written, and so does the handler that is registered with the game.
 
 | `do=` | For |
@@ -73,14 +76,16 @@ for the session once it is written, and so does the handler that is registered w
 | `hold`, `release` with `name`, `x`, `y` | Attack, aim, throw, grab, move, turn |
 | `menu` with `event` | A user event for the open menus: `Accept`, `Cancel`, `LShoulder` |
 
-Its parts: `ActionTable` (what can be done on each game), `BlockList` (who blocks what), `PressGate` (whole presses) and `HeldPress` are plain std with unit tests. `ActionHooks` has the
-blocks, `ActionStarter` the starts, `ActionsTool` the devbench action.
+A mod includes `GameActions.h` alone, and the probes do too. Behind it are `ActionTable` (what can be done in the build's game), `BlockList` (who blocks what), `PressGate` (whole presses) and
+`HeldPress`, with unit tests in the framework, `ActionHooks` with the blocks, and `ActionStarter` with the starts. `ActionsTool`, the devbench action, stays in the bench's
+[src/core/actions/](../src/core/actions/). It reads the inner parts for its list and its named owners.
 
 ## Steps
 
 1. Done: the probes [pass on both games](engine/game-actions.md#what-the-probes-showed), and the [headset test](game-actions-headset-checklist.md#how-it-went) too.
-2. Move the plain parts with their tests, the hooks and the starter to the framework's `src/core/actions/`; VR's own rows behind the VR build.
-3. Bindings from the config, on VR first, tried in one mod.
+2. Done: the plain parts with their tests, the hooks and the starter are in the framework's `src/core/actions/`, behind `GameActions`; each build has the table of its own game. The probes
+   pass on it on both games.
+3. Bindings from the config, on VR first, tried in one mod. The owner decided on 2026-12-30 that this is a project of its own, for later.
 4. Then blocking single user events in open menus, if a mod asks for it.
 5. Talking, proposed and not decided: activating a given person without pointing at him, choosing a dialogue answer (`MenuTopicManager::OnMenuButtonPress`, no binding yet), and a companion's
    orders, which nobody has read in the exes.

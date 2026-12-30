@@ -5,14 +5,14 @@
 #include <optional>
 #include <string>
 
-#include "core/actions/ActionStarter.h"
+#include "core/actions/GameActions.h"
 #include "core/probes/R34_common.h"
 
 namespace re_bench::probe::r34
 {
     namespace
     {
-        using actions::Action;
+        using actions::GameAction;
 
         RE::PlayerCharacter& player()
         {
@@ -26,7 +26,7 @@ namespace re_bench::probe::r34
 
         ActionCase jump()
         {
-            return { .action = Action::Jump,
+            return { .action = GameAction::Jump,
                 .key = "Jump",
                 .measure =
                     [] {
@@ -38,7 +38,7 @@ namespace re_bench::probe::r34
 
         ActionCase sneak()
         {
-            ActionCase action{ .action = Action::Sneak,
+            ActionCase action{ .action = GameAction::Sneak,
                 .key = "Sneak",
                 .measure =
                     [] {
@@ -62,7 +62,7 @@ namespace re_bench::probe::r34
          */
         ActionCase sprint()
         {
-            ActionCase action{ .action = Action::Sprint,
+            ActionCase action{ .action = GameAction::Sprint,
                 .key = "Sprint",
                 .measure =
                     [] {
@@ -82,7 +82,7 @@ namespace re_bench::probe::r34
                 },
                 .meanwhile =
                     [](const bool isOver) {
-                        isOver ? actions::g_actionStarter.release(Action::Move) : actions::g_actionStarter.hold(Action::Move, { .x = 0.0F, .y = 1.0F });
+                        isOver ? actions::gameActions().release(GameAction::Move) : actions::gameActions().hold(GameAction::Move, { .x = 0.0F, .y = 1.0F });
                     },
                 // the handler asks how he walked in the frame before
                 .isWalk = true,
@@ -105,7 +105,7 @@ namespace re_bench::probe::r34
 
         ActionCase runToggle()
         {
-            return { .action = Action::RunToggle,
+            return { .action = GameAction::RunToggle,
                 .key = "ToggleAlwaysRun",
                 .measure =
                     [] {
@@ -128,7 +128,7 @@ namespace re_bench::probe::r34
 
         ActionCase autoMove()
         {
-            return { .action = Action::AutoMove,
+            return { .action = GameAction::AutoMove,
                 .key = "AutoMove",
                 .measure = walked,
                 .least = 40.0F,
@@ -142,7 +142,7 @@ namespace re_bench::probe::r34
 
         ActionCase move()
         {
-            ActionCase action{ .action = Action::Move,
+            ActionCase action{ .action = GameAction::Move,
                 .key = "Forward",
                 .measure = walked,
                 .least = 5.0F,
@@ -161,7 +161,7 @@ namespace re_bench::probe::r34
 
         ActionCase turn()
         {
-            return { .action = Action::Turn,
+            return { .action = GameAction::Turn,
                 .measure =
                     [] {
                         return std::sin(player().data.angle.z);
@@ -174,7 +174,7 @@ namespace re_bench::probe::r34
 
         ActionCase weapon()
         {
-            return { .action = Action::Weapon,
+            return { .action = GameAction::Weapon,
                 .key = "ReadyWeapon",
                 .measure =
                     [] {
@@ -189,7 +189,7 @@ namespace re_bench::probe::r34
 
         ActionCase attack()
         {
-            ActionCase action{ .action = Action::Attack,
+            ActionCase action{ .action = GameAction::Attack,
                 .key = "PrimaryAttack",
                 .measure =
                     [] {
@@ -212,14 +212,14 @@ namespace re_bench::probe::r34
 
         ActionCase light()
         {
-            return { .action = Action::PipboyLight,
+            return { .action = GameAction::PipboyLight,
                 .measure =
                     [] {
                         return player().IsPipboyLightOn() ? 1.0F : 0.0F;
                     },
                 .undo =
                     [] {
-                        actions::g_actionStarter.start(Action::PipboyLight, {});
+                        actions::gameActions().perform(GameAction::PipboyLight);
                     } };
         }
 

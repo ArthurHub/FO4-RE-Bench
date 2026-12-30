@@ -6,7 +6,7 @@ namespace re_bench::probe::r34
 {
     namespace
     {
-        using actions::Action;
+        using actions::GameAction;
 
         RE::PlayerCharacter& player()
         {
@@ -20,7 +20,7 @@ namespace re_bench::probe::r34
                 .description = "the wand's own jump, a trigger or the stick by its kind, lifts the player, not while Jump is blocked, and again after" },
             [](Context& ctx) -> Step {
                 return blockAction(ctx,
-                    { .action = Action::Jump,
+                    { .action = GameAction::Jump,
                         .measure =
                             [] {
                                 return player().data.location.z;

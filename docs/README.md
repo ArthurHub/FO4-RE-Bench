@@ -21,7 +21,7 @@ ledger records every item, its state and its evidence.
 | [Engine facts](engine/README.md) | Look up how the engine behaves, by area |
 | [Havok](havok.md) | Work with the physics: worlds, stepping, tuning, constraints, reflection data |
 | [The physics prototype](physics-prototype.md) | Try other physics steps and a stronger solver in the running game, and see what they bring and cost. [A checklist](physics-headset-checklist.md) for judging it in the headset |
-| [Game actions](engine/game-actions.md) and [their design](game-actions-design.md) | Block or start what a button does (a jump, VATS, the pause menu) without touching the input. The bench has a prototype, and [a checklist](game-actions-headset-checklist.md) for the headset |
+| [Game actions](engine/game-actions.md) and [their design](game-actions-design.md) | Block or start what a button does (a jump, VATS, the pause menu) without touching the input. The framework's [`core/actions/`](../external/FO4-CommonFramework/src/core/actions/README.md) does it, and there is [a checklist](game-actions-headset-checklist.md) for the headset |
 | [Decisions](decisions.md) | Know what was decided and what that rules out, before proposing the opposite |
 | [Sources](sources.md) | Know where facts came from, what to distrust, and what may not be copied |
 | [Open work](open-work.md) | Pick something to do |

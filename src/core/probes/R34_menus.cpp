@@ -4,7 +4,7 @@
 #include <format>
 #include <string>
 
-#include "core/actions/ActionStarter.h"
+#include "core/actions/GameActions.h"
 #include "core/game/Placing.h"
 #include "core/probes/DCommon.h"
 #include "core/probes/R34_common.h"
@@ -13,7 +13,7 @@ namespace re_bench::probe::r34
 {
     namespace
     {
-        using actions::Action;
+        using actions::GameAction;
 
         std::function<float()> isOpen(const std::string_view menu)
         {
@@ -32,10 +32,10 @@ namespace re_bench::probe::r34
         /**
          * Starts the action again, which closes what it opened.
          */
-        std::function<void()> again(const Action action)
+        std::function<void()> again(const GameAction action)
         {
             return [action] {
-                actions::g_actionStarter.start(action, {});
+                actions::gameActions().perform(action);
             };
         }
 
@@ -56,7 +56,11 @@ namespace re_bench::probe::r34
 
         ActionCase pause()
         {
-            ActionCase action{ .action = Action::Pause, .key = "Pause", .measure = isOpen("PauseMenu"), .undo = hide("PauseMenu"), .prepare = whileClosed(isOpen("PauseMenu")) };
+            ActionCase action{ .action = GameAction::Pause,
+                .key = "Pause",
+                .measure = isOpen("PauseMenu"),
+                .undo = hide("PauseMenu"),
+                .prepare = whileClosed(isOpen("PauseMenu")) };
 #ifdef ENABLE_FALLOUT_VR
             action.trigger = [](Context&, const std::uint32_t frame, const bool isDown) {
                 return pressWand(Wand::Secondary, MENU_BUTTON, frame, isDown);
@@ -70,7 +74,12 @@ namespace re_bench::probe::r34
          */
         ActionCase pipboy()
         {
-            ActionCase action{ .action = Action::Pipboy, .key = "Pipboy", .measure = isPipboyUp, .undo = again(Action::Pipboy), .prepare = whileClosed(isPipboyUp), .wait = 500 };
+            ActionCase action{ .action = GameAction::Pipboy,
+                .key = "Pipboy",
+                .measure = isPipboyUp,
+                .undo = again(GameAction::Pipboy),
+                .prepare = whileClosed(isPipboyUp),
+                .wait = 500 };
 #ifdef ENABLE_FALLOUT_VR
             action.trigger = [](Context&, const std::uint32_t frame, const bool isDown) {
                 return wandKind() != WandKind::Lighthouse && pressWand(Wand::Secondary, TRIGGER, frame, isDown);
@@ -81,7 +90,7 @@ namespace re_bench::probe::r34
 
         ActionCase console()
         {
-            return { .action = Action::Console, .key = "Console", .measure = isOpen("Console"), .undo = again(Action::Console), .prepare = whileClosed(isOpen("Console")) };
+            return { .action = GameAction::Console, .key = "Console", .measure = isOpen("Console"), .undo = again(GameAction::Console), .prepare = whileClosed(isOpen("Console")) };
         }
 
 #ifndef ENABLE_FALLOUT_VR
@@ -112,7 +121,7 @@ namespace re_bench::probe::r34
 
         ActionCase vats()
         {
-            ActionCase action{ .action = Action::Vats, .key = "VATS", .measure = isOpen("VATSMenu"), .undo = hide("VATSMenu"), .prepare = whileClosed(isOpen("VATSMenu")) };
+            ActionCase action{ .action = GameAction::Vats, .key = "VATS", .measure = isOpen("VATSMenu"), .undo = hide("VATSMenu"), .prepare = whileClosed(isOpen("VATSMenu")) };
 #ifndef ENABLE_FALLOUT_VR
             // on flat the menu opens only with someone to aim at, whom the player has to stand
             action.prepare = []() -> std::optional<std::string> {
@@ -142,7 +151,7 @@ namespace re_bench::probe::r34
 
         ActionCase favorites()
         {
-            ActionCase action{ .action = Action::Favorites,
+            ActionCase action{ .action = GameAction::Favorites,
                 .key = "Quickkeys",
                 .measure = isOpen("FavoritesMenu"),
                 .undo = hide("FavoritesMenu"),
@@ -157,7 +166,7 @@ namespace re_bench::probe::r34
 
         ActionCase wait()
         {
-            return { .action = Action::Wait, .measure = isOpen("SleepWaitMenu"), .undo = hide("SleepWaitMenu"), .prepare = whileClosed(isOpen("SleepWaitMenu")) };
+            return { .action = GameAction::Wait, .measure = isOpen("SleepWaitMenu"), .undo = hide("SleepWaitMenu"), .prepare = whileClosed(isOpen("SleepWaitMenu")) };
         }
 
         // ExtraFlags: only scripts answer when the thing is activated. A settlement's workshop has it until the settlement is the player's
@@ -200,7 +209,7 @@ namespace re_bench::probe::r34
          */
         ActionCase workshop()
         {
-            ActionCase action{ .action = Action::Workshop,
+            ActionCase action{ .action = GameAction::Workshop,
                 .key = "TogglePOV",
                 .measure = isOpen("WorkshopMenu"),
                 .undo =
@@ -325,8 +334,8 @@ namespace re_bench::probe::r34
                 }
                 run.before = RE::PipboyMenu::GetCurrentPage();
                 run.wanted = run.before == 2 ? 1 : 2;
-                const auto why = actions::g_actionStarter.start(Action::Pipboy, { .page = static_cast<std::int32_t>(run.wanted) });
-                return why.empty() ? Step::next() : Step::fail(why);
+                const auto why = actions::gameActions().perform(GameAction::Pipboy, { .page = static_cast<std::int32_t>(run.wanted) });
+                return !why ? Step::next() : Step::fail(*why);
             }
             if (!run.isUp) {
                 if (!manager->QPipboyActive() || ctx.frame() < 90) {
@@ -343,7 +352,7 @@ namespace re_bench::probe::r34
                                                      : static_cast<std::int32_t>(page.GetUInt());
                 ctx.note("page", std::format("asked for {}, the movie shows {}, before {}", run.wanted, shown, run.before));
                 run.isRight = shown == static_cast<std::int32_t>(run.wanted);
-                actions::g_actionStarter.start(Action::Pipboy, {});
+                actions::gameActions().perform(GameAction::Pipboy);
                 return Step::next();
             }
             if (manager->QPipboyActive() && ctx.frame() - run.since < 300) {
@@ -379,8 +388,8 @@ namespace re_bench::probe::r34
                     return ctx.frame() < 300 ? Step::next() : Step::fail("PauseMenu never opened");
                 }
                 since = ctx.frame();
-                const auto why = actions::g_actionStarter.sendToMenus("Cancel");
-                return why.empty() ? Step::next() : Step::fail(why);
+                const auto why = actions::gameActions().sendToMenu("Cancel");
+                return !why ? Step::next() : Step::fail(*why);
             }
             if (!isUp) {
                 return Step::pass(std::format("closed after {} frames", ctx.frame() - since));

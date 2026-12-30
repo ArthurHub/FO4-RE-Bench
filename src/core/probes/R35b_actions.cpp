@@ -13,7 +13,7 @@
 #include <string_view>
 #include <vector>
 
-#include "core/actions/ActionStarter.h"
+#include "core/actions/GameActions.h"
 #include "core/game/Inventory.h"
 #include "core/game/Placing.h"
 #include "core/probes/R34_common.h"
@@ -24,7 +24,7 @@ namespace re_bench::probe::r35b_actions
     namespace
     {
         using namespace r34;
-        using actions::Action;
+        using actions::GameAction;
 
         RE::PlayerCharacter& player()
         {
@@ -111,7 +111,7 @@ namespace re_bench::probe::r35b_actions
          */
         ActionCase throwGrenade()
         {
-            ActionCase action{ .action = Action::Throw,
+            ActionCase action{ .action = GameAction::Throw,
                 .key = "Melee",
                 .measure =
                     [] {
@@ -261,7 +261,7 @@ namespace re_bench::probe::r35b_actions
             auto& run = ctx.state<GrabRun>();
             const auto thing = run.thing ? run.thing.get() : RE::NiPointer<RE::TESObjectREFR>();
             const auto end = [&](Step outcome) {
-                actions::g_actionStarter.release(Action::Grab);
+                actions::gameActions().release(GameAction::Grab);
                 // the release itself comes with the next input, too late for a thing that goes now
                 if (thing && grabbed() == run.thing) {
                     letGo();
@@ -312,8 +312,8 @@ namespace re_bench::probe::r35b_actions
                     return Step::next();
                 }
                 RE::bhkWorld::SetMotion(thing->Get3D(), RE::hknpMotionPropertiesId::Preset::DYNAMIC, true, true, false);
-                if (const auto why = actions::g_actionStarter.hold(Action::Grab, {}); !why.empty()) {
-                    return end(Step::fail(why));
+                if (const auto why = actions::gameActions().hold(GameAction::Grab)) {
+                    return end(Step::fail(*why));
                 }
                 run.phase = GrabPhase::Holding;
                 run.since = ctx.frame();
@@ -326,9 +326,9 @@ namespace re_bench::probe::r35b_actions
                 run.heldAt = height;
                 ctx.note("held", std::format("by the player's word {}, {:.0f} from where it was picked", isHeld, height - run.place.z));
                 if (!isHeld || run.place.z - height > FALL) {
-                    return end(Step::fail("the player doesn't hold the thing. " + actions::g_actionStarter.lastProblem()));
+                    return end(Step::fail("the player doesn't hold the thing. " + actions::gameActions().lastProblem()));
                 }
-                actions::g_actionStarter.release(Action::Grab);
+                actions::gameActions().release(GameAction::Grab);
                 run.phase = GrabPhase::Falling;
                 run.since = ctx.frame();
                 return Step::next();
@@ -446,15 +446,15 @@ namespace re_bench::probe::r35b_actions
                 if (waited < INSIDE_FRAMES) {
                     return Step::next();
                 }
-                if (const auto why = actions::g_actionStarter.start(Action::ExitPowerArmor, {}); !why.empty()) {
-                    return end(Step::fail(why));
+                if (const auto why = actions::gameActions().perform(GameAction::ExitPowerArmor)) {
+                    return end(Step::fail(*why));
                 }
                 return enter(ArmorPhase::Leaving);
             case ArmorPhase::Leaving:
                 if (!isInside) {
                     return end(Step::pass(std::format("out after {} frames", waited)));
                 }
-                return waited < LEAVING_FRAMES ? Step::next() : end(Step::fail("the player stays in power armor. " + actions::g_actionStarter.lastProblem()));
+                return waited < LEAVING_FRAMES ? Step::next() : end(Step::fail("the player stays in power armor. " + actions::gameActions().lastProblem()));
             default: {
                 if (isInside && waited < LEAVING_FRAMES) {
                     if (waited % ASK_FRAMES == 0) {
@@ -507,7 +507,7 @@ namespace re_bench::probe::r35b_actions
          */
         ActionCase aim()
         {
-            return { .action = Action::Aim,
+            return { .action = GameAction::Aim,
                 .key = "SecondaryAttack",
                 .measure =
                     [] {
@@ -524,7 +524,7 @@ namespace re_bench::probe::r35b_actions
          * A bash is a tap of the throw's key, or its own action. Nothing else attacks meanwhile, so any attack is the bash. `action` is Throw for
          * the block, as one handler serves both.
          */
-        ActionCase bash(const Action action)
+        ActionCase bash(const GameAction action)
         {
             return { .action = action,
                 .key = "Melee",
@@ -542,7 +542,7 @@ namespace re_bench::probe::r35b_actions
          */
         ActionCase pointOfView()
         {
-            return { .action = Action::PointOfView,
+            return { .action = GameAction::PointOfView,
                 .key = "TogglePOV",
                 .measure =
                     [] {
@@ -551,7 +551,7 @@ namespace re_bench::probe::r35b_actions
                     },
                 .undo =
                     [] {
-                        actions::g_actionStarter.start(Action::PointOfView, {});
+                        actions::gameActions().perform(GameAction::PointOfView);
                     } };
         }
 
@@ -568,12 +568,12 @@ namespace re_bench::probe::r35b_actions
         REBENCH_PROBE("R35b", "block-bash", Safety::Mutating,
             { .kind = Kind::Call, .needs = { "world" }, .frameBudget = ACTION_FRAMES, .description = "the bash key tapped bashes, not while Throw is blocked, which stops both" },
             [](Context& ctx) -> Step {
-                return blockAction(ctx, bash(Action::Throw));
+                return blockAction(ctx, bash(GameAction::Throw));
             });
         REBENCH_PROBE("R35b", "start-bash", Safety::Mutating,
             { .kind = Kind::Call, .needs = { "world" }, .frameBudget = ACTION_FRAMES, .description = "Bash started without input puts the player in an attack state" },
             [](Context& ctx) -> Step {
-                return startAction(ctx, bash(Action::Bash));
+                return startAction(ctx, bash(GameAction::Bash));
             });
         REBENCH_PROBE("R35b", "block-point-of-view", Safety::Mutating,
             { .kind = Kind::Call,
