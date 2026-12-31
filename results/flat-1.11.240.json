@@ -1609,10 +1609,10 @@
       "steps": 35
     },
     "R13/load-graph-files": {
-      "at": "2026-12-28T23:21:04Z",
+      "at": "2026-12-31T20:21:51Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
-      "frames": 186,
+      "commonlib": "b05967d01de1",
+      "frames": 184,
       "message": "each call agreed with the data's RTTI and the container's own bindings",
       "notes": {
         "BShkbHkxDBUtils::IsHkxDerivativeDBData": "0 calls while the creature loaded (0 in all, 0 true, 0 broke the RTTI check)",
@@ -1623,12 +1623,12 @@
       "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 186
+      "steps": 184
     },
     "R13/load-hot-plugin": {
-      "at": "2026-12-26T18:30:29Z",
+      "at": "2026-12-31T20:21:50Z",
       "benchVersion": "0.1.0",
-      "commonlib": "b3233dcb2499",
+      "commonlib": "b05967d01de1",
       "frames": 1,
       "message": "",
       "notes": {
@@ -1638,7 +1638,7 @@
         "record": "1A000800: TESObjectMISC",
         "value and weight": "1234 0.500"
       },
-      "runId": 62,
+      "runId": 1,
       "safety": "mutating",
       "status": "passed",
       "steps": 1
@@ -1691,9 +1691,9 @@
       "steps": 1
     },
     "R13/load-owned-ids": {
-      "at": "2026-12-28T23:20:49Z",
+      "at": "2026-12-31T20:21:49Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "b05967d01de1",
       "frames": 1,
       "message": "",
       "notes": {
@@ -1940,9 +1940,9 @@
       "steps": 1
     },
     "R13/render-clean-pools": {
-      "at": "2026-12-28T23:21:05Z",
+      "at": "2026-12-31T20:21:52Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "b05967d01de1",
       "frames": 1,
       "message": "skipped: Addictol.dll's memory-manager patch replaces the game's pools here: a session with that patch off checks CleanPools",
       "notes": {
@@ -1954,16 +1954,16 @@
       "steps": 1
     },
     "R13/render-clipboard": {
-      "at": "2026-12-28T23:21:05Z",
+      "at": "2026-12-31T20:21:52Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "b05967d01de1",
       "frames": 5,
       "message": "",
       "notes": {
-        "CF_DIB": "handle 0x15622d20078, 0 bytes, flags 0x8000 (freed: the engine's GlobalFree of the handle it set)",
+        "CF_DIB": "handle 0x2b03c7a0078, 0 bytes, flags 0x8000 (freed: the engine's GlobalFree of the handle it set)",
         "clipboard": "CF_DIBV5: header 124 bytes, 64x32 32 bits, compression 0, first pixel 64 127 191",
-        "owner": "0x3f603a0 (render window 0x3f603a0)",
-        "sequence": "1645 -> 1649",
+        "owner": "0x1460ece (render window 0x1460ece)",
+        "sequence": "218 -> 222",
         "target released": "acquired false, platform 73 empty",
         "target slot": "logical 98 (sized, free) -> platform 73: 64x32 format 28 mips 1 bind 0x28"
       },
@@ -1973,9 +1973,9 @@
       "steps": 5
     },
     "R13/render-cubemap": {
-      "at": "2026-12-28T23:21:05Z",
+      "at": "2026-12-31T20:21:52Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "b05967d01de1",
       "frames": 2,
       "message": "",
       "notes": {
@@ -1991,15 +1991,15 @@
       "steps": 2
     },
     "R13/render-dynamic-lines": {
-      "at": "2026-12-28T23:21:05Z",
+      "at": "2026-12-31T20:21:52Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "b05967d01de1",
       "frames": 2,
       "message": "",
       "notes": {
-        "draw": "slot 0 0x1f5d7625260 stride 20 offset 62208, slot 1 0x1f5d70996e0 stride 0 offset 31968, index 0x1f5d7625260 format 57, topology 2; shape offset after 0xffffffff",
-        "map": "returned 0x1f5d2e27ce0, offset 0x7ce0, ring 0x0",
-        "shape": "desc 0x1b00000430205, vertex buffer 0x1561fcb8110, index buffer 0x1561fcb8080, references 1, offset 0xffffffff, dynamic size 0, ring 0xffffffff"
+        "draw": "slot 0 0x2b2e326ee20 stride 24 offset 560640, slot 1 0x2b2e2dd7ea0 stride 12 offset 997472, index 0x2b2e326ee20 format 57, topology 2; shape offset after 0xffffffff",
+        "map": "returned 0x2b2dd3b3860, offset 0xf3860, ring 0x0",
+        "shape": "desc 0x4045a02030210036, vertex buffer 0x2b0193f08e0, index buffer 0x2b0193f0850, references 1, offset 0xffffffff, dynamic size 24, ring 0xffffffff"
       },
       "runId": 1,
       "safety": "mutating",
@@ -2007,16 +2007,16 @@
       "steps": 2
     },
     "R13/render-dynamic-tri": {
-      "at": "2026-12-28T23:21:05Z",
+      "at": "2026-12-31T20:21:52Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "b05967d01de1",
       "frames": 2,
       "message": "",
       "notes": {
-        "desc": "0x1b00000430205: stride 20, dynamic stride 0",
-        "draw": "slot 0 0x1f5d7625260 stride 20 offset 16660736, slot 1 0x1f5d70996e0 stride 0 offset 31488, index 0x1f5d7625260 format 57 offset 62208, topology 4",
-        "map": "returned 0x1f5d2e27b00, buffer 0x1f5d70996e0 (1048576 bytes, usage 2, bind 0x1), offset 31488",
-        "the other index buffer": "false at first; bound 0x1f5d7625260 after 2 draws, its own 0x1f5d7625260"
+        "desc": "0x4045a02030210036: stride 24, dynamic stride 12",
+        "draw": "slot 0 0x2b2e326ee20 stride 24 offset 16372992, slot 1 0x2b2e2dd7ea0 stride 12 offset 996992, index 0x2b2e326ee20 format 57 offset 560640, topology 4",
+        "map": "returned 0x2b2dd3b3680, buffer 0x2b2e2dd7ea0 (1048576 bytes, usage 2, bind 0x1), offset 996992",
+        "the other index buffer": "false at first; bound 0x2b2e326ee20 after 2 draws, its own 0x2b2e326ee20"
       },
       "runId": 1,
       "safety": "mutating",
@@ -2024,16 +2024,16 @@
       "steps": 2
     },
     "R13/render-fade-node": {
-      "at": "2026-12-28T23:19:01Z",
+      "at": "2026-12-31T20:21:52Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "b05967d01de1",
       "frames": 1,
       "message": "",
       "notes": {
         "CheckFadeRadius": "at the camera true (radius 50, fades 1 / 1); 1e9 away false (fade 0.25); node flags 0x210000400e",
         "GetMeshLODFadeDistances": "flag clear: r10 2600 / 1950, r1000 2600 / 1950; flag set: r10 1108.0458 / 831.0343, r1000 3720.7168 / 2790.5376",
-        "OnVisibleCamera": "frameCounter 1279 (the culler's 1279), fades 1 / 1",
-        "globals": "fade update 1, fade enabled 1, frame 1279"
+        "OnVisibleCamera": "frameCounter 21471 (the culler's 21471), fades 1 / 1",
+        "globals": "fade update 1, fade enabled 1, frame 21471"
       },
       "runId": 1,
       "safety": "safe",
@@ -2041,16 +2041,16 @@
       "steps": 1
     },
     "R13/render-interface3d-passes": {
-      "at": "2026-12-28T23:21:05Z",
+      "at": "2026-12-31T20:21:52Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "b05967d01de1",
       "frames": 2,
       "message": "",
       "notes": {
         "BSGraphics::Renderer::ResetZPrePass": "1 calls",
         "BSShaderUtil::ClearRenderPasses": "2 calls",
         "ShadowSceneNode::ProcessQueuedLights": "1 calls",
-        "counters before": "70 30 31 0 26 2",
+        "counters before": "62 0 29 0 25 2",
         "screenSSN": "ShadowSceneNode"
       },
       "runId": 1,
@@ -2059,9 +2059,9 @@
       "steps": 2
     },
     "R13/render-own-targets": {
-      "at": "2026-12-28T23:21:05Z",
+      "at": "2026-12-31T20:21:52Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "b05967d01de1",
       "frames": 2,
       "message": "",
       "notes": {
@@ -2086,13 +2086,13 @@
       "steps": 2
     },
     "R13/render-particle-draw": {
-      "at": "2026-12-28T23:21:05Z",
+      "at": "2026-12-31T20:21:52Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "b05967d01de1",
       "frames": 2,
       "message": "",
       "notes": {
-        "draw": "slot 0 0x1f5d70996e0 stride 48 offset 32416 (usage 2, bind 0x1), index 0x1f5d720e6a0 format 57 offset 0 (bind 0x2), topology 4, layout set",
+        "draw": "slot 0 0x2b2e2dd7ea0 stride 48 offset 997920 (usage 2, bind 0x1), index 0x2b2e2e84520 format 57 offset 0 (bind 0x2), topology 4, layout set",
         "particleShader": "BSParticleShader",
         "shaders": "the particle shader's (6 vertex, 6 pixel)"
       },
@@ -2102,10 +2102,10 @@
       "steps": 2
     },
     "R13/render-pipboy-mask": {
-      "at": "2026-12-28T23:21:05Z",
+      "at": "2026-12-31T20:21:52Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
-      "frames": 7,
+      "commonlib": "b05967d01de1",
+      "frames": 6,
       "message": "",
       "notes": {
         "mask": "true -> false -> true through the VM"
@@ -2113,19 +2113,19 @@
       "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 7
+      "steps": 6
     },
     "R13/render-scaleform-context": {
-      "at": "2026-12-28T23:21:05Z",
+      "at": "2026-12-31T20:21:52Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "b05967d01de1",
       "frames": 31,
       "message": "",
       "notes": {
         "IsBatchingDisabled": "ActionScript answers true / false, the watched calls 1 / 0",
         "RemoveCaptureNotify": "own: gone true, links and owner cleared true; another context's: kept true",
         "Scaleform::Render::ContextImpl::Context::RemoveCaptureNotify": "0 calls",
-        "context": "creator thread 92364 (this 92364), lock 0x1f621bfec10"
+        "context": "creator thread 23072 (this 23072), lock 0x2b33022e1b0"
       },
       "runId": 1,
       "safety": "mutating",
@@ -2133,9 +2133,9 @@
       "steps": 31
     },
     "R13/render-sky-effects": {
-      "at": "2026-12-28T23:21:05Z",
+      "at": "2026-12-31T20:21:52Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "b05967d01de1",
       "frames": 1,
       "message": "",
       "notes": {
@@ -2147,9 +2147,9 @@
       "steps": 1
     },
     "R13/render-sky-hdr": {
-      "at": "2026-12-28T23:21:05Z",
+      "at": "2026-12-31T20:21:52Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "b05967d01de1",
       "frames": 1,
       "message": "",
       "notes": {
@@ -2161,10 +2161,10 @@
       "steps": 1
     },
     "R13/render-swap-textures": {
-      "at": "2026-12-28T23:21:05Z",
+      "at": "2026-12-31T20:21:52Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
-      "frames": 12,
+      "commonlib": "b05967d01de1",
+      "frames": 14,
       "message": "",
       "notes": {
         "after": "BSShaderTextureSet 'data\\textures\\decals/leaves_01_d.dds', geometry refs 3 -> 3",
@@ -2173,12 +2173,12 @@
       "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 12
+      "steps": 14
     },
     "R13/render-texture-create-path": {
-      "at": "2026-12-28T23:21:05Z",
+      "at": "2026-12-31T20:21:52Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "b05967d01de1",
       "frames": 1,
       "message": "",
       "notes": {
@@ -2190,10 +2190,10 @@
       "steps": 1
     },
     "R13/render-texture-degrade": {
-      "at": "2026-12-28T23:21:05Z",
+      "at": "2026-12-31T20:21:52Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
-      "frames": 3,
+      "commonlib": "b05967d01de1",
+      "frames": 2,
       "message": "",
       "notes": {
         "CreateDeferredTextureCopyRequested": "1 of 1 calls on the probe's texture at mip 2",
@@ -2205,17 +2205,17 @@
       "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 3
+      "steps": 2
     },
     "R13/render-texture-purge": {
-      "at": "2026-12-28T23:21:05Z",
+      "at": "2026-12-31T20:21:52Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "b05967d01de1",
       "frames": 1,
       "message": "",
       "notes": {
         "CacheClear": "1 queue calls for true, 2 in all; flags kept: 1 set after true, 2 clear after false",
-        "cursor": "51 -purge(false)-> 52 -purge(true)-> 52 -cleanup(true)-> 53 -cleanup(false, TES 0xCA 1)-> 54 -cacheclear-> 54"
+        "cursor": "39 -purge(false)-> 40 -purge(true)-> 40 -cleanup(true)-> 41 -cleanup(false, TES 0xCA 1)-> 42 -cacheclear-> 42"
       },
       "runId": 1,
       "safety": "mutating",
@@ -9678,61 +9678,61 @@
       "steps": 1
     },
     "R22/render-watch": {
-      "at": "2026-12-29T11:21:16Z",
+      "at": "2026-12-31T20:22:06Z",
       "benchVersion": "0.1.0",
-      "commonlib": "eebe2ea9974a",
+      "commonlib": "b05967d01de1",
       "frames": 31,
-      "message": "105 of 161 bindings seen, each called as declared",
+      "message": "84 of 161 bindings seen, each called as declared",
       "notes": {
-        "BGSCombinedCellGeometryDB::CDX::BatchRequest": "25 calls",
-        "BGSCombinedCellGeometryDB::CDX::GetHasDataForCell": "25 calls",
-        "BGSCombinedCellGeometryDB::CDX::PreloadGrid": "1 calls",
+        "BGSCombinedCellGeometryDB::CDX::BatchRequest": "1 calls",
+        "BGSCombinedCellGeometryDB::CDX::GetHasDataForCell": "1 calls",
+        "BGSCombinedCellGeometryDB::CDX::PreloadGrid": "0 calls",
         "BGSCombinedCellGeometryDB::CDX::Register": "85 calls",
-        "BGSCombinedCellGeometryDB::LoadTask::ProcessTriShape": "4331 calls",
-        "BGSTerrainChunk::Attach": "93 calls",
-        "BGSTerrainChunk::AttachWater": "4 calls",
+        "BGSCombinedCellGeometryDB::LoadTask::ProcessTriShape": "393 calls",
+        "BGSTerrainChunk::Attach": "0 calls",
+        "BGSTerrainChunk::AttachWater": "22886 calls",
         "BGSTerrainChunk::Detach": "0 calls",
-        "BGSTerrainChunk::GetTexture": "50 calls",
+        "BGSTerrainChunk::GetTexture": "0 calls",
         "BGSTerrainChunk::Hide": "0 calls",
-        "BGSTerrainChunk::Prepare": "93 calls",
+        "BGSTerrainChunk::Prepare": "0 calls",
         "BGSTerrainChunk::Show": "0 calls",
-        "BGSTerrainManager::GetChunkForPoint": "75 calls",
-        "BGSTerrainManager::GetLODWorld": "696 calls",
+        "BGSTerrainManager::GetChunkForPoint": "0 calls",
+        "BGSTerrainManager::GetLODWorld": "22886 calls",
         "BGSTerrainManager::RestoreCullState": "0 calls",
-        "BGSTerrainManager::SetNeedsImmediateUpdate": "93 calls",
+        "BGSTerrainManager::SetNeedsImmediateUpdate": "0 calls",
         "BGSTerrainManager::UnloadAll": "0 calls",
-        "BGSTerrainManager::Update": "698 calls",
-        "BGSTerrainNode::BuildCellCache": "143 calls",
-        "BGSTerrainNode::GetChunkForPoint": "1425 calls",
-        "BGSTerrainNode::GetNodeForPoint": "720 calls",
+        "BGSTerrainManager::Update": "0 calls",
+        "BGSTerrainNode::BuildCellCache": "0 calls",
+        "BGSTerrainNode::GetChunkForPoint": "0 calls",
+        "BGSTerrainNode::GetNodeForPoint": "0 calls",
         "BGSTerrainNode::Show": "0 calls",
-        "BGSTerrainNode::UpdateBlockVisibility": "512 calls",
-        "BGSTerrainNode::UpdateWaterVisibility": "143 calls",
-        "BSDFTiledLighting::AddLight": "3592 calls",
-        "BSDynamicTriShape::SetDynamicDataSize": "39 calls",
-        "BSDynamicTriShape::UpdateDynamicPositions": "12 calls",
-        "BSDynamicTriShape::UpdateDynamicPositionsEyeData": "8894 calls",
-        "BSFaceGenAnimationData::SetDead": "8 calls",
-        "BSFaceGenAnimationData::Update": "697 calls",
+        "BGSTerrainNode::UpdateBlockVisibility": "0 calls",
+        "BGSTerrainNode::UpdateWaterVisibility": "0 calls",
+        "BSDFTiledLighting::AddLight": "0 calls",
+        "BSDynamicTriShape::SetDynamicDataSize": "178 calls",
+        "BSDynamicTriShape::UpdateDynamicPositions": "18 calls",
+        "BSDynamicTriShape::UpdateDynamicPositionsEyeData": "307149 calls",
+        "BSFaceGenAnimationData::SetDead": "12 calls",
+        "BSFaceGenAnimationData::Update": "23937 calls",
         "BSFaceGenManager::ApplyCharGenMorphToHead": "0 calls",
         "BSFaceGenManager::ApplyCharGenMorphToHeadPart": "0 calls",
         "BSFaceGenManager::OverrideHeadPartTextures": "2 calls",
-        "BSFaceGenManager::UpdatePendingCustomizationTextures": "8504 calls",
-        "BSFaceGenNiNode::UpdateMorphing": "1401 calls",
-        "BSFaceGenUtils::FaceGenData::Reset": "8461 calls",
+        "BSFaceGenManager::UpdatePendingCustomizationTextures": "28652 calls",
+        "BSFaceGenNiNode::UpdateMorphing": "46862 calls",
+        "BSFaceGenUtils::FaceGenData::Reset": "28605 calls",
         "BSFaceGenUtils::HighlightHair": "0 calls",
-        "BSFaceGenUtils::PollFaceCustomizationLoads": "42 calls",
+        "BSFaceGenUtils::PollFaceCustomizationLoads": "46 calls",
         "BSFaceGenUtils::PrepareHeadPartForShaders": "12 calls",
         "BSFaceGenUtils::RemoveHairHighlight": "0 calls",
         "BSFaceGenUtils::RemoveHeadPartOnActor": "0 calls",
         "BSFaceGenUtils::RenderFaceCustomizationTextures": "1 calls",
-        "BSGraphics::CreateStreamingDDSTexture": "2115 calls",
-        "BSGraphics::RegisterD3DTexture": "1034 calls",
+        "BSGraphics::CreateStreamingDDSTexture": "907 calls",
+        "BSGraphics::RegisterD3DTexture": "1227 calls",
         "BSGraphics::RenderTargetManager::CreateCubeMapRenderTarget": "1 calls",
         "BSGraphics::RenderTargetManager::CreateDepthStencilTarget": "10 calls",
         "BSGraphics::RenderTargetManager::SetCurrentCubeMapRenderTarget": "0 calls",
         "BSGraphics::RenderTargetManager::SetCurrentViewportForceToRenderTargetDimensions": "1 calls",
-        "BSGraphics::RenderTargetManager::SetUseDynamicResolutionViewportAsDefaultViewport": "4320 calls",
+        "BSGraphics::RenderTargetManager::SetUseDynamicResolutionViewportAsDefaultViewport": "138918 calls",
         "BSGraphics::Renderer::CopyTexture": "0 calls",
         "BSGraphics::Renderer::CreateComputeShaderFromStream": "105 calls",
         "BSGraphics::Renderer::CreatePixelShaderFromStream": "2357 calls",
@@ -9742,108 +9742,108 @@
         "BSGraphics::Renderer::GetTextureDimensionsAndMips": "0 calls",
         "BSGraphics::Renderer::ResetWindow": "0 calls",
         "BSGraphics::Renderer::WindowSizeChanged": "0 calls",
-        "BSGraphics::SaveD3D11TextureToFile": "0 calls",
-        "BSGraphics::State::CacheCameraData": "12219 calls",
-        "BSGraphics::State::UpdateAllPreviousFrameCameraData": "4073 calls",
-        "BSGraphics::State::UpdateTemporalData": "4073 calls",
-        "BSGraphics::UnregisterD3DTexture": "916 calls",
-        "BSLight::AddFadeNodeLocked": "0 calls",
-        "BSLight::ComputeProjection": "11652 calls",
-        "BSLight::RemoveAllObjects": "9368 calls",
-        "BSLight::RemoveFadeNode": "1 calls",
-        "BSLightingShaderMaterialBase::LoadTextureSet": "6318 calls",
-        "BSLightingShaderProperty::SetLandscapeTextureSet": "100 calls",
+        "BSGraphics::SaveD3D11TextureToFile": "1 calls",
+        "BSGraphics::State::CacheCameraData": "76579 calls",
+        "BSGraphics::State::UpdateAllPreviousFrameCameraData": "25494 calls",
+        "BSGraphics::State::UpdateTemporalData": "25493 calls",
+        "BSGraphics::UnregisterD3DTexture": "1005 calls",
+        "BSLight::AddFadeNodeLocked": "80701 calls",
+        "BSLight::ComputeProjection": "140380 calls",
+        "BSLight::RemoveAllObjects": "15707 calls",
+        "BSLight::RemoveFadeNode": "36 calls",
+        "BSLightingShaderMaterialBase::LoadTextureSet": "1045 calls",
+        "BSLightingShaderProperty::SetLandscapeTextureSet": "0 calls",
         "BSLightingShaderProperty::SetRefractionRecurse": "0 calls",
-        "BSMaterialManager::RegisterMaterial": "54387 calls",
-        "BSMaterialManager::UnregisterMaterial": "38485 calls",
-        "BSPackedCombinedGeomDataExtra::ShouldUseMergeInstancedTriShape": "4331 calls",
-        "BSPreCulledObjects::AddToCullingGroup": "720 calls",
+        "BSMaterialManager::RegisterMaterial": "9225 calls",
+        "BSMaterialManager::UnregisterMaterial": "7450 calls",
+        "BSPackedCombinedGeomDataExtra::ShouldUseMergeInstancedTriShape": "393 calls",
+        "BSPreCulledObjects::AddToCullingGroup": "0 calls",
         "BSPreCulledObjects::AddToRainCullingGroup": "0 calls",
-        "BSPreCulledObjects::AddToShadowCullingGroup": "720 calls",
-        "BSPreCulledObjects::AddVisibilityCallBackForID": "25 calls",
-        "BSPreCulledObjects::AddVisibilityCallBackForObj": "394 calls",
+        "BSPreCulledObjects::AddToShadowCullingGroup": "0 calls",
+        "BSPreCulledObjects::AddVisibilityCallBackForID": "0 calls",
+        "BSPreCulledObjects::AddVisibilityCallBackForObj": "24 calls",
         "BSPreCulledObjects::ChangeVisibilityCallBackID": "0 calls",
-        "BSPreCulledObjects::RemoveVisibilityCallBackForID": "2689 calls",
-        "BSPreCulledObjects::RemoveVisibilityCallBackForObj": "11 calls",
-        "BSPreCulledObjects::UpdateIDto3DMap": "9565 calls",
-        "BSShaderAccumulator::RenderAllBatches": "0 calls",
-        "BSShaderAccumulator::RenderBatchesInOrder": "4073 calls",
-        "BSShaderAccumulator::RenderGeometryGroup": "67001 calls",
+        "BSPreCulledObjects::RemoveVisibilityCallBackForID": "200 calls",
+        "BSPreCulledObjects::RemoveVisibilityCallBackForObj": "22 calls",
+        "BSPreCulledObjects::UpdateIDto3DMap": "742 calls",
+        "BSShaderAccumulator::RenderAllBatches": "1243 calls",
+        "BSShaderAccumulator::RenderBatchesInOrder": "25494 calls",
+        "BSShaderAccumulator::RenderGeometryGroup": "565059 calls",
         "BSShaderAccumulator::RenderGroup": "no hook: not on this runtime",
         "BSShaderData::AddShaderProperty": "0 calls",
-        "BSShaderData::CopyTemplateData": "5599 calls",
+        "BSShaderData::CopyTemplateData": "1599 calls",
         "BSShaderData::LoadAndApplyMaterialData": "no hook: not on this runtime",
         "BSShaderData::LoadFromJSONStream": "2 calls",
-        "BSShaderData::SetupDataLightingShader": "5313 calls",
-        "BSShaderData::SetupEffectShaderProperty": "36 calls",
-        "BSShaderData::SetupShaderFlags": "5349 calls",
+        "BSShaderData::SetupDataLightingShader": "871 calls",
+        "BSShaderData::SetupEffectShaderProperty": "9 calls",
+        "BSShaderData::SetupShaderFlags": "880 calls",
         "BSShaderManager::RecursiveSetForcedDarkness": "0 calls",
-        "BSShaderManager::SetCurrentAccumulator": "11652 calls",
-        "BipedAnim::GetBipedObjectEquipIndex": "12 calls",
+        "BSShaderManager::SetCurrentAccumulator": "140380 calls",
+        "BipedAnim::GetBipedObjectEquipIndex": "21 calls",
         "BipedAnim::GetBodyObject": "0 calls",
         "BipedAnim::GetTorchObject": "0 calls",
-        "DrawWorld::Begin": "720 calls",
-        "DrawWorld::DeferredComposite": "720 calls",
-        "DrawWorld::DeferredDecals": "720 calls",
-        "DrawWorld::DeferredLightsImpl": "720 calls",
-        "DrawWorld::DeferredPrePass": "720 calls",
-        "DrawWorld::Forward": "720 calls",
+        "DrawWorld::Begin": "23455 calls",
+        "DrawWorld::DeferredComposite": "23455 calls",
+        "DrawWorld::DeferredDecals": "23455 calls",
+        "DrawWorld::DeferredLightsImpl": "23455 calls",
+        "DrawWorld::DeferredPrePass": "23455 calls",
+        "DrawWorld::Forward": "23455 calls",
         "DrawWorld::ForwardAlphaImpl": "no hook: not on this runtime",
-        "DrawWorld::ImagespaceSAO": "720 calls",
-        "DrawWorld::LightUpdate": "0 calls",
-        "DrawWorld::MainAccumulate": "720 calls",
-        "DrawWorld::MainRenderSetup": "720 calls",
+        "DrawWorld::ImagespaceSAO": "23455 calls",
+        "DrawWorld::LightUpdate": "23455 calls",
+        "DrawWorld::MainAccumulate": "23455 calls",
+        "DrawWorld::MainRenderSetup": "23455 calls",
         "DrawWorld::Refraction": "no hook: not on this runtime",
-        "DrawWorld::RenderPreUI": "720 calls",
+        "DrawWorld::RenderPreUI": "23455 calls",
         "DrawWorld::RenderUI": "0 calls",
-        "DrawWorld::SetCompanionLocalMapRenderFunc": "720 calls",
-        "DrawWorld::SetInterface3DRenderFunc": "720 calls",
+        "DrawWorld::SetCompanionLocalMapRenderFunc": "23455 calls",
+        "DrawWorld::SetInterface3DRenderFunc": "23455 calls",
         "DrawWorld::SetSunShadowFocusTarget": "0 calls",
-        "DrawWorld::SetUpdateWaterFunc": "720 calls",
-        "ImageSpaceManager::RenderEffectRange": "2160 calls",
+        "DrawWorld::SetUpdateWaterFunc": "23455 calls",
+        "ImageSpaceManager::RenderEffectRange": "69912 calls",
         "ImageSpaceShaderParam::ResizeConstantGroup": "144 calls",
-        "ImageSpaceShaderParam::SetPixelConstant": "78260 calls",
-        "ImageSpaceShaderParam::SetVertexConstant": "498 calls",
+        "ImageSpaceShaderParam::SetPixelConstant": "713714 calls",
+        "ImageSpaceShaderParam::SetVertexConstant": "0 calls",
         "MuzzleFlash::AttachLight": "0 calls",
         "MuzzleFlash::UpdateLight": "0 calls",
-        "NiObjectGarbage::Add": "2541 calls",
-        "PlayerCharacter::SwitchBehaviorGraph": "0 calls",
+        "NiObjectGarbage::Add": "981 calls",
+        "PlayerCharacter::SwitchBehaviorGraph": "8 calls",
         "PowerArmor::DoActorToFurnitureSwap": "0 calls",
         "Precipitation::CreatePrecip": "0 calls",
         "Precipitation::RenderOcclusionMapImpl": "0 calls",
         "Precipitation::UpdateRainOcclusionData": "0 calls",
-        "ShadowSceneNode::AddDecal": "87 calls",
+        "ShadowSceneNode::AddDecal": "8 calls",
         "ShadowSceneNode::AddQueuedLight": "0 calls",
         "ShadowSceneNode::AddSceneLight": "0 calls",
-        "ShadowSceneNode::GetLight": "1 calls",
+        "ShadowSceneNode::GetLight": "28 calls",
         "ShadowSceneNode::GetQueuedLight": "0 calls",
-        "ShadowSceneNode::ProcessAllQueuedLights": "720 calls",
-        "ShadowSceneNode::RemoveAllLights": "5 calls",
+        "ShadowSceneNode::ProcessAllQueuedLights": "23455 calls",
+        "ShadowSceneNode::RemoveAllLights": "44 calls",
         "ShadowSceneNode::RemoveDecal": "0 calls",
         "ShadowSceneNode::RemoveObject": "0 calls",
-        "ShadowSceneNode::RemoveQueuedLight": "3 calls",
+        "ShadowSceneNode::RemoveQueuedLight": "18 calls",
         "ShadowSceneNode::SetCloudSunLight": "1 calls",
-        "ShadowSceneNode::UpdateQueuedLight": "22936 calls",
+        "ShadowSceneNode::UpdateQueuedLight": "227134 calls",
         "Sky::FindWeatherOfType": "0 calls",
-        "Sky::GetGodraysSettings": "694 calls",
+        "Sky::GetGodraysSettings": "22884 calls",
         "Sky::LoadGame": "0 calls",
-        "Sky::SetWetnessEnvMap": "1 calls",
-        "Sky::UpdateFog": "695 calls",
+        "Sky::SetWetnessEnvMap": "0 calls",
+        "Sky::UpdateFog": "22890 calls",
         "TESObjectREFR::MustBeVisibleDistant": "no hook: the function does not start as expected, nor with another plugin's jump: neither the expected instructions nor a jump: 31 C0 C3 90 00 00 00 32 D2 48 85 C0 74 14",
-        "TESWaterForm::GetProceduralWater": "19 calls",
-        "TESWaterForm::SetWaterMaterial": "6 calls",
-        "TESWaterForm::UpdateWaterMaterial": "6 calls",
-        "TESWaterSystem::AddLODWater": "59 calls",
-        "TESWaterSystem::AddWaterRecurse": "40 calls",
+        "TESWaterForm::GetProceduralWater": "0 calls",
+        "TESWaterForm::SetWaterMaterial": "0 calls",
+        "TESWaterForm::UpdateWaterMaterial": "0 calls",
+        "TESWaterSystem::AddLODWater": "0 calls",
+        "TESWaterSystem::AddWaterRecurse": "0 calls",
         "TESWaterSystem::DisableWaterSystem": "0 calls",
-        "TESWaterSystem::EnableWaterSystem": "158 calls",
+        "TESWaterSystem::EnableWaterSystem": "0 calls",
         "TESWaterSystem::IsWaterObjectVisible": "0 calls",
         "TESWaterSystem::MoveWater": "0 calls",
         "TESWaterSystem::RemoveLODWater": "0 calls",
         "TESWaterSystem::RemoveWaterRecurse": "0 calls",
         "TESWaterSystem::SetUnderwaterVariables": "1 calls",
         "TESWaterSystem::UpdateWaterDisplacementGeometry": "0 calls",
-        "TESWaterSystem::UpdateWaterSystem": "720 calls",
+        "TESWaterSystem::UpdateWaterSystem": "0 calls",
         "hknpMaskedShape::Construct": "0 calls"
       },
       "runId": 1,
@@ -9852,25 +9852,25 @@
       "steps": 31
     },
     "R22/render-watch-hot": {
-      "at": "2026-12-28T23:23:37Z",
+      "at": "2026-12-31T20:22:07Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "b05967d01de1",
       "frames": 61,
-      "message": "8 of 13 bindings seen, each called as declared",
+      "message": "9 of 13 bindings seen, each called as declared",
       "notes": {
         "BGSTerrainNode::CheckNodeVisible": "0 calls",
-        "BSCullingGroup::Add": "29160 calls",
+        "BSCullingGroup::Add": "29825 calls",
         "BSCullingProcess::Process": "0 calls",
         "BSGraphics::RenderTargetManager::SetTextureRenderTargetAddressMode": "60 calls",
-        "BSGraphics::Renderer::DrawInstancedTriShape": "0 calls",
+        "BSGraphics::Renderer::DrawInstancedTriShape": "240 calls",
         "BSGraphics::Renderer::DrawTriShapeIndexed": "120 calls",
         "BSGraphics::Renderer::DrawTriShapeLargeIndices": "0 calls",
-        "BSGraphics::Renderer::GetShaderConstantGroup": "12682 calls",
-        "BSGraphics::SetDirtyStates": "10640 calls",
-        "BSShader::SetBoneMatrices": "120 calls",
+        "BSGraphics::Renderer::GetShaderConstantGroup": "6120 calls",
+        "BSGraphics::SetDirtyStates": "7859 calls",
+        "BSShader::SetBoneMatrices": "180 calls",
         "BSShaderAccumulator::RegisterObject_OcclusionMap": "0 calls",
-        "BSShaderAccumulator::RegisterObject_ShadowMapOrMask": "28260 calls",
-        "BSShaderAccumulator::RegisterObject_Standard": "17760 calls"
+        "BSShaderAccumulator::RegisterObject_ShadowMapOrMask": "36490 calls",
+        "BSShaderAccumulator::RegisterObject_Standard": "10985 calls"
       },
       "runId": 1,
       "safety": "mutating",
@@ -10087,18 +10087,18 @@
       "steps": 2
     },
     "R23/hooks-frame": {
-      "at": "2026-12-28T23:23:40Z",
+      "at": "2026-12-31T20:22:06Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "b05967d01de1",
       "frames": 121,
       "message": "4 of 6 seen",
       "notes": {
-        "AIProcess::Update": "110 calls",
-        "AIProcess::Update, per frame / off the main thread": "0.92 / 32 of the last 32, last: the actor's process",
+        "AIProcess::Update": "107 calls",
+        "AIProcess::Update, per frame / off the main thread": "0.89 / 32 of the last 32, last: the actor's process",
         "AIProcess::UpdateDetection": "121 calls",
         "AIProcess::UpdateDetection, per frame / off the main thread": "1.01 / 32 of the last 32, last: the actor's process",
-        "Actor::Process": "1650 calls",
-        "Actor::Process, per frame / off the main thread": "13.75 / 32 of the last 32, last: Actor",
+        "Actor::Process": "248 calls",
+        "Actor::Process, per frame / off the main thread": "2.07 / 32 of the last 32, last: Actor",
         "JobListManager::ActorAndCellUpdates": "0 calls",
         "JobListManager::ActorAndCellUpdates, per frame / off the main thread": "0.00 / 0 of the last 0, last: ",
         "ProcessLists::RunActorUpdates": "120 calls",
@@ -10112,35 +10112,35 @@
       "steps": 121
     },
     "R23/hooks-live": {
-      "at": "2026-12-28T23:23:40Z",
+      "at": "2026-12-31T20:22:06Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "b05967d01de1",
       "frames": 1,
-      "message": "the engine went through 17 of 25 sites",
+      "message": "the engine went through 15 of 25 sites",
       "notes": {
-        "ActorAnimSceneGraph": "9134 calls",
+        "ActorAnimSceneGraph": "2185 calls",
         "ActorUpdateBreathTimer": "0 calls",
-        "ActorUpdatesRunActorUpdates": "21317 calls",
+        "ActorUpdatesRunActorUpdates": "22854 calls",
         "CrimeGoldAmount": "0 calls",
         "CrimeGoldIsViolent": "0 calls",
         "CrimeGoldSetPCAnEnemy": "0 calls",
-        "EffectRangeAfterInterface": "23528 calls",
-        "EffectRangeBeforeInterface": "45970 calls",
-        "HeadPartsHideBeard": "72 calls",
-        "HeadPartsHideBeardExtras": "45 calls",
-        "HeadPartsHideHair": "131 calls",
-        "HeadPartsHideHairExtras": "165 calls",
-        "HeadPartsHideHairLong": "131 calls",
-        "HeadPartsHideHairLongExtras": "165 calls",
-        "LeveledFormPlayerLevel": "17737 calls",
+        "EffectRangeAfterInterface": "23424 calls",
+        "EffectRangeBeforeInterface": "46395 calls",
+        "HeadPartsHideBeard": "6 calls",
+        "HeadPartsHideBeardExtras": "0 calls",
+        "HeadPartsHideHair": "26 calls",
+        "HeadPartsHideHairExtras": "32 calls",
+        "HeadPartsHideHairLong": "26 calls",
+        "HeadPartsHideHairLongExtras": "32 calls",
+        "LeveledFormPlayerLevel": "16346 calls",
         "MissedPackagesClearPackage": "0 calls",
-        "OnIdlePlayerSceneGraph": "21317 calls",
+        "OnIdlePlayerSceneGraph": "22854 calls",
         "PapyrusPlayIdleSetup": "0 calls",
-        "PrecipitationOcclusionFrustum": "23385 calls",
-        "ResurrectInitializeActor": "1586 calls",
-        "ScheduleSetCurrentPackage": "2026 calls",
-        "SequencePositionNodeUpdate": "12 calls",
-        "TemporalJitterUpdate": "23528 calls",
+        "PrecipitationOcclusionFrustum": "23424 calls",
+        "ResurrectInitializeActor": "1588 calls",
+        "ScheduleSetCurrentPackage": "1920 calls",
+        "SequencePositionNodeUpdate": "0 calls",
+        "TemporalJitterUpdate": "23424 calls",
         "WakeUpUpdateActors": "0 calls",
         "WakeUpWaitStopEvent": "0 calls"
       },
@@ -10150,9 +10150,9 @@
       "steps": 1
     },
     "R23/hooks-sites": {
-      "at": "2026-12-28T23:19:14Z",
+      "at": "2026-12-31T20:22:05Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "b05967d01de1",
       "frames": 1,
       "message": "22 of 23 sites hold the game's own bytes",
       "notes": {
@@ -13398,9 +13398,9 @@
       "steps": 1
     },
     "R31/hook-sites": {
-      "at": "2026-12-28T23:19:17Z",
+      "at": "2026-12-31T20:22:05Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "b05967d01de1",
       "frames": 1,
       "message": "72 sites have the game's own code, 1 are hooked by a mod",
       "notes": {
@@ -13409,7 +13409,7 @@
         "AccumulateFirstPersonShown": "the game's own code",
         "AccumulatePassesThreaded": "the game's own code",
         "CascadeDepthTarget": "the game's own code",
-        "ConsoleKeyToggle": "the game's own code",
+        "ConsoleKeyToggle": "the game's own code at plugin load, hooked since: REBenchFO4.dll",
         "CopyInventoryListClear": "the game's own code",
         "DeferredLightsBatchCheck": "the game's own code",
         "DeferredLightsFirstPersonShown": "the game's own code",
@@ -13438,7 +13438,7 @@
         "PassDrawLODDraw": "the game's own code",
         "PassDrawLODStart": "the game's own code",
         "PassDrawLODTriangles": "the game's own code",
-        "PauseButtonToggle": "the game's own code",
+        "PauseButtonToggle": "the game's own code at plugin load, hooked since: REBenchFO4.dll",
         "PickRefRayRef": "the game's own code",
         "PickRefShapeCastRef": "the game's own code",
         "PlayerCameraForcedVanity": "the game's own code",
@@ -13447,7 +13447,7 @@
         "PreCulledVisibilityCallbacks": "not judged: a mod replaced the whole function",
         "PrePassTextures": "the game's own code",
         "PreUIVisibilityResults": "the game's own code",
-        "ReloadButtonAction": "the game's own code",
+        "ReloadButtonAction": "the game's own code at plugin load, hooked since: REBenchFO4.dll",
         "RemoveAllItemsClear": "the game's own code",
         "RenderUIEffects": "hooked by REBenchFO4.dll",
         "ResourceCreatorFrame": "the game's own code",
@@ -15729,9 +15729,9 @@
       "steps": 1
     },
     "R33b/hook-sites": {
-      "at": "2026-12-28T23:19:24Z",
+      "at": "2026-12-31T20:22:05Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "b05967d01de1",
       "frames": 1,
       "message": "14 sites have the game's own code, 21 are hooked by a mod, 11 are written over in place",
       "notes": {
@@ -15979,10 +15979,10 @@
       "steps": 31
     },
     "R34/block-attack": {
-      "at": "2026-12-30T19:17:50Z",
+      "at": "2026-12-31T20:19:14Z",
       "benchVersion": "0.1.0",
-      "commonlib": "3d72476de2da+dirty",
-      "frames": 755,
+      "commonlib": "b05967d01de1",
+      "frames": 800,
       "message": "works, blocked, works again",
       "notes": {
         "PrimaryAttack is on": "device 1 key 0",
@@ -15992,18 +15992,18 @@
       "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 755
+      "steps": 800
     },
     "R34/block-auto-move": {
-      "at": "2026-12-30T19:17:17Z",
+      "at": "2026-12-31T20:18:47Z",
       "benchVersion": "0.1.0",
-      "commonlib": "3d72476de2da+dirty",
+      "commonlib": "b05967d01de1",
       "frames": 463,
       "message": "works, blocked, works again",
       "notes": {
         "AutoMove is on": "device 0 key 58",
         "blocked": "0.00 of 40.00",
-        "free": "40.67 of 40.00"
+        "free": "41.01 of 40.00"
       },
       "runId": 1,
       "safety": "mutating",
@@ -16011,9 +16011,9 @@
       "steps": 463
     },
     "R34/block-console": {
-      "at": "2026-12-30T19:24:13Z",
+      "at": "2026-12-31T20:20:07Z",
       "benchVersion": "0.1.0",
-      "commonlib": "3d72476de2da+dirty",
+      "commonlib": "b05967d01de1",
       "frames": 407,
       "message": "works, blocked, works again",
       "notes": {
@@ -16027,9 +16027,9 @@
       "steps": 407
     },
     "R34/block-favorites": {
-      "at": "2026-12-30T19:24:32Z",
+      "at": "2026-12-31T20:20:22Z",
       "benchVersion": "0.1.0",
-      "commonlib": "3d72476de2da+dirty",
+      "commonlib": "b05967d01de1",
       "frames": 407,
       "message": "works, blocked, works again",
       "notes": {
@@ -16043,31 +16043,31 @@
       "steps": 407
     },
     "R34/block-jump": {
-      "at": "2026-12-30T19:17:01Z",
+      "at": "2026-12-31T20:18:26Z",
       "benchVersion": "0.1.0",
-      "commonlib": "3d72476de2da+dirty",
-      "frames": 573,
+      "commonlib": "b05967d01de1",
+      "frames": 571,
       "message": "works, blocked, works again",
       "notes": {
         "Jump is on": "device 0 key 20",
         "blocked": "0.00 of 12.00",
-        "free": "12.24 of 12.00"
+        "free": "15.05 of 12.00"
       },
       "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 573
+      "steps": 571
     },
     "R34/block-move": {
-      "at": "2026-12-30T19:17:23Z",
+      "at": "2026-12-31T20:18:53Z",
       "benchVersion": "0.1.0",
-      "commonlib": "3d72476de2da+dirty",
+      "commonlib": "b05967d01de1",
       "frames": 491,
       "message": "works, blocked, works again",
       "notes": {
         "Forward is on": "device 0 key 57",
         "blocked": "0.00 of 5.00",
-        "free": "110.26 of 5.00"
+        "free": "110.20 of 5.00"
       },
       "runId": 1,
       "safety": "mutating",
@@ -16075,9 +16075,9 @@
       "steps": 491
     },
     "R34/block-pause": {
-      "at": "2026-12-30T19:18:47Z",
+      "at": "2026-12-31T20:19:51Z",
       "benchVersion": "0.1.0",
-      "commonlib": "3d72476de2da+dirty",
+      "commonlib": "b05967d01de1",
       "frames": 407,
       "message": "works, blocked, works again",
       "notes": {
@@ -16091,10 +16091,10 @@
       "steps": 407
     },
     "R34/block-pipboy": {
-      "at": "2026-12-30T19:24:03Z",
+      "at": "2026-12-31T20:20:01Z",
       "benchVersion": "0.1.0",
-      "commonlib": "3d72476de2da+dirty",
-      "frames": 891,
+      "commonlib": "b05967d01de1",
+      "frames": 921,
       "message": "works, blocked, works again",
       "notes": {
         "Pipboy is on": "device 0 key 9",
@@ -16104,13 +16104,13 @@
       "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 891
+      "steps": 921
     },
     "R34/block-reload": {
-      "at": "2026-12-30T19:18:24Z",
+      "at": "2026-12-31T20:19:36Z",
       "benchVersion": "0.1.0",
-      "commonlib": "3d72476de2da+dirty",
-      "frames": 1689,
+      "commonlib": "b05967d01de1",
+      "frames": 1811,
       "message": "works, blocked, works again",
       "notes": {
         "ReadyWeapon is on": "device 0 key 52",
@@ -16120,12 +16120,12 @@
       "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 1689
+      "steps": 1811
     },
     "R34/block-run-toggle": {
-      "at": "2026-12-30T19:17:13Z",
+      "at": "2026-12-31T20:18:43Z",
       "benchVersion": "0.1.0",
-      "commonlib": "3d72476de2da+dirty",
+      "commonlib": "b05967d01de1",
       "frames": 407,
       "message": "works, blocked, works again",
       "notes": {
@@ -16139,9 +16139,9 @@
       "steps": 407
     },
     "R34/block-sneak": {
-      "at": "2026-12-30T19:16:55Z",
+      "at": "2026-12-31T20:18:32Z",
       "benchVersion": "0.1.0",
-      "commonlib": "3d72476de2da+dirty",
+      "commonlib": "b05967d01de1",
       "frames": 407,
       "message": "works, blocked, works again",
       "notes": {
@@ -16155,9 +16155,9 @@
       "steps": 407
     },
     "R34/block-sprint": {
-      "at": "2026-12-30T19:17:08Z",
+      "at": "2026-12-31T20:18:38Z",
       "benchVersion": "0.1.0",
-      "commonlib": "3d72476de2da+dirty",
+      "commonlib": "b05967d01de1",
       "frames": 538,
       "message": "works, blocked, works again",
       "notes": {
@@ -16171,26 +16171,26 @@
       "steps": 538
     },
     "R34/block-vats": {
-      "at": "2026-12-30T19:30:17Z",
+      "at": "2026-12-31T20:20:16Z",
       "benchVersion": "0.1.0",
-      "commonlib": "3d72476de2da+dirty",
-      "frames": 863,
+      "commonlib": "b05967d01de1",
+      "frames": 861,
       "message": "works, blocked, works again",
       "notes": {
         "VATS is on": "device 0 key 51",
         "blocked": "0.00 of 1.00",
         "free": "1.00 of 1.00"
       },
-      "runId": 6,
+      "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 863
+      "steps": 861
     },
     "R34/block-weapon": {
-      "at": "2026-12-30T19:17:33Z",
+      "at": "2026-12-31T20:19:04Z",
       "benchVersion": "0.1.0",
-      "commonlib": "3d72476de2da+dirty",
-      "frames": 869,
+      "commonlib": "b05967d01de1",
+      "frames": 870,
       "message": "works, blocked, works again",
       "notes": {
         "ReadyWeapon is on": "device 0 key 52",
@@ -16200,13 +16200,13 @@
       "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 869
+      "steps": 870
     },
     "R34/force-release": {
-      "at": "2026-12-30T19:18:40Z",
+      "at": "2026-12-31T20:19:47Z",
       "benchVersion": "0.1.0",
-      "commonlib": "3d72476de2da+dirty",
-      "frames": 246,
+      "commonlib": "b05967d01de1",
+      "frames": 278,
       "message": "",
       "notes": {
         "handler": "set up true, after it held false, set up false"
@@ -16214,12 +16214,12 @@
       "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 246
+      "steps": 278
     },
     "R34/handle-input-event": {
-      "at": "2026-12-28T23:26:44Z",
+      "at": "2026-12-31T20:19:44Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "b05967d01de1",
       "frames": 1,
       "message": "",
       "notes": {},
@@ -16229,9 +16229,9 @@
       "steps": 1
     },
     "R34/input-gate": {
-      "at": "2026-12-28T23:26:44Z",
+      "at": "2026-12-31T20:19:44Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "b05967d01de1",
       "frames": 1,
       "message": "skipped: 1.10.984 and later have no such function",
       "notes": {},
@@ -16241,9 +16241,9 @@
       "steps": 1
     },
     "R34/menu-cancel": {
-      "at": "2026-12-30T19:24:37Z",
+      "at": "2026-12-31T20:20:25Z",
       "benchVersion": "0.1.0",
-      "commonlib": "3d72476de2da+dirty",
+      "commonlib": "b05967d01de1",
       "frames": 92,
       "message": "closed after 1 frames",
       "notes": {},
@@ -16253,10 +16253,10 @@
       "steps": 92
     },
     "R34/pipboy-page": {
-      "at": "2026-12-30T19:24:36Z",
+      "at": "2026-12-31T20:20:25Z",
       "benchVersion": "0.1.0",
-      "commonlib": "3d72476de2da+dirty",
-      "frames": 114,
+      "commonlib": "b05967d01de1",
+      "frames": 129,
       "message": "",
       "notes": {
         "page": "asked for 2, the movie shows 2, before 0"
@@ -16264,12 +16264,12 @@
       "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 114
+      "steps": 129
     },
     "R34/start-activate": {
-      "at": "2026-12-30T19:16:50Z",
+      "at": "2026-12-31T20:18:21Z",
       "benchVersion": "0.1.0",
-      "commonlib": "3d72476de2da+dirty",
+      "commonlib": "b05967d01de1",
       "frames": 305,
       "message": "the player activated the container",
       "notes": {
@@ -16281,10 +16281,10 @@
       "steps": 305
     },
     "R34/start-attack": {
-      "at": "2026-12-30T19:17:56Z",
+      "at": "2026-12-31T20:19:18Z",
       "benchVersion": "0.1.0",
-      "commonlib": "3d72476de2da+dirty",
-      "frames": 321,
+      "commonlib": "b05967d01de1",
+      "frames": 362,
       "message": "1.00 of 1.00",
       "notes": {
         "blocked meanwhile": "yes"
@@ -16292,26 +16292,26 @@
       "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 321
+      "steps": 362
     },
     "R34/start-auto-move": {
-      "at": "2026-12-30T19:17:18Z",
+      "at": "2026-12-31T20:18:48Z",
       "benchVersion": "0.1.0",
-      "commonlib": "3d72476de2da+dirty",
-      "frames": 78,
-      "message": "43.41 of 40.00",
+      "commonlib": "b05967d01de1",
+      "frames": 73,
+      "message": "43.07 of 40.00",
       "notes": {
         "blocked meanwhile": "yes"
       },
       "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 78
+      "steps": 73
     },
     "R34/start-console": {
-      "at": "2026-12-30T19:24:14Z",
+      "at": "2026-12-31T20:20:08Z",
       "benchVersion": "0.1.0",
-      "commonlib": "3d72476de2da+dirty",
+      "commonlib": "b05967d01de1",
       "frames": 48,
       "message": "1.00 of 1.00",
       "notes": {
@@ -16323,9 +16323,9 @@
       "steps": 48
     },
     "R34/start-favorites": {
-      "at": "2026-12-30T19:24:33Z",
+      "at": "2026-12-31T20:20:23Z",
       "benchVersion": "0.1.0",
-      "commonlib": "3d72476de2da+dirty",
+      "commonlib": "b05967d01de1",
       "frames": 48,
       "message": "1.00 of 1.00",
       "notes": {
@@ -16337,11 +16337,11 @@
       "steps": 48
     },
     "R34/start-jump": {
-      "at": "2026-12-30T19:17:02Z",
+      "at": "2026-12-31T20:18:28Z",
       "benchVersion": "0.1.0",
-      "commonlib": "3d72476de2da+dirty",
+      "commonlib": "b05967d01de1",
       "frames": 138,
-      "message": "14.16 of 12.00",
+      "message": "13.21 of 12.00",
       "notes": {
         "blocked meanwhile": "yes"
       },
@@ -16351,9 +16351,9 @@
       "steps": 138
     },
     "R34/start-light": {
-      "at": "2026-12-30T19:18:36Z",
+      "at": "2026-12-31T20:19:44Z",
       "benchVersion": "0.1.0",
-      "commonlib": "3d72476de2da+dirty",
+      "commonlib": "b05967d01de1",
       "frames": 48,
       "message": "1.00 of 1.00",
       "notes": {},
@@ -16363,23 +16363,23 @@
       "steps": 48
     },
     "R34/start-move": {
-      "at": "2026-12-30T19:17:23Z",
+      "at": "2026-12-31T20:18:54Z",
       "benchVersion": "0.1.0",
-      "commonlib": "3d72476de2da+dirty",
-      "frames": 61,
-      "message": "5.90 of 5.00",
+      "commonlib": "b05967d01de1",
+      "frames": 60,
+      "message": "5.56 of 5.00",
       "notes": {
         "blocked meanwhile": "yes"
       },
       "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 61
+      "steps": 60
     },
     "R34/start-pause": {
-      "at": "2026-12-30T19:18:48Z",
+      "at": "2026-12-31T20:19:52Z",
       "benchVersion": "0.1.0",
-      "commonlib": "3d72476de2da+dirty",
+      "commonlib": "b05967d01de1",
       "frames": 48,
       "message": "1.00 of 1.00",
       "notes": {
@@ -16391,10 +16391,10 @@
       "steps": 48
     },
     "R34/start-pipboy": {
-      "at": "2026-12-30T19:24:06Z",
+      "at": "2026-12-31T20:20:03Z",
       "benchVersion": "0.1.0",
-      "commonlib": "3d72476de2da+dirty",
-      "frames": 190,
+      "commonlib": "b05967d01de1",
+      "frames": 205,
       "message": "1.00 of 1.00",
       "notes": {
         "blocked meanwhile": "yes"
@@ -16402,13 +16402,13 @@
       "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 190
+      "steps": 205
     },
     "R34/start-reload": {
-      "at": "2026-12-30T19:18:35Z",
+      "at": "2026-12-31T20:19:44Z",
       "benchVersion": "0.1.0",
-      "commonlib": "3d72476de2da+dirty",
-      "frames": 696,
+      "commonlib": "b05967d01de1",
+      "frames": 761,
       "message": "1.00 of 1.00",
       "notes": {
         "blocked meanwhile": "yes"
@@ -16416,12 +16416,12 @@
       "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 696
+      "steps": 761
     },
     "R34/start-sneak": {
-      "at": "2026-12-30T19:16:55Z",
+      "at": "2026-12-31T20:18:32Z",
       "benchVersion": "0.1.0",
-      "commonlib": "3d72476de2da+dirty",
+      "commonlib": "b05967d01de1",
       "frames": 48,
       "message": "1.00 of 1.00",
       "notes": {
@@ -16433,9 +16433,9 @@
       "steps": 48
     },
     "R34/start-sprint": {
-      "at": "2026-12-30T19:17:08Z",
+      "at": "2026-12-31T20:18:39Z",
       "benchVersion": "0.1.0",
-      "commonlib": "3d72476de2da+dirty",
+      "commonlib": "b05967d01de1",
       "frames": 92,
       "message": "1.00 of 1.00",
       "notes": {
@@ -16447,9 +16447,9 @@
       "steps": 92
     },
     "R34/start-turn": {
-      "at": "2026-12-30T19:17:25Z",
+      "at": "2026-12-31T20:18:55Z",
       "benchVersion": "0.1.0",
-      "commonlib": "3d72476de2da+dirty",
+      "commonlib": "b05967d01de1",
       "frames": 130,
       "message": "0.10 of 0.10",
       "notes": {
@@ -16461,23 +16461,23 @@
       "steps": 130
     },
     "R34/start-vats": {
-      "at": "2026-12-30T19:27:57Z",
+      "at": "2026-12-31T20:20:18Z",
       "benchVersion": "0.1.0",
-      "commonlib": "3d72476de2da+dirty",
-      "frames": 202,
+      "commonlib": "b05967d01de1",
+      "frames": 201,
       "message": "1.00 of 1.00",
       "notes": {
         "blocked meanwhile": "yes"
       },
-      "runId": 2,
+      "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 202
+      "steps": 201
     },
     "R34/start-wait": {
-      "at": "2026-12-30T19:24:34Z",
+      "at": "2026-12-31T20:20:23Z",
       "benchVersion": "0.1.0",
-      "commonlib": "3d72476de2da+dirty",
+      "commonlib": "b05967d01de1",
       "frames": 48,
       "message": "1.00 of 1.00",
       "notes": {},
@@ -16487,10 +16487,10 @@
       "steps": 48
     },
     "R34/start-weapon": {
-      "at": "2026-12-30T19:17:38Z",
+      "at": "2026-12-31T20:19:06Z",
       "benchVersion": "0.1.0",
-      "commonlib": "3d72476de2da+dirty",
-      "frames": 265,
+      "commonlib": "b05967d01de1",
+      "frames": 295,
       "message": "1.00 of 1.00",
       "notes": {
         "blocked meanwhile": "yes"
@@ -16498,12 +16498,12 @@
       "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 265
+      "steps": 295
     },
     "R34/start-workshop": {
-      "at": "2026-12-30T19:27:08Z",
+      "at": "2026-12-31T20:22:29Z",
       "benchVersion": "0.1.0",
-      "commonlib": "3d72476de2da+dirty",
+      "commonlib": "b05967d01de1",
       "frames": 49,
       "message": "1.00 of 1.00",
       "notes": {
@@ -16576,9 +16576,9 @@
       "steps": 1
     },
     "R35b/bhk-stream-save": {
-      "at": "2026-12-30T03:20:18Z",
+      "at": "2026-12-31T20:21:40Z",
       "benchVersion": "0.1.0",
-      "commonlib": "506ff1eb8466",
+      "commonlib": "b05967d01de1",
       "frames": 1,
       "message": "",
       "notes": {
@@ -16590,10 +16590,10 @@
       "steps": 1
     },
     "R35b/block-aim": {
-      "at": "2026-12-30T19:25:58Z",
+      "at": "2026-12-31T20:21:15Z",
       "benchVersion": "0.1.0",
-      "commonlib": "3d72476de2da+dirty",
-      "frames": 905,
+      "commonlib": "b05967d01de1",
+      "frames": 913,
       "message": "works, blocked, works again",
       "notes": {
         "SecondaryAttack is on": "device 1 key 1",
@@ -16603,13 +16603,13 @@
       "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 905
+      "steps": 913
     },
     "R35b/block-bash": {
-      "at": "2026-12-30T19:26:20Z",
+      "at": "2026-12-31T20:21:29Z",
       "benchVersion": "0.1.0",
-      "commonlib": "3d72476de2da+dirty",
-      "frames": 995,
+      "commonlib": "b05967d01de1",
+      "frames": 1115,
       "message": "works, blocked, works again",
       "notes": {
         "Melee is on": "device 0 key A4",
@@ -16619,12 +16619,12 @@
       "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 995
+      "steps": 1115
     },
     "R35b/block-point-of-view": {
-      "at": "2026-12-30T19:26:34Z",
+      "at": "2026-12-31T20:21:39Z",
       "benchVersion": "0.1.0",
-      "commonlib": "3d72476de2da+dirty",
+      "commonlib": "b05967d01de1",
       "frames": 407,
       "message": "works, blocked, works again",
       "notes": {
@@ -16638,10 +16638,10 @@
       "steps": 407
     },
     "R35b/block-throw": {
-      "at": "2026-12-30T19:25:16Z",
+      "at": "2026-12-31T20:20:49Z",
       "benchVersion": "0.1.0",
-      "commonlib": "3d72476de2da+dirty",
-      "frames": 2321,
+      "commonlib": "b05967d01de1",
+      "frames": 2384,
       "message": "works, blocked, works again",
       "notes": {
         "Melee is on": "device 0 key A4",
@@ -16651,12 +16651,12 @@
       "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 2321
+      "steps": 2384
     },
     "R35b/block-workshop": {
-      "at": "2026-12-30T19:27:36Z",
+      "at": "2026-12-31T20:23:12Z",
       "benchVersion": "0.1.0",
-      "commonlib": "3d72476de2da+dirty",
+      "commonlib": "b05967d01de1",
       "frames": 1293,
       "message": "works, blocked, works again",
       "notes": {
@@ -16670,25 +16670,25 @@
       "steps": 1293
     },
     "R35b/lockless-queue": {
-      "at": "2026-12-30T03:22:38Z",
+      "at": "2026-12-31T20:21:49Z",
       "benchVersion": "0.1.0",
-      "commonlib": "506ff1eb8466",
-      "frames": 499,
-      "message": "",
+      "commonlib": "b05967d01de1",
+      "frames": 900,
+      "message": "pushed and popped; no stack waited while it was looked at",
       "notes": {
-        "free": "start 18142 fetched 18142 end 18270 allocated 18270, pushed start 18143 fetched 18143 end 18270 allocated 18270, popped start 18143 fetched 18143 end 18271 allocated 18271",
-        "in use": "782 waiting stacks seen in 499 looks, 782 of them running",
-        "queued": "start 18142 fetched 18142 end 18142 allocated 18142, pushed start 18142 fetched 18142 end 18143 allocated 18143, popped start 18143 fetched 18143 end 18143 allocated 18143"
+        "free": "start 5029 fetched 5029 end 5157 allocated 5157, pushed start 5030 fetched 5030 end 5157 allocated 5157, popped start 5030 fetched 5030 end 5158 allocated 5158",
+        "in use": "0 waiting stacks seen in 900 looks, 0 of them running",
+        "queued": "start 5029 fetched 5029 end 5029 allocated 5029, pushed start 5029 fetched 5029 end 5030 allocated 5030, popped start 5030 fetched 5030 end 5030 allocated 5030"
       },
-      "runId": 3,
+      "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 499
+      "steps": 900
     },
     "R35b/per-frame-constants": {
-      "at": "2026-12-30T03:20:18Z",
+      "at": "2026-12-31T20:21:40Z",
       "benchVersion": "0.1.0",
-      "commonlib": "506ff1eb8466",
+      "commonlib": "b05967d01de1",
       "frames": 2,
       "message": "",
       "notes": {
@@ -16700,25 +16700,25 @@
       "steps": 2
     },
     "R35b/refractive": {
-      "at": "2026-12-30T03:20:18Z",
+      "at": "2026-12-31T20:21:40Z",
       "benchVersion": "0.1.0",
-      "commonlib": "506ff1eb8466",
-      "frames": 39,
+      "commonlib": "b05967d01de1",
+      "frames": 42,
       "message": "",
       "notes": {
         "IsRefractive": "false, on true, after false",
-        "shapes with the strength": "0, on 25, after 0"
+        "shapes with the strength": "0, on 26, after 0"
       },
       "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 39
+      "steps": 42
     },
     "R35b/start-aim": {
-      "at": "2026-12-30T19:26:03Z",
+      "at": "2026-12-31T20:21:18Z",
       "benchVersion": "0.1.0",
-      "commonlib": "3d72476de2da+dirty",
-      "frames": 321,
+      "commonlib": "b05967d01de1",
+      "frames": 329,
       "message": "1.00 of 1.00",
       "notes": {
         "blocked meanwhile": "yes"
@@ -16726,19 +16726,19 @@
       "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 321
+      "steps": 329
     },
     "R35b/start-bash": {
-      "at": "2026-12-30T19:26:27Z",
+      "at": "2026-12-31T20:21:34Z",
       "benchVersion": "0.1.0",
-      "commonlib": "3d72476de2da+dirty",
-      "frames": 449,
+      "commonlib": "b05967d01de1",
+      "frames": 513,
       "message": "1.00 of 1.00",
       "notes": {},
       "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 449
+      "steps": 513
     },
     "R35b/start-exit-power-armor": {
       "at": "2026-12-30T19:26:45Z",
@@ -16755,25 +16755,25 @@
       "steps": 304
     },
     "R35b/start-grab": {
-      "at": "2026-12-30T19:25:43Z",
+      "at": "2026-12-31T20:21:06Z",
       "benchVersion": "0.1.0",
-      "commonlib": "3d72476de2da+dirty",
-      "frames": 137,
+      "commonlib": "b05967d01de1",
+      "frames": 146,
       "message": "",
       "notes": {
         "held": "by the player's word true, -1 from where it was picked",
-        "let go": "15 lower after 13 frames",
+        "let go": "16 lower after 22 frames",
         "thing": "00247E7F"
       },
       "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 137
+      "steps": 146
     },
     "R35b/start-point-of-view": {
-      "at": "2026-12-30T19:26:35Z",
+      "at": "2026-12-31T20:21:39Z",
       "benchVersion": "0.1.0",
-      "commonlib": "3d72476de2da+dirty",
+      "commonlib": "b05967d01de1",
       "frames": 48,
       "message": "1.00 of 1.00",
       "notes": {
@@ -16785,10 +16785,10 @@
       "steps": 48
     },
     "R35b/start-throw": {
-      "at": "2026-12-30T19:25:40Z",
+      "at": "2026-12-31T20:21:04Z",
       "benchVersion": "0.1.0",
-      "commonlib": "3d72476de2da+dirty",
-      "frames": 1453,
+      "commonlib": "b05967d01de1",
+      "frames": 1504,
       "message": "1.00 of 1.00",
       "notes": {
         "blocked meanwhile": "yes"
@@ -16796,12 +16796,12 @@
       "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 1453
+      "steps": 1504
     },
     "R35b/workshop-items": {
-      "at": "2026-12-30T03:22:15Z",
+      "at": "2026-12-31T20:21:40Z",
       "benchVersion": "0.1.0",
-      "commonlib": "506ff1eb8466",
+      "commonlib": "b05967d01de1",
       "frames": 61,
       "message": "",
       "notes": {
@@ -16812,7 +16812,7 @@
         "with the value": "002404BB: resource true, movable true",
         "without it": "0024A316: resource false, movable true"
       },
-      "runId": 2,
+      "runId": 1,
       "safety": "mutating",
       "status": "passed",
       "steps": 61
@@ -16889,18 +16889,18 @@
       "steps": 121
     },
     "R37/light-list-calls": {
-      "at": "2026-12-30T15:34:54Z",
+      "at": "2026-12-31T20:22:07Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0a9d69406b8f",
+      "commonlib": "b05967d01de1",
       "frames": 1,
-      "message": "3 functions did what they say; not judged: DrawWorld::GetWorldLightDirForDecal",
+      "message": "2 functions did what they say; not judged: BSShaderPropertyLightData::RemoveFencedLights, DrawWorld::GetWorldLightDirForDecal",
       "notes": {
-        "BSShaderPropertyLightData::FenceAllLights": "400 ok, 200 changes (called 69010 times)",
-        "BSShaderPropertyLightData::RemoveFencedLights": "22160 ok, 1 changes (called 69010 times)",
-        "DrawWorld::GetWorldLightDirForDecal": "0 calls to judge (called 0 times)",
-        "HookSites::CreateActiveLightListStart": "400 ok, 400 changes (called 70644 times)"
+        "BSShaderPropertyLightData::FenceAllLights": "400 ok, 200 changes (called 52370 times)",
+        "BSShaderPropertyLightData::RemoveFencedLights": "0 ok, not judged: none of 104740 checks saw a change (called 52370 times)",
+        "DrawWorld::GetWorldLightDirForDecal": "0 ok, not judged: none of 30714 checks saw a change (called 30714 times)",
+        "HookSites::CreateActiveLightListStart": "400 ok, 400 changes (called 47521 times)"
       },
-      "runId": 3,
+      "runId": 1,
       "safety": "safe",
       "status": "passed",
       "steps": 1
@@ -18908,19 +18908,19 @@
       "steps": 1
     },
     "R41/call-site-effects": {
-      "at": "2026-12-29T06:13:54Z",
+      "at": "2026-12-31T20:22:07Z",
       "benchVersion": "0.1.0",
-      "commonlib": "6c4dcb21e012",
+      "commonlib": "b05967d01de1",
       "frames": 1,
-      "message": "5 functions did what they say",
+      "message": "1 functions did what they say",
       "notes": {
-        "Actor::AddCrimeTrackingFactionCrimeGold": "4 ok, 2 changes (called 2 times)",
-        "PlayerCamera::MovePhysicsBodyToWorld": "10 ok, 5 changes (called 10 times)",
-        "TESWaterSystem::AddLODWater": "212 ok, 212 changes (called 212 times)",
-        "TESWorldSpace::AssignPersistentRefsToCell": "75 ok, 28 changes (called 75 times)",
-        "ValueModifierEffect::ModifyActorValue": "400 ok, 20 changes (called 10962 times)"
+        "Actor::AddCrimeTrackingFactionCrimeGold": "0 calls to judge (called 0 times)",
+        "PlayerCamera::MovePhysicsBodyToWorld": "1 ok, 1 changes (called 1 times)",
+        "TESWaterSystem::AddLODWater": "0 calls to judge (called 0 times)",
+        "TESWorldSpace::AssignPersistentRefsToCell": "0 calls to judge (called 0 times)",
+        "ValueModifierEffect::ModifyActorValue": "0 calls to judge (called 0 times)"
       },
-      "runId": 3,
+      "runId": 1,
       "safety": "safe",
       "status": "passed",
       "steps": 1
@@ -20176,9 +20176,9 @@
       "steps": 1
     },
     "R6/hook-sites": {
-      "at": "2026-12-28T23:19:49Z",
+      "at": "2026-12-31T20:22:05Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "b05967d01de1",
       "frames": 1,
       "message": "",
       "notes": {
@@ -20192,14 +20192,14 @@
       "steps": 1
     },
     "R6/patch-sites": {
-      "at": "2026-12-28T23:19:49Z",
+      "at": "2026-12-31T20:22:05Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "b05967d01de1",
       "frames": 1,
       "message": "",
       "notes": {
         "patched by a mod": "SystemFileOpenFlagsOverlapped SystemFileOpenFlagsRead SystemFileOpenFlagsUnbuffered TimerMinFrameTime ",
-        "redirected by a mod": "LockForReadSpin (7FF5E5860124) ",
+        "redirected by a mod": "LockForReadSpin (7FF670EE0124) ",
         "sites": "81 listed, 31 the game's own, 45 absent on this runtime"
       },
       "runId": 1,
@@ -26457,10 +26457,10 @@
       "steps": 191
     },
     "Sweep/actors-biped-detach": {
-      "at": "2026-12-28T23:53:04Z",
+      "at": "2026-12-31T20:22:02Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
-      "frames": 34,
+      "commonlib": "b05967d01de1",
+      "frames": 35,
       "message": "",
       "notes": {
         "detached after frames": "1"
@@ -26468,17 +26468,17 @@
       "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 34
+      "steps": 35
     },
     "Sweep/actors-camera-collision-group": {
-      "at": "2026-12-28T23:53:04Z",
+      "at": "2026-12-31T20:22:02Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "b05967d01de1",
       "frames": 34,
       "message": "",
       "notes": {
         "camera group": "9 after 0 frames",
-        "filter before": "00BC0004, returned group BC",
+        "filter before": "00720004, returned group 72",
         "restored after frames": "0"
       },
       "runId": 1,
@@ -26487,9 +26487,9 @@
       "steps": 34
     },
     "Sweep/actors-camera-override": {
-      "at": "2026-12-28T23:53:05Z",
+      "at": "2026-12-31T20:22:03Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "b05967d01de1",
       "frames": 1,
       "message": "",
       "notes": {
@@ -26501,13 +26501,13 @@
       "steps": 1
     },
     "Sweep/actors-collision-layer": {
-      "at": "2026-12-28T23:53:04Z",
+      "at": "2026-12-31T20:22:02Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "b05967d01de1",
       "frames": 33,
       "message": "",
       "notes": {
-        "filter info": "00BB0004 -> 00BC000A after 1 frames"
+        "filter info": "00710004 -> 0072000A after 1 frames"
       },
       "runId": 1,
       "safety": "mutating",
@@ -26515,24 +26515,24 @@
       "steps": 33
     },
     "Sweep/actors-destructible-damage": {
-      "at": "2026-12-28T23:53:04Z",
+      "at": "2026-12-31T20:22:02Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
-      "frames": 12,
+      "commonlib": "b05967d01de1",
+      "frames": 13,
       "message": "",
       "notes": {
-        "health": "110 -> 100 after 1 frames"
+        "health": "100 -> 90 after 1 frames"
       },
       "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 12
+      "steps": 13
     },
     "Sweep/actors-dismembered": {
-      "at": "2026-12-28T23:53:05Z",
+      "at": "2026-12-31T20:22:03Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
-      "frames": 12,
+      "commonlib": "b05967d01de1",
+      "frames": 14,
       "message": "",
       "notes": {
         "GetDismembered head, left arm (IsLimbGone)": "true (1), false (0)",
@@ -26543,12 +26543,12 @@
       "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 12
+      "steps": 14
     },
     "Sweep/actors-explosion": {
-      "at": "2026-12-28T23:53:05Z",
+      "at": "2026-12-31T20:22:03Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "b05967d01de1",
       "frames": 2,
       "message": "",
       "notes": {
@@ -26563,25 +26563,25 @@
       "steps": 2
     },
     "Sweep/actors-holotape-sound": {
-      "at": "2026-12-28T23:53:06Z",
+      "at": "2026-12-31T20:22:05Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
-      "frames": 69,
+      "commonlib": "b05967d01de1",
+      "frames": 75,
       "message": "",
       "notes": {
         "IsPlaying after the stop": "true after 61 frames",
         "after (false): id kept, state": "true, 2",
-        "at the start": "id 3B, valid false, playing false"
+        "at the start": "id FFFFFFFF, valid false, playing false"
       },
       "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 69
+      "steps": 75
     },
     "Sweep/actors-init-havok-primitive": {
-      "at": "2026-12-28T23:54:43Z",
+      "at": "2026-12-31T20:23:12Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "b05967d01de1",
       "frames": 1,
       "message": "",
       "notes": {
@@ -26594,16 +26594,16 @@
       "steps": 1
     },
     "Sweep/actors-missile": {
-      "at": "2026-12-28T23:53:05Z",
+      "at": "2026-12-31T20:22:03Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "b05967d01de1",
       "frames": 37,
       "message": "",
       "notes": {
         "kill flag after Kill": "set",
         "missile": "MissileProjectile, base 0024629D, force 10",
         "stimpak body flags": "0004108A",
-        "stimpak velocity z": "-2.9999 before ApplyImpactForce, 2.0049 after"
+        "stimpak velocity z": "-3.0377 before ApplyImpactForce, 1.9671 after"
       },
       "runId": 1,
       "safety": "mutating",
@@ -26611,10 +26611,10 @@
       "steps": 37
     },
     "Sweep/actors-mover": {
-      "at": "2026-12-28T23:52:52Z",
+      "at": "2026-12-31T20:21:54Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
-      "frames": 100,
+      "commonlib": "b05967d01de1",
+      "frames": 104,
       "message": "",
       "notes": {
         "frames to the rotate request": "0 (on return)",
@@ -26625,30 +26625,30 @@
       "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 100
+      "steps": 104
     },
     "Sweep/actors-process-greet": {
-      "at": "2026-12-28T23:53:03Z",
+      "at": "2026-12-31T20:22:01Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
-      "frames": 1129,
+      "commonlib": "b05967d01de1",
+      "frames": 690,
       "message": "",
       "notes": {
-        "frames to the game's line, its event's unk10, unk14": "5, 001A0093, 0",
+        "frames to the game's line, its event's unk10, unk14": "10, 001A0093, 0",
         "the binding's last call: result, voice handle valid before it": "true, false",
         "the game's ProcessGreet: bools, result": "false false true true, true",
-        "the settler's events, binding calls, frames to the binding's line": "3, 13, 1086",
+        "the settler's events, binding calls, frames to the binding's line": "3, 8, 640",
         "topic, info": "001A008F, 001A0093"
       },
       "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 1129
+      "steps": 690
     },
     "Sweep/actors-quest-alias": {
-      "at": "2026-12-28T23:53:05Z",
+      "at": "2026-12-31T20:22:03Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "b05967d01de1",
       "frames": 32,
       "message": "",
       "notes": {
@@ -26660,9 +26660,9 @@
       "steps": 32
     },
     "Sweep/actors-right-attack": {
-      "at": "2026-12-28T23:53:06Z",
+      "at": "2026-12-31T20:22:04Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "b05967d01de1",
       "frames": 1,
       "message": "",
       "notes": {
@@ -26674,9 +26674,9 @@
       "steps": 1
     },
     "Sweep/actors-say-topic": {
-      "at": "2026-12-28T23:52:52Z",
+      "at": "2026-12-31T20:21:54Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "b05967d01de1",
       "frames": 39,
       "message": "",
       "notes": {
@@ -26689,16 +26689,16 @@
       "steps": 39
     },
     "Sweep/actors-settler-calls": {
-      "at": "2026-12-28T23:52:51Z",
+      "at": "2026-12-31T20:21:53Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
-      "frames": 40,
+      "commonlib": "b05967d01de1",
+      "frames": 41,
       "message": "",
       "notes": {
         "StartFlight": "not called: a human settler's movement controller can fast-fail on a flying set",
-        "controller movementType before, after DoSetPlannerDirectControl, after DoSetAnimationDriven": "2, 8, 0",
+        "controller movementType before, after DoSetPlannerDirectControl, after DoSetAnimationDriven": "0, 8, 0",
         "lighting property after InitLightingPropertyPtr": "BSLightingShaderProperty",
-        "movement type after ForceUpdateCachedMovementType": "NPCScreenspace, speed[0][0] 0",
+        "movement type after ForceUpdateCachedMovementType": "NPCDefault, speed[0][0] 0",
         "procedure index before, after 0, after 1000, has a package": "0, 0, 1, true",
         "screen-space movement sheathed, drawn (flags +0x43C)": "true, false (82104)",
         "sneaking, stance; sneak actions by StopSneaking, sprint actions by StopSprinting (not sprinting)": "true, 1; 1, 0",
@@ -26707,12 +26707,12 @@
       "runId": 1,
       "safety": "mutating",
       "status": "passed",
-      "steps": 40
+      "steps": 41
     },
     "Sweep/actors-settler-weapon": {
-      "at": "2026-12-28T23:53:06Z",
+      "at": "2026-12-31T20:22:04Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "b05967d01de1",
       "frames": 44,
       "message": "",
       "notes": {
@@ -26721,7 +26721,7 @@
         "melee weapon": "Lead Pipe 000FC9C3",
         "missile equip index": "0",
         "muzzle flash": "base true, shooter is the settler true",
-        "shot origin": "-1767.8 -1292.0 112.1, 70.5 from the settler; angles z 0.041946787, x 0.2890269",
+        "shot origin": "-1984.6 -1569.6 82.6, 62.7 from the settler; angles z 1.4389795, x 0.12618998",
         "using melee unarmed": "false (a melee weapon equipped false)",
         "using melee with it": "true"
       },
@@ -26731,9 +26731,9 @@
       "steps": 44
     },
     "Sweep/actors-show-first-person": {
-      "at": "2026-12-28T23:53:04Z",
+      "at": "2026-12-31T20:22:02Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "b05967d01de1",
       "frames": 3,
       "message": "",
       "notes": {
@@ -26745,9 +26745,9 @@
       "steps": 3
     },
     "Sweep/actors-stack-updated": {
-      "at": "2026-12-28T23:53:04Z",
+      "at": "2026-12-31T20:22:02Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "b05967d01de1",
       "frames": 2,
       "message": "",
       "notes": {
@@ -26759,13 +26759,13 @@
       "steps": 2
     },
     "Sweep/actors-water-effects": {
-      "at": "2026-12-28T23:53:04Z",
+      "at": "2026-12-31T20:22:02Z",
       "benchVersion": "0.1.0",
-      "commonlib": "0cec87a475bf",
+      "commonlib": "b05967d01de1",
       "frames": 2,
       "message": "",
       "notes": {
-        "splash, ripple": "0.75 at -1799.4121 -1350.9039 0.10689829, 0.5 at -1799.4121 -1350.9039 0.10689829"
+        "splash, ripple": "0.75 at -1905.8059 -1530.0574 0.13388987, 0.5 at -1905.8059 -1530.0574 0.13388987"
       },
       "runId": 1,
       "safety": "mutating",
