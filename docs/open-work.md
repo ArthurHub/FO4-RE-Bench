@@ -374,9 +374,10 @@ A change that would break a mod's code or change what it means waits for the [ow
   `BSTSmartPointer::TryDetach` releases first and sets its pointer to null after: resetting the self reference by hand would then free a command that somebody
   still holds. First let `TryDetach` null its pointer before it releases, which touches every release in the library. And `hitData.damageTypes` isn't freed with the command:
   the game's destructor does that, and ours has none.
-- **A second batch for the VR Address Library's database:** the VR addresses proven since release 1.15.0
-  ([giving back](sources.md#giving-back)). They are the rows of the ledger with a VR address and no row in the release's CSV. ID 374413 is wrong
-  in the release: it has to be `0x20CEF40`.
+- **The second batch for the VR Address Library's database** waits for its review: 219 corrected rows
+  ([#24](https://github.com/alandtse/fallout_vr_address_library/pull/24)) and 1,082 new ones
+  ([#25](https://github.com/alandtse/fallout_vr_address_library/pull/25)). Until a release has them, FO4-CommonLib's own VR addresses are the right
+  ones where the two differ ([giving back](sources.md#giving-back)).
 - **Scripts worth having in [tools/](../tools/):** launch a game and wait until the bench's tool answers; follow a run and list what
   didn't pass; compare the saves before and after a session; set, hash and restore a mod's setting; a lock for several people on one
   test install; find a circle in the allocator's free list from outside the game; and a check of the type IDs in `RTTI_IDs.h` and

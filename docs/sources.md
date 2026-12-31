@@ -144,5 +144,5 @@ This repo is under [GPL-3.0-or-later](../LICENSE) with the [modding and linking 
 ## Giving back
 
 - VR addresses proven here go to the VR Address Library's database, so that later releases have them. The first batch is in release
-  1.15.0. [A second is owed](open-work.md#other-things-owed).
+  1.15.0. [The second](open-work.md#other-things-owed) is offered.
 - Fixes to libxse can be offered there. None has been so far.
