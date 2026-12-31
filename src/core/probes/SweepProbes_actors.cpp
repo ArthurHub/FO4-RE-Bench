@@ -603,10 +603,7 @@ namespace re_bench::probe::sweep_actors
             auto& seen = greetSeen();
             if (!seen.tried) {
                 seen.tried = true;
-                seen.original = reinterpret_cast<GreetFn*>(f4cf::common::writeCallHook(SAY_GREET_SITE.address(),
-                    SAY_GREET_SITE.callee(),
-                    reinterpret_cast<std::uintptr_t>(&hookedGreet),
-                    "SayTopic's ProcessGreet probe hook"));
+                f4cf::common::writeCallHook(SAY_GREET_SITE.address(), SAY_GREET_SITE.callee(), &hookedGreet, seen.original, "SayTopic's ProcessGreet probe hook");
             }
             return seen.original ? "" : "the hook on SayTopic's call of ProcessGreet wasn't written (the framework's log says why)";
         }

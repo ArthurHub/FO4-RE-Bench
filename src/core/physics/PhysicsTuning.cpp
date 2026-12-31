@@ -415,8 +415,7 @@ namespace re_bench::physics
         }
         if (!_stepHooked) {
             const auto& site = RE::HookSites::UpdateTimerSetDeltaTime;
-            g_setDeltaTime = reinterpret_cast<SetDeltaTime>(site.callee());
-            _stepHooked = f4cf::common::writeCallHook(site.address(), site.callee(), reinterpret_cast<std::uintptr_t>(&onSetDeltaTime), "Physics: the step's time") != 0;
+            _stepHooked = f4cf::common::writeCallHook(site.address(), site.callee(), &onSetDeltaTime, g_setDeltaTime, "Physics: the step's time");
         }
         return _stepHooked;
     }
@@ -432,8 +431,8 @@ namespace re_bench::physics
         }
         if (!_shownHooked) {
             const auto hook = [](const RE::HookSites::CallSite& site, PredictBodyTransform& original, const PredictBodyTransform own) {
-                original = reinterpret_cast<PredictBodyTransform>(site.callee());
-                return f4cf::common::writeCallHook(site.address(), site.callee(), reinterpret_cast<std::uintptr_t>(own), "Physics: where a body is shown") != 0;
+                // one that is in place has its original: written twice, it would call itself
+                return original || f4cf::common::writeCallHook(site.address(), site.callee(), own, original, "Physics: where a body is shown");
             };
             const bool first = hook(SHOWN_PLACE_OF_NODE, g_predict[0], &onPredict<0>);
             const bool second = hook(SHOWN_PLACE_OF_OTHER, g_predict[1], &onPredict<1>);

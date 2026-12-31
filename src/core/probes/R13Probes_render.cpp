@@ -2260,11 +2260,11 @@ namespace re_bench::probe::r13_render_rest
                 static const REL::Relocation<std::uintptr_t> blockFree{ REL::VariantID(167358, 2268166, 0x1B9ED70) };
                 static const REL::Relocation<std::uintptr_t> pop{ REL::VariantID(191945, 2268173, 0x1B9F2A0) };
                 constexpr std::array<std::uintptr_t, 4> OFFSETS{ 0x121, 0x11E, 0x11E, 0x121 };
-                g_pop = f4cf::common::writeCallHook(blockFree.address() + OFFSETS[re::runtimeIndex()],
+                return f4cf::common::writeCallHook(blockFree.address() + OFFSETS[re::runtimeIndex()],
                     pop.address(),
                     reinterpret_cast<std::uintptr_t>(&deferPop),
+                    g_pop,
                     "R13 small-block free's PopUnusedBlockPages call");
-                return g_pop != 0;
             }();
             return written;
         }

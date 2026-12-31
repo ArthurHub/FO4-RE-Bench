@@ -1338,9 +1338,8 @@ namespace re_bench::probe::r13_load_ragdoll
                 const auto& sites = sitesOf(binding)[re::runtimeIndex()];
                 s.sites = static_cast<std::uint32_t>(sites.size());
                 for (std::size_t i = 0; i < sites.size() && i < 3; ++i) {
-                    const auto original = f4cf::common::writeCallHook(base + sites[i], function(binding), hookAt(binding, i), NAMES[b]);
-                    originals()[b][i] = original;
-                    s.hooked += original != 0 ? 1 : 0;
+                    const bool written = f4cf::common::writeCallHook(base + sites[i], function(binding), hookAt(binding, i), originals()[b][i], NAMES[b]);
+                    s.hooked += written ? 1 : 0;
                 }
             }
         }

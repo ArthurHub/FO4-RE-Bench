@@ -241,13 +241,13 @@ namespace re_bench::probe::sweep_actors
         // ---- call hooks on the engine's own calls, which forward to the original and record what they were given ----
 
         /**
-         * Writes a hook on a_site's call (once per site and session) and gives the original callee, 0 when the runtime
-         * has no such call or something else is in the way (the framework's log says what).
+         * Writes a hook on a_site's call (once per site and session), which calls on to a_original. That stays null when
+         * the runtime has no such call or something else is in the way (the framework's log says what).
          */
         template <class Fn>
-        Fn* refs_hookCall(const RE::HookSites::CallSite& a_site, Fn* a_hook, const std::string_view a_name)
+        void refs_hookCall(const RE::HookSites::CallSite& a_site, Fn* a_hook, Fn*& a_original, const std::string_view a_name)
         {
-            return reinterpret_cast<Fn*>(f4cf::common::writeCallHook(a_site.address(), a_site.callee(), reinterpret_cast<std::uintptr_t>(a_hook), a_name));
+            f4cf::common::writeCallHook(a_site.address(), a_site.callee(), a_hook, a_original, a_name);
         }
 
         // TaskQueueInterface::TaskUnpackFunc's calls of BGSWaterCollisionManager::PlaySplashEffects (task 0x24) and
@@ -479,10 +479,10 @@ namespace re_bench::probe::sweep_actors
             constexpr float SIZE = 0.5f;
             if (!state.sent) {
                 if (!g_splash) {
-                    g_splash = refs_hookCall<SplashFn>(SPLASH_SITE, &refs_onSplash, "Sweep: TaskUnpackFunc's PlaySplashEffects call");
+                    refs_hookCall<SplashFn>(SPLASH_SITE, &refs_onSplash, g_splash, "Sweep: TaskUnpackFunc's PlaySplashEffects call");
                 }
                 if (!g_ripple) {
-                    g_ripple = refs_hookCall<RippleFn>(RIPPLE_SITE, &refs_onRipple, "Sweep: TaskUnpackFunc's AddRipple call");
+                    refs_hookCall<RippleFn>(RIPPLE_SITE, &refs_onRipple, g_ripple, "Sweep: TaskUnpackFunc's AddRipple call");
                 }
                 if (!g_splash || !g_ripple) {
                     return Step::fail(std::format("the dispatcher's calls couldn't be hooked (splash {}, ripple {}): see the log", g_splash != nullptr, g_ripple != nullptr));
@@ -728,7 +728,7 @@ namespace re_bench::probe::sweep_actors
 
             state.applied = actor.GetDismembermentAppliedTo3D(Limb::kHead1);
             if (!g_queueDismemberment) {
-                g_queueDismemberment = refs_hookCall<QueueDismembermentFn>(RESTORE_QUEUE_SITE, &refs_onRestoreQueue, "Sweep: RestoreDismembermentData's QueueDismemberment call");
+                refs_hookCall<QueueDismembermentFn>(RESTORE_QUEUE_SITE, &refs_onRestoreQueue, g_queueDismemberment, "Sweep: RestoreDismembermentData's QueueDismemberment call");
             }
             state.hooked = g_queueDismemberment != nullptr;
             return {};

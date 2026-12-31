@@ -438,8 +438,7 @@ namespace re_bench::re
             break;
         }
         if (spec.site) {
-            watch.original = common::writeCallHook(spec.site, spec.function, hook, spec.binding);
-            watch._written = watch.original != 0;
+            watch._written = common::writeCallHook(spec.site, spec.function, hook, watch.original, spec.binding);
             if (watch._written) {
                 chained().try_emplace(spec.site, watch.original);
             }
